@@ -9,6 +9,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import type { Hero } from '../sim/types'
+import { RENDER } from './config'
 import { makeFigure } from './figures'
 import { modelEpoch } from './modelFiles'
 
@@ -20,18 +21,19 @@ let camera: PerspectiveCamera | null = null
 function stage(): { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera } {
   if (renderer && scene && camera) return { renderer, scene, camera }
   renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  const card = RENDER.portrait
   renderer.setPixelRatio(1)
-  renderer.setSize(320, 420, false)
+  renderer.setSize(card.width, card.height, false)
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.15
+  renderer.toneMappingExposure = card.exposure
   scene = new Scene()
-  camera = new PerspectiveCamera(30, 320 / 420, 0.05, 20)
-  const hemi = new HemisphereLight(0xc5d4e8, 0x3a2a22, 0.7)
-  const sun = new DirectionalLight(0xffe0c0, 1.7)
+  camera = new PerspectiveCamera(card.fov, card.width / card.height, 0.05, 20)
+  const hemi = new HemisphereLight(card.hemiSky, card.hemiGround, card.hemi)
+  const sun = new DirectionalLight(card.sun, card.sunPower)
   sun.position.set(-2, 4, 3)
-  const lamp = new PointLight(0xffb060, 8, 8, 2)
+  const lamp = new PointLight(card.lamp, card.lampPower, card.lampDistance, card.lampDecay)
   lamp.position.set(1.2, 1.4, 2)
   scene.add(hemi, sun, lamp)
   return { renderer, scene, camera }
@@ -57,8 +59,8 @@ export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armou
   view.renderer.render(view.scene, view.camera)
   view.scene.remove(figure.root)
   const canvas = document.createElement('canvas')
-  canvas.width = 320
-  canvas.height = 420
+  canvas.width = RENDER.portrait.width
+  canvas.height = RENDER.portrait.height
   canvas.getContext('2d')?.drawImage(view.renderer.domElement, 0, 0)
   cache.set(key, canvas)
   return canvas

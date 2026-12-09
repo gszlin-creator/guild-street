@@ -1,3 +1,5 @@
+import { hash } from './hash'
+import { RENDER } from './config'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -29,19 +31,10 @@ export interface City {
 const dummy = new Object3D()
 const box = new BoxGeometry(1, 1, 1)
 
-function hash(i: number, salt: number): number {
-  const n = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-  return n - Math.floor(n)
-}
-
 /** Three silhouette rows plus a sky. Each house is hashed from its place, so the line does not repeat. */
 export function buildCity(length: number, night: boolean): City {
   const root = new Group()
-  const specs = [
-    { z: -7.5, wall: 0x3a485c, roof: 0x2a3342, lag: 0.1, scale: 6.2, seed: 1 },
-    { z: -16, wall: 0x2a384a, roof: 0x1c2836, lag: 0.26, scale: 4.6, seed: 2 },
-    { z: -28, wall: 0x1a2432, roof: 0x121820, lag: 0.44, scale: 3.2, seed: 3 },
-  ]
+  const specs = RENDER.city.layers
   const layers = specs.map((spec) => {
     const group = silhouette(length, spec.z, spec.wall, spec.roof, night, spec.seed, spec.scale)
     root.add(group)
@@ -105,9 +98,9 @@ function blocks(items: number[][], color: number): InstancedMesh {
 
 function glowBlocks(items: number[][]): InstancedMesh {
   const mesh = new InstancedMesh(box, new MeshStandardMaterial({
-    color: 0x3a2414,
-    emissive: new Color(0xffb15a),
-    emissiveIntensity: 1.8,
+    color: RENDER.city.window,
+    emissive: new Color(RENDER.city.windowGlow),
+    emissiveIntensity: RENDER.city.windowGlowStrength,
     roughness: 0.45,
   }), items.length)
   place(mesh, items)
@@ -129,8 +122,8 @@ function place(mesh: InstancedMesh, items: number[][]): void {
 function skyPlane(): Mesh {
   const geo = new PlaneGeometry(280, 100)
   const color = new BufferAttribute(new Float32Array(4 * 3), 3)
-  const top = new Color(0x1a2840)
-  const bottom = new Color(0xc4a07a)
+  const top = new Color(RENDER.city.placeholderTop)
+  const bottom = new Color(RENDER.city.placeholderHorizon)
   for (let i = 0; i < 2; i++) color.setXYZ(i, top.r, top.g, top.b)
   for (let i = 2; i < 4; i++) color.setXYZ(i, bottom.r, bottom.g, bottom.b)
   geo.setAttribute('color', color)
@@ -142,7 +135,7 @@ function skyPlane(): Mesh {
 }
 
 function starField(length: number): Points {
-  const count = 70
+  const count = RENDER.city.starCount
   const positions = new Float32Array(count * 3)
   for (let i = 0; i < count; i++) {
     positions[i * 3] = -50 + hash(i, 21) * (length + 100)
@@ -152,10 +145,10 @@ function starField(length: number): Points {
   const geo = new BufferGeometry()
   geo.setAttribute('position', new BufferAttribute(positions, 3))
   return new Points(geo, new PointsMaterial({
-    color: 0xf6f1e6,
-    size: 0.14,
+    color: RENDER.city.star,
+    size: RENDER.city.starSize,
     transparent: true,
-    opacity: 0.8,
+    opacity: RENDER.city.starOpacity,
     depthWrite: false,
     sizeAttenuation: true,
   }))
