@@ -20,6 +20,7 @@ import {
   Scene,
   ShaderMaterial,
   SRGBColorSpace,
+  UnsignedByteType,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -46,17 +47,15 @@ function hash(x: number, z: number): number {
   return n - Math.floor(n)
 }
 
+/** Detail unless this browser has already stored a choice. Reduced motion and deviceMemory are ignored: iOS often reports both, and Safari has no deviceMemory. */
 function detectLook(): Look {
   try {
-    const saved = sessionStorage.getItem(LOOK_KEY)
+    const saved = localStorage.getItem(LOOK_KEY)
     if (saved === 'full' || saved === 'light') return saved
   } catch {
     /* private mode */
   }
-  const nav = navigator as Navigator & { deviceMemory?: number }
-  const memory = nav.deviceMemory
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  return reduce || (memory !== undefined && memory <= 3) ? 'light' : 'full'
+  return 'full'
 }
 
 interface Actor {
@@ -113,6 +112,9 @@ export class Street {
   private lastNow = 0
   private fpsFrames = 0
   private fpsStamp = 0
+  private postActive = true
+  private postChecked = false
+  private postNote = 'on · tilt-shift and bloom'
 
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     this.canvas = canvas
@@ -143,7 +145,7 @@ export class Street {
       this.lamps.push(lamp)
       this.scene.add(lamp)
     }
-    this.rt = new WebGLRenderTarget(2, 2)
+    this.rt = new WebGLRenderTarget(2, 2, { type: UnsignedByteType, samples: 0, depthBuffer: true, stencilBuffer: false })
     this.rt.texture.colorSpace = SRGBColorSpace
     this.postMat = postMaterial()
     const quad = new Mesh(new PlaneGeometry(2, 2), this.postMat)
@@ -177,18 +179,23 @@ export class Street {
   setLook(look: Look): void {
     this.look = look
     try {
-      sessionStorage.setItem(LOOK_KEY, look)
+      localStorage.setItem(LOOK_KEY, look)
     } catch {
       /* ignore */
     }
     this.cssW = 0
+    this.applyPostUniforms()
     this.resize()
-    this.postMat.uniforms.dof.value = look === 'full' ? 1 : 0
-    this.postMat.uniforms.bloom.value = look === 'full' ? 1 : 0.45
   }
 
   lookMode(): Look {
     return this.look
+  }
+
+  /** What the debug panel should say about the effect tier. */
+  postReport(): string {
+    const tier = this.look === 'full' ? 'Detail' : 'Simple'
+    return `${tier} · ${this.postNote}`
   }
 
   resize(): void {
@@ -198,13 +205,44 @@ export class Street {
     const ratio = this.look === 'light' ? 1 : Math.min(1.35, window.devicePixelRatio || 1)
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
-    this.rt.setSize(Math.floor(width * ratio), Math.floor(height * ratio))
     this.camera.aspect = width / height
     this.camera.fov = width / height > 1.15 ? 38 : 32
     this.camera.updateProjectionMatrix()
     this.cssW = width
     this.cssH = height
+    this.mountTarget(Math.floor(width * ratio), Math.floor(height * ratio))
     this.clamp()
+  }
+
+  private applyPostUniforms(): void {
+    this.postMat.uniforms.dof.value = this.look === 'full' && this.postActive ? 1 : 0
+    this.postMat.uniforms.bloom.value = this.postActive ? (this.look === 'full' ? 1 : 0.4) : 0
+  }
+
+  /** Unsigned-byte target, no MSAA. Half-float and multisample targets fail on some iOS GPUs. */
+  private mountTarget(width: number, height: number): void {
+    try {
+      this.rt.setSize(Math.max(2, width), Math.max(2, height))
+      this.postChecked = false
+      this.postActive = true
+      this.postNote = this.look === 'full' ? 'on · tilt-shift and bloom' : 'on · bloom only'
+    } catch {
+      this.postActive = false
+      this.postNote = 'off · render target failed, scene drawn direct'
+    }
+    this.applyPostUniforms()
+  }
+
+  private confirmTarget(): boolean {
+    if (this.postChecked) return this.postActive
+    this.postChecked = true
+    const gl = this.renderer.getContext()
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER)
+    if (status === gl.FRAMEBUFFER_COMPLETE) return true
+    this.postActive = false
+    this.postNote = `off · framebuffer ${status}, scene drawn direct`
+    this.applyPostUniforms()
+    return false
   }
 
   focus(id: BuildingId): void {
@@ -237,11 +275,21 @@ export class Street {
     this.drift(state, dt, night)
     this.camera.position.set(this.cam, 6.2, 11.4)
     this.camera.lookAt(this.cam, 1.35, 0.4)
-    this.renderer.setRenderTarget(this.rt)
-    this.renderer.render(this.scene, this.camera)
-    this.renderer.setRenderTarget(null)
-    this.postMat.uniforms.tDiffuse.value = this.rt.texture
-    this.renderer.render(this.postScene, this.postCam)
+    if (!this.postActive) {
+      this.renderer.setRenderTarget(null)
+      this.renderer.render(this.scene, this.camera)
+    } else {
+      this.renderer.setRenderTarget(this.rt)
+      this.renderer.render(this.scene, this.camera)
+      if (!this.confirmTarget()) {
+        this.renderer.setRenderTarget(null)
+        this.renderer.render(this.scene, this.camera)
+      } else {
+        this.renderer.setRenderTarget(null)
+        this.postMat.uniforms.tDiffuse.value = this.rt.texture
+        this.renderer.render(this.postScene, this.postCam)
+      }
+    }
     this.noteFps(now)
   }
 
@@ -678,25 +726,29 @@ function postMaterial(): ShaderMaterial {
       void main() {
         vec3 base = texture(tDiffuse, vUv).rgb;
         vec3 glow = vec3(0.0);
-        float radius = 0.0035;
-        for (int i = 0; i < 8; i++) {
-          float a = float(i) * 0.785398;
-          vec2 tap = vUv + vec2(cos(a), sin(a)) * radius;
-          vec3 sampleColor = texture(tDiffuse, tap).rgb;
-          glow += max(sampleColor - vec3(0.62), 0.0);
+        for (int i = 0; i < 10; i++) {
+          float a = float(i) * 0.628318;
+          vec2 dir = vec2(cos(a), sin(a));
+          vec3 near = texture(tDiffuse, vUv + dir * 0.008).rgb;
+          vec3 far = texture(tDiffuse, vUv + dir * 0.02).rgb;
+          glow += max(near - vec3(0.38), 0.0);
+          glow += max(far - vec3(0.5), 0.0) * 0.65;
         }
-        glow *= bloom * 0.08;
-        float band = smoothstep(0.2, 0.62, abs(vUv.y - 0.48));
-        float amount = band * dof;
+        glow *= bloom * 0.22;
+        float along = abs(vUv.y - 0.42);
+        float amount = smoothstep(0.08, 0.34, along) * dof;
         vec3 soft = base;
         if (amount > 0.02) {
-          soft = vec3(0.0);
-          soft += texture(tDiffuse, vUv + vec2(0.0, 0.010 * amount)).rgb;
-          soft += texture(tDiffuse, vUv + vec2(0.0, -0.010 * amount)).rgb;
-          soft += texture(tDiffuse, vUv + vec2(0.006 * amount, 0.006 * amount)).rgb;
-          soft += texture(tDiffuse, vUv + vec2(-0.006 * amount, -0.004 * amount)).rgb;
-          soft += base;
-          soft *= 0.2;
+          float spread = 0.14 * amount;
+          soft = texture(tDiffuse, vUv).rgb * 0.18;
+          soft += texture(tDiffuse, vUv + vec2(0.0, spread)).rgb * 0.14;
+          soft += texture(tDiffuse, vUv + vec2(0.0, -spread)).rgb * 0.14;
+          soft += texture(tDiffuse, vUv + vec2(0.0, spread * 1.8)).rgb * 0.1;
+          soft += texture(tDiffuse, vUv + vec2(0.0, -spread * 1.8)).rgb * 0.1;
+          soft += texture(tDiffuse, vUv + vec2(spread * 0.7, spread * 0.45)).rgb * 0.09;
+          soft += texture(tDiffuse, vUv + vec2(-spread * 0.7, -spread * 0.45)).rgb * 0.09;
+          soft += texture(tDiffuse, vUv + vec2(spread, 0.0)).rgb * 0.08;
+          soft += texture(tDiffuse, vUv + vec2(-spread, 0.0)).rgb * 0.08;
         }
         vec3 color = mix(base, soft, amount) + glow;
         float vig = smoothstep(0.95, 0.38, length((vUv - 0.5) * vec2(1.05, 1.2)));

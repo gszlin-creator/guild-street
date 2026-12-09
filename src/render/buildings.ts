@@ -95,13 +95,13 @@ export function scaffoldModel(id: BuildingId): Model {
 function window(out: Stamp[], x: number, y: number, z: number, night: boolean): void {
   put(out, x, y, z, 2, 2, 1, timberDark)
   put(out, x + 0.45, y + 0.45, z + 0.55, 1.1, 1.1, 0.45, night ? 0xffe0b0 : glass, night
-    ? { emissive: 0xffb15a, intensity: 0.7, roughness: 0.4 }
+    ? { emissive: 0xffc56a, intensity: 2.4, roughness: 0.35 }
     : { roughness: 0.22, metalness: 0.04 })
 }
 
 function lantern(out: Stamp[], lamps: Lamp[], x: number, y: number, z: number): void {
   put(out, x, y, z, 1, 2, 1, timberDark)
-  put(out, x, y + 2, z, 1, 1, 1, 0xffe2b0, { emissive: 0xffa040, intensity: 0.85, roughness: 0.35 })
+  put(out, x, y + 2, z, 1, 1, 1, 0xfff0c8, { emissive: 0xffb050, intensity: 2.6, roughness: 0.28 })
   lamps.push({ x: x + 0.5, y: y + 2.5, z: z + 0.5, color: 0xffb060, intensity: 2.4, distance: 5.5 })
 }
 

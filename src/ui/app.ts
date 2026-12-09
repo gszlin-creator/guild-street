@@ -280,6 +280,7 @@ export function start(root: HTMLElement): void {
   function devPanel(): HTMLElement {
     const box = el('div', 'dev')
     box.append(el('strong', '', 'Debug'))
+    box.append(el('p', 'dim', street.postReport()))
     const speeds = el('div', 'actions')
     for (const speed of [1, 10, 60]) {
       speeds.append(btn(`×${speed}`, session.scale === speed ? '' : 'ghost small', () => {
