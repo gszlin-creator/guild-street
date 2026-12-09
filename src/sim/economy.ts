@@ -1,0 +1,52 @@
+import { ITEMS, type ItemId } from '../data/items'
+import type { GameState, Recap } from './types'
+
+export function addGold(state: GameState, amount: number, recap: Recap | null, source: 'loot' | 'tavern' | 'sell'): number {
+  if (amount <= 0) return 0
+  state.purse += amount
+  const whole = Math.floor(state.purse + 1e-6)
+  if (whole <= 0) return 0
+  state.purse -= whole
+  state.gold += whole
+  state.stats.goldEarned += whole
+  state.today.gold += whole
+  if (source === 'tavern') state.today.tavern += whole
+  if (recap && source !== 'sell') {
+    recap.gold += whole
+    if (source === 'tavern') recap.tavern += whole
+  }
+  return whole
+}
+
+export function spendGold(state: GameState, amount: number): boolean {
+  const cost = Math.ceil(amount)
+  if (cost <= 0) return true
+  if (state.gold < cost) return false
+  state.gold -= cost
+  return true
+}
+
+export function qty(state: GameState, id: ItemId): number {
+  return state.stock[id] ?? 0
+}
+
+export function addItem(state: GameState, id: ItemId, n: number, recap?: Recap | null): void {
+  if (n <= 0) return
+  state.stock[id] = qty(state, id) + n
+  if (recap) recap.items[id] = (recap.items[id] ?? 0) + n
+  if (id === 'crown') state.loreCrown = true
+}
+
+export function takeItem(state: GameState, id: ItemId, n: number): boolean {
+  if (qty(state, id) < n) return false
+  state.stock[id] -= n
+  return true
+}
+
+export function spareGear(state: GameState): ItemId | null {
+  const order: ItemId[] = ['crownblade', 'blade', 'mail', 'knife', 'leathers']
+  for (const id of order) {
+    if (qty(state, id) > 0 && (ITEMS[id].kind === 'weapon' || ITEMS[id].kind === 'armour')) return id
+  }
+  return null
+}

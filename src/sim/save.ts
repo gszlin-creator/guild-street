@@ -1,0 +1,85 @@
+import { TIME } from '../data/balance'
+import { emptyStock, ITEM_IDS } from '../data/items'
+import type { GameState } from './types'
+
+export interface StorageLike {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+export const SAVE_KEY = 'guild-street-save-v1'
+
+interface SaveBlob {
+  version: 1
+  savedAt: number
+  state: GameState
+}
+
+export function serialize(state: GameState, now: number): string {
+  const blob: SaveBlob = { version: 1, savedAt: now, state }
+  return JSON.stringify(blob)
+}
+
+export function writeSave(storage: StorageLike, state: GameState, now: number): void {
+  storage.setItem(SAVE_KEY, serialize(state, now))
+}
+
+/** How much of a real-world absence should be simulated, and whether it deserves the ledger. */
+export function offlinePlan(gapMs: number): { ms: number; celebrate: boolean; capped: boolean } {
+  if (gapMs < 1500) return { ms: 0, celebrate: false, capped: false }
+  if (gapMs < TIME.offlineIgnoreMs) return { ms: gapMs, celebrate: false, capped: false }
+  return {
+    ms: Math.min(gapMs, TIME.offlineCapMs),
+    celebrate: true,
+    capped: gapMs > TIME.offlineCapMs,
+  }
+}
+
+function repair(state: GameState): GameState {
+  const stock = emptyStock()
+  for (const id of ITEM_IDS) stock[id] = state.stock?.[id] ?? 0
+  state.stock = stock
+  state.ledger ??= []
+  for (const entry of state.ledger) entry.count ??= 1
+  state.parties ??= []
+  for (const party of state.parties) {
+    party.notice ??= null
+    party.bruises ??= []
+    if (party.flare && !party.flare.ask) party.flare.ask = 'a barley meal'
+  }
+  state.rosterNames ??= {}
+  state.pendingLevels ??= []
+  state.marketMod ??= 0
+  if (state.marketFace === ('curious' as GameState['marketFace'])) state.marketFace = 'pleased'
+  state.heroes ??= []
+  state.recruits ??= []
+  state.legacy ??= { rest: 0, gold: 0, plaques: [] }
+  state.flags ??= {
+    flareAnswered: false,
+    bellDismissed: false,
+    firstExtractionDone: false,
+    forgeStarted: false,
+    returnedOnce: false,
+    notifyFlares: false,
+  }
+  return state
+}
+
+export function parseSave(raw: string, now: number): { state: GameState; gapMs: number } | null {
+  try {
+    const data = JSON.parse(raw) as Partial<SaveBlob>
+    if (!data || data.version !== 1 || !data.state) return null
+    if (typeof data.state.timeMs !== 'number' || !Array.isArray(data.state.heroes) || !data.state.buildings) return null
+    const state = repair(data.state)
+    const savedAt = typeof data.savedAt === 'number' ? data.savedAt : now
+    return { state, gapMs: Math.max(0, now - savedAt) }
+  } catch {
+    return null
+  }
+}
+
+export function readSave(storage: StorageLike, now: number): { state: GameState; gapMs: number } | null {
+  const raw = storage.getItem(SAVE_KEY)
+  if (!raw) return null
+  return parseSave(raw, now)
+}

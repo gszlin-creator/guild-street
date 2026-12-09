@@ -1,0 +1,204 @@
+import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import type { BuildingId } from '../data/buildings'
+import type { SeasonId } from '../data/weather'
+import { hourOf, seasonOf } from '../sim/time'
+import type { GameState } from '../sim/types'
+import { stampGroup } from './blocks'
+import { PLOTS, STREET_END } from './buildings'
+import { buildCity, type City } from './city'
+import { StreetCamera } from './camera'
+import { RENDER, type Look } from './config'
+import { groundStamps } from './ground'
+import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
+import { modelEpoch } from './modelFiles'
+import { createMotes, stepMotes, type Motes } from './particles'
+import { assemblePlots, raisePlots, type PlotNode } from './plots'
+import { PostPass } from './post'
+import { createRenderer } from './scene'
+import { stepHeroes, type HeroActor } from './heroes'
+import { createTownsfolk, stepTownsfolk, type Town } from './townsfolk'
+
+export type { Look } from './config'
+
+/**
+ * The street view. It only reads GameState. Input, lighting, models, and
+ * people live in the neighbouring modules.
+ */
+export class Street {
+  private readonly renderer: WebGLRenderer
+  private readonly scene = new Scene()
+  private readonly camera: PerspectiveCamera
+  private readonly view: StreetCamera
+  private readonly lights: StreetLights
+  private readonly post: PostPass
+  private readonly world = new Group()
+  private readonly actors = new Group()
+  private readonly motes: Motes
+  private roots = new Map<BuildingId, PlotNode>()
+  private heroActors = new Map<string, HeroActor>()
+  private readonly towns: Town[]
+  private builtKey = ''
+  private city: City | null = null
+  private cityKey = ''
+  private cssW = 0
+  private cssH = 0
+  private lastNow = 0
+  private fpsFrames = 0
+  private fpsStamp = 0
+
+  constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
+    const look = detectLook()
+    this.renderer = createRenderer(canvas, look === 'full')
+    this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
+    this.scene.add(this.world, this.actors)
+    this.lights = createLights(this.scene)
+    this.post = new PostPass(this.renderer, look)
+    this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
+    this.scene.add(this.motes.points)
+    const folk = createTownsfolk()
+    this.towns = folk.towns
+    for (const root of folk.roots) this.actors.add(root)
+    this.view = new StreetCamera(canvas, this.camera, onSelect)
+    this.resize()
+  }
+
+  destroy(): void {
+    this.view.destroy()
+    this.post.dispose()
+    this.renderer.dispose()
+  }
+
+  setLook(look: Look): void {
+    try {
+      localStorage.setItem(RENDER.lookKey, look)
+    } catch {
+      /* private mode */
+    }
+    this.post.setLook(look)
+    this.cssW = 0
+    this.resize()
+  }
+
+  lookMode(): Look {
+    return this.post.look
+  }
+
+  postReport(): string {
+    return this.post.report()
+  }
+
+  resize(): void {
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    const width = Math.max(1, rect.width)
+    const height = Math.max(1, rect.height)
+    const ratio = this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1)
+    this.renderer.setPixelRatio(ratio)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.view.cssW = width
+    this.view.cssH = height
+    this.view.aim()
+    this.cssW = width
+    this.cssH = height
+    this.post.resize(Math.floor(width * ratio), Math.floor(height * ratio))
+  }
+
+  focus(id: BuildingId): void {
+    this.view.focus(id)
+  }
+
+  nudge(dir: number): void {
+    this.view.nudge(dir)
+  }
+
+  frame(state: GameState, now: number): void {
+    const dt = this.lastNow ? Math.min(RENDER.camera.maxDt, now - this.lastNow) : RENDER.camera.defaultDt
+    this.lastNow = now
+    this.view.tick()
+    const rect = this.renderer.domElement.getBoundingClientRect()
+    if (Math.abs(rect.width - this.cssW) > 1 || Math.abs(rect.height - this.cssH) > 1) this.resize()
+    const hour = hourOf(state.timeMs)
+    const season = seasonOf(state.timeMs)
+    const night = isNightHour(hour)
+    this.ensureWorld(state, night, season)
+    this.syncCity(night)
+    stepHeroes(this.actors, this.heroActors, state, dt)
+    stepTownsfolk(this.towns, dt)
+    applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
+    stepMotes(this.motes, state, dt, night, this.view.cam)
+    this.view.aim()
+    if (this.city) {
+      for (const layer of this.city.layers) layer.group.position.x = this.view.cam * layer.lag
+      this.city.sky.position.x = this.view.cam
+    }
+    this.post.render(this.scene, this.camera)
+    this.noteFps(now)
+  }
+
+  private ensureWorld(state: GameState, night: boolean, season: SeasonId): void {
+    const wet = state.weather === 'rain' || state.weather === 'storm'
+    const snowy = state.weather === 'snow'
+    const parts = PLOTS.map((plot) => {
+      const built = state.buildings[plot.id]
+      return `${plot.id}:${built.level}:${built.upgradingTo}`
+    }).join(',')
+    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
+    if (key === this.builtKey) {
+      raisePlots(this.roots, state)
+      return
+    }
+    this.builtKey = key
+    this.world.clear()
+    this.world.add(stampGroup(groundStamps(wet || night, snowy, season)))
+    const winter = season === 'winter' || snowy
+    const placed = assemblePlots(this.world, state, night, winter)
+    this.roots = placed.roots
+    const keep = this.post.look === 'full' ? RENDER.fullLampKeep : RENDER.lightLampKeep
+    const lamps = [...placed.lamps].sort((a, b) => b.intensity - a.intensity)
+    this.lights.lamps.forEach((light, index) => {
+      const lamp = lamps[index]
+      if (!lamp || index >= keep) {
+        light.intensity = 0
+        return
+      }
+      light.color.setHex(lamp.color)
+      light.position.set(lamp.x, lamp.y, lamp.z)
+      light.intensity = lamp.intensity
+      light.distance = lamp.distance
+    })
+    raisePlots(this.roots, state)
+  }
+
+  private syncCity(night: boolean): void {
+    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}`
+    if (key === this.cityKey && this.city) return
+    this.cityKey = key
+    if (this.city) this.scene.remove(this.city.root)
+    const city = buildCity(STREET_END, night && this.post.look === 'full')
+    if (this.post.look !== 'full') {
+      for (const layer of city.layers) layer.group.visible = false
+    }
+    this.scene.add(city.root)
+    this.city = city
+  }
+
+  private noteFps(now: number): void {
+    this.fpsFrames += 1
+    if (!this.fpsStamp) this.fpsStamp = now
+    if (now - this.fpsStamp < 500) return
+    const fps = Math.round((this.fpsFrames * 1000) / (now - this.fpsStamp))
+    this.renderer.domElement.dataset.fps = String(fps)
+    this.fpsFrames = 0
+    this.fpsStamp = now
+  }
+}
+
+function detectLook(): Look {
+  try {
+    const saved = localStorage.getItem(RENDER.lookKey)
+    if (saved === 'full' || saved === 'light') return saved
+  } catch {
+    /* private mode */
+  }
+  return 'full'
+}

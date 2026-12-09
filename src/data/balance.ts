@@ -1,0 +1,132 @@
+/**
+ * Guild Street balance knobs.
+ * Times are real milliseconds. Gold is whole coins.
+ * One in-game day is two real hours. A season is twelve in-game days.
+ * Offline progress uses these same numbers, at 1x, and never the debug clock.
+ */
+export const TIME = {
+  dayMs: 2 * 60 * 60 * 1000,
+  seasonDays: 12,
+  /** Dawn is when the guild sleeps and levels are announced. */
+  dawnHour: 5,
+  /** First launch sits in the lilac hour before night. */
+  startHour: 16.75,
+  offlineCapMs: 8 * 60 * 60 * 1000,
+  /** Shorter absences catch up quietly, with no ledger ceremony. */
+  offlineIgnoreMs: 3 * 60 * 1000,
+}
+
+export const RUN = {
+  floorMs: 150_000,
+  bossFloorMs: 200_000,
+  understreetMs: 180_000,
+  marchMs: 20_000,
+  returnMs: 25_000,
+  flareMs: 50_000,
+  courierFastMs: 8_000,
+  courierSlowMs: 70_000,
+  upgradeMs: 45_000,
+  restMs: 90_000,
+  recruitMs: 12 * 60 * 1000,
+  foodEveryMs: 90_000,
+  runnerCost: 12,
+  rescueCost: 36,
+  mercCost: 22,
+  healerGold: 8,
+  scoutCost: 6,
+  recruitCost: 36,
+  startGold: 12,
+  tavernGoldPerDay: 4,
+  foodCapBase: 6,
+  heroCap: 12,
+  maxLevel: 12,
+  maxGuildLevel: 4,
+  ledgerCap: 80,
+  partyCapBase: 1,
+}
+
+/** Floor clear awards this much xp before the night and cope modifiers. */
+export function floorXp(floor: number, cleared: boolean): number {
+  const base = 4 + floor
+  return cleared ? base : Math.max(2, Math.ceil(base * 0.4))
+}
+
+export function xpToNext(level: number): number {
+  return 70 + (level - 1) * 48
+}
+
+export function guildXpNeed(level: number): number {
+  return [0, 24, 60, 120][level] ?? 999
+}
+
+export const MOD = {
+  nightThreat: 1.2,
+  nightLoot: 1.12,
+  nightIncome: 1.35,
+  snowDelve: 1.1,
+  winterThreat: 1.08,
+  summerSell: 1.1,
+  autumnFood: 1.35,
+  autumnMealCost: 0.75,
+  springRecruit: 0.85,
+  springRecruitTime: 0.75,
+  winterIncome: 1.25,
+  nudgeUp: 0.15,
+  nudgeDown: 0.1,
+  /** How hard a floor gets for each level of reach the party is short. */
+  reachGap: 0.35,
+  forgeMarketSell: 1.08,
+  hearthRest: 0.85,
+  copeStep: 0.18,
+  copeFloor: 0.55,
+  retreatKeep: 0.55,
+  rescueKeep: 0.9,
+  retreatMinGold: 2,
+  noFoodPower: 0.84,
+  hungryMorale: 6,
+  masteryEvery: 5,
+  masteryLoot: 0.05,
+  craftMasteryOre: 1,
+  rainCourier: 1.45,
+  snowCourier: 1.7,
+  stormCourier: 1.85,
+  fogCourier: 1.15,
+  cloudyCourier: 1.05,
+  rainIncome: 1.25,
+  snowIncome: 1.35,
+  stormIncome: 1.4,
+  fogThreat: 1.1,
+  stormThreat: 1.12,
+  rainThreat: 1.05,
+  marketLevelSell: 0.06,
+  swiftCourier: 0.85,
+  ropeRescue: 0.8,
+  guildRescue: 0.9,
+  burrowRescue: 0.75,
+  foodHealMorale: 8,
+  potionHeal: 0.4,
+  gearPower: 6,
+  mercPower: 8,
+  scoutLoot: 0.1,
+  pushInjury: 0.2,
+  pushLoot: 0.4,
+  trustHp: 0.2,
+  trustFloors: 2,
+  leaveHaul: 0.3,
+  retreatHaul: 0.45,
+  supportLeave: 0.15,
+  runnerSupplies: 3,
+  cartSupplies: 1,
+  runnerLoot: 0.12,
+  cartLoot: 0.05,
+  sunnyMorale: 8,
+  loyalInjury: 0.72,
+  gloryBoss: 1.15,
+  glorySkip: 0.82,
+  greedyLoot: 1.22,
+  tinkererThreat: 0.88,
+  ratwiseLoot: 1.12,
+  packratExtra: 0.35,
+  lockearSpeed: 1.1,
+  limpSpeed: 1.12,
+}
