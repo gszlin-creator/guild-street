@@ -50,3 +50,15 @@ Look numbers (camera, fog, sky colours, bloom, blur, light levels, cobbles, and 
 **A gear item.** Add the item id to `ITEM_GEAR` with a `.vox` file and a socket name. `origin` in that file's `.json` is the voxel that meets the hand or the head.
 
 **A weather type.** The sim already names the weather. In `lighting.ts`, `applyLighting` is where rain, storm, and fog change the sky and the sun. In `particles.ts`, `stepMotes` is where rain and snow move. A new id needs both, or it will look like a clear day.
+
+## 2D test street
+
+`?r=2d` draws a pixel-art street with `src/render2d` instead of the 3D view. The 3D renderer is still the default, and this path only reads `GameState`. Drag, the side arrows, and tapping a plot behave like the 3D camera. The debug panel (`?dev=1`) can switch between them.
+
+The paintings live in `scripts/sprites/source/`. `scripts/sprites/build_sprites.py` (Pillow and numpy) keys out the magenta, cleans the pink fringe, crops, and area-samples onto one texel size so the buildings land between 96 and 128 pixels tall. The city and the ground use that same density. The goblin sheet is cut into four frames about 32 pixels tall. Every sprite is then snapped to one 40-colour palette. Output, including `manifest.json` (frame sizes and where the windows, the forge mouth, and the cellar glow sit), is `public/sprites/`.
+
+```
+python3 scripts/sprites/build_sprites.py
+```
+
+Back to front, a frame is: the sky gradient for the hour, the blurred city on a slow parallax, a haze band, the plot sprites (or a timber placeholder, or a for-sale stake when the plot is empty and has no painting), the ground tile, townsfolk, heroes, a day or night colour grade, fog, additive glows, embers, then a soft blur on the top and bottom bands. Detail keeps that blur. Simple skips it. The inn, forge, market, and cellar gate use their paintings even before the plot is built, so the test shows the art.

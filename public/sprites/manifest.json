@@ -1,0 +1,144 @@
+{
+  "texel": 7.2578,
+  "palette": 40,
+  "buildings": {
+    "tavern": {
+      "file": "inn.png",
+      "w": 89,
+      "h": 103,
+      "glows": [
+        {
+          "u": 0.229,
+          "v": 0.434,
+          "kind": "warm",
+          "r": 9
+        },
+        {
+          "u": 0.494,
+          "v": 0.489,
+          "kind": "warm",
+          "r": 9
+        },
+        {
+          "u": 0.365,
+          "v": 0.437,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.694,
+          "v": 0.443,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.034,
+          "v": 0.602,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.747,
+          "v": 0.743,
+          "kind": "fire",
+          "r": 7
+        }
+      ]
+    },
+    "forge": {
+      "file": "forge.png",
+      "w": 71,
+      "h": 106,
+      "glows": [
+        {
+          "u": 0.471,
+          "v": 0.708,
+          "kind": "fire",
+          "r": 10
+        },
+        {
+          "u": 0.676,
+          "v": 0.703,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.507,
+          "v": 0.722,
+          "kind": "warm",
+          "r": 7
+        }
+      ]
+    },
+    "market": {
+      "file": "market.png",
+      "w": 68,
+      "h": 104,
+      "glows": [
+        {
+          "u": 0.476,
+          "v": 0.367,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.5,
+          "v": 0.3,
+          "kind": "warm",
+          "r": 8
+        }
+      ]
+    },
+    "gate": {
+      "file": "cellar-gate.png",
+      "w": 129,
+      "h": 128,
+      "glows": [
+        {
+          "u": 0.158,
+          "v": 0.344,
+          "kind": "fire",
+          "r": 12
+        },
+        {
+          "u": 0.256,
+          "v": 0.344,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.198,
+          "v": 0.453,
+          "kind": "fire",
+          "r": 7
+        },
+        {
+          "u": 0.58,
+          "v": 0.56,
+          "kind": "green",
+          "r": 16
+        }
+      ]
+    }
+  },
+  "goblin": {
+    "h": 32,
+    "w": 18,
+    "frames": [
+      "goblin-0.png",
+      "goblin-1.png",
+      "goblin-2.png",
+      "goblin-3.png"
+    ]
+  },
+  "city": {
+    "file": "bg-city.png",
+    "w": 176,
+    "h": 99
+  },
+  "ground": {
+    "file": "street-ground.png",
+    "w": 176,
+    "h": 99
+  }
+}

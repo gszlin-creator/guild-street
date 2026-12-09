@@ -1,5 +1,6 @@
 import type { BuildingId } from '../data/buildings'
-import { Street } from '../render/street'
+import { Street, type Look } from '../render/street'
+import { Street2D } from '../render2d/street'
 import {
   acknowledgeMeet,
   debugCrown,
@@ -25,6 +26,21 @@ import {
   type Tab,
   type Ui,
 } from './views'
+
+interface StreetHandle {
+  destroy(): void
+  setLook(look: Look): void
+  lookMode(): Look
+  postReport(): string
+  resize(): void
+  focus(id: BuildingId): void
+  nudge(dir: number): void
+  frame(state: GameState, now: number): void
+}
+
+function rendererMode(): '2d' | '3d' {
+  return new URLSearchParams(location.search).get('r') === '2d' ? '2d' : '3d'
+}
 
 interface Session {
   state: GameState
@@ -72,7 +88,7 @@ export function start(root: HTMLElement): void {
   const app = el('div', 'app')
   const goals = el('header', 'goals')
   const pane = el('div', 'street-pane')
-  const canvas = el('canvas')
+  let canvas = el('canvas')
   const hud = el('div', 'street-hud')
   const clock = el('button', 'clock')
   clock.type = 'button'
@@ -104,16 +120,24 @@ export function start(root: HTMLElement): void {
   const devHost = el('div', 'dev-overlay')
   root.replaceChildren(app, modals, devHost, toast)
 
-  const street = new Street(canvas, (id) => {
+  const onPick = (id: BuildingId): void => {
     session.building = id
     session.tab = 'street'
     session.error = ''
     street.focus(id)
     render()
-  })
+  }
+  function createStreet(mode: '2d' | '3d'): StreetHandle {
+    const next = el('canvas')
+    canvas.replaceWith(next)
+    canvas = next
+    const view: StreetHandle = mode === '2d' ? new Street2D(next, onPick) : new Street(next, onPick)
+    lookBtn.textContent = view.lookMode() === 'full' ? 'Detail' : 'Simple'
+    return view
+  }
+  let street = createStreet(rendererMode())
   panLeft.addEventListener('click', () => street.nudge(-1))
   panRight.addEventListener('click', () => street.nudge(1))
-  lookBtn.textContent = street.lookMode() === 'full' ? 'Detail' : 'Simple'
   lookBtn.addEventListener('click', () => {
     const next = street.lookMode() === 'full' ? 'light' : 'full'
     street.setLook(next)
@@ -313,6 +337,18 @@ export function start(root: HTMLElement): void {
     box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
     box.append(btn('Place the crown', 'ghost small', () => runDev('crown')))
     box.append(btn('Dress the goblin', 'ghost small', () => runDev('dress')))
+    box.append(btn(rendererMode() === '2d' ? '3D street' : '2D street', 'ghost small', () => {
+      const next = rendererMode() === '2d' ? '3d' : '2d'
+      const params = new URLSearchParams(location.search)
+      if (next === '2d') params.set('r', '2d')
+      else params.delete('r')
+      const query = params.toString()
+      history.replaceState(null, '', query ? `${location.pathname}?${query}` : location.pathname)
+      street.destroy()
+      street = createStreet(next)
+      street.resize()
+      render()
+    }))
     return box
   }
 
