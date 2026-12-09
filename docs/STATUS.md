@@ -37,3 +37,13 @@ Renderer split, then the 2D test street, then the 2.5D pass with the ugly goblin
 - `b547d00` — Lit 2.5D street: parallax planes, normal maps, point lights, perspective cobbles, and the squat goblin cut from `goblin-parts-ugly.jpg`, with `handR`, `handL`, and `head` sockets.
 
 3D is still the default on the live site. Docs for other agents landed in the commit that added this file.
+
+### 2026-12-09
+
+Source moved to GitHub; Pages now deploys from Actions on push to main.
+
+- `b87dd32` — Merged the source history (`3116d33`) into `main` without rewriting it. The previous built site is `site-archive` at `6c69bed`. The prototype branch `cursor/guild-street-prototype-a347` is `126af49`.
+- `64ac2bf` — Vite `base` is `/guild-street/`. `.github/workflows/pages.yml` runs `npm ci`, `npm test`, and `npm run build` on push to `main`, then publishes `dist` to `gh-pages`.
+- `c43f1fa` — The publish step authenticates with the Actions token. Workflow run [48433756330](https://github.com/gszlin-creator/guild-street/actions/runs/48433756330) succeeded.
+
+The token cannot change the Pages source (`pages=write` and `administration=write` are missing). Pages is still “Deploy from a branch”, branch `main`, folder `/`. That serves the source `index.html`, not the build. Switch it to branch `gh-pages`, folder `/ (root)`.
