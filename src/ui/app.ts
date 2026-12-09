@@ -16,7 +16,7 @@ import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/s
 import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
 import { btn, el } from './dom'
-import { hoursAway, when } from './format'
+import { hoursAway, pillWhen } from './format'
 import {
   fillSheet,
   paintGoals,
@@ -85,13 +85,21 @@ export function start(root: HTMLElement): void {
   devToggle.type = 'button'
   devToggle.hidden = true
   hud.append(clock, lookBtn, devToggle, gold)
-  pane.append(canvas, hud)
+  const panLeft = el('button', 'pan left')
+  panLeft.type = 'button'
+  panLeft.textContent = '‹'
+  panLeft.setAttribute('aria-label', 'Scroll the street left')
+  const panRight = el('button', 'pan right')
+  panRight.type = 'button'
+  panRight.textContent = '›'
+  panRight.setAttribute('aria-label', 'Scroll the street right')
+  pane.append(canvas, hud, goals, panLeft, panRight)
   const sheetWrap = el('div', 'sheet')
   const sheet = el('div', 'sheet-scroll')
   sheetWrap.append(sheet)
   const tabs = el('nav', 'tabs')
   const toast = el('div', 'toast')
-  app.append(goals, pane, sheetWrap, tabs)
+  app.append(pane, sheetWrap, tabs)
   const modals = el('div')
   const devHost = el('div', 'dev-overlay')
   root.replaceChildren(app, modals, devHost, toast)
@@ -103,6 +111,8 @@ export function start(root: HTMLElement): void {
     street.focus(id)
     render()
   })
+  panLeft.addEventListener('click', () => street.nudge(-1))
+  panRight.addEventListener('click', () => street.nudge(1))
   lookBtn.textContent = street.lookMode() === 'full' ? 'Detail' : 'Simple'
   lookBtn.addEventListener('click', () => {
     const next = street.lookMode() === 'full' ? 'light' : 'full'
@@ -191,7 +201,7 @@ export function start(root: HTMLElement): void {
     paintTabs(tabs, session.tab, view.go, session.state)
     fillSheet(sheet, view)
     paintLive(session.state)
-    clock.textContent = when(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
     toast.textContent = session.toast
     modals.replaceChildren()
     const modal = buildModal()
@@ -290,6 +300,7 @@ export function start(root: HTMLElement): void {
     }
     box.append(speeds)
     box.append(btn('Skip to night', 'ghost small', () => runDev('night')))
+    box.append(btn('Noon', 'ghost small', () => runDev('noon')))
     box.append(btn('End the day', 'ghost small', () => runDev('dawn')))
     box.append(btn('Rain', 'ghost small', () => runDev('rain')))
     box.append(btn('Snow', 'ghost small', () => runDev('snow')))
@@ -306,6 +317,7 @@ export function start(root: HTMLElement): void {
 
   function runDev(id: string): void {
     if (id === 'night') note(jumpToHour(session.state, 20))
+    else if (id === 'noon') note(jumpToHour(session.state, 12))
     else if (id === 'dawn') note(jumpToHour(session.state, 5))
     else if (id === 'rain' || id === 'snow' || id === 'clear') session.state.weather = id
     else if (id === 'flare') {
@@ -355,7 +367,7 @@ export function start(root: HTMLElement): void {
     }
     street.frame(session.state, nowMs)
     paintLive(session.state)
-    clock.textContent = when(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
     requestAnimationFrame(frame)
   }
 

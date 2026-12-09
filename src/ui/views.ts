@@ -592,7 +592,6 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
 function ledgerSheet(host: HTMLElement, ui: Ui): void {
   host.append(head(ui.state, 'LEDGER'))
   const card = el('div', 'card')
-  card.append(el('p', 'dim', 'Guild Street. A hobby of George Lin.'))
   if (!ui.state.ledger.length) card.append(el('p', 'muted', 'Nothing written yet.'))
   for (const entry of ui.state.ledger.slice(0, 40)) {
     const times = entry.count > 1 ? ` × ${entry.count}` : ''

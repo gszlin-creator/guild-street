@@ -4,8 +4,8 @@ import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
 
-/** Heroes are a little finer than the buildings, about 18 blocks tall. */
-const U = 0.09
+/** Chibi scale. The head is about 40% of the figure. */
+const U = 0.13
 const BOX = new BoxGeometry(1, 1, 1)
 
 export interface FigureSpec {
@@ -34,7 +34,7 @@ function add(
   color: number,
   extra: { emissive?: number; intensity?: number; roughness?: number; metalness?: number } = {},
 ): Mesh {
-  const mesh = new Mesh(BOX, material({ color, roughness: extra.roughness ?? 0.78, metalness: extra.metalness ?? 0.02, emissive: extra.emissive, intensity: extra.intensity }))
+  const mesh = new Mesh(BOX, material({ color, roughness: extra.roughness ?? 0.72, metalness: extra.metalness ?? 0.02, emissive: extra.emissive, intensity: extra.intensity }))
   mesh.scale.set(w * U, h * U, d * U)
   mesh.position.set((x + w / 2) * U, (y + h / 2) * U, (z + d / 2) * U)
   parent.add(mesh)
@@ -48,10 +48,11 @@ function pivot(parent: Group, x: number, y: number, z: number): Group {
   return group
 }
 
-function tunic(classId: ClassId): number {
+function tunic(classId: ClassId, species: SpeciesId): number {
+  if (species === 'goblin') return 0x6a4630
   if (classId === 'striker') return 0x8a3d32
-  if (classId === 'warden') return 0x2c3a55
-  return 0x6a4630
+  if (classId === 'warden') return 0x2c3d62
+  return 0x3d5a40
 }
 
 function bladeKind(weapon: ItemId | null): 'knife' | 'sword' | null {
@@ -65,54 +66,53 @@ export function makeFigure(spec: FigureSpec): Figure {
   const bob = new Group()
   root.add(bob)
   const skin = skinOf(spec.species, spec.seed)
-  const cloth = spec.town ? 0x5c4636 : tunic(spec.classId)
-  const wide = spec.species === 'burrowkin' || spec.species === 'stonebound' || spec.species === 'mirefolk'
-  const bodyW = wide ? 7 : 5
-  const bodyX = wide ? -3.5 : -2.5
+  const cloth = spec.town ? 0x6a5344 : tunic(spec.classId, spec.species)
+  const wide = spec.species === 'burrowkin' || spec.species === 'stonebound'
+  const bodyW = wide ? 4.2 : 3.4
+  const bodyX = -bodyW / 2
 
-  const hipL = pivot(bob, bodyX + 1, 7, 0)
-  const hipR = pivot(bob, bodyX + bodyW - 2, 7, 0)
-  add(hipL, -1, -6, -1, 2, 6, 2, 0x3a2a22)
-  add(hipR, -1, -6, -1, 2, 6, 2, 0x3a2a22)
-  add(hipL, -1, -7, -1, 2, 2, 3, 0x2a211c)
-  add(hipR, -1, -7, -1, 2, 2, 3, 0x2a211c)
+  const hipL = pivot(bob, bodyX + 0.7, 3.2, 0)
+  const hipR = pivot(bob, bodyX + bodyW - 1.5, 3.2, 0)
+  add(hipL, -0.55, -3.1, -0.55, 1.1, 3.1, 1.1, 0x3a2a22)
+  add(hipR, -0.55, -3.1, -0.55, 1.1, 3.1, 1.1, 0x3a2a22)
+  add(hipL, -0.65, -3.5, -0.7, 1.3, 0.7, 1.6, 0x241810)
+  add(hipR, -0.65, -3.5, -0.7, 1.3, 0.7, 1.6, 0x241810)
 
-  add(bob, bodyX, 6, -1.5, bodyW, 6, 3, cloth)
-  if (spec.armour === 'mail') {
-    add(bob, bodyX - 0.2, 6.2, -1.7, bodyW + 0.4, 5, 3.4, 0x8d939c, { metalness: 0.55, roughness: 0.32 })
-  }
-  if (spec.armour === 'leathers') {
-    add(bob, bodyX, 7, -1.8, bodyW, 4, 1, 0x6a4630, { roughness: 0.7 })
-  }
+  add(bob, bodyX, 3, -1.1, bodyW, 3.2, 2.2, cloth)
+  add(bob, bodyX + 0.3, 3.1, 1.05, bodyW - 0.6, 1.6, 0.25, shade(cloth))
 
-  const armL = pivot(bob, bodyX, 11, 0)
-  const armR = pivot(bob, bodyX + bodyW, 11, 0)
-  add(armL, -2, -5, -1, 2, 5, 2, skin)
-  add(armR, 0, -5, -1, 2, 5, 2, skin)
+  const armL = pivot(bob, bodyX, 5.6, 0)
+  const armR = pivot(bob, bodyX + bodyW, 5.6, 0)
+  add(armL, -1.15, -2.6, -0.55, 1.15, 2.6, 1.1, skin)
+  add(armR, 0, -2.6, -0.55, 1.15, 2.6, 1.1, skin)
 
-  const headY = spec.species === 'stonebound' ? 11 : 12
-  add(bob, bodyX, headY, -2, bodyW, spec.species === 'mirefolk' ? 5 : 5, 4, skin)
-  speciesBits(bob, spec.species, bodyX, bodyW, skin)
+  const headW = bodyW + 2.2
+  const headX = -headW / 2
+  add(bob, headX, 6.3, -1.7, headW, 4.6, 3.4, skin)
+  face(bob, spec.species, headX, headW, skin)
+  speciesBits(bob, spec.species, headX, headW, skin)
 
-  const headGear = pivot(bob, bodyX + bodyW / 2, headY + 5, 0)
-  const back = pivot(bob, 0, 9, -2)
+  const headGear = pivot(bob, 0, 10.6, 0)
+  const back = pivot(bob, 0, 5.2, -1.3)
   if (!spec.town) attachGear(spec, headGear, armL, armR, back, cloth)
+  else if (spec.species === 'goblin') hood(headGear)
 
   const chest = new Group()
   back.add(chest)
-  add(chest, -1.2, 0, -1.5, 2.4, 2.2, 2, 0x6a4a2c)
-  add(chest, -1, 1.6, -1.2, 2, 0.6, 1.6, 0xc4a15a, { metalness: 0.4, roughness: 0.4 })
+  add(chest, -0.8, 0, -1.1, 1.6, 1.5, 1.3, 0x6a4a2c)
+  add(chest, -0.7, 1.3, -0.9, 1.4, 0.3, 1, 0xc4a15a, { metalness: 0.45, roughness: 0.4 })
   chest.visible = false
 
+  root.scale.setScalar(1.7)
   return {
     root,
     setStep(phase, moving) {
-      const swing = moving ? Math.sin(phase) : Math.sin(phase * 0.4) * 0.22
-      hipL.rotation.x = swing * 0.75
-      hipR.rotation.x = -swing * 0.75
-      armL.rotation.x = -swing * 0.55
-      armR.rotation.x = swing * 0.55
-      bob.position.y = Math.abs(swing) * 0.045
+      const swing = moving ? Math.sin(phase) : Math.sin(phase * 0.35) * 0.2
+      hipL.rotation.x = swing * 0.7
+      hipR.rotation.x = -swing * 0.7
+      armL.rotation.x = -swing * 0.5
+      armR.rotation.x = swing * 0.5
+      bob.position.y = Math.abs(swing) * 0.04
     },
     setCarry(on) {
       chest.visible = on
@@ -120,77 +120,92 @@ export function makeFigure(spec: FigureSpec): Figure {
   }
 }
 
-function skinOf(species: SpeciesId, seed: number): number {
-  const shift = (seed % 5) * 0x040200
-  if (species === 'goblin') return 0x6a9a42 + (seed % 3) * 0x040800
-  if (species === 'burrowkin') return 0x8a6244
-  if (species === 'corvi') return 0x2a2c34
-  if (species === 'mirefolk') return 0x6e9a48 + (seed % 2) * 0x081000
-  if (species === 'stonebound') return 0x8a8e96
-  return 0xd2a07a + shift
+function shade(color: number): number {
+  const r = Math.max(0, ((color >> 16) & 255) - 28)
+  const g = Math.max(0, ((color >> 8) & 255) - 24)
+  const b = Math.max(0, (color & 255) - 20)
+  return (r << 16) | (g << 8) | b
 }
 
-function speciesBits(bob: Group, species: SpeciesId, bodyX: number, bodyW: number, skin: number): void {
+function skinOf(species: SpeciesId, seed: number): number {
+  if (species === 'goblin') return 0x6ea84a + (seed % 3) * 0x041000
+  if (species === 'burrowkin') return 0x8a6244
+  if (species === 'corvi') return 0x2c2e36
+  if (species === 'mirefolk') return 0x6e9a48
+  if (species === 'stonebound') return 0x8d9198
+  return 0xd2a07a + (seed % 4) * 0x040200
+}
+
+function face(bob: Group, species: SpeciesId, headX: number, headW: number, skin: number): void {
+  const eye = species === 'corvi' ? 0xf0c24a : 0x1a140e
+  const y = 8.15
+  const z = 1.55
+  add(bob, headX + headW * 0.22, y, z, 0.7, 0.7, 0.25, eye)
+  add(bob, headX + headW * 0.62, y, z, 0.7, 0.7, 0.25, eye)
+  add(bob, headX + headW * 0.32, y + 0.35, z + 0.12, 0.22, 0.22, 0.12, 0xf4efe4)
+  add(bob, headX + headW * 0.72, y + 0.35, z + 0.12, 0.22, 0.22, 0.12, 0xf4efe4)
+  add(bob, headX + headW * 0.38, y - 0.7, z, headW * 0.24, 0.22, 0.18, shade(skin))
+}
+
+function speciesBits(bob: Group, species: SpeciesId, headX: number, headW: number, skin: number): void {
   if (species === 'goblin') {
-    const earL = add(bob, bodyX - 2, 14, -1, 2, 2, 1, skin)
-    const earR = add(bob, bodyX + bodyW, 14, -1, 2, 2, 1, skin)
-    earL.rotation.z = 0.5
-    earR.rotation.z = -0.5
-    add(bob, bodyX + 1, 14, 1.6, 1, 1, 1, 0x1c140c)
-    add(bob, bodyX + bodyW - 2, 14, 1.6, 1, 1, 1, 0x1c140c)
-    add(bob, bodyX + 1.2, 14.4, 2.3, 0.4, 0.4, 0.3, 0xf2e2b0)
-    add(bob, bodyX + bodyW - 1.8, 14.4, 2.3, 0.4, 0.4, 0.3, 0xf2e2b0)
+    const earL = add(bob, headX - 1.3, 7.6, 0.2, 1.5, 2.2, 0.45, skin)
+    const earR = add(bob, headX + headW - 0.2, 7.6, 0.2, 1.5, 2.2, 0.45, skin)
+    earL.rotation.z = 0.7
+    earR.rotation.z = -0.7
   } else if (species === 'human') {
-    add(bob, bodyX, 16, -2, bodyW, 2, 4, 0x3a2418)
-    add(bob, bodyX + 1, 14, 2, 1, 1, 1, 0x2a2018)
-    add(bob, bodyX + bodyW - 2, 14, 2, 1, 1, 1, 0x2a2018)
+    add(bob, headX + 0.3, 10.2, -1.5, headW - 0.6, 1.3, 3, 0x3a2418)
   } else if (species === 'burrowkin') {
-    add(bob, bodyX, 14, -1, bodyW, 2, 2, 0xf2eadc)
-    add(bob, bodyX - 1, 15, -1, 2, 2, 2, skin)
-    add(bob, bodyX + bodyW - 1, 15, -1, 2, 2, 2, skin)
-    add(bob, bodyX + 2, 13, 2, 3, 1, 2, 0x4a3428)
+    add(bob, headX + 0.4, 8.4, -0.4, headW - 0.8, 1.1, 1.2, 0xf2eadc)
+    add(bob, headX - 0.4, 8.6, 0.1, 1.1, 1.2, 1, skin)
+    add(bob, headX + headW - 0.7, 8.6, 0.1, 1.1, 1.2, 1, skin)
+    add(bob, headX + headW * 0.35, 7.5, 1.5, 1.6, 0.7, 1.1, 0x4a3428)
   } else if (species === 'corvi') {
-    add(bob, bodyX + 1.5, 13, 2, 2, 1, 3, 0xe0a050)
-    add(bob, bodyX - 1, 8, -1, 1, 5, 4, 0x1c1e26)
-    add(bob, bodyX + bodyW, 8, -1, 1, 5, 4, 0x1c1e26)
-    add(bob, bodyX + 1, 15, 1, 1, 1, 1, 0xffe08a, { emissive: 0xffd080, intensity: 0.4 })
+    add(bob, headX + headW * 0.35, 7.6, 1.6, 1.3, 0.7, 1.6, 0xe0a050)
+    add(bob, headX - 0.6, 6.4, -0.6, 0.5, 2.4, 2.4, 0x1c1e26)
+    add(bob, headX + headW, 6.4, -0.6, 0.5, 2.4, 2.4, 0x1c1e26)
   } else if (species === 'mirefolk') {
-    add(bob, bodyX, 15, 1, 2, 2, 2, 0xc8e070, { emissive: 0xffe080, intensity: 0.45, roughness: 0.3 })
-    add(bob, bodyX + bodyW - 2, 15, 1, 2, 2, 2, 0xc8e070, { emissive: 0xffe080, intensity: 0.45, roughness: 0.3 })
-    add(bob, bodyX + 1, 8, 1.2, bodyW - 2, 2, 1, 0xc6d49a)
+    add(bob, headX + 0.5, 7.2, 1.2, headW - 1, 1.2, 0.4, 0xc6d49a)
   } else {
-    add(bob, bodyX + 1, 13, 1, 2, 1, 1, 0x9ae0c8, { emissive: 0x7dffe0, intensity: 0.6 })
-    add(bob, bodyX + 1, 10, -1, 2, 2, 1, 0x4a6a40)
+    add(bob, headX + 1, 7.4, 0.4, 1.1, 0.5, 0.4, 0x9ae0c8, { emissive: 0x7dffe0, intensity: 0.5 })
+    add(bob, headX + 1, 6.6, -1.4, 1.2, 1.1, 0.4, 0x4a6a40)
   }
+}
+
+function hood(head: Group): void {
+  add(head, -3.1, -1.2, -2, 6.2, 1.5, 4.2, 0x5a3a28, { roughness: 0.75 })
+  add(head, -3.3, -2.6, -2.1, 0.7, 2.2, 3.6, 0x4a301c)
+  add(head, 2.6, -2.6, -2.1, 0.7, 2.2, 3.6, 0x4a301c)
+  add(head, -2.6, -3.4, -2, 5.2, 2.4, 0.35, 0x5a3a28, { roughness: 0.8 })
 }
 
 function attachGear(spec: FigureSpec, head: Group, armL: Group, armR: Group, back: Group, cloth: number): void {
-  if (spec.armour === 'leathers') {
-    add(head, -2.6, -1, -2.2, 5.2, 2, 4.4, 0x5a3a28, { roughness: 0.75 })
-    add(head, -2.8, -3, -2.4, 1, 3, 4, 0x5a3a28)
-    add(head, 1.8, -3, -2.4, 1, 3, 4, 0x5a3a28)
-  }
+  const wantsHood = spec.species === 'goblin' || spec.armour === 'leathers' || spec.classId === 'scout'
+  if (wantsHood && spec.armour !== 'mail') hood(head)
   if (spec.armour === 'mail') {
-    add(head, -2.4, -1, -2.2, 4.8, 2.2, 4.2, 0x9aa0a8, { metalness: 0.6, roughness: 0.28 })
-    add(head, -2.6, -2.2, 1.2, 5.2, 1.2, 1, 0x6a7078, { metalness: 0.5, roughness: 0.3 })
-    add(armL, -3.2, -7, -0.4, 3, 4, 1, 0x8d939c, { roughness: 0.35, metalness: 0.55 })
-    add(armL, -2.6, -6.4, 0.4, 1.8, 2.6, 0.4, 0xc4a15a, { metalness: 0.45, roughness: 0.35 })
+    add(head, -2.6, -1.1, -1.8, 5.2, 1.5, 3.8, 0x2a2e34)
+    add(head, -2.4, -0.9, -1.6, 4.8, 1.3, 3.4, 0xb0b6be, { metalness: 0.65, roughness: 0.28 })
+    add(armL, -2.4, -4.2, -0.7, 0.35, 2.6, 1.8, 0x1a1c20)
+    add(armL, -2.2, -4, -0.5, 2.2, 2.4, 0.45, 0x9aa2ac, { metalness: 0.55, roughness: 0.32 })
   }
   const blade = bladeKind(spec.weapon)
   if (blade) {
-    const len = blade === 'sword' ? 7 : 4
-    add(armR, -0.4, -6.2, -0.4, 1, 1.4, 1, 0x6a4630)
-    add(armR, -0.3, -6.2 - len, -0.2, 0.7, len, 0.5, spec.weapon === 'crownblade' ? 0xf0e2b0 : 0xd5d8de, {
-      metalness: 0.7,
-      roughness: 0.22,
+    const len = blade === 'sword' ? 4.2 : 2.6
+    add(armR, 0.15, -3.4, -0.15, 0.7, 0.7, 0.5, 0x241810)
+    add(armR, 0.3, -3.3 - len, -0.05, 0.28, len, 0.18, 0x1a1c20)
+    add(armR, 0.38, -3.2 - len, 0.02, 0.16, len - 0.2, 0.1, spec.weapon === 'crownblade' ? 0xf0e2b0 : 0xe4e8ee, {
+      metalness: 0.75,
+      roughness: 0.2,
       emissive: spec.weapon === 'crownblade' ? 0xc4a15a : 0x000000,
-      intensity: 0.4,
+      intensity: 0.35,
     })
   }
   if (spec.classId === 'scout' || spec.armour) {
-    add(back, -1.5, -1, -1.6, 3, 4, 1.6, 0x6a4630, { roughness: 0.8 })
+    add(back, -0.9, -0.4, -1.3, 0.3, 2.2, 1.3, 0x241810)
+    add(back, -0.7, -0.2, -1.1, 1.6, 2, 1.1, 0x6a4630, { roughness: 0.8 })
   }
-  if (spec.armour) {
-    add(back, -2.2, 1, 0.2, 4.4, 5, 0.4, cloth, { roughness: 0.85 })
+  if (spec.armour || spec.species === 'goblin') {
+    add(back, -1.6, 0.4, 0.15, 3.2, 3.2, 0.2, 0x241810)
+    add(back, -1.45, 0.55, 0.28, 2.9, 2.9, 0.18, cloth, { roughness: 0.82 })
   }
 }

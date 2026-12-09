@@ -206,12 +206,31 @@ export class Street {
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
-    this.camera.fov = width / height > 1.15 ? 38 : 32
-    this.camera.updateProjectionMatrix()
+    this.aim()
     this.cssW = width
     this.cssH = height
     this.mountTarget(Math.floor(width * ratio), Math.floor(height * ratio))
     this.clamp()
+  }
+
+  /** About 34° across the frame, looked down at 38°, so cobbles sit in front of the houses. */
+  private aim(): void {
+    const aspect = Math.max(0.45, this.camera.aspect || 1)
+    const hFov = (34 * Math.PI) / 180
+    const vFov = 2 * Math.atan(Math.tan(hFov / 2) / aspect)
+    this.camera.fov = (vFov * 180) / Math.PI
+    const span = aspect > 1.05 ? 15 : aspect > 0.8 ? 12 : 10.5
+    const dist = (span / 2) / Math.tan(hFov / 2)
+    const pitch = (38 * Math.PI) / 180
+    const lookY = 1.55
+    const lookZ = 4.2
+    this.camera.position.set(this.cam, lookY + Math.sin(pitch) * dist, lookZ + Math.cos(pitch) * dist)
+    this.camera.lookAt(this.cam, lookY, lookZ)
+    this.camera.updateProjectionMatrix()
+  }
+
+  nudge(dir: number): void {
+    this.velocity += dir * 0.35
   }
 
   private applyPostUniforms(): void {
@@ -273,8 +292,7 @@ export class Street {
     this.fill.position.set(this.cam, 2.4, 4.2)
     this.fill.intensity = night ? 14 : 6
     this.drift(state, dt, night)
-    this.camera.position.set(this.cam, 6.2, 11.4)
-    this.camera.lookAt(this.cam, 1.35, 0.4)
+    this.aim()
     if (!this.postActive) {
       this.renderer.setRenderTarget(null)
       this.renderer.render(this.scene, this.camera)
@@ -333,7 +351,7 @@ export class Street {
     this.roots.clear()
     const winter = season === 'winter' || snowy
     const stamps: Stamp[] = []
-    this.layStreet(stamps, wet, snowy, season)
+    this.layStreet(stamps, wet || night, snowy, season)
     this.world.add(stampGroup(stamps))
     const lamps: { x: number; y: number; z: number; color: number; intensity: number; distance: number }[] = []
     for (const plot of PLOTS) {
@@ -397,22 +415,24 @@ export class Street {
 
   private hangSign(name: string, plotX: number): void {
     const mesh = signMesh(name)
-    mesh.position.set(plotX + 1.6, 2.35, 2.2)
+    mesh.position.set(plotX + 0.7, 1.55, 2.7)
     this.world.add(mesh)
   }
 
   private layStreet(stamps: Stamp[], wet: boolean, snowy: boolean, season: SeasonId): void {
     const gate = PLOTS.find((plot) => plot.id === 'gate')
-    const cols = Math.ceil(STREET_END / U) + 6
-    for (let x = -6; x < cols; x += 2) {
-      for (let z = 14; z < 40; z += 2) {
+    const cols = Math.ceil(STREET_END / U) + 8
+    put(stamps, -12, -0.55, 8, cols + 24, 0.55, 130, 0x2c2824, { roughness: 0.95, metalness: 0 })
+    const glossy = wet
+    for (let x = -8; x < cols; x += 2.15) {
+      for (let z = 14; z < 120; z += 2.15) {
         const worldX = x * U
-        if (gate && worldX > gate.x + 0.4 && worldX < gate.x + gate.w - 0.3 && z > 16 && z < 34) continue
-        const n = hash(x, z)
-        const color = snowy ? 0xeef3f8 : wet ? (n > 0.5 ? 0x3e4650 : 0x55606a) : n > 0.66 ? 0x8a8176 : n > 0.33 ? 0x6e675e : 0x5c564e
-        put(stamps, x, 0, z, 1.92, n > 0.8 ? 1.35 : 1, 1.92, color, {
-          roughness: wet ? 0.14 : snowy ? 0.96 : 0.62,
-          metalness: wet ? 0.22 : 0.04,
+        if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) continue
+        const n = hash(Math.round(x * 3), Math.round(z * 3))
+        const color = snowy ? 0xe7eef6 : wet ? (n > 0.55 ? 0x3a4550 : 0x5c6a76) : n > 0.72 ? 0x8e8680 : n > 0.4 ? 0x6e6760 : 0x574f48
+        put(stamps, x + (n - 0.5) * 0.2, 0, z + ((1 - n) - 0.5) * 0.15, 1.22, 0.55 + n * 0.45, 1.22, color, {
+          roughness: glossy ? 0.2 : 0.58,
+          metalness: glossy ? 0.24 : 0.04,
         })
       }
     }
@@ -438,7 +458,7 @@ export class Street {
         figure,
         key: kind,
         x: 2 + index * 4.5,
-        z: 3.15 + (index % 2) * 0.45,
+        z: 4.7 + (index % 2) * 0.4,
         dir: index % 2 === 0 ? 1 : -1,
         phase: index,
       })
@@ -495,10 +515,10 @@ export class Street {
   private sky(hour: number, season: SeasonId, weather: WeatherId, night: boolean): void {
     const dusk = hour >= 16.5 && hour < 20
     const dawn = hour >= 5 && hour < 8
-    let top = night ? 0x0c1422 : dusk ? 0x3a2a48 : dawn ? 0x6a78a0 : 0x87a0c4
-    let horizon = night ? 0x1a2436 : dusk ? 0xc47a58 : dawn ? 0xf0c4a0 : 0xc9d4e4
-    let sun = night ? 0x8aa0c8 : dusk || dawn ? 0xffb27a : 0xfff4e0
-    let sunPower = night ? 0.42 : dusk ? 0.9 : 1.15
+    let top = night ? 0x24344e : dusk ? 0x6e4e72 : dawn ? 0xf0b48a : 0x87b7df
+    let horizon = night ? 0x4a5c78 : dusk ? 0xf2b48a : dawn ? 0xf8d2b0 : 0xf6d2a4
+    let sun = night ? 0xb7c8e4 : dusk || dawn ? 0xffc48a : 0xfff6e4
+    let sunPower = night ? 0.5 : dusk ? 1.25 : 2.6
     if (weather === 'rain' || weather === 'storm' || weather === 'fog') {
       top = night ? 0x101820 : 0x5c6a78
       horizon = night ? 0x1a222c : 0x8a94a0
@@ -508,12 +528,13 @@ export class Street {
     if (season === 'autumn' && !night && !dusk) sun = 0xffe0c0
     this.scene.background = new Color(top)
     this.fog.color.setHex(horizon)
-    this.fog.density = weather === 'fog' ? 0.075 : weather === 'storm' ? 0.05 : 0.034
-    this.hemi.color.setHex(night ? 0x223044 : 0xc5d4e8)
-    this.hemi.groundColor.setHex(0x3a2a22)
-    this.hemi.intensity = night ? 0.38 : 0.85
+    this.fog.density = weather === 'fog' ? 0.055 : weather === 'storm' ? 0.04 : night ? 0.022 : 0.012
+    this.hemi.color.setHex(night ? 0x8aa4c8 : dusk ? 0xd7c4b0 : 0xfff3df)
+    this.hemi.groundColor.setHex(0x8a6248)
+    this.hemi.intensity = night ? 0.7 : dusk ? 0.72 : 0.45
     this.sun.color.setHex(sun)
-    this.sun.intensity = sunPower * 1.25
+    this.sun.intensity = sunPower
+    this.renderer.toneMappingExposure = night ? 1.25 : dusk ? 1.32 : 1.35
     this.sun.position.set(dusk ? 10 : -6, night ? 6 : 14, 8)
   }
 
@@ -624,9 +645,9 @@ function placeHero(
   const party = state.parties.find((item) => item.heroIds.includes(hero.id))
   const index = party ? Math.max(0, party.heroIds.indexOf(hero.id)) : state.heroes.indexOf(hero)
   const homeX = tavern.x + 0.8 + (index % 4) * 0.48
-  const homeZ = 3.35 + (index % 2) * 0.4
+  const homeZ = 5.1 + (index % 2) * 0.45
   const gateX = gate.x + gate.w * 0.5
-  const gateZ = 3.5
+  const gateZ = 5.3
   if (!party || hero.status !== 'away') {
     return { x: homeX, y: 0, z: homeZ, face: 0.2, moving: false, carry: false, hidden: false }
   }

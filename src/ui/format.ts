@@ -8,6 +8,10 @@ export function coins(n: number): string {
   return Math.max(0, Math.floor(n)).toLocaleString('en-GB')
 }
 
+export function pillWhen(state: GameState): string {
+  return `Day ${dayIndex(state.timeMs) + 1} · ${clockLabel(state.timeMs)}`
+}
+
 export function when(state: GameState): string {
   const season = SEASON_INFO[seasonOf(state.timeMs)].name
   const weather = WEATHER_INFO[state.weather].name
