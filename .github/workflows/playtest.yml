@@ -1,0 +1,54 @@
+name: Playtest
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playtest
+        run: npm run playtest
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f playtest/summary.md ]; then
+            cat playtest/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The playtest did not write a summary." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload playtest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest
+          path: |
+            playtest/contact-sheet.png
+            playtest/shots/
+            playtest/summary.md
+            playtest/summary.json
+          if-no-files-found: warn

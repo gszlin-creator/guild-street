@@ -139,6 +139,8 @@ export class Street2D {
       )
     }
     this.frameMs = performance.now() - started
+    this.canvas.dataset.art = this.art ? 'ready' : 'loading'
+    this.canvas.dataset.cam = this.scroll.cam.toFixed(3)
     this.noteFps(now)
   }
 

@@ -36,9 +36,16 @@ npm test          # vitest run
 npm run lint      # eslint src
 npm run build     # tsc --noEmit && vite build
 npm run preview   # serve dist/
+npm run playtest  # build, then a scripted phone session in Chromium
 ```
 
-`?dev=1` opens the debug panel. So does tapping the clock seven times, or pressing backtick.
+`?dev=1` shows the Debug button. The panel opens when that button is pressed. Tapping the clock seven times, or pressing backtick, toggles debug mode.
+
+## Playtest
+
+`npm run playtest` builds the site and drives Chromium at 390×844 with a mobile user agent. It runs the 2.5D street (`?r=2d&dev=1`) and the 3D street (`?dev=1`): wait for the canvas, drag the street left and right, send the first hero from Parties, then Skip to night, Noon, and Dress the goblin. Shots are `playtest/shots/`. The labelled sheet is `playtest/contact-sheet.png`. Both are gitignored.
+
+Run `npm run playtest` before finishing visual work, and attach the contact sheet. Install the browser once with `npx playwright install chromium`. The run fails on any console error, page error, or failed network request. There is no silent allow-list; a benign failure has to be written into `scripts/playtest.mjs` with a reason.
 
 ## Coding rules
 
@@ -63,7 +70,7 @@ That keys the border colour, crops, quantizes, writes normal maps, and commits t
 ## Definition of done
 
 - `npm test`, `npm run lint`, and `npm run build` pass.
-- A visual change includes screenshots at 390×844 (phone). For the 2.5D street that is `?r=2d` at dusk, noon, night, and the far end of the street.
+- A visual change includes screenshots at 390×844 (phone). For the 2.5D street that is `?r=2d` at dusk, noon, night, and the far end of the street. Run `npm run playtest` and attach `playtest/contact-sheet.png`.
 - `docs/STATUS.md` is updated before you stop.
 
 ## Collaboration

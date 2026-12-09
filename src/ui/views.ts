@@ -407,6 +407,7 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
 
 function partyCard(ui: Ui, party: Party): HTMLElement {
   const card = el('div', 'card party')
+  card.dataset.testid = 'party-card'
   const faces = el('div', 'portraits')
   const heroes = partyHeroes(ui.state, party)
   for (const hero of heroes) faces.append(stamp(hero, false, 48))
@@ -548,6 +549,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const label = el('label', 'check')
     const input = el('input')
     input.type = 'checkbox'
+    input.dataset.testid = 'party-hero'
     input.addEventListener('change', () => {
       if (input.checked) picked.add(hero.id)
       else picked.delete(hero.id)
@@ -564,10 +566,12 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   boldLabel.append(bold, document.createTextNode(ui.state.safeMode ? 'Bold runs wait until the forge is lit.' : 'Bold run: while you are away, they will not turn back from a lethal floor.'))
   card.append(boldLabel)
   card.append(el('p', 'dim', 'One may go. Two to four is a proper party.'))
-  card.append(btn('Send them', '', () => {
+  const send = btn('Send them', '', () => {
     const result = sendParty(ui.state, [...picked], bold.checked)
     ui.act(result)
-  }, ui.state.parties.length >= partyCap(ui.state)))
+  }, ui.state.parties.length >= partyCap(ui.state))
+  send.dataset.testid = 'send-party'
+  card.append(send)
   host.append(card)
 }
 
@@ -637,6 +641,7 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
   for (const item of tabs) {
     const button = el('button', tab === item.id ? 'tab on' : 'tab')
     button.type = 'button'
+    button.dataset.testid = `tab-${item.id}`
     button.append(svg(item.icon, 'mark'), el('span', '', item.label))
     if (item.id === 'expeditions' && state?.parties.some((party) => party.flare)) {
       const badge = el('span', 'tab-badge', '')

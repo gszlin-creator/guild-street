@@ -132,6 +132,8 @@ export class Street {
       this.city.sky.position.x = this.view.cam
     }
     this.post.render(this.scene, this.camera)
+    this.renderer.domElement.dataset.art = 'ready'
+    this.renderer.domElement.dataset.cam = this.view.cam.toFixed(3)
     this.noteFps(now)
   }
 

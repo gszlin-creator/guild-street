@@ -5,6 +5,7 @@ dist
 .vite
 playwright-report
 test-results
+playtest/
 output
 __pycache__/
 *.pyc
