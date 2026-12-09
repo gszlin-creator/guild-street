@@ -1,123 +1,64 @@
-import type { SpeciesId } from '../data/species'
-import { PAL } from './palette'
-import { bake, box, shade, type RGB, type Voxel } from './voxel'
+import {
+  ACESFilmicToneMapping,
+  DirectionalLight,
+  HemisphereLight,
+  PerspectiveCamera,
+  PointLight,
+  Scene,
+  SRGBColorSpace,
+  WebGLRenderer,
+} from 'three'
+import type { Hero } from '../sim/types'
+import { makeFigure } from './figures'
 
 const cache = new Map<string, HTMLCanvasElement>()
+let renderer: WebGLRenderer | null = null
+let scene: Scene | null = null
+let camera: PerspectiveCamera | null = null
 
-function tone(c: RGB, seed: number): RGB {
-  const shift = (seed % 7) - 3
-  return [c[0] + shift * 3, c[1] + shift * 2, c[2] + shift]
+function stage(): { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera } {
+  if (renderer && scene && camera) return { renderer, scene, camera }
+  renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
+  renderer.setPixelRatio(1)
+  renderer.setSize(320, 420, false)
+  renderer.setClearColor(0x000000, 0)
+  renderer.outputColorSpace = SRGBColorSpace
+  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.15
+  scene = new Scene()
+  camera = new PerspectiveCamera(30, 320 / 420, 0.05, 20)
+  const hemi = new HemisphereLight(0xc5d4e8, 0x3a2a22, 0.7)
+  const sun = new DirectionalLight(0xffe0c0, 1.7)
+  sun.position.set(-2, 4, 3)
+  const lamp = new PointLight(0xffb060, 8, 8, 2)
+  lamp.position.set(1.2, 1.4, 2)
+  scene.add(hemi, sun, lamp)
+  return { renderer, scene, camera }
 }
 
-function head(species: SpeciesId, seed: number): Voxel[] {
-  const v: Voxel[] = []
-  if (species === 'goblin') {
-    const skin = tone(PAL.goblin, seed)
-    box(v, 2, 4, 1, 6, 5, 4, skin)
-    box(v, 0, 6, 2, 2, 2, 2, skin)
-    box(v, 8, 6, 2, 2, 2, 2, skin)
-    box(v, 3, 6, 4, 1, 1, 1, PAL.amber, true)
-    box(v, 6, 6, 4, 1, 1, 1, PAL.amber, true)
-    box(v, 2, 7, 3, 6, 1, 1, shade(skin, 0.75))
-  } else if (species === 'burrowkin') {
-    box(v, 2, 4, 1, 6, 5, 4, PAL.badger)
-    box(v, 2, 6, 3, 6, 2, 2, PAL.badgerDark)
-    box(v, 1, 7, 2, 2, 2, 2, PAL.badgerDark)
-    box(v, 7, 7, 2, 2, 2, 2, PAL.badgerDark)
-    box(v, 4, 5, 4, 2, 1, 1, PAL.badgerDark)
-    box(v, 3, 6, 4, 1, 1, 1, PAL.amber, true)
-    box(v, 6, 6, 4, 1, 1, 1, PAL.amber, true)
-  } else if (species === 'corvi') {
-    box(v, 2, 4, 1, 6, 5, 4, PAL.crow)
-    box(v, 4, 5, 4, 2, 1, 2, PAL.beak)
-    box(v, 3, 6, 4, 1, 1, 1, PAL.amber, true)
-    box(v, 6, 7, 2, 2, 2, 1, PAL.crow)
-  } else if (species === 'mirefolk') {
-    const skin = tone(PAL.frog, seed)
-    box(v, 2, 3, 1, 6, 5, 4, skin)
-    box(v, 2, 4, 3, 6, 2, 1, PAL.belly)
-    box(v, 2, 8, 3, 2, 2, 2, shade(skin, 1.1))
-    box(v, 6, 8, 3, 2, 2, 2, shade(skin, 1.1))
-    box(v, 2, 9, 4, 1, 1, 1, PAL.amber, true)
-    box(v, 7, 9, 4, 1, 1, 1, PAL.amber, true)
-  } else if (species === 'stonebound') {
-    box(v, 1, 3, 1, 8, 6, 5, PAL.stoneSkin)
-    box(v, 3, 5, 4, 1, 1, 1, [140, 210, 180], true)
-    box(v, 6, 5, 4, 1, 1, 1, [140, 210, 180], true)
-    box(v, 4, 3, 3, 2, 2, 1, PAL.moss)
-  } else {
-    const skin = tone(PAL.human, seed)
-    box(v, 2, 4, 1, 6, 5, 4, skin)
-    box(v, 2, 8, 1, 6, 2, 4, PAL.hair)
-    box(v, 3, 6, 4, 1, 1, 1, [40, 70, 60], true)
-    box(v, 6, 6, 4, 1, 1, 1, [40, 70, 60], true)
-  }
-  return v
-}
-
-function bust(species: SpeciesId, seed: number): Voxel[] {
-  const v = head(species, seed)
-  const cloth = species === 'corvi' ? PAL.crow : species === 'stonebound' ? PAL.stoneDark : PAL.cloth
-  box(v, 2, 0, 1, 6, 4, 3, cloth)
-  return v
-}
-
-function body(species: SpeciesId, seed: number): Voxel[] {
-  const v: Voxel[] = []
-  box(v, 1, 0, 1, 8, 2, 5, [92, 64, 42])
-  box(v, 3, 2, 2, 2, 5, 2, PAL.pants)
-  box(v, 6, 2, 2, 2, 5, 2, PAL.pants)
-  box(v, 3, 2, 2, 2, 2, 3, PAL.boot)
-  box(v, 6, 2, 2, 2, 2, 3, PAL.boot)
-  const tunic = species === 'goblin' ? [70, 86, 58] as RGB : species === 'mirefolk' ? PAL.frog : PAL.cloth
-  box(v, 2, 7, 1, 7, 6, 3, tunic)
-  box(v, 2, 7, 2, 7, 1, 2, PAL.timberDark)
-  if (species === 'goblin') box(v, 7, 8, 1, 2, 3, 2, PAL.bandage)
-  const skull = head(species, seed)
-  for (const voxel of skull) v.push({ ...voxel, y: voxel.y + 8 })
-  box(v, 1, 9, 3, 1, 3, 1, tunic)
-  box(v, 0, 8, 4, 1, 1, 3, PAL.iron)
-  box(v, 9, 8, 3, 2, 3, 2, PAL.timberDark)
-  box(v, 9, 9, 4, 2, 1, 1, PAL.window, true)
-  box(v, 8, 12, 1, 3, 4, 2, PAL.timber)
-  return v
-}
-
-export function portrait(species: SpeciesId, seed: number, full: boolean): HTMLCanvasElement {
-  const key = `${species}:${seed % 17}:${full ? 'f' : 'b'}`
+/** A still of the same voxel figure the street uses, for the hero card. */
+export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armour' | 'classId'>, full: boolean): HTMLCanvasElement {
+  const key = `${hero.species}:${hero.seed % 17}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}:${full ? 'f' : 'b'}`
   const hit = cache.get(key)
   if (hit) return hit
-  const baked = bake(full ? body(species, seed) : bust(species, seed), full ? 6 : 5)
-  cache.set(key, baked.canvas)
-  return baked.canvas
+  const view = stage()
+  const figure = makeFigure({
+    species: hero.species,
+    seed: hero.seed,
+    weapon: hero.weapon,
+    armour: hero.armour,
+    classId: hero.classId,
+  })
+  figure.setStep(0.4, false)
+  view.scene.add(figure.root)
+  view.camera.position.set(0.55, full ? 1.05 : 1.35, full ? 3.55 : 2.05)
+  view.camera.lookAt(0, full ? 0.72 : 1.15, 0)
+  view.renderer.render(view.scene, view.camera)
+  view.scene.remove(figure.root)
+  const canvas = document.createElement('canvas')
+  canvas.width = 320
+  canvas.height = 420
+  canvas.getContext('2d')?.drawImage(view.renderer.domElement, 0, 0)
+  cache.set(key, canvas)
+  return canvas
 }
-
-export function walker(species: SpeciesId, frame: number): Voxel[] {
-  const v: Voxel[] = []
-  const skin =
-    species === 'goblin'
-      ? PAL.goblin
-      : species === 'burrowkin'
-        ? PAL.badger
-        : species === 'corvi'
-          ? PAL.crow
-          : species === 'mirefolk'
-            ? PAL.frog
-            : species === 'stonebound'
-              ? PAL.stoneSkin
-              : PAL.human
-  const leg = frame % 2 === 0 ? 0 : 1
-  box(v, 1, 0, 1, 1, 2 + leg, 1, PAL.pants)
-  box(v, 3, 0, 1, 1, 3 - leg, 1, PAL.pants)
-  box(v, 1, 3, 1, 3, 3, 2, species === 'goblin' ? shade(PAL.goblin, 0.7) : PAL.cloth)
-  box(v, 1, 6, 1, 3, 3, 2, skin)
-  if (species === 'goblin') {
-    box(v, 0, 7, 1, 1, 1, 1, skin)
-    box(v, 4, 7, 1, 1, 1, 1, skin)
-  }
-  if (species === 'corvi') box(v, 2, 6, 2, 1, 1, 2, PAL.beak)
-  box(v, 2, 7, 2, 1, 1, 1, PAL.amber, true)
-  return v
-}
-
-export const WALKER_SPECIES: SpeciesId[] = ['goblin', 'human', 'burrowkin', 'corvi', 'mirefolk', 'stonebound']

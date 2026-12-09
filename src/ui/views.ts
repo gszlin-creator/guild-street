@@ -615,7 +615,7 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
 }
 
 function stamp(hero: Hero, full: boolean, width: number): HTMLCanvasElement {
-  const source = portrait(hero.species, hero.seed, full)
+  const source = portrait(hero, full)
   const canvas = document.createElement('canvas')
   canvas.width = source.width
   canvas.height = source.height

@@ -78,10 +78,13 @@ export function start(root: HTMLElement): void {
   clock.type = 'button'
   const gold = el('div', 'goldpill', '')
   gold.dataset.gold = ''
+  const lookBtn = el('button', 'clock look-toggle')
+  lookBtn.type = 'button'
+  lookBtn.textContent = 'Detail'
   const devToggle = el('button', 'clock dev-toggle')
   devToggle.type = 'button'
   devToggle.hidden = true
-  hud.append(clock, devToggle, gold)
+  hud.append(clock, lookBtn, devToggle, gold)
   pane.append(canvas, hud)
   const sheetWrap = el('div', 'sheet')
   const sheet = el('div', 'sheet-scroll')
@@ -99,6 +102,12 @@ export function start(root: HTMLElement): void {
     session.error = ''
     street.focus(id)
     render()
+  })
+  lookBtn.textContent = street.lookMode() === 'full' ? 'Detail' : 'Simple'
+  lookBtn.addEventListener('click', () => {
+    const next = street.lookMode() === 'full' ? 'light' : 'full'
+    street.setLook(next)
+    lookBtn.textContent = next === 'full' ? 'Detail' : 'Simple'
   })
 
   let taps = 0
@@ -281,6 +290,9 @@ export function start(root: HTMLElement): void {
     box.append(speeds)
     box.append(btn('Skip to night', 'ghost small', () => runDev('night')))
     box.append(btn('End the day', 'ghost small', () => runDev('dawn')))
+    box.append(btn('Rain', 'ghost small', () => runDev('rain')))
+    box.append(btn('Snow', 'ghost small', () => runDev('snow')))
+    box.append(btn('Clear sky', 'ghost small', () => runDev('clear')))
     box.append(btn('Trigger a flare', 'ghost small', () => runDev('flare')))
     const hours = el('div', 'actions')
     for (const h of [1, 4, 8]) hours.append(btn(`${h}h away`, 'ghost small', () => runDev(`away-${h}`)))
@@ -294,6 +306,7 @@ export function start(root: HTMLElement): void {
   function runDev(id: string): void {
     if (id === 'night') note(jumpToHour(session.state, 20))
     else if (id === 'dawn') note(jumpToHour(session.state, 5))
+    else if (id === 'rain' || id === 'snow' || id === 'clear') session.state.weather = id
     else if (id === 'flare') {
       if (!forceFlare(session.state)) session.error = 'No party is out.'
     } else if (id.startsWith('away-')) {

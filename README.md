@@ -28,7 +28,7 @@ npm run build
 | --- | --- |
 | `src/data/` | Heroes, items, buildings, the Cellars, weather, and every balance number. |
 | `src/sim/` | The rules. Time, names, expeditions, flares, offline catch-up, save files. No DOM. |
-| `src/render/` | The street. Voxel models are drawn to sprites, then scrolled on a canvas. |
+| `src/render/` | The street. Procedural voxel models, drawn with Three.js. |
 | `src/ui/` | Menus, the tab bar, onboarding, and the debug panel. |
 
 `src/sim` does not import from `src/render` or `src/ui`. A later port can take the data files and the sim and leave the street behind.
