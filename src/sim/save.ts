@@ -40,7 +40,17 @@ function repair(state: GameState): GameState {
   for (const id of ITEM_IDS) stock[id] = state.stock?.[id] ?? 0
   state.stock = stock
   state.ledger ??= []
+  for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  for (const party of state.parties) {
+    party.notice ??= null
+    party.bruises ??= []
+    if (party.flare && !party.flare.ask) party.flare.ask = 'a barley meal'
+  }
+  state.rosterNames ??= {}
+  state.pendingLevels ??= []
+  state.marketMod ??= 0
+  if (state.marketFace === ('curious' as GameState['marketFace'])) state.marketFace = 'pleased'
   state.heroes ??= []
   state.recruits ??= []
   state.legacy ??= { rest: 0, gold: 0, plaques: [] }

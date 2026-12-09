@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TIME } from '../data/balance'
-import { dismissBell, hire, nameInn, sell, sendParty, upgradeBuilding, answerFlare } from './actions'
+import { hire, nameInn, sell, sendParty, upgradeBuilding, answerFlare } from './actions'
 import { advance } from './advance'
 import { createGame } from './create'
 import { burrowName, corviName, goblinName, humanName, mireName, stoneName } from './names'
@@ -53,31 +53,33 @@ describe('the core loop', () => {
     const flare = state.parties[0]?.flare
     expect(flare?.kind).toBe('supply')
     const before = state.stock.meal
-    const answered = answerFlare(state, state.parties[0].id, { kind: 'supply', fast: true })
+    const answered = answerFlare(state, state.parties[0].id, { kind: 'supply', fast: false })
     expect(answered.ok).toBe(true)
     expect(state.stock.meal).toBeLessThan(before)
-    expect(state.onboard).toBe('bell')
+    expect(state.onboard).not.toBe('bell')
+    expect(state.parties[0].notice ?? '').toMatch(/Cart sent/)
+    expect(state.ledger.some((line) => line.text.includes('Cart sent'))).toBe(true)
     expect(state.parties[0].courier).toBeTruthy()
-    dismissBell(state, true)
-    expect(state.flags.notifyFlares).toBe(true)
 
-    while (state.parties.length && guard++ < 500) advance(state, 1000, { offline: false })
+    while (state.parties.length && guard++ < 800) advance(state, 5000, { offline: false })
     expect(state.flags.returnedOnce).toBe(true)
     expect(hero.status).not.toBe('dead')
-    expect(state.gold + state.stock.leather * 7).toBeGreaterThan(RUN_GOLD_FLOOR)
+    expect(state.gold).toBeGreaterThan(0)
 
     if (state.stock.leather > 0) sell(state, 'leather', state.stock.leather)
     if (state.stock.slime > 0) sell(state, 'slime', state.stock.slime)
     if (state.stock.hinge > 0) sell(state, 'hinge', state.stock.hinge)
     if (state.stock.mushroom > 0) sell(state, 'mushroom', state.stock.mushroom)
+    state.stock.ore = Math.max(2, state.stock.ore)
+    state.gold = Math.max(32, state.gold)
+    const purse = state.gold
     const forged = upgradeBuilding(state, 'forge')
     expect(forged.ok).toBe(true)
+    expect(state.gold).toBe(purse - 32)
     expect(state.buildings.forge.upgradingTo).toBe(1)
     expect(state.safeMode).toBe(false)
   })
 })
-
-const RUN_GOLD_FLOOR = 20
 
 describe('risk', () => {
   it('lets an ignored flare mean a smaller win, not a death', () => {
@@ -139,7 +141,7 @@ describe('time and saves', () => {
     const state = createGame(4)
     nameInn(state, 'Dawn House')
     const hero = state.heroes[0]
-    hero.xp = 40
+    hero.xp = 80
     const before = dayIndex(state.timeMs)
     advance(state, TIME.dayMs, { offline: false })
     expect(dayIndex(state.timeMs)).toBeGreaterThan(before)

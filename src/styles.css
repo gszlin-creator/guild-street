@@ -31,7 +31,7 @@ img, canvas { image-rendering: pixelated; }
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(220px, 44vh) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(168px, 32vh) minmax(0, 1fr) auto;
   grid-template-areas: "goals" "street" "sheet" "tabs";
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
@@ -86,18 +86,20 @@ img, canvas { image-rendering: pixelated; }
 }
 .goal .kicker {
   display: block;
-  color: var(--amber);
-  font-size: 10px;
-  letter-spacing: 0.14em;
+  color: var(--amber-2);
+  font-size: 12px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  font-weight: 700;
 }
 .goal .label {
   display: block;
-  font-size: 12px;
+  color: var(--text);
+  font-size: 15px;
   line-height: 1.25;
   margin-top: 2px;
 }
-.goal .count { color: var(--amber-2); font-size: 12px; }
+.goal .count { color: var(--amber-2); font-size: 14px; font-weight: 700; }
 
 .street-pane {
   grid-area: street;
@@ -119,9 +121,11 @@ img, canvas { image-rendering: pixelated; }
   right: 8px;
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 8px;
   pointer-events: none;
 }
+.dev-toggle { flex: 0 0 auto; }
 .clock, .goldpill {
   pointer-events: auto;
   background: rgba(16, 14, 12, 0.78);
@@ -189,7 +193,7 @@ img, canvas { image-rendering: pixelated; }
 .card h2 { font-size: 20px; letter-spacing: 0.04em; }
 .card h3 { font-size: 15px; color: var(--amber-2); letter-spacing: 0.08em; text-transform: uppercase; }
 .muted { color: var(--muted); }
-.dim { color: var(--dim); font-size: 13px; }
+.dim { color: #d7cbb8; font-size: 15px; }
 .arch { color: var(--amber); letter-spacing: 0.14em; font-size: 13px; font-weight: 700; }
 .quote { margin: 10px 0 0; color: var(--amber-2); }
 .error { color: #ffb4a8; min-height: 0; margin: 0 0 8px; }
@@ -318,10 +322,11 @@ img, canvas { image-rendering: pixelated; }
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   padding: 4px 2px;
+  position: relative;
 }
 .tab span {
   display: block;
@@ -329,10 +334,22 @@ img, canvas { image-rendering: pixelated; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0;
   line-height: 1.15;
   text-align: center;
+  color: inherit;
+}
+.tab-badge {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  background: var(--danger);
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 4px;
+  letter-spacing: 0;
 }
 .tab svg { width: 26px; height: 26px; }
 .tab.on {
@@ -361,7 +378,7 @@ img, canvas { image-rendering: pixelated; }
 .modal-root {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 40;
   display: grid;
   place-items: center;
   background: rgba(8, 6, 5, 0.72);
@@ -385,23 +402,43 @@ img, canvas { image-rendering: pixelated; }
   padding: 8px 10px;
   margin: 8px 0 12px;
 }
+.dev-overlay {
+  position: fixed;
+  top: 168px;
+  left: 8px;
+  z-index: 25;
+  width: min(220px, 46vw);
+  max-height: min(38dvh, 280px);
+  overflow: auto;
+  pointer-events: none;
+}
+.dev-overlay > * { pointer-events: auto; }
 .dev {
   background: #141210;
   border: 1px solid var(--line);
   padding: 10px;
-  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   clip-path: var(--cut);
 }
+.flare-pin {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg);
+  padding-bottom: 8px;
+}
+.result-card, .level-card { border-color: var(--amber); }
+.level-card h3, .result-card h3 { color: var(--amber-2); }
+.goal { min-height: 64px; }
 .face { font-size: 13px; color: var(--amber-2); }
 
 @media (max-width: 420px) {
   .app:not(.wide) .statgrid { grid-template-columns: 1fr; }
   .party { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
   .goals { gap: 4px; padding-inline: 6px; }
-  .goal .label { font-size: 11px; }
+  .goal .label { font-size: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

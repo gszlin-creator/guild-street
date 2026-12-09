@@ -1,14 +1,15 @@
 import { MOD, RUN } from '../data/balance'
 import { floorDef } from '../data/dungeon'
 import type { ItemId } from '../data/items'
-import { BARKS, SPECIES_ASIDE } from '../data/lines'
+import { BARKS } from '../data/lines'
 import { ARCHETYPES } from '../data/personalities'
+import { ITEMS } from '../data/items'
 import { courierMs, livingParty, rescueCost } from './derive'
 import { qty, spareGear, spendGold, takeItem } from './economy'
 import { findHero } from './heroes'
 import { pushCoped, say } from './journal'
 import { syncOnboard } from './onboard'
-import { beginReturn, shrinkLoot, who } from './party'
+import { beginReturn, noteResult, shaveHaul } from './party'
 import { chance, nextRand, pick } from './rng'
 import { emptyRecap, type Flare, type FlareKind, type GameState, type Hero, type Party, type Recap, type SupplyWant } from './types'
 
@@ -84,10 +85,28 @@ function speakerFor(heroes: Hero[], kind: FlareKind): Hero {
   return [...heroes].sort((a, b) => ARCHETYPES[b.archetype].risk - ARCHETYPES[a.archetype].risk)[0]
 }
 
-function goodsWord(id: ItemId): string {
-  if (id === 'meal' || id === 'mushroom') return 'food'
-  if (id === 'tonic') return 'a tonic'
-  return 'spare gear'
+export function wanted(state: GameState, want: SupplyWant): { id: ItemId | null; label: string; stock: number } {
+  if (want === 'potion') {
+    const stock = qty(state, 'tonic')
+    return { id: stock > 0 ? 'tonic' : null, label: 'a bitter tonic', stock }
+  }
+  if (want === 'gear') {
+    const id = spareGear(state)
+    return { id, label: id ? ITEMS[id].name.toLowerCase() : 'spare gear', stock: id ? qty(state, id) : 0 }
+  }
+  if (qty(state, 'meal') > 0) return { id: 'meal', label: 'a barley meal', stock: qty(state, 'meal') }
+  if (qty(state, 'mushroom') > 0) return { id: 'mushroom', label: 'a damp mushroom', stock: qty(state, 'mushroom') }
+  return { id: null, label: 'a barley meal', stock: 0 }
+}
+
+function barkFor(state: GameState, hero: Hero, kind: FlareKind, ask: string): string {
+  if (kind === 'supply') {
+    return `${hero.shortName}: send ${ask} if the stockroom has it. A cart is free and slow. A runner costs ${RUN.runnerCost} gold and usually gets here.`
+  }
+  if (kind === 'support') {
+    return `${hero.shortName}: the next room has a name. A hired arm, a healer, or a scout’s report would change the odds.`
+  }
+  return pick(state, BARKS[hero.archetype].extraction)
 }
 
 function standingOn(state: GameState, want: SupplyWant): boolean {
@@ -117,18 +136,20 @@ export function spawnFlare(state: GameState, party: Party, recap: Recap): void {
   if (!heroes.length) return
   const kind = party.planned ?? chooseKind(state, party, heroes)
   const speaker = speakerFor(heroes, kind)
-  const want = kind === 'supply' && party.tutorial && party.floor === 1 ? 'food' : wantFor(state, party, heroes)
-  const bark = `${pick(state, BARKS[speaker.archetype][kind])} ${chance(state, 0.3) ? SPECIES_ASIDE[speaker.species] : ''}`.trim()
+  const want: SupplyWant = kind === 'supply' ? (party.tutorial && party.floor === 1 ? 'food' : wantFor(state, party, heroes)) : 'food'
+  const asked = wanted(state, want)
+  const bark = barkFor(state, speaker, kind, asked.label)
   const flare: Flare = {
     kind,
-    want: kind === 'supply' ? want : 'food',
+    want,
     heroId: speaker.id,
     bark,
-    reason: kind === 'supply' ? 'Supplies are thin.' : kind === 'extraction' ? 'They are cornered.' : 'The next room has a name.',
+    reason: kind === 'supply' ? `They asked for ${asked.label}.` : kind === 'extraction' ? 'They are cornered.' : 'The next room has a name.',
     expiresAt: state.timeMs + RUN.flareMs,
     floor: party.floor,
     shield: kind === 'extraction' && !state.flags.firstExtractionDone,
     tutorial: Boolean(party.tutorial && party.floor === 1 && kind === 'supply'),
+    ask: asked.label,
   }
   party.hadFlare = true
   party.planned = null
@@ -153,27 +174,30 @@ function sendSupply(
   recap: Recap | null,
   standing: boolean,
 ): ActionResult {
-  const item = supplyItem(state, flare.want)
-  if (!item) return { ok: false, error: 'Nothing in the stockroom matches that flare.' }
+  const asked = wanted(state, flare.want)
+  if (!asked.id) return { ok: false, error: `No ${asked.label} in the stockroom.` }
   if (fast && state.gold < RUN.runnerCost) return { ok: false, error: `A runner costs ${RUN.runnerCost} gold.` }
-  if (!takeItem(state, item, 1)) return { ok: false, error: 'The stockroom came up short.' }
+  if (!takeItem(state, asked.id, 1)) return { ok: false, error: `No ${asked.label} in the stockroom.` }
   if (fast && !spendGold(state, RUN.runnerCost)) {
-    takeItem(state, item, -1)
+    takeItem(state, asked.id, -1)
     return { ok: false, error: 'Not enough gold.' }
   }
-  if (fast && state.stock[item] < 0) state.stock[item] = 0
   party.courier = {
     arrivesAt: state.timeMs + courierMs(state, fast),
     leftAt: state.timeMs,
     fast,
     kind: flare.want,
-    item,
+    item: asked.id,
   }
   party.flare = null
   state.stats.supplyRuns += 1
   markAnswered(state, standing)
-  const how = standing ? 'A standing order sent a cart' : fast ? 'A runner left' : 'A cart left'
-  say(state, recap, `${how} for ${party.name} with ${goodsWord(item)}.`, 'flare', { offlineToo: standing })
+  const text = fast
+    ? `Runner sent with ${asked.label} (−${RUN.runnerCost}g). Fast. Haul is safer if they arrive in time.`
+    : standing
+      ? `Standing order: a cart left with ${asked.label} (free, slow).`
+      : `Cart sent with ${asked.label} (free, slow). It may miss them if the weather turns.`
+  noteResult(state, party, text, recap)
   syncOnboard(state)
   state.rev++
   return { ok: true }
@@ -191,17 +215,24 @@ export function copeFlare(state: GameState, party: Party, recap: Recap): void {
   const name = speaker?.shortName ?? party.name
 
   if (flare.kind === 'extraction' && recap.offline && !party.bold) {
-    const text = `${name} came up while you were away, rather than press the dark. ${bark}`
-    pushCoped(recap, text)
-    say(state, recap, text, 'flare', { offlineToo: true })
+    const lost = shaveHaul(party, MOD.retreatHaul)
+    const text = `${name} came up while you were away, rather than press the dark. Lost ${lost}g.`
+    noteResult(state, party, text, recap)
     beginReturn(state, party, 'You were away, so they turned back.')
     return
   }
 
-  party.cope = Math.min(0.45, party.cope + (flare.kind === 'supply' ? MOD.copeStep : MOD.copeStep * 0.65))
-  const text = `${name} coped. ${bark} The purse from this floor will be lighter.`
-  pushCoped(recap, text)
-  say(state, recap, text, 'flare', { offlineToo: true })
+  const lose = flare.kind === 'support' ? MOD.supportLeave : MOD.leaveHaul
+  const lost = shaveHaul(party, lose)
+  const pct = Math.round(lose * 100)
+  const text =
+    flare.kind === 'supply'
+      ? `Left it: lost ${lost}g, ${pct}% of the haul.`
+      : flare.kind === 'extraction'
+        ? `Left it: they are staying. Lost ${lost}g, ${pct}% of the haul.`
+        : `Left the support call: no gold spent. Lost ${lost}g, ${pct}% of the haul.`
+  pushCoped(recap, flare.kind)
+  noteResult(state, party, text, recap)
   state.rev++
 }
 
@@ -248,21 +279,22 @@ function resolveExtraction(
 
   if (kind === 'rescue') {
     for (const hero of heroes) hero.hp = Math.min(hero.heart, hero.hp + Math.round(hero.heart * 0.3))
-    say(state, null, `${party.name} is coming up with a rescue. It cost ${cost} gold.`, 'flare')
+    noteResult(state, party, `Rescue: −${cost}g, haul kept, +30% HP. They are coming home.`, null)
     beginReturn(state, party, 'A rescue brought them up.')
   } else if (kind === 'retreat') {
-    shrinkLoot(party, 0.35)
-    if (party.gold < 3 && party.loot.length === 0) party.gold = 3
+    const lost = shaveHaul(party, MOD.retreatHaul)
     for (const hero of heroes) hero.record.retreats += 1
-    say(state, null, `${who(heroes)} retreated on your order and left most of the haul.`, 'flare')
+    noteResult(state, party, `Retreat: no gold spent, lost ${lost}g (${Math.round(MOD.retreatHaul * 100)}% of the haul). They are coming home safe.`, null)
     beginReturn(state, party, 'You ordered the retreat.')
   } else {
-    party.mods.injury += MOD.pushInjury
+    const victim = [...heroes].sort((a, b) => a.hp / a.heart - b.hp / b.heart)[0]
+    const hit = Math.max(1, Math.round(victim.heart * MOD.trustHp))
+    if (!flare.shield) victim.hp = Math.max(1, victim.hp - hit)
+    party.bruises.push({ heroId: victim.id, left: MOD.trustFloors, pct: MOD.trustHp })
     party.mods.loot += MOD.pushLoot
-    const note = flare.shield
-      ? 'The first extraction cannot take anyone for good.'
-      : 'They are staying, and it can still go badly.'
-    say(state, null, `${who(heroes)} pushed on. ${note}`, 'flare')
+    party.mods.injury += flare.shield ? 0 : MOD.pushInjury
+    const hurt = flare.shield ? `${victim.shortName} is shaken, not hurt` : `${victim.shortName} hurt (−${Math.round(MOD.trustHp * 100)}% HP for ${MOD.trustFloors} floors)`
+    noteResult(state, party, `Trusted them: ${hurt}, +${Math.round(MOD.pushLoot * 100)}% loot.`, null)
   }
   syncOnboard(state)
   state.rev++
@@ -284,17 +316,17 @@ function resolveSupport(
   if (kind === 'merc') {
     spendGold(state, RUN.mercCost)
     party.mods.power += MOD.mercPower
-    say(state, null, `A hired arm joined ${party.name} for this floor.`, 'flare')
+    noteResult(state, party, `Mercenary: −${RUN.mercCost}g, +${MOD.mercPower} power this floor. No extra loot.`, null)
   } else if (kind === 'healer') {
     spendGold(state, RUN.healerGold)
     takeItem(state, 'tonic', 1)
     for (const hero of heroes) hero.hp = Math.min(hero.heart, hero.hp + Math.round(hero.heart * MOD.potionHeal))
-    say(state, null, `A healer reached ${party.name}.`, 'flare')
+    noteResult(state, party, `Healer: −${RUN.healerGold}g and a bitter tonic, +${Math.round(MOD.potionHeal * 100)}% HP.`, null)
   } else {
     spendGold(state, RUN.scoutCost)
     party.mods.loot += MOD.scoutLoot
     party.mods.injury -= 0.1
-    say(state, null, `A scouting report reached ${party.name} before the next landing.`, 'flare')
+    noteResult(state, party, `Scout report: −${RUN.scoutCost}g, +${Math.round(MOD.scoutLoot * 100)}% loot, fewer traps this floor.`, null)
   }
   party.flare = null
   markShield(state, party, flare)

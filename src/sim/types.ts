@@ -49,6 +49,8 @@ export interface Flare {
   /** The first extraction cannot cause a lasting loss. */
   shield: boolean
   tutorial: boolean
+  /** The stockroom item this supply flare is asking for, when one is named. */
+  ask: string
 }
 
 export interface Courier {
@@ -84,6 +86,9 @@ export interface Party {
   /** Floors remaining where death and lasting injury are refused. */
   shield: number
   why: string
+  /** Shown in place of a flare after a choice, same words as the ledger. */
+  notice: string | null
+  bruises: { heroId: string; left: number; pct: number }[]
 }
 
 export interface BuildingState {
@@ -100,6 +105,7 @@ export interface LedgerEntry {
   day: number
   text: string
   tag: LedgerTag
+  count: number
 }
 
 export interface GameState {
@@ -124,7 +130,11 @@ export interface GameState {
   weather: WeatherId
   standing: { unlocked: boolean; food: boolean; potion: boolean; gear: boolean }
   marketNudgeDay: number
-  marketFace: 'pleased' | 'curious' | null
+  /** Signed price change for the rest of the day. Positive helps, negative hurts. */
+  marketMod: number
+  marketFace: 'pleased' | 'put-off' | null
+  rosterNames: Record<string, string>
+  pendingLevels: string[]
   loreCrown: boolean
   guild: { xp: number; level: number; skills: string[] }
   legacy: { rest: number; gold: number; plaques: { name: string; note: string }[] }
@@ -157,7 +167,10 @@ export interface GameState {
 export interface Recap {
   offline: boolean
   ms: number
+  startedAt: number
+  days: number
   gold: number
+  copeTally: { supply: number; extraction: number; support: number }
   tavern: number
   items: Partial<Record<ItemId, number>>
   levels: string[]
@@ -178,11 +191,14 @@ export interface GoalView {
   target: number
 }
 
-export function emptyRecap(offline: boolean, ms: number): Recap {
+export function emptyRecap(offline: boolean, ms: number, startedAt = 0): Recap {
   return {
     offline,
     ms,
+    startedAt,
+    days: 0,
     gold: 0,
+    copeTally: { supply: 0, extraction: 0, support: 0 },
     tavern: 0,
     items: {},
     levels: [],

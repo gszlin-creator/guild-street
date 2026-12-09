@@ -40,6 +40,22 @@ export function refundCourier(state: GameState, party: Party): void {
   party.courier = null
 }
 
+export function noteResult(state: GameState, party: Party, text: string, recap: Recap | null): void {
+  party.notice = text
+  say(state, recap, text, 'flare', { offlineToo: Boolean(recap?.offline) })
+}
+
+export function shaveHaul(party: Party, lose: number): number {
+  const before = party.gold
+  party.gold = Math.max(0, Math.round(party.gold * (1 - lose)))
+  for (const stack of party.loot) {
+    if (ITEMS[stack.id].kind === 'relic') continue
+    stack.qty = Math.max(0, Math.floor(stack.qty * (1 - lose)))
+  }
+  party.loot = party.loot.filter((stack) => stack.qty > 0)
+  return before - party.gold
+}
+
 export function beginReturn(state: GameState, party: Party, why: string): void {
   if (party.phase === 'returning') return
   refundCourier(state, party)
@@ -90,7 +106,7 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
   }
   const line = `${party.name} came home with ${party.gold} gold${lootWords(party)}.`
   recap.homes.push(line)
-  say(state, recap, line, 'loot', { moment: true, offlineToo: true })
+  say(state, recap, line, 'loot', { offlineToo: true })
   state.parties = state.parties.filter((p) => p.id !== party.id)
   syncOnboard(state)
   state.rev++

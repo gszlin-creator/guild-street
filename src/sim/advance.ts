@@ -1,7 +1,8 @@
 import { MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { CLASSES, GUILD_TITLES } from '../data/classes'
-import { floorDef } from '../data/dungeon'
+import { DUNGEON, floorDef } from '../data/dungeon'
+import { ITEMS } from '../data/items'
 import { BARKS } from '../data/lines'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, QUIRKS, INJURY_IDS, type QuirkId } from '../data/traits'
@@ -12,13 +13,14 @@ import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { findHero, levelUp, makeHero, remember } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
-import { addPile, arriveHome, beginReturn, shrinkLoot, who } from './party'
+import { addPile, arriveHome, beginReturn, noteResult, shrinkLoot, who } from './party'
 import { chance, intBetween, nextRand, pick } from './rng'
 import { dayIndex, isNight, seasonNumber, seasonOf } from './time'
 import { emptyRecap, living, type GameState, type Hero, type Party, type Recap } from './types'
 
 export function advance(state: GameState, ms: number, opts: { offline: boolean }): Recap {
-  const recap = emptyRecap(opts.offline, Math.max(0, ms))
+  const started = state.timeMs
+  const recap = emptyRecap(opts.offline, Math.max(0, ms), started)
   let left = recap.ms
   while (left > 0) {
     const step = Math.min(1000, left)
@@ -32,6 +34,7 @@ export function advance(state: GameState, ms: number, opts: { offline: boolean }
     if (dayIndex(state.timeMs) > before) sleep(state, recap)
     left -= step
   }
+  recap.days = Math.max(0, dayIndex(state.timeMs) - dayIndex(started))
   return recap
 }
 
@@ -115,27 +118,29 @@ function deliverCourier(state: GameState, party: Party, recap: Recap): void {
   const courier = party.courier
   if (!courier) return
   party.courier = null
+  const label = ITEMS[courier.item].name.toLowerCase()
   if (party.phase !== 'delving') {
     addItem(state, courier.item, 1)
-    say(state, recap, `The cart turned around on an empty street. The ${courier.item === 'tonic' ? 'tonic' : 'goods'} came back.`, 'flare')
+    noteResult(state, party, `${courier.fast ? 'Runner' : 'Cart'} missed them. ${label} came back. Haul unchanged.`, recap)
     return
   }
   const heroes = party.heroIds.map((id) => findHero(state, id)).filter((h): h is Hero => Boolean(h && h.status !== 'dead'))
-  if (courier.kind === 'food') {
-    party.supplies.food += 1
-    party.cope = Math.max(0, party.cope - 0.2)
-    party.mods.loot += 0.12
-    for (const hero of heroes) hero.morale = Math.min(100, hero.morale + MOD.foodHealMorale)
-  } else if (courier.kind === 'potion') {
-    party.supplies.potions += 1
-    party.mods.injury -= 0.15
-    for (const hero of heroes) hero.hp = Math.min(hero.heart, hero.hp + Math.round(hero.heart * MOD.potionHeal))
-  } else {
-    party.supplies.gear += 1
-    party.mods.power += MOD.gearPower
+  const bonus = courier.fast ? MOD.runnerSupplies : MOD.cartSupplies
+  if (courier.kind === 'food') party.supplies.food += bonus
+  else if (courier.kind === 'potion') party.supplies.potions += bonus
+  else {
+    party.supplies.gear += bonus
+    party.mods.power += courier.fast ? MOD.gearPower : Math.ceil(MOD.gearPower / 2)
   }
-  const whoWent = courier.fast ? 'The runner' : 'The cart'
-  say(state, recap, `${whoWent} reached ${party.name} on ${floorDef(party.floor).name}.`, 'flare')
+  if (courier.fast) {
+    party.cope = Math.max(0, party.cope - 0.3)
+    party.mods.loot += MOD.runnerLoot
+    for (const hero of heroes) hero.morale = Math.min(100, hero.morale + MOD.foodHealMorale)
+    noteResult(state, party, `Runner arrived: +${bonus} supplies, haul safe (+${Math.round(MOD.runnerLoot * 100)}% loot).`, recap)
+  } else {
+    party.mods.loot += MOD.cartLoot
+    noteResult(state, party, `Cart arrived: +${bonus} ${label}. Haul +${Math.round(MOD.cartLoot * 100)}%.`, recap)
+  }
 }
 
 function resolveFloor(state: GameState, party: Party, recap: Recap): void {
@@ -161,11 +166,17 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     if (margin < 1) bruise(state, party, heroes, floor.name, margin, recap, offline, false)
     grant(state, party, heroes, floor, recap)
     if (party.shield > 0) party.shield -= 1
-    if (floor.boss || floor.n >= 5) {
+    fadeBruises(party, heroes)
+    if (floor.n === 5 && !state.stats.king) {
       state.stats.king = true
       const line = `${who(heroes)} brought down the Cellar King.`
       say(state, recap, line, 'moment', { offlineToo: true, moment: true })
       beginReturn(state, party, 'The Cellar King is quiet.')
+      return
+    }
+    if (floor.n >= DUNGEON.floors.length) {
+      say(state, recap, `${who(heroes)} turned back at the bottom of the understreet.`, 'loot', { offlineToo: true })
+      beginReturn(state, party, 'The understreet has an end.')
       return
     }
     party.floor += 1
@@ -196,6 +207,17 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
   bruise(state, party, heroes, floor.name, margin, recap, offline, false)
   const voice = [...heroes].sort((a, b) => ARCHETYPES[a.archetype].retreat - ARCHETYPES[b.archetype].retreat)[0]
   retreat(state, party, heroes, floor.name, recap, `${voice.shortName} called the turn.`)
+}
+
+function fadeBruises(party: Party, heroes: Hero[]): void {
+  for (const bruise of party.bruises ?? []) {
+    bruise.left -= 1
+    if (bruise.left <= 0) {
+      const hero = heroes.find((one) => one.id === bruise.heroId)
+      if (hero && hero.status !== 'dead') hero.hp = Math.min(hero.heart, hero.hp + Math.round(hero.heart * bruise.pct))
+    }
+  }
+  party.bruises = (party.bruises ?? []).filter((bruise) => bruise.left > 0)
 }
 
 function drinkIfNeeded(party: Party, heroes: Hero[]): void {
@@ -343,6 +365,7 @@ function sleep(state: GameState, recap: Recap): void {
     if (gained.length) {
       const line = `${hero.name} reached ${gained.join(', ')} while the guild slept.`
       recap.levels.push(line)
+      state.pendingLevels.push(line)
       say(state, recap, line, 'level', { offlineToo: true })
     }
   }

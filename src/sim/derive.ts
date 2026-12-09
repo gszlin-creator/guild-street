@@ -72,9 +72,13 @@ export function sellPrice(state: GameState, id: ItemId): number {
   price *= 1 + MOD.marketLevelSell * Math.max(0, market - 1)
   if (seasonOf(state.timeMs) === 'summer') price *= MOD.summerSell
   if (tradeHeat(state)) price *= MOD.forgeMarketSell
-  if (state.marketNudgeDay === dayIndex(state.timeMs)) price *= MOD.nudgeSell
   price *= 1 + state.legacy.gold
-  return Math.max(1, Math.round(price))
+  let rounded = Math.max(1, Math.round(price))
+  if (state.marketNudgeDay === dayIndex(state.timeMs) && state.marketMod) {
+    const shifted = Math.round(rounded * (1 + state.marketMod))
+    rounded = state.marketMod > 0 ? Math.max(rounded + 1, shifted) : Math.max(1, Math.min(rounded - 1, shifted))
+  }
+  return rounded
 }
 
 export function buyPrice(state: GameState, id: ItemId): number {
@@ -132,6 +136,20 @@ export function heroPower(hero: Hero): number {
   return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08))
 }
 
+/** How deep this party can sensibly go. Level, gear and morale all count. */
+export function partyReach(heroes: Hero[]): number {
+  if (!heroes.length) return 0
+  const level = heroes.reduce((sum, hero) => sum + hero.level, 0) / heroes.length
+  const gear =
+    heroes.reduce((sum, hero) => {
+      const weapon = hero.weapon ? (hero.weapon === 'chipped' ? 0.15 : 0.5) : 0
+      const armour = hero.armour ? 0.4 : 0
+      return sum + weapon + armour
+    }, 0) / heroes.length
+  const morale = heroes.reduce((sum, hero) => sum + hero.morale, 0) / heroes.length / 100
+  return level + gear + (morale - 0.65) * 0.9
+}
+
 export function partyPower(state: GameState, party: Party): number {
   const heroes = livingParty(state, party)
   if (!heroes.length) return 0
@@ -151,12 +169,14 @@ export function floorThreat(state: GameState, party: Party, floorN: number): num
   if (seasonOf(state.timeMs) === 'winter') threat *= MOD.winterThreat
   const heroes = livingParty(state, party)
   if (hasArch(heroes, 'tinkerer') || hasQuirk(heroes, 'lockear')) threat *= MOD.tinkererThreat
+  const behind = Math.max(0, floorN - partyReach(heroes))
+  threat *= 1 + behind * MOD.reachGap
   return threat
 }
 
 export function floorDuration(state: GameState, party: Party): number {
-  const floor = DUNGEON.floors[Math.min(5, party.floor) - 1]
-  let ms = floor.boss ? RUN.bossFloorMs : RUN.floorMs
+  const floor = DUNGEON.floors[Math.min(DUNGEON.floors.length, Math.max(1, party.floor)) - 1]
+  let ms = floor.boss ? RUN.bossFloorMs : party.floor > 5 ? RUN.understreetMs : RUN.floorMs
   const heroes = livingParty(state, party)
   const speed = heroes.length
     ? heroes.reduce((sum, h) => sum + ARCHETYPES[h.archetype].speed, 0) / heroes.length
@@ -290,14 +310,53 @@ export function upgradeQuote(state: GameState, id: BuildingId): UpgradeQuote | n
   for (const [item, n] of Object.entries(materials)) {
     if (qty(state, item as ItemId) < (n ?? 0)) affordable = false
   }
+  const lock = plotLock(state, id)
   return {
     next,
     gold,
     materials,
-    locked: Boolean(def.locked),
-    note: def.lockNote ?? '',
-    affordable: affordable && !def.locked,
+    locked: lock.locked,
+    note: lock.locked ? lock.how : '',
+    affordable: affordable && !lock.locked,
   }
+}
+
+export function plotLock(state: GameState, id: BuildingId): { locked: boolean; how: string } {
+  if (id === 'alchemist') {
+    const open = state.loreCrown && state.buildings.market.level >= 2
+    return {
+      locked: !open,
+      how: 'A brewer comes once the rusted crown is in the hall and the market has been raised to level 2.',
+    }
+  }
+  if (id === 'shrine') {
+    const roster = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away')
+    const open = roster.length >= 3 && roster.some((hero) => hero.level >= 4)
+    return {
+      locked: !open,
+      how: 'The stone answers when three living heroes are in the book and one of them has reached level 4.',
+    }
+  }
+  return { locked: false, how: '' }
+}
+
+function chainGoal(state: GameState): GoalView {
+  const livingHeroes = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away')
+  if (state.stats.crafts < 1) return { kicker: 'Next', label: 'Forge a weapon or a coat', progress: 0, target: 1 }
+  if (livingHeroes.length < 3) return { kicker: 'Next', label: 'Hire a third hero', progress: livingHeroes.length, target: 3 }
+  if (state.buildings.market.level < 2) {
+    return { kicker: 'Next', label: 'Raise the market', progress: state.buildings.market.level, target: 2 }
+  }
+  if (state.buildings.shrine.level < 1) {
+    const open = !plotLock(state, 'shrine').locked
+    return { kicker: 'Next', label: open ? 'Build the old shrine' : 'Unlock the old shrine', progress: open ? 0 : livingHeroes.length, target: open ? 1 : 3 }
+  }
+  if (state.buildings.alchemist.level < 1) {
+    const open = !plotLock(state, 'alchemist').locked
+    return { kicker: 'Next', label: open ? 'Raise the alchemist' : 'Unlock the alchemist', progress: open ? 0 : state.buildings.market.level, target: open ? 1 : 2 }
+  }
+  if (state.stats.deepest < 7) return { kicker: 'Understreet', label: 'Reach floor 7', progress: state.stats.deepest, target: 7 }
+  return { kicker: 'Understreet', label: 'The understreet is open', progress: 1, target: 1 }
 }
 
 export function goalStrip(state: GameState): { today: GoalView; season: GoalView; dungeon: GoalView } {
@@ -309,8 +368,8 @@ export function goalStrip(state: GameState): { today: GoalView; season: GoalView
     today = { kicker: 'Today', label: 'Light the forge', progress: 0, target: 1 }
   } else if (state.today.flares < 1) {
     today = { kicker: 'Today', label: 'Answer a flare', progress: 0, target: 1 }
-  } else if (state.today.gold < 30) {
-    today = { kicker: 'Today', label: 'Earn 30 gold', progress: Math.min(30, state.today.gold), target: 30 }
+  } else if (state.today.gold < 18) {
+    today = { kicker: 'Today', label: 'Earn 18 gold', progress: Math.min(18, state.today.gold), target: 18 }
   } else {
     today = { kicker: 'Today', label: 'The lantern can rest', progress: 1, target: 1 }
   }
@@ -330,8 +389,10 @@ export function goalStrip(state: GameState): { today: GoalView; season: GoalView
     dungeon = { kicker: 'Cellars', label: 'Reach floor 3', progress: state.stats.deepest, target: 3 }
   } else if (!state.stats.king) {
     dungeon = { kicker: 'Cellars', label: 'Defeat the Cellar King', progress: 0, target: 1 }
+  } else if (!state.loreCrown) {
+    dungeon = { kicker: 'Cellars', label: 'The crown is in the hall', progress: 0, target: 1 }
   } else {
-    dungeon = { kicker: 'Cellars', label: 'The crown is in the hall', progress: state.loreCrown ? 1 : 0, target: 1 }
+    dungeon = chainGoal(state)
   }
   return { today, season, dungeon }
 }

@@ -2,9 +2,9 @@ import type { BuildingId } from '../data/buildings'
 import { Street } from '../render/street'
 import {
   acknowledgeMeet,
+  debugCrown,
   debugGold,
   debugStock,
-  dismissBell,
   forceFlare,
   jumpToHour,
   nameInn,
@@ -33,6 +33,7 @@ interface Session {
   heroId: string | null
   error: string
   dev: boolean
+  devOpen: boolean
   scale: number
   recap: Recap | null
   capped: boolean
@@ -50,6 +51,7 @@ export function start(root: HTMLElement): void {
     heroId: null,
     error: '',
     dev: new URLSearchParams(location.search).has('dev'),
+  devOpen: false,
     scale: 1,
     recap: null,
     capped: false,
@@ -76,7 +78,10 @@ export function start(root: HTMLElement): void {
   clock.type = 'button'
   const gold = el('div', 'goldpill', '')
   gold.dataset.gold = ''
-  hud.append(clock, gold)
+  const devToggle = el('button', 'clock dev-toggle')
+  devToggle.type = 'button'
+  devToggle.hidden = true
+  hud.append(clock, devToggle, gold)
   pane.append(canvas, hud)
   const sheetWrap = el('div', 'sheet')
   const sheet = el('div', 'sheet-scroll')
@@ -85,7 +90,8 @@ export function start(root: HTMLElement): void {
   const toast = el('div', 'toast')
   app.append(goals, pane, sheetWrap, tabs)
   const modals = el('div')
-  root.replaceChildren(app, modals, toast)
+  const devHost = el('div', 'dev-overlay')
+  root.replaceChildren(app, modals, devHost, toast)
 
   const street = new Street(canvas, (id) => {
     session.building = id
@@ -173,22 +179,29 @@ export function start(root: HTMLElement): void {
     const view = ui()
     applyLayout()
     paintGoals(goals, session.state, view.go, view.pickBuilding)
-    paintTabs(tabs, session.tab, view.go)
+    paintTabs(tabs, session.tab, view.go, session.state)
     fillSheet(sheet, view)
-    if (session.dev) sheet.prepend(devPanel())
     paintLive(session.state)
     clock.textContent = when(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
     toast.textContent = session.toast
     modals.replaceChildren()
     const modal = buildModal()
     if (modal) modals.append(modal)
+    devHost.replaceChildren()
+    devToggle.hidden = !session.dev
+    devToggle.textContent = session.devOpen ? 'Close debug' : 'Debug'
+    devToggle.onclick = () => {
+      session.devOpen = !session.devOpen
+      render()
+    }
+    const modalOpen = session.recap !== null || session.state.onboard === 'name'
+    if (session.dev && session.devOpen && !modalOpen) devHost.append(devPanel())
     session.drawn = session.state.rev
   }
 
   function buildModal(): HTMLElement | null {
     if (session.state.onboard === 'name') return nameModal()
     if (session.recap) return recapModal(session.recap, session.capped)
-    if (session.state.onboard === 'bell') return bellModal()
     return null
   }
 
@@ -221,24 +234,12 @@ export function start(root: HTMLElement): void {
     return root
   }
 
-  function bellModal(): HTMLElement {
-    const root = el('div', 'modal-root')
-    const box = el('div', 'modal')
-    box.append(el('h2', '', 'The lantern asks'))
-    box.append(el('p', '', 'It can remember that you want to be rung when a party sends a flare. This prototype only stores the answer. A wrapped app would ask the phone after this, and never at first launch.'))
-    const row = el('div', 'actions')
-    row.append(btn('Ring me', '', () => { dismissBell(session.state, true); save(); render() }))
-    row.append(btn('Not now', 'ghost', () => { dismissBell(session.state, false); save(); render() }))
-    box.append(row)
-    root.append(box)
-    return root
-  }
-
   function recapModal(recap: Recap, capped: boolean): HTMLElement {
     const root = el('div', 'modal-root')
     const box = el('div', 'modal')
+    const dayWord = recap.days === 1 ? '1 day' : `${recap.days} days`
     box.append(el('h2', '', 'While you were away'))
-    box.append(el('p', 'muted', hoursAway(recap.ms) + (capped ? '. The books stop at eight hours.' : '.')))
+    box.append(el('p', 'muted', `${hoursAway(recap.ms)} away, ${dayWord} on the street.${capped ? ' The books stop at eight hours.' : ''}`))
     if (recap.gold > 0) {
       const tavern = recap.tavern > 0 ? ` ${recap.tavern} of it from the tavern.` : ''
       box.append(el('p', '', `The guild took in ${recap.gold} gold.${tavern}`))
@@ -247,7 +248,12 @@ export function start(root: HTMLElement): void {
     if (items.length) {
       box.append(el('p', '', items.map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`).join(', ') + '.'))
     }
-    for (const line of recap.levels) box.append(el('p', '', line))
+    if (recap.levels.length) {
+      const levels = el('div', 'card level-card')
+      levels.append(el('h3', '', 'Levels'))
+      for (const line of recap.levels) levels.append(el('p', '', line))
+      box.append(levels)
+    }
     for (const line of recap.homes) box.append(el('p', '', line))
     for (const line of recap.coped) box.append(el('p', '', line))
     if (recap.copedExtra) box.append(el('p', 'dim', `And ${recap.copedExtra} more flares they handled.`))
@@ -281,6 +287,7 @@ export function start(root: HTMLElement): void {
     box.append(hours)
     box.append(btn('Add 40 gold', 'ghost small', () => runDev('gold')))
     box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
+    box.append(btn('Place the crown', 'ghost small', () => runDev('crown')))
     return box
   }
 
@@ -296,6 +303,7 @@ export function start(root: HTMLElement): void {
       session.capped = hours >= 8
     } else if (id === 'gold') debugGold(session.state, 40)
     else if (id === 'stock') debugStock(session.state)
+    else if (id === 'crown') debugCrown(session.state)
     save()
     render()
   }

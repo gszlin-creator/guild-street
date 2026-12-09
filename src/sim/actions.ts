@@ -1,4 +1,4 @@
-import { RUN } from '../data/balance'
+import { MOD, RUN } from '../data/balance'
 import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEMS, RECIPES, type ItemId } from '../data/items'
 import { advance } from './advance'
@@ -73,7 +73,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean): A
   const tutorial = !state.flags.returnedOnce && !state.parties.some((p) => p.tutorial)
   const party: Party = {
     id: nextId(state, 'p'),
-    name: freshPartyName(state),
+    name: freshPartyName(state, heroes.map((h) => h.id)),
     heroIds: heroes.map((h) => h.id),
     bold: bold && !state.safeMode,
     tutorial,
@@ -93,6 +93,8 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean): A
     cope: 0,
     shield: 0,
     why: '',
+    notice: null,
+    bruises: [],
   }
   state.parties.push(party)
   if (state.onboard === 'meet' || state.onboard === 'send') state.onboard = 'flare'
@@ -101,10 +103,18 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean): A
   return { ok: true }
 }
 
-function freshPartyName(state: GameState): string {
-  const used = new Set(state.parties.map((p) => p.name))
+function rosterKey(ids: string[]): string {
+  return [...ids].sort().join('|')
+}
+
+function freshPartyName(state: GameState, ids: string[]): string {
+  const key = rosterKey(ids)
+  const kept = state.rosterNames[key]
+  if (kept) return kept
+  const used = new Set([...state.parties.map((p) => p.name), ...Object.values(state.rosterNames)])
   let name = partyName(state)
-  for (let i = 0; i < 6 && used.has(name); i++) name = partyName(state)
+  for (let i = 0; i < 8 && used.has(name); i++) name = partyName(state)
+  state.rosterNames[key] = name
   return name
 }
 
@@ -170,10 +180,32 @@ export function nudgePrice(state: GameState): ActionResult {
   const today = dayIndex(state.timeMs)
   if (state.marketNudgeDay === today) return { ok: false, error: 'You already had a word with the stall today.' }
   state.marketNudgeDay = today
-  state.marketFace = chance(state, 0.55) ? 'pleased' : 'curious'
-  say(state, null, 'You mentioned the rats. The stall paid a little more attention.', 'street')
+  const up = chance(state, 0.55)
+  state.marketMod = up ? MOD.nudgeUp : -MOD.nudgeDown
+  state.marketFace = up ? 'pleased' : 'put-off'
+  const pct = Math.round(Math.abs(state.marketMod) * 100)
+  say(
+    state,
+    null,
+    up
+      ? `You mentioned the rats. Buyers are paying ${pct}% more until dawn.`
+      : `You mentioned the rats. Buyers walked off. Prices are ${pct}% lower until dawn.`,
+    'street',
+  )
   state.rev++
   return { ok: true }
+}
+
+export function clearNotice(state: GameState, partyId: string): void {
+  const party = state.parties.find((p) => p.id === partyId)
+  if (!party) return
+  party.notice = null
+  state.rev++
+}
+
+export function dismissLevels(state: GameState): void {
+  state.pendingLevels = []
+  state.rev++
 }
 
 export function equip(state: GameState, heroId: string, itemId: ItemId): ActionResult {
@@ -235,6 +267,14 @@ export function setStanding(state: GameState, key: 'food' | 'potion' | 'gear', o
 
 export function debugGold(state: GameState, amount: number): void {
   state.gold = Math.max(0, state.gold + amount)
+  state.rev++
+}
+
+export function debugCrown(state: GameState): void {
+  state.stats.king = true
+  state.stats.deepest = Math.max(state.stats.deepest, 5)
+  state.loreCrown = true
+  state.stock.crown = Math.max(1, state.stock.crown)
   state.rev++
 }
 

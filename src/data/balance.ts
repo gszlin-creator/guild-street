@@ -17,25 +17,26 @@ export const TIME = {
 }
 
 export const RUN = {
-  floorMs: 46_000,
-  bossFloorMs: 62_000,
-  marchMs: 16_000,
-  returnMs: 20_000,
-  flareMs: 40_000,
-  courierFastMs: 7_000,
-  courierSlowMs: 22_000,
-  upgradeMs: 26_000,
-  restMs: 42_000,
-  recruitMs: 7 * 60 * 1000,
-  foodEveryMs: 70_000,
-  runnerCost: 5,
-  rescueCost: 14,
-  mercCost: 12,
-  healerGold: 4,
-  scoutCost: 5,
-  recruitCost: 44,
-  startGold: 18,
-  tavernGoldPerDay: 16,
+  floorMs: 150_000,
+  bossFloorMs: 200_000,
+  understreetMs: 180_000,
+  marchMs: 20_000,
+  returnMs: 25_000,
+  flareMs: 50_000,
+  courierFastMs: 8_000,
+  courierSlowMs: 70_000,
+  upgradeMs: 45_000,
+  restMs: 90_000,
+  recruitMs: 12 * 60 * 1000,
+  foodEveryMs: 90_000,
+  runnerCost: 12,
+  rescueCost: 36,
+  mercCost: 22,
+  healerGold: 8,
+  scoutCost: 6,
+  recruitCost: 36,
+  startGold: 12,
+  tavernGoldPerDay: 4,
   foodCapBase: 6,
   heroCap: 12,
   maxLevel: 12,
@@ -46,12 +47,12 @@ export const RUN = {
 
 /** Floor clear awards this much xp before the night and cope modifiers. */
 export function floorXp(floor: number, cleared: boolean): number {
-  const base = 8 + floor * 4
-  return cleared ? base : Math.ceil(base * 0.45)
+  const base = 4 + floor
+  return cleared ? base : Math.max(2, Math.ceil(base * 0.4))
 }
 
 export function xpToNext(level: number): number {
-  return 18 + (level - 1) * 14
+  return 70 + (level - 1) * 48
 }
 
 export function guildXpNeed(level: number): number {
@@ -60,8 +61,8 @@ export function guildXpNeed(level: number): number {
 
 export const MOD = {
   nightThreat: 1.2,
-  nightLoot: 1.28,
-  nightIncome: 1.75,
+  nightLoot: 1.12,
+  nightIncome: 1.35,
   snowDelve: 1.1,
   winterThreat: 1.08,
   summerSell: 1.1,
@@ -70,14 +71,17 @@ export const MOD = {
   springRecruit: 0.85,
   springRecruitTime: 0.75,
   winterIncome: 1.25,
-  nudgeSell: 1.12,
+  nudgeUp: 0.15,
+  nudgeDown: 0.1,
+  /** How hard a floor gets for each level of reach the party is short. */
+  reachGap: 0.35,
   forgeMarketSell: 1.08,
   hearthRest: 0.85,
   copeStep: 0.18,
   copeFloor: 0.55,
-  retreatKeep: 0.8,
-  rescueKeep: 0.78,
-  retreatMinGold: 4,
+  retreatKeep: 0.55,
+  rescueKeep: 0.9,
+  retreatMinGold: 2,
   noFoodPower: 0.84,
   hungryMorale: 6,
   masteryEvery: 5,
@@ -104,8 +108,17 @@ export const MOD = {
   gearPower: 6,
   mercPower: 8,
   scoutLoot: 0.1,
-  pushInjury: 0.25,
-  pushLoot: 0.08,
+  pushInjury: 0.2,
+  pushLoot: 0.4,
+  trustHp: 0.2,
+  trustFloors: 2,
+  leaveHaul: 0.3,
+  retreatHaul: 0.45,
+  supportLeave: 0.15,
+  runnerSupplies: 3,
+  cartSupplies: 1,
+  runnerLoot: 0.12,
+  cartLoot: 0.05,
   sunnyMorale: 8,
   loyalInjury: 0.72,
   gloryBoss: 1.15,

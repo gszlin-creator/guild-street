@@ -49,7 +49,7 @@ Names are built in `src/sim/names.ts` from the syllable tables in `src/data/name
 
 ## Debug
 
-The debug panel is hidden. Open it by tapping the clock seven times, pressing backtick, or adding `?dev=1`. It can run time at ten or sixty times, skip to night, end the day, force a flare, and simulate one, four, or eight hours away. Those hours use the normal speed, not the multiplier. While a flare is on screen, time drops back to normal so the choice stays clickable.
+The debug panel is hidden. Open it by tapping the clock seven times, pressing backtick, or adding `?dev=1`. It sits over the street and does not push the menus down. It can run time at ten or sixty times, skip to night, end the day, force a flare, place the crown, and simulate one, four, or eight hours away. Those hours use the normal speed, not the multiplier. While a flare is on screen, time slows to at most ×3 so the choice stays clickable.
 
 ## The first session
 

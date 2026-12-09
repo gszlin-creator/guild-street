@@ -11,20 +11,40 @@ export function say(
 ): void {
   const offline = recap?.offline ?? false
   if (!offline || opts?.offlineToo) {
-    state.ledger.unshift({
-      id: `l${++state.seq}`,
-      at: state.timeMs,
-      day: dayIndex(state.timeMs),
-      text,
-      tag,
-    })
+    const top = state.ledger[0]
+    if (top && top.text === text && top.tag === tag) {
+      top.count = (top.count ?? 1) + 1
+      top.at = state.timeMs
+    } else {
+      state.ledger.unshift({
+        id: `l${++state.seq}`,
+        at: state.timeMs,
+        day: dayIndex(state.timeMs),
+        text,
+        tag,
+        count: 1,
+      })
+    }
     if (state.ledger.length > RUN.ledgerCap) state.ledger.length = RUN.ledgerCap
     state.rev++
   }
-  if (opts?.moment && recap && recap.moments.length < 6) recap.moments.push(text)
+  if (opts?.moment && recap && recap.moments.length < 6 && !recap.moments.includes(text)) recap.moments.push(text)
 }
 
-export function pushCoped(recap: Recap, text: string): void {
-  if (recap.coped.length < 8) recap.coped.push(text)
-  else recap.copedExtra++
+function copeLine(kind: 'supply' | 'extraction' | 'support', n: number): string {
+  if (kind === 'supply') {
+    return n === 1 ? 'Coped with 1 thin-supply flare. Haul −30%.' : `Coped with ${n} thin-supply flares. Haul −30% each.`
+  }
+  if (kind === 'extraction') {
+    return n === 1 ? 'Coped with 1 extraction call. Haul −30%.' : `Coped with ${n} extraction calls. Haul −30% each.`
+  }
+  return n === 1 ? 'Coped with 1 support call. Haul −15%.' : `Coped with ${n} support calls. Haul −15% each.`
+}
+
+/** Collapse repeated cope lines into counts instead of a stack of the same sentence. */
+export function pushCoped(recap: Recap, kind: 'supply' | 'extraction' | 'support'): void {
+  recap.copeTally[kind] += 1
+  recap.coped = (['supply', 'extraction', 'support'] as const)
+    .filter((key) => recap.copeTally[key] > 0)
+    .map((key) => copeLine(key, recap.copeTally[key]))
 }

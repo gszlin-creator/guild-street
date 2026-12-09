@@ -13,25 +13,19 @@ export function syncOnboard(state: GameState): void {
     return
   }
 
-  const bellWaiting = state.flags.flareAnswered && !state.flags.bellDismissed
-  if (state.flags.forgeStarted && !bellWaiting) {
+  if (state.flags.forgeStarted) {
     state.onboard = 'done'
     state.safeMode = false
     return
   }
-  if (bellWaiting && state.onboard !== 'bell' && state.onboard !== 'meet') {
-    state.onboard = 'bell'
-    return
-  }
-  if (state.flags.returnedOnce && state.flags.bellDismissed && !state.flags.forgeStarted && state.onboard !== 'forge') {
-    state.onboard = 'forge'
-    return
-  }
   if (
     state.flags.returnedOnce &&
-    !state.flags.flareAnswered &&
-    (state.onboard === 'flare' || state.onboard === 'send')
+    (state.onboard === 'flare' || state.onboard === 'send' || state.onboard === 'meet')
   ) {
     state.onboard = 'return'
   }
+}
+
+export function bellAskVisible(state: GameState): boolean {
+  return state.flags.returnedOnce && state.flags.flareAnswered && !state.flags.bellDismissed && state.onboard !== 'name'
 }

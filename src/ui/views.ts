@@ -8,7 +8,10 @@ import { INJURIES, QUIRKS } from '../data/traits'
 import { portrait } from '../render/actors'
 import {
   buy,
+  clearNotice,
+  dismissBell,
   craft,
+  dismissLevels,
   equip,
   hire,
   nudgePrice,
@@ -19,8 +22,9 @@ import {
   upgradeBuilding,
   type ActionResult,
 } from '../sim/actions'
-import { answerFlare } from '../sim/flares'
-import { RUN } from '../data/balance'
+import { answerFlare, wanted } from '../sim/flares'
+import { bellAskVisible } from '../sim/onboard'
+import { RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
@@ -81,6 +85,12 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   const scroll = host.scrollTop
   host.replaceChildren()
   if (ui.error) host.append(el('p', 'error', ui.error))
+  const pin = pinnedFlares(ui)
+  if (pin) host.append(pin)
+  const levels = levelCard(ui)
+  if (levels) host.append(levels)
+  const bell = bellCard(ui)
+  if (bell) host.append(bell)
   const coach = coachCard(ui)
   if (coach) host.append(coach)
   if (ui.tab === 'street') streetSheet(host, ui)
@@ -104,7 +114,7 @@ function head(state: GameState, title: string): HTMLElement {
 function coachCard(ui: Ui): HTMLElement | null {
   const state = ui.state
   const hero = state.heroes[0]
-  if (!hero || state.onboard === 'name' || state.onboard === 'bell' || state.onboard === 'done') return null
+  if (!hero || state.onboard === 'name' || state.onboard === 'done') return null
   let text = ''
   let label = ''
   let run: (() => void) | null = null
@@ -258,7 +268,12 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
 function marketBody(card: HTMLElement, ui: Ui): void {
   const state = ui.state
   card.append(el('p', 'dim', 'Prices sit where the stall left them. Nudging is optional.'))
-  if (state.marketFace) card.append(el('p', 'face', state.marketFace === 'pleased' ? 'The buyer looks pleased.' : 'The buyer leans in, curious.'))
+  if (state.marketFace) {
+    const pct = Math.round(Math.abs(state.marketMod) * 100)
+    card.append(el('p', 'face', state.marketFace === 'pleased'
+      ? `The buyer looks pleased. Prices are ${pct}% higher until dawn.`
+      : `The buyer walked off. Prices are ${pct}% lower until dawn.`))
+  }
   card.append(btn('Mention the rats', 'ghost', () => ui.act(nudgePrice(state))))
   card.append(el('h3', '', 'Sell'))
   const sellable = (Object.keys(ITEMS) as ItemId[]).filter((id) => ITEMS[id].sell > 0 && state.stock[id] > 0)
@@ -324,7 +339,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   left.append(el('div', 'arch', ARCHETYPES[hero.archetype].name.toUpperCase()))
   const right = el('div')
   right.append(el('div', '', `${CLASSES[hero.classId].name} · Level ${hero.level}`))
-  const need = 18 + (hero.level - 1) * 14
+  const need = xpToNext(hero.level)
   const bar = el('div', 'bar')
   const span = el('span')
   span.style.width = `${Math.min(100, (hero.xp / need) * 100)}%`
@@ -397,7 +412,7 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
   for (const hero of heroes) faces.append(stamp(hero, false, 48))
   const body = el('div')
   body.append(el('h3', '', party.name))
-  const floor = DUNGEON.floors[Math.min(4, Math.max(0, party.floor - 1))]
+  const floor = DUNGEON.floors[Math.min(DUNGEON.floors.length, Math.max(1, party.floor)) - 1]
   const where = party.phase === 'marching' ? 'On the street' : party.phase === 'returning' ? 'Coming home' : `${floor.name} · floor ${party.floor}`
   body.append(el('p', 'muted', where))
   const bar = el('div', 'bar')
@@ -414,18 +429,66 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
   pips.append(el('span', '', 'HP '), el('b', '', `${hp}`), el('span', '', ' SUP '), el('b', '', `${sup}`), el('span', '', ' L '), el('b', '', `${loot}`))
   body.append(pips)
   if (party.flare) {
-    const row = el('div', 'flare-row')
-    const label = party.flare.kind === 'supply' ? 'NEEDS SUPPLIES' : party.flare.kind === 'extraction' ? 'CORNERED' : 'WANTS SUPPORT'
-    row.append(el('span', 'flag', label))
-    body.append(row)
-    body.append(el('p', 'bark', `“${party.flare.bark}”`))
-    body.append(el('p', 'dim', party.flare.reason))
-    const timer = el('p', 'dim', '')
-    timer.dataset.live = `flare:${party.id}`
-    body.append(timer)
-    body.append(flareActions(ui, party))
+    body.append(el('p', 'dim', 'The choice is pinned at the top of this panel.'))
   }
+  if (party.notice) body.append(resultCard(ui, party))
   card.append(faces, body)
+  return card
+}
+
+function pinnedFlares(ui: Ui): HTMLElement | null {
+  const active = ui.state.parties.filter((party) => party.flare || party.notice)
+  if (!active.length) return null
+  const pin = el('div', 'flare-pin')
+  for (const party of active) {
+    if (party.flare) pin.append(flareBlock(ui, party, true))
+    else if (party.notice) pin.append(resultCard(ui, party))
+  }
+  return pin
+}
+
+function resultCard(ui: Ui, party: Party): HTMLElement {
+  const card = el('div', 'card result-card')
+  card.append(el('h3', '', party.name))
+  card.append(el('p', '', party.notice ?? ''))
+  card.append(btn('Noted', 'ghost small', () => { clearNotice(ui.state, party.id); ui.act() }))
+  return card
+}
+
+function levelCard(ui: Ui): HTMLElement | null {
+  if (!ui.state.pendingLevels.length) return null
+  const card = el('div', 'card level-card')
+  card.append(el('h3', '', 'While the guild slept'))
+  for (const line of ui.state.pendingLevels) card.append(el('p', '', line))
+  card.append(btn('Well earned', 'small', () => { dismissLevels(ui.state); ui.act() }))
+  return card
+}
+
+function bellCard(ui: Ui): HTMLElement | null {
+  if (!bellAskVisible(ui.state)) return null
+  const card = el('div', 'card')
+  card.append(el('h3', '', 'The lantern asks'))
+  card.append(el('p', '', 'It can remember that you want to be rung when a party sends a flare. This only stores the answer. You can keep playing either way.'))
+  const row = el('div', 'actions')
+  row.append(btn('Ring me', 'small', () => ui.act(dismissBell(ui.state, true))))
+  row.append(btn('Not now', 'ghost small', () => ui.act(dismissBell(ui.state, false))))
+  card.append(row)
+  return card
+}
+
+function flareBlock(ui: Ui, party: Party, pinned: boolean): HTMLElement {
+  const flare = party.flare
+  const card = el('div', pinned ? 'card flare-live' : 'stack')
+  if (!flare) return card
+  const row = el('div', 'flare-row')
+  const label = flare.kind === 'supply' ? 'NEEDS SUPPLIES' : flare.kind === 'extraction' ? 'CORNERED' : 'WANTS SUPPORT'
+  row.append(el('span', 'flag', label))
+  const timer = el('span', 'dim', '')
+  timer.dataset.live = `flare:${party.id}`
+  row.append(timer)
+  card.append(el('h3', '', party.name), row)
+  card.append(el('p', 'bark', `“${flare.bark}”`))
+  card.append(flareActions(ui, party))
   return card
 }
 
@@ -435,33 +498,39 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
   if (!flare) return box
   const state = ui.state
   if (flare.kind === 'supply') {
-    const have = flare.want === 'gear' ? gearSpare(state) : flare.want === 'potion' ? state.stock.tonic > 0 : state.stock.meal + state.stock.mushroom > 0
-    box.append(el('p', 'dim', have ? 'A cart is free and slow. A runner costs 5 gold and usually arrives.' : 'The stockroom cannot match this. They can still cope.'))
+    const asked = wanted(state, flare.want)
+    const have = Boolean(asked.id)
+    const elsewhere = !have && (state.stock.meal > 0 || state.stock.tonic > 0)
+    box.append(el('p', 'dim', have
+      ? `They asked for ${asked.label}. The stockroom has ${asked.stock}.`
+      : elsewhere
+        ? `They asked for ${asked.label}. That is not in the stockroom. Other goods are, and they will not do for this call.`
+        : `They asked for ${asked.label}. The stockroom does not have it.`))
     const row = el('div', 'actions')
-    row.append(btn('Send a cart', '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: false })), !have))
-    row.append(btn('Send a runner · 5g', '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: true })), !have || state.gold < 5))
+    row.append(btn('Send a cart · free, slow', '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: false })), !have))
+    row.append(btn(`Send a runner · ${RUN.runnerCost}g, fast`, '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: true })), !have || state.gold < RUN.runnerCost))
     box.append(row)
+    box.append(el('p', 'dim', 'Leave it and the haul drops 30%. The cart can miss in bad weather. The runner usually does not.'))
   } else if (flare.kind === 'extraction') {
     const cost = rescueCost(state, party)
-    box.append(el('p', 'dim', flare.shield ? 'This first call cannot take anyone for good.' : 'A rescue costs gold. A retreat drops most of the haul. Pushing can hurt.'))
+    box.append(el('p', 'dim', flare.shield
+      ? 'This first call cannot take anyone for good. Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone.'
+      : 'Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone for 2 floors.'))
     const row = el('div', 'actions')
-    row.append(btn(`Rescue · ${cost}g`, '', () => ui.act(answerFlare(state, party.id, { kind: 'rescue' })), state.gold < cost))
-    row.append(btn('Order a retreat', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'retreat' }))))
-    row.append(btn('Trust them', '', () => ui.act(answerFlare(state, party.id, { kind: 'push' }))))
+    row.append(btn(`Rescue · ${cost}g, safe`, '', () => ui.act(answerFlare(state, party.id, { kind: 'rescue' })), state.gold < cost))
+    row.append(btn('Retreat · free, lose 45%', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'retreat' }))))
+    row.append(btn('Trust them · +40% loot', '', () => ui.act(answerFlare(state, party.id, { kind: 'push' }))))
     box.append(row)
   } else {
     const row = el('div', 'actions')
-    row.append(btn(`Mercenary · ${RUN.mercCost}g`, '', () => ui.act(answerFlare(state, party.id, { kind: 'merc' })), state.gold < RUN.mercCost))
-    row.append(btn(`Healer · ${RUN.healerGold}g`, '', () => ui.act(answerFlare(state, party.id, { kind: 'healer' })), state.gold < RUN.healerGold || state.stock.tonic < 1))
-    row.append(btn(`Scout · ${RUN.scoutCost}g`, 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'scout' })), state.gold < RUN.scoutCost))
+    box.append(el('p', 'dim', 'A mercenary adds power. A healer spends a tonic and mends. A scout is cheap and improves the haul. Leaving it costs 15% of the haul.'))
+    row.append(btn(`Mercenary · ${RUN.mercCost}g, +power`, '', () => ui.act(answerFlare(state, party.id, { kind: 'merc' })), state.gold < RUN.mercCost))
+    row.append(btn(`Healer · ${RUN.healerGold}g + tonic`, '', () => ui.act(answerFlare(state, party.id, { kind: 'healer' })), state.gold < RUN.healerGold || state.stock.tonic < 1))
+    row.append(btn(`Scout · ${RUN.scoutCost}g, +loot`, 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'scout' })), state.gold < RUN.scoutCost))
     box.append(row)
   }
   box.append(btn('Leave it', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'cope' }))))
   return box
-}
-
-function gearSpare(state: GameState): boolean {
-  return (['knife', 'leathers', 'blade', 'mail', 'crownblade'] as ItemId[]).some((id) => state.stock[id] > 0)
 }
 
 function sendForm(host: HTMLElement, ui: Ui): void {
@@ -526,7 +595,8 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
   card.append(el('p', 'dim', 'Guild Street. A hobby of George Lin.'))
   if (!ui.state.ledger.length) card.append(el('p', 'muted', 'Nothing written yet.'))
   for (const entry of ui.state.ledger.slice(0, 40)) {
-    card.append(el('p', '', entry.text))
+    const times = entry.count > 1 ? ` × ${entry.count}` : ''
+    card.append(el('p', '', `${entry.text}${times}`))
   }
   const row = el('div', 'actions')
   row.append(btn('Export save', 'ghost', () => ui.exportSave()))
@@ -556,19 +626,24 @@ function stamp(hero: Hero, full: boolean, width: number): HTMLCanvasElement {
   return canvas
 }
 
-export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void): void {
+export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, state?: GameState): void {
   host.replaceChildren()
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'street', label: 'Street', icon: 'street' },
     { id: 'heroes', label: 'Heroes', icon: 'heroes' },
-    { id: 'expeditions', label: 'Expeditions', icon: 'expeditions' },
-    { id: 'stock', label: 'Stockroom', icon: 'stock' },
+    { id: 'expeditions', label: 'Parties', icon: 'expeditions' },
+    { id: 'stock', label: 'Stock', icon: 'stock' },
     { id: 'ledger', label: 'Ledger', icon: 'ledger' },
   ]
   for (const item of tabs) {
     const button = el('button', tab === item.id ? 'tab on' : 'tab')
     button.type = 'button'
     button.append(svg(item.icon, 'mark'), el('span', '', item.label))
+    if (item.id === 'expeditions' && state?.parties.some((party) => party.flare)) {
+      const badge = el('span', 'tab-badge', '')
+      badge.dataset.flareBadge = ''
+      button.append(badge)
+    }
     button.addEventListener('click', () => go(item.id))
     host.append(button)
   }
@@ -585,7 +660,10 @@ export function paintLive(state: GameState): void {
     const live = document.querySelector<HTMLElement>(`[data-live="flare:${party.id}"]`)
     if (live && party.flare) {
       const left = Math.max(0, party.flare.expiresAt - state.timeMs)
-      live.textContent = `${Math.ceil(left / 1000)}s left on the flare`
+      live.textContent = `${Math.ceil(left / 1000)}s`
     }
   }
+  const badge = document.querySelector<HTMLElement>('[data-flare-badge]')
+  const soonest = state.parties.filter((party) => party.flare).sort((a, b) => (a.flare?.expiresAt ?? 0) - (b.flare?.expiresAt ?? 0))[0]
+  if (badge) badge.textContent = soonest?.flare ? `${Math.max(1, Math.ceil((soonest.flare.expiresAt - state.timeMs) / 1000))}s` : ''
 }

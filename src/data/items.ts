@@ -31,10 +31,10 @@ export interface ItemDef {
 }
 
 export const ITEMS: Record<ItemId, ItemDef> = {
-  ore: { id: 'ore', name: 'Cellar ore', blurb: 'Cold iron still wet from the stacks.', kind: 'material', sell: 4, buy: 0, strike: 0, guard: 0 },
-  leather: { id: 'leather', name: 'Rat leather', blurb: 'The tanner pretends not to know the source.', kind: 'loot', sell: 7, buy: 0, strike: 0, guard: 0 },
-  slime: { id: 'slime', name: 'Slime jelly', blurb: 'It wobbles, and it stains a bench green.', kind: 'loot', sell: 6, buy: 0, strike: 0, guard: 0 },
-  hinge: { id: 'hinge', name: 'Old hinge', blurb: 'From a door that opened onto a street nobody mapped.', kind: 'loot', sell: 9, buy: 0, strike: 0, guard: 0 },
+  ore: { id: 'ore', name: 'Cellar ore', blurb: 'Cold iron still wet from the stacks.', kind: 'material', sell: 3, buy: 0, strike: 0, guard: 0 },
+  leather: { id: 'leather', name: 'Rat leather', blurb: 'The tanner pretends not to know the source.', kind: 'loot', sell: 5, buy: 0, strike: 0, guard: 0 },
+  slime: { id: 'slime', name: 'Slime jelly', blurb: 'It wobbles, and it stains a bench green.', kind: 'loot', sell: 4, buy: 0, strike: 0, guard: 0 },
+  hinge: { id: 'hinge', name: 'Old hinge', blurb: 'From a door that opened onto a street nobody mapped.', kind: 'loot', sell: 6, buy: 0, strike: 0, guard: 0 },
   mushroom: { id: 'mushroom', name: 'Damp mushroom', blurb: 'Edible, if the tavern is honest about it.', kind: 'food', sell: 3, buy: 0, strike: 0, guard: 0 },
   meal: { id: 'meal', name: 'Barley meal', blurb: 'Thick, warm, and the reason people come in from the rain.', kind: 'food', sell: 2, buy: 4, strike: 0, guard: 0 },
   tonic: { id: 'tonic', name: 'Bitter tonic', blurb: 'A marsh recipe. It works, and it tastes like it.', kind: 'potion', sell: 3, buy: 6, strike: 0, guard: 0 },
