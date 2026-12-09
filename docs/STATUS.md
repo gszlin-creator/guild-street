@@ -47,3 +47,11 @@ Source moved to GitHub; Pages now deploys from Actions on push to main.
 - `c43f1fa` — The publish step authenticates with the Actions token. Workflow run [48433756330](https://github.com/gszlin-creator/guild-street/actions/runs/48433756330) succeeded.
 
 The token cannot change the Pages source (`pages=write` and `administration=write` are missing). Pages is still “Deploy from a branch”, branch `main`, folder `/`. That serves the source `index.html`, not the build. Switch it to branch `gh-pages`, folder `/ (root)`.
+
+### 2026-12-09
+
+Automated playtest, so routine visual checks do not need an agent driving a browser.
+
+- `a85ac26` — `npm run playtest` builds the site and drives Chromium at 390×844 through the 2.5D street (`?r=2d&dev=1`) and the 3D street (`?dev=1`): canvas, drag left, drag right, send the first hero, Skip to night, Noon, Dress the goblin. Shots are `playtest/shots/`. The labelled sheet is `playtest/contact-sheet.png`. `.github/workflows/playtest.yml` runs on push and pull request and uploads that folder. Pages deploy does not wait on it.
+
+George has applied the Pages setting: Deploy from a branch, `gh-pages`, folder `/ (root)`. The live URL serves the built page. If that setting is ever missing, put it back there; this token still cannot change it.
