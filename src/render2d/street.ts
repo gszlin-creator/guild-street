@@ -4,9 +4,11 @@ import { RENDER, type Look } from '../render/config'
 import { hourOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { loadArt, type Art } from './assets'
+import { helmetSprite, knifeSprite, propSprites, shadowSprite, shieldSprite } from './gear'
 import { gradeFor } from './grade'
-import { heroSpot, type Spot } from './people'
-import { drawStreet, type Ember, type Walker } from './scene'
+import { Batch } from './gl'
+import { heroSpot } from './people'
+import { paintFrame, type Actor, type Ember, type Walker } from './scene'
 import { StreetScroll } from './scroll'
 
 /**
@@ -15,10 +17,18 @@ import { StreetScroll } from './scroll'
  */
 export class Street2D {
   private readonly scroll: StreetScroll
-  private readonly screen = document.createElement('canvas')
+  private readonly batch: Batch | null
+  private readonly gear = {
+    knife: knifeSprite(),
+    shield: shieldSprite(),
+    helmet: helmetSprite(),
+    shadow: shadowSprite(),
+  }
+  private readonly props = propSprites()
   private look: Look
   private art: Art | null = null
   private alive = true
+  private frameMs = 0
   private cssW = 0
   private cssH = 0
   private scale = 1
@@ -38,8 +48,13 @@ export class Street2D {
     this.scroll = new StreetScroll(canvas, (x, y) => this.tap(x, y))
     this.walkers = seedWalkers()
     this.embers = seedEmbers()
-    const screen = this.screen.getContext('2d')
-    if (screen) screen.imageSmoothingEnabled = false
+    let batch: Batch | null = null
+    try {
+      batch = new Batch(canvas)
+    } catch {
+      batch = null
+    }
+    this.batch = batch
     void this.boot()
     this.resize()
   }
@@ -47,6 +62,7 @@ export class Street2D {
   destroy(): void {
     this.alive = false
     this.scroll.destroy()
+    this.batch?.destroy()
   }
 
   setLook(look: Look): void {
@@ -65,7 +81,8 @@ export class Street2D {
   }
 
   postReport(): string {
-    return this.look === 'full' ? '2D pixel · Detail' : '2D pixel · Simple'
+    const tier = this.look === 'full' ? 'Detail' : 'Simple'
+    return `2D · ${tier} · ${this.frameMs.toFixed(1)}ms`
   }
 
   resize(): void {
@@ -75,14 +92,11 @@ export class Street2D {
     this.scale = Math.max(1, Math.min(3, Math.round(window.devicePixelRatio || 1)))
     this.canvas.width = Math.round(width * this.scale)
     this.canvas.height = Math.round(height * this.scale)
-    this.screen.width = Math.round(width)
-    this.screen.height = Math.round(height)
     this.cssW = width
     this.cssH = height
     this.scroll.cssW = width
     this.scroll.cssH = height
-    const ctx = this.screen.getContext('2d')
-    if (ctx) ctx.imageSmoothingEnabled = false
+    this.batch?.resize(width, height, this.scale)
   }
 
   focus(id: BuildingId): void {
@@ -101,20 +115,30 @@ export class Street2D {
     if (Math.abs(rect.width - this.cssW) > 1 || Math.abs(rect.height - this.cssH) > 1) this.resize()
     this.stepWalkers(dt)
     this.stepEmbers(dt)
-    const ctx = this.screen.getContext('2d')
-    const out = this.canvas.getContext('2d')
-    if (!ctx || !out) return
-    const heroes = this.heroList(state, dt)
-    drawStreet(ctx, this.art, gradeFor(hourOf(state.timeMs), state.weather), state, heroes, this.walkers, this.embers, {
-      width: this.screen.width,
-      height: this.screen.height,
-      cam: this.scroll.cam,
-      pixels: 1 / this.scroll.worldPerPixel(),
-      now,
-      full: this.look === 'full',
-    })
-    out.imageSmoothingEnabled = false
-    out.drawImage(this.screen, 0, 0, this.canvas.width, this.canvas.height)
+    const started = performance.now()
+    if (this.batch && this.art) {
+      paintFrame(
+        this.batch,
+        this.art,
+        gradeFor(hourOf(state.timeMs), state.weather),
+        hourOf(state.timeMs),
+        state,
+        this.heroList(state, dt),
+        this.walkers,
+        this.embers,
+        this.gear,
+        this.props,
+        {
+          width: this.cssW,
+          height: this.cssH,
+          cam: this.scroll.cam,
+          pixels: 1 / this.scroll.worldPerPixel(),
+          now,
+          full: this.look === 'full',
+        },
+      )
+    }
+    this.frameMs = performance.now() - started
     this.noteFps(now)
   }
 
@@ -129,22 +153,31 @@ export class Street2D {
 
   private tap(x: number, y: number): void {
     if (y < this.cssH * 0.18) return
-    const world = this.scroll.cam + (x - this.cssW / 2) * this.scroll.worldPerPixel()
+    const world = this.scroll.cam * 0.9 + (x - this.cssW / 2) * this.scroll.worldPerPixel()
     const pad = RENDER.camera.hitPad
     const plot = PLOTS.find((spot) => world >= spot.x - pad && world <= spot.x + spot.w + pad)
     if (plot) this.onSelect(plot.id)
   }
 
-  private heroList(state: GameState, dt: number): { spot: Spot; phase: number }[] {
+  private heroList(state: GameState, dt: number): Actor[] {
+    if (new URLSearchParams(location.search).get('strip') === '1') {
+      return [0, 1, 2, 3].map((index) => ({
+        spot: { x: 1.2 + index * 1.5, y: 0, faceRight: true, moving: true, hidden: false },
+        phase: index * 131,
+        weapon: null,
+        armour: null,
+        tint: [1, 1, 1] as [number, number, number],
+      }))
+    }
     const living = new Set<string>()
-    const list: { spot: Spot; phase: number }[] = []
+    const list: Actor[] = []
     for (const hero of state.heroes) {
       if (hero.status === 'dead' || hero.status === 'retired') continue
       living.add(hero.id)
       const spot = heroSpot(hero, state)
       const phase = (this.phases.get(hero.id) ?? hero.seed) + dt * (spot.moving ? 1 : 0.25)
       this.phases.set(hero.id, phase)
-      list.push({ spot, phase })
+      list.push({ spot, phase, weapon: hero.weapon, armour: hero.armour, tint: [1, 1, 1] })
     }
     for (const id of this.phases.keys()) {
       if (!living.has(id)) this.phases.delete(id)
@@ -193,6 +226,7 @@ function seedWalkers(): Walker[] {
     dir: index % 2 === 0 ? 1 : -1,
     phase: index * 40,
     tint: index,
+    lane: index % 2,
   }))
 }
 

@@ -14,7 +14,7 @@ function size(file: string): { width: number; height: number } {
 
 describe('pixel sprites', () => {
   it('ships keyed buildings, a ground tile, and four goblin frames', () => {
-    for (const name of ['inn.png', 'forge.png', 'market.png', 'cellar-gate.png']) {
+    for (const name of ['guild.png', 'inn.png', 'forge.png', 'market.png', 'cellar-gate.png']) {
       const sprite = size(`public/sprites/${name}`)
       expect(sprite.height).toBeGreaterThanOrEqual(96)
       expect(sprite.height).toBeLessThanOrEqual(128)
@@ -33,5 +33,12 @@ describe('pixel sprites', () => {
     }
     expect(manifest.goblin.frames).toHaveLength(4)
     expect(manifest.buildings.gate.glows.some((glow) => glow.kind === 'green')).toBe(true)
+    const head = size('public/sprites/parts/head.png')
+    const grin = size('public/sprites/parts/headGrin.png')
+    const torso = size('public/sprites/parts/torso.png')
+    expect(head.height).toBeGreaterThan(12)
+    expect(grin.height).toBe(head.height)
+    expect(torso.height).toBeGreaterThan(head.height)
+    expect(size('public/sprites/inn.n.png').height).toBe(size('public/sprites/inn.png').height)
   })
 })

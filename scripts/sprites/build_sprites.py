@@ -33,12 +33,14 @@ HARD = 46
 SOFT = 100
 
 BUILDINGS = {
+    "guild": "guild-hall.jpg",
     "tavern": "inn.jpg",
     "forge": "forge.jpg",
     "market": "market.jpg",
     "gate": "cellar-gate.jpg",
 }
 FILES = {
+    "guild": "guild.png",
     "tavern": "inn.png",
     "forge": "forge.png",
     "market": "market.png",
@@ -326,6 +328,146 @@ def light_kind(rgb: np.ndarray) -> str | None:
     return None
 
 
+def normal_map(im: Image.Image) -> Image.Image:
+    """Height from luminance, plus a rim so the sides catch a point light."""
+    arr = np.asarray(im).astype(np.float32)
+    alpha = arr[:, :, 3] / 255.0
+    lum = (0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]) / 255.0
+    solid = alpha > 0.5
+    padded = np.pad(solid, 1, constant_values=False)
+    cover = np.zeros(solid.shape, dtype=np.float32)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cover += padded[1 + dy : 1 + dy + solid.shape[0], 1 + dx : 1 + dx + solid.shape[1]]
+    height = (lum * 0.7 + (cover / 9.0) * 0.55) * solid
+    gy, gx = np.gradient(height)
+    nx = -gx * 5.5
+    ny = gy * 5.5
+    nz = np.full_like(nx, 0.55)
+    length = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-5
+    out = np.zeros_like(arr)
+    out[:, :, 0] = (nx / length * 0.5 + 0.5) * 255
+    out[:, :, 1] = (ny / length * 0.5 + 0.5) * 255
+    out[:, :, 2] = (nz / length * 0.5 + 0.5) * 255
+    out[:, :, 3] = arr[:, :, 3]
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
+
+def save_normal(im: Image.Image, path: Path) -> None:
+    normal_map(im).save(path)
+
+
+def slice_parts(path: Path) -> dict[str, Image.Image]:
+    """Cut the squat goblin sheet. Legs and the torso come off one pot-bellied body."""
+    rgba = np.asarray(keyed(path))
+    alpha = rgba[:, :, 3] > 24
+    bands = row_bands(alpha)
+    if len(bands) != 4:
+        raise SystemExit(f"expected 4 part rows, found {len(bands)}")
+    height = rgba.shape[0]
+    rows = [cells(rgba, alpha, max(0, y0 - 8), min(height, y1 + 4)) for y0, y1 in bands]
+    head = fit_height(rows[0][0], 20)
+    grin = fit_height(rows[0][1], 20)
+    torso, leg_far, leg_near = cut_body(rows[1][0])
+    arm_near = fit_height(rows[2][0], 18)
+    arm_far = fit_height(rows[2][-1], 18)
+    return {
+        "head": head,
+        "headGrin": grin,
+        "torso": torso,
+        "legFar": leg_far,
+        "legNear": leg_near,
+        "armNear": arm_near,
+        "armFar": arm_far,
+    }
+
+
+def row_bands(alpha: np.ndarray) -> list[tuple[int, int]]:
+    bands: list[tuple[int, int]] = []
+    start = None
+    for i, count in enumerate(alpha.sum(1)):
+        if count > 8 and start is None:
+            start = i
+        elif count <= 8 and start is not None:
+            bands.append((start, i))
+            start = None
+    if start is not None:
+        bands.append((start, alpha.shape[0]))
+    return bands
+
+
+def cells(rgba: np.ndarray, alpha: np.ndarray, y0: int, y1: int) -> list[Image.Image]:
+    found: list[tuple[int, int]] = []
+    begin = None
+    for i, count in enumerate(alpha[y0:y1].sum(0)):
+        if count > 4 and begin is None:
+            begin = i
+        elif count <= 4 and begin is not None:
+            found.append((begin, i))
+            begin = None
+    if begin is not None:
+        found.append((begin, alpha.shape[1]))
+    return [crop(Image.fromarray(rgba[y0:y1, x0:x1], "RGBA")) for x0, x1 in found]
+
+
+def cut_body(body: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """Shoulders through the loincloth, then each leg from the gap between the feet."""
+    arr = np.asarray(body).copy()
+    height, width = arr.shape[:2]
+    solid = arr[:, :, 3] > 20
+    hip = int(height * 0.74)
+    torso = arr.copy()
+    torso[hip:] = 0
+    # The hanging arm is the skin column on the back, under the sack. The vest stays.
+    rgb = torso[:, :, :3].astype(np.int16)
+    skin = (rgb[:, :, 1] + 4 >= rgb[:, :, 0]) & (rgb[:, :, 1] > 70) & (torso[:, :, 3] > 0)
+    arm_box = (
+        (np.arange(height)[:, None] > int(height * 0.45))
+        & (np.arange(width)[None, :] < int(width * 0.48))
+        & (np.arange(width)[None, :] > int(width * 0.18))
+    )
+    torso[skin & arm_box] = 0
+    legs = arr.copy()
+    legs[: int(height * 0.72)] = 0
+    split = int(width * 0.58)
+    for y in range(int(height * 0.75), height):
+        cols = np.where(solid[y])[0]
+        prev = int(cols[0]) if len(cols) else 0
+        for x in cols[1:]:
+            if int(x) > prev + 3:
+                split = (prev + int(x)) // 2
+                break
+            prev = int(x)
+        else:
+            continue
+        break
+    far = legs.copy()
+    near = legs.copy()
+    far[:, split:] = 0
+    near[:, :split] = 0
+    return (
+        fit_height(crop(Image.fromarray(torso, "RGBA")), 22),
+        fit_height(trim_fringe(Image.fromarray(far, "RGBA")), 16),
+        fit_height(trim_fringe(Image.fromarray(near, "RGBA")), 16),
+    )
+
+
+def trim_fringe(im: Image.Image) -> Image.Image:
+    """Drop the wide loincloth row so a leg is the shin and the foot."""
+    arr = np.asarray(im).copy()
+    solid = arr[:, :, 3] > 20
+    widths = solid.sum(1)
+    if widths.max() == 0:
+        return im
+    cap = max(8, int(np.median(widths[widths > 0]) * 1.35))
+    for y in range(arr.shape[0]):
+        if widths[y] > cap:
+            arr[y] = 0
+        elif widths[y] > 0:
+            break
+    return crop(Image.fromarray(arr, "RGBA"))
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     buildings: dict[str, Image.Image] = {}
@@ -334,12 +476,14 @@ def main() -> None:
         buildings[plot] = fit_height(cut, max(96, min(128, round(cut.height / TEXEL))))
 
     frames = goblin_frames(SOURCE / "goblin-sheet.jpg")
+    parts = slice_parts(SOURCE / "goblin-parts-ugly.jpg")
     city = plain_down(SOURCE / "bg-city.jpg")
     ground = plain_down(SOURCE / "street-ground.jpg")
 
-    palette = palette_from([*buildings.values(), *frames, city, ground], PALETTE_SIZE)
+    palette = palette_from([*buildings.values(), *frames, *parts.values(), city, ground], PALETTE_SIZE)
     buildings = {plot: snap(im, palette) for plot, im in buildings.items()}
     frames = [snap(frame, palette) for frame in frames]
+    parts = {name: snap(im, palette) for name, im in parts.items()}
     city = snap(city, palette)
     ground = snap(ground, palette)
 
@@ -347,6 +491,7 @@ def main() -> None:
     for plot, im in buildings.items():
         name = FILES[plot]
         im.save(OUT / name)
+        save_normal(im, OUT / name.replace(".png", ".n.png"))
         lights = glow_points(im)
         if plot == "market":
             lights = [light for light in lights if not (light["kind"] == "warm" and float(light["v"]) > 0.42)]
@@ -369,12 +514,30 @@ def main() -> None:
         frame_names.append(name)
     city.save(OUT / "bg-city.png")
     ground.save(OUT / "street-ground.png")
+    part_dir = OUT / "parts"
+    part_dir.mkdir(parents=True, exist_ok=True)
+    pivots = {
+        "head": [0.55, 1.0],
+        "headGrin": [0.55, 1.0],
+        "torso": [0.5, 1.0],
+        "legFar": [0.55, 0.0],
+        "legNear": [0.45, 0.0],
+        "armNear": [0.45, 0.06],
+        "armFar": [0.5, 0.06],
+    }
+    part_manifest: dict[str, dict[str, object]] = {}
+    for name, im in parts.items():
+        file_name = f"parts/{name}.png"
+        im.save(OUT / file_name)
+        save_normal(im, OUT / f"parts/{name}.n.png")
+        part_manifest[name] = {"file": file_name, "w": im.width, "h": im.height, "pivot": pivots[name]}
 
     manifest = {
         "texel": round(TEXEL, 4),
         "palette": PALETTE_SIZE,
         "buildings": manifest_buildings,
         "goblin": {"h": frames[0].height, "w": frames[0].width, "frames": frame_names},
+        "parts": part_manifest,
         "city": {"file": "bg-city.png", "w": city.width, "h": city.height},
         "ground": {"file": "street-ground.png", "w": ground.width, "h": ground.height},
     }

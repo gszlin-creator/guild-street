@@ -16,11 +16,19 @@ export interface SpriteInfo {
   glows: GlowPoint[]
 }
 
+export interface PartInfo {
+  file: string
+  w: number
+  h: number
+  pivot: number[]
+}
+
 export interface SpriteManifest {
   texel: number
   palette: number
   buildings: Partial<Record<BuildingId, SpriteInfo>>
   goblin: { h: number; w: number; frames: string[] }
+  parts: Record<string, PartInfo>
   city: { file: string; w: number; h: number }
   ground: { file: string; w: number; h: number }
 }
@@ -28,17 +36,13 @@ export interface SpriteManifest {
 export interface Art {
   manifest: SpriteManifest
   buildings: Partial<Record<BuildingId, HTMLImageElement>>
-  frames: HTMLImageElement[]
-  framesLeft: HTMLCanvasElement[]
+  normals: Partial<Record<BuildingId, HTMLImageElement>>
+  parts: Record<string, HTMLImageElement>
+  partNormals: Record<string, HTMLImageElement>
   city: HTMLCanvasElement
   ground: HTMLImageElement
   glows: Record<GlowKind, HTMLCanvasElement>
-  /** Four townsfolk, each with the goblin walk frames, facing right. */
-  towns: HTMLCanvasElement[][]
-  townsLeft: HTMLCanvasElement[][]
 }
-
-const TINTS = ['#d2b48a', '#8eadd4', '#9dcc86', '#d4c4aa']
 
 function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -47,34 +51,6 @@ function loadImage(url: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error(`sprite ${url}`))
     image.src = url
   })
-}
-
-function flip(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return canvas
-  ctx.imageSmoothingEnabled = false
-  ctx.translate(width, 0)
-  ctx.scale(-1, 1)
-  ctx.drawImage(source, 0, 0)
-  return canvas
-}
-
-function tint(source: CanvasImageSource, width: number, height: number, color: string): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return canvas
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(source, 0, 0)
-  ctx.globalCompositeOperation = 'source-atop'
-  ctx.globalAlpha = 0.42
-  ctx.fillStyle = color
-  ctx.fillRect(0, 0, width, height)
-  return canvas
 }
 
 /** One soft copy of the skyline, repeated so the parallax strip has no gap. */
@@ -128,26 +104,39 @@ export async function loadArt(base: string): Promise<Art> {
   const buildingIds = Object.keys(manifest.buildings) as BuildingId[]
   const buildingImages = await Promise.all(buildingIds.map(async (id) => {
     const info = manifest.buildings[id]
-    if (!info) return [id, null] as const
-    return [id, await loadImage(`${root}${info.file}`)] as const
+    if (!info) return [id, null, null] as const
+    const image = await loadImage(`${root}${info.file}`)
+    const normal = await loadImage(`${root}${info.file.replace('.png', '.n.png')}`)
+    return [id, image, normal] as const
   }))
-  const frames = await Promise.all(manifest.goblin.frames.map((file) => loadImage(`${root}${file}`)))
+  const partNames = Object.keys(manifest.parts ?? {})
+  const partImages = await Promise.all(partNames.map(async (name) => {
+    const info = manifest.parts[name]
+    if (!info) return [name, null, null] as const
+    const image = await loadImage(`${root}${info.file}`)
+    const normal = await loadImage(`${root}${info.file.replace('.png', '.n.png')}`)
+    return [name, image, normal] as const
+  }))
   const cityImage = await loadImage(`${root}${manifest.city.file}`)
   const ground = await loadImage(`${root}${manifest.ground.file}`)
-  const width = frames[0]?.width ?? manifest.goblin.w
-  const height = frames[0]?.height ?? manifest.goblin.h
-  const framesLeft = frames.map((frame) => flip(frame, width, height))
-  const towns = TINTS.map((color) => frames.map((frame) => tint(frame, width, height, color)))
-  const townsLeft = towns.map((set) => set.map((frame) => flip(frame, width, height)))
   const buildings: Art['buildings'] = {}
-  for (const [id, image] of buildingImages) {
+  const normals: Art['normals'] = {}
+  for (const [id, image, normal] of buildingImages) {
     if (image) buildings[id] = image
+    if (normal) normals[id] = normal
+  }
+  const parts: Art['parts'] = {}
+  const partNormals: Art['partNormals'] = {}
+  for (const [name, image, normal] of partImages) {
+    if (image) parts[name] = image
+    if (normal) partNormals[name] = normal
   }
   return {
     manifest,
     buildings,
-    frames,
-    framesLeft,
+    normals,
+    parts,
+    partNormals,
     city: blurCity(cityImage),
     ground,
     glows: {
@@ -155,7 +144,5 @@ export async function loadArt(base: string): Promise<Art> {
       fire: glowSprite([255, 120, 40]),
       green: glowSprite([90, 230, 120]),
     },
-    towns,
-    townsLeft,
   }
 }
