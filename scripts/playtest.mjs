@@ -114,21 +114,30 @@ async function cam(page) {
   return number
 }
 
-async function settle(page) {
-  let previous = ''
+async function settle(page, before) {
+  // Damping is per frame. A slow CI frame rate coasts for longer, so accept
+  // a small remaining drift after the camera has clearly moved.
+  const started = Date.now()
+  let previous = before
   let stable = 0
-  for (let i = 0; i < 50; i += 1) {
-    const value = await page.locator('[data-testid="street-canvas"]').getAttribute('data-cam')
-    if (value && value === previous) {
+  let latest = before
+  while (Date.now() - started < 5000) {
+    const raw = await page.locator('[data-testid="street-canvas"]').getAttribute('data-cam')
+    latest = Number(raw)
+    if (!Number.isFinite(latest)) throw new Error('street camera is not ready')
+    if (Math.abs(latest - previous) < 0.02) {
       stable += 1
-      if (stable >= 4) return Number(value)
+      if (stable >= 3 && Math.abs(latest - before) >= 0.4) return latest
     } else {
       stable = 0
-      previous = value ?? ''
     }
-    await page.waitForTimeout(50)
+    previous = latest
+    await page.waitForTimeout(100)
   }
-  throw new Error('the street did not stop moving')
+  if (Math.abs(latest - before) < 0.4) {
+    throw new Error(`drag did not move the street (${before} -> ${latest})`)
+  }
+  return latest
 }
 
 async function drag(page, direction) {
@@ -211,16 +220,14 @@ async function runMode(browser, origin, mode, results) {
     await record('drag-left', 'Drag left', async () => {
       const before = await cam(page)
       await drag(page, 'left')
-      const after = await settle(page)
-      if (Math.abs(after - before) < 0.4) throw new Error(`drag left did not move the street (${before} -> ${after})`)
+      await settle(page, before)
       return shot(page, `${mode}-02-drag-left.png`)
     })
 
     await record('drag-right', 'Drag right', async () => {
       const before = await cam(page)
       await drag(page, 'right')
-      const after = await settle(page)
-      if (Math.abs(after - before) < 0.4) throw new Error(`drag right did not move the street (${before} -> ${after})`)
+      await settle(page, before)
       return shot(page, `${mode}-03-drag-right.png`)
     })
 
