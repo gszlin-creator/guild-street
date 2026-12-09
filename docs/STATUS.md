@@ -53,5 +53,6 @@ The token cannot change the Pages source (`pages=write` and `administration=writ
 Automated playtest, so routine visual checks do not need an agent driving a browser.
 
 - `a85ac26` — `npm run playtest` builds the site and drives Chromium at 390×844 through the 2.5D street (`?r=2d&dev=1`) and the 3D street (`?dev=1`): canvas, drag left, drag right, send the first hero, Skip to night, Noon, Dress the goblin. Shots are `playtest/shots/`. The labelled sheet is `playtest/contact-sheet.png`. `.github/workflows/playtest.yml` runs on push and pull request and uploads that folder. Pages deploy does not wait on it.
+- `65c48cb` — The drag step waits out a slow frame rate. CI's first run failed because the 2.5D camera was still coasting.
 
 George has applied the Pages setting: Deploy from a branch, `gh-pages`, folder `/ (root)`. The live URL serves the built page. If that setting is ever missing, put it back there; this token still cannot change it.
