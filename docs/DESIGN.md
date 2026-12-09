@@ -116,6 +116,6 @@ The 3D voxel street is still the default when the page loads. It has known ghost
 
 ## Platforms
 
-Phone-first web, live at [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). Paths are relative so the build can sit under `/guild-street/`.
+Phone-first web, live at [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). Vite `base` is `/guild-street/`.
 
 **Planned:** Steam, and the mobile stores, from the same static build (a Capacitor or Electron wrapper). Not started.

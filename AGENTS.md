@@ -10,7 +10,7 @@ George Lin owns the game. The public repo is `gszlin-creator/guild-street`. The 
 
 ## Stack
 
-TypeScript, Vite 6, Vitest. The 3D street uses Three.js. The 2.5D street uses a small WebGL2 sprite batch and Canvas-free drawing in `src/render2d`. ESLint flat config. `npm run build` is `tsc --noEmit` then `vite build`. Vite `base` is `./`, so the site works under `/guild-street/`.
+TypeScript, Vite 6, Vitest. The 3D street uses Three.js. The 2.5D street uses a small WebGL2 sprite batch and Canvas-free drawing in `src/render2d`. ESLint flat config. `npm run build` is `tsc --noEmit` then `vite build`. Vite `base` is `/guild-street/`.
 
 ## Folder map
 
