@@ -4,6 +4,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  ClampToEdgeWrapping,
   Color,
   FogExp2,
   GLSL3,
@@ -37,6 +38,7 @@ import type { GameState, Hero } from '../sim/types'
 import { U, put, stampGroup, type Stamp } from './blocks'
 import { FOOT, PLOTS, STREET_END, buildingModel, scaffoldModel } from './buildings'
 import { BUILDING_VOX, instantiate, modelEpoch } from './modelFiles'
+import { buildCity, paintSky, type City } from './city'
 import { makeFigure, type Figure } from './figures'
 
 export type Look = 'full' | 'light'
@@ -113,6 +115,8 @@ export class Street {
   private lastNow = 0
   private fpsFrames = 0
   private fpsStamp = 0
+  private city: City | null = null
+  private cityKey = ''
   private postActive = true
   private postChecked = false
   private postNote = 'on · tilt-shift and bloom'
@@ -132,7 +136,7 @@ export class Street {
     this.renderer.toneMapping = ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.22
     this.renderer.setClearColor(0x141c2c, 1)
-    this.camera = new PerspectiveCamera(36, 1, 0.1, 80)
+    this.camera = new PerspectiveCamera(36, 1, 0.1, 240)
     this.fog = new FogExp2(0x1a2433, 0.038)
     this.scene.fog = this.fog
     this.scene.add(this.world, this.actors)
@@ -148,6 +152,8 @@ export class Street {
     }
     this.rt = new WebGLRenderTarget(2, 2, { type: UnsignedByteType, samples: 0, depthBuffer: true, stencilBuffer: false })
     this.rt.texture.colorSpace = SRGBColorSpace
+    this.rt.texture.wrapS = ClampToEdgeWrapping
+    this.rt.texture.wrapT = ClampToEdgeWrapping
     this.postMat = postMaterial()
     const quad = new Mesh(new PlaneGeometry(2, 2), this.postMat)
     quad.frustumCulled = false
@@ -288,12 +294,17 @@ export class Street {
     const season = seasonOf(state.timeMs)
     const night = hour < 5.6 || hour >= 18.4
     this.ensureWorld(state, night, season)
+    this.syncCity(night)
     this.layoutActors(state, dt)
     this.sky(hour, season, state.weather, night)
     this.fill.position.set(this.cam, 2.4, 4.2)
     this.fill.intensity = night ? 14 : 6
     this.drift(state, dt, night)
     this.aim()
+    if (this.city) {
+      for (const layer of this.city.layers) layer.group.position.x = this.cam * layer.lag
+      this.city.sky.position.x = this.cam
+    }
     if (!this.postActive) {
       this.renderer.setRenderTarget(null)
       this.renderer.render(this.scene, this.camera)
@@ -409,6 +420,19 @@ export class Street {
     this.raise(state)
   }
 
+  private syncCity(night: boolean): void {
+    const key = `${night ? 1 : 0}|${this.look}|${Math.round(STREET_END)}`
+    if (key === this.cityKey && this.city) return
+    this.cityKey = key
+    if (this.city) this.scene.remove(this.city.root)
+    const city = buildCity(STREET_END, night && this.look === 'full')
+    if (this.look !== 'full') {
+      for (const layer of city.layers) layer.group.visible = false
+    }
+    this.scene.add(city.root)
+    this.city = city
+  }
+
   private raise(state: GameState): void {
     for (const plot of PLOTS) {
       const node = this.roots.get(plot.id)
@@ -435,10 +459,12 @@ export class Street {
   private layStreet(stamps: Stamp[], wet: boolean, snowy: boolean, season: SeasonId): void {
     const gate = PLOTS.find((plot) => plot.id === 'gate')
     const cols = Math.ceil(STREET_END / U) + 8
-    put(stamps, -12, -0.55, 8, cols + 24, 0.55, 130, 0x2c2824, { roughness: 0.95, metalness: 0 })
+    put(stamps, -120, -0.9, -80, cols + 280, 0.9, 520, 0x241f1c, { roughness: 0.96, metalness: 0 })
+    put(stamps, -20, 0, 108, cols + 40, 2.6, 2.2, 0x3c3832, { roughness: 0.92 })
+    put(stamps, -20, 0.04, 104, cols + 40, 0.4, 2.4, 0x1a1714, { roughness: 0.75 })
     const glossy = wet
     for (let x = -8; x < cols; x += 2.7) {
-      for (let z = 14; z < 120; z += 2.7) {
+      for (let z = 12; z < 108; z += 2.7) {
         const worldX = x * U
         if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) continue
         const n = hash(Math.round(x), Math.round(z))
@@ -448,12 +474,6 @@ export class Street {
           metalness: glossy ? 0.24 : 0.04,
         })
       }
-    }
-    for (let i = 0; i < 5; i++) {
-      const x = i * 22
-      const h = 12 + (i % 3) * 4
-      put(stamps, x, 0, -16, 14, h, 8, 0x243044)
-      put(stamps, x + 1, h, -14, 12, 2, 6, 0x1a2636)
     }
     const tuft = season === 'autumn' ? 0xc47a3a : season === 'spring' ? 0x3f7a3a : season === 'summer' ? 0x4d8a40 : 0xdfe7ef
     for (let i = 0; i < 6; i++) {
@@ -541,6 +561,10 @@ export class Street {
     if (season === 'autumn' && !night && !dusk) sun = 0xffe0c0
     this.scene.background = new Color(top)
     this.fog.color.setHex(horizon)
+    if (this.city) {
+      paintSky(this.city.sky, top, horizon)
+      this.city.stars.visible = night && weather !== 'rain' && weather !== 'storm'
+    }
     this.fog.density = weather === 'fog' ? 0.055 : weather === 'storm' ? 0.04 : night ? 0.022 : 0.012
     this.hemi.color.setHex(night ? 0x8aa4c8 : dusk ? 0xd7c4b0 : 0xfff3df)
     this.hemi.groundColor.setHex(0x8a6248)
@@ -766,16 +790,19 @@ function postMaterial(): ShaderMaterial {
       uniform float dof;
       in vec2 vUv;
       out vec4 fragColor;
+      vec3 sampleAt(vec2 uv) {
+        return texture(tDiffuse, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+      }
       void main() {
-        vec3 base = texture(tDiffuse, vUv).rgb;
+        vec3 base = sampleAt(vUv);
         vec3 glow = vec3(0.0);
         for (int i = 0; i < 10; i++) {
           float a = float(i) * 0.628318;
           vec2 dir = vec2(cos(a), sin(a));
-          vec3 near = texture(tDiffuse, vUv + dir * 0.008).rgb;
-          vec3 far = texture(tDiffuse, vUv + dir * 0.02).rgb;
+          vec3 near = sampleAt(vUv + dir * 0.008);
+          vec3 wide = sampleAt(vUv + dir * 0.02);
           glow += max(near - vec3(0.38), 0.0);
-          glow += max(far - vec3(0.5), 0.0) * 0.65;
+          glow += max(wide - vec3(0.5), 0.0) * 0.65;
         }
         glow *= bloom * 0.22;
         float along = abs(vUv.y - 0.42);
@@ -783,15 +810,15 @@ function postMaterial(): ShaderMaterial {
         vec3 soft = base;
         if (amount > 0.02) {
           float spread = 0.14 * amount;
-          soft = texture(tDiffuse, vUv).rgb * 0.18;
-          soft += texture(tDiffuse, vUv + vec2(0.0, spread)).rgb * 0.14;
-          soft += texture(tDiffuse, vUv + vec2(0.0, -spread)).rgb * 0.14;
-          soft += texture(tDiffuse, vUv + vec2(0.0, spread * 1.8)).rgb * 0.1;
-          soft += texture(tDiffuse, vUv + vec2(0.0, -spread * 1.8)).rgb * 0.1;
-          soft += texture(tDiffuse, vUv + vec2(spread * 0.7, spread * 0.45)).rgb * 0.09;
-          soft += texture(tDiffuse, vUv + vec2(-spread * 0.7, -spread * 0.45)).rgb * 0.09;
-          soft += texture(tDiffuse, vUv + vec2(spread, 0.0)).rgb * 0.08;
-          soft += texture(tDiffuse, vUv + vec2(-spread, 0.0)).rgb * 0.08;
+          soft = sampleAt(vUv) * 0.18;
+          soft += sampleAt(vUv + vec2(0.0, spread)) * 0.14;
+          soft += sampleAt(vUv + vec2(0.0, -spread)) * 0.14;
+          soft += sampleAt(vUv + vec2(0.0, spread * 1.8)) * 0.1;
+          soft += sampleAt(vUv + vec2(0.0, -spread * 1.8)) * 0.1;
+          soft += sampleAt(vUv + vec2(spread * 0.7, spread * 0.45)) * 0.09;
+          soft += sampleAt(vUv + vec2(-spread * 0.7, -spread * 0.45)) * 0.09;
+          soft += sampleAt(vUv + vec2(spread, 0.0)) * 0.08;
+          soft += sampleAt(vUv + vec2(-spread, 0.0)) * 0.08;
         }
         vec3 color = mix(base, soft, amount) + glow;
         float vig = smoothstep(0.95, 0.38, length((vUv - 0.5) * vec2(1.05, 1.2)));
