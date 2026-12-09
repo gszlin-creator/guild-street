@@ -35,7 +35,8 @@ import type { SeasonId, WeatherId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState, Hero } from '../sim/types'
 import { U, put, stampGroup, type Stamp } from './blocks'
-import { PLOTS, STREET_END, buildingModel, scaffoldModel } from './buildings'
+import { FOOT, PLOTS, STREET_END, buildingModel, scaffoldModel } from './buildings'
+import { BUILDING_VOX, instantiate, modelEpoch } from './modelFiles'
 import { makeFigure, type Figure } from './figures'
 
 export type Look = 'full' | 'light'
@@ -341,7 +342,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}`
+    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
     if (key === this.builtKey) {
       this.raise(state)
       return
@@ -361,22 +362,34 @@ export class Street {
       const model = buildingModel(plot.id, level, night, winter)
       const group = new Group()
       group.position.x = plot.x
-      const mesh = stampGroup(model.stamps)
+      const authored = placeAuthored(plot.id, level)
+      const mesh = authored ?? stampGroup(model.stamps)
       const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
       scaffold.position.x = plot.x
       scaffold.visible = rising
       group.add(mesh)
       this.world.add(group, scaffold)
       this.roots.set(plot.id, { model: group, scaffold })
-      for (const lamp of model.lamps) {
+      if (authored) {
         lamps.push({
-          x: plot.x + lamp.x * U,
-          y: lamp.y * U,
-          z: lamp.z * U,
-          color: lamp.color,
-          intensity: lamp.intensity,
-          distance: lamp.distance,
+          x: plot.x + FOOT[plot.id].w * U * 0.32,
+          y: 1.7,
+          z: 2.7,
+          color: 0xffb060,
+          intensity: 7,
+          distance: 8,
         })
+      } else {
+        for (const lamp of model.lamps) {
+          lamps.push({
+            x: plot.x + lamp.x * U,
+            y: lamp.y * U,
+            z: lamp.z * U,
+            color: lamp.color,
+            intensity: lamp.intensity,
+            distance: lamp.distance,
+          })
+        }
       }
       if (plot.id === 'tavern' && level > 0) this.hangSign(state.innName, plot.x)
     }
@@ -424,26 +437,26 @@ export class Street {
     const cols = Math.ceil(STREET_END / U) + 8
     put(stamps, -12, -0.55, 8, cols + 24, 0.55, 130, 0x2c2824, { roughness: 0.95, metalness: 0 })
     const glossy = wet
-    for (let x = -8; x < cols; x += 2.15) {
-      for (let z = 14; z < 120; z += 2.15) {
+    for (let x = -8; x < cols; x += 2.7) {
+      for (let z = 14; z < 120; z += 2.7) {
         const worldX = x * U
         if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) continue
-        const n = hash(Math.round(x * 3), Math.round(z * 3))
-        const color = snowy ? 0xe7eef6 : wet ? (n > 0.55 ? 0x3a4550 : 0x5c6a76) : n > 0.72 ? 0x8e8680 : n > 0.4 ? 0x6e6760 : 0x574f48
-        put(stamps, x + (n - 0.5) * 0.2, 0, z + ((1 - n) - 0.5) * 0.15, 1.22, 0.55 + n * 0.45, 1.22, color, {
+        const n = hash(Math.round(x), Math.round(z))
+        const color = snowy ? 0xe7eef6 : wet ? 0x4e5964 : n > 0.5 ? 0x7a736c : 0x645e57
+        put(stamps, x, 0, z, 2.35, 0.62, 2.35, color, {
           roughness: glossy ? 0.2 : 0.58,
           metalness: glossy ? 0.24 : 0.04,
         })
       }
     }
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 5; i++) {
       const x = i * 22
       const h = 12 + (i % 3) * 4
       put(stamps, x, 0, -16, 14, h, 8, 0x243044)
       put(stamps, x + 1, h, -14, 12, 2, 6, 0x1a2636)
     }
     const tuft = season === 'autumn' ? 0xc47a3a : season === 'spring' ? 0x3f7a3a : season === 'summer' ? 0x4d8a40 : 0xdfe7ef
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 6; i++) {
       const x = Math.floor(hash(i, 3) * cols)
       put(stamps, x, 1, 12, 1, 1, 1, tuft, { roughness: 1 })
     }
@@ -634,6 +647,15 @@ export class Street {
     const width = height * Math.max(0.4, this.camera.aspect)
     return width / Math.max(1, this.cssW)
   }
+}
+
+function placeAuthored(id: BuildingId, level: number): Group | null {
+  const file = BUILDING_VOX[id]?.[level]
+  if (!file) return null
+  const placed = instantiate(file)
+  if (!placed) return null
+  placed.group.scale.setScalar((FOOT[id].w * U) / placed.size[0])
+  return placed.group
 }
 
 function placeHero(

@@ -312,6 +312,7 @@ export function start(root: HTMLElement): void {
     box.append(btn('Add 40 gold', 'ghost small', () => runDev('gold')))
     box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
     box.append(btn('Place the crown', 'ghost small', () => runDev('crown')))
+    box.append(btn('Dress the goblin', 'ghost small', () => runDev('dress')))
     return box
   }
 
@@ -330,6 +331,14 @@ export function start(root: HTMLElement): void {
     } else if (id === 'gold') debugGold(session.state, 40)
     else if (id === 'stock') debugStock(session.state)
     else if (id === 'crown') debugCrown(session.state)
+    else if (id === 'dress') {
+      const hero = session.state.heroes.find((item) => item.status !== 'dead')
+      if (hero) {
+        hero.weapon = 'knife'
+        hero.armour = 'mail'
+        session.state.rev++
+      }
+    }
     save()
     render()
   }
@@ -397,6 +406,9 @@ export function start(root: HTMLElement): void {
     applyLayout()
   })
   window.setInterval(save, 5000)
+  window.addEventListener('guild-models', () => {
+    if (session.state.onboard !== 'name') render()
+  })
   render()
   requestAnimationFrame(frame)
 }

@@ -3,6 +3,7 @@ import type { ClassId } from '../data/classes'
 import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
+import { HERO_VOX, gearFor, instantiate, modelState, requestModel } from './modelFiles'
 
 /** Chibi scale. The head is about 40% of the figure. */
 const U = 0.13
@@ -104,6 +105,11 @@ export function makeFigure(spec: FigureSpec): Figure {
   chest.visible = false
 
   root.scale.setScalar(1.7)
+  const proc = new Group()
+  proc.name = 'proc'
+  while (bob.children.length) proc.add(bob.children[0])
+  bob.add(proc)
+  mountAuthored(spec, bob, proc, root)
   return {
     root,
     setStep(phase, moving) {
@@ -117,6 +123,53 @@ export function makeFigure(spec: FigureSpec): Figure {
     setCarry(on) {
       chest.visible = on
     },
+  }
+}
+
+function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group): void {
+  if (spec.town) return
+  const file = HERO_VOX[spec.species]
+  if (!file) return
+  const apply = () => {
+    if (modelState(file) === 'idle') requestModel(file)
+    if (modelState(file) === 'loading') return false
+    if (modelState(file) === 'missing') return true
+    const pieces = gearFor(spec)
+    for (const piece of pieces) {
+      if (modelState(piece.file) === 'idle') requestModel(piece.file)
+      if (modelState(piece.file) === 'loading') return false
+    }
+    const body = instantiate(file)
+    if (!body) return true
+    proc.visible = false
+    root.scale.setScalar(1)
+    const previous = bob.getObjectByName('authored')
+    if (previous) bob.remove(previous)
+    const scale = 2.15 / body.size[1]
+    body.group.scale.setScalar(scale)
+    body.group.position.set(-body.size[0] * scale * 0.5, 0, -body.size[2] * scale * 0.5)
+    body.group.name = 'authored'
+    for (const piece of pieces) {
+      const gear = instantiate(piece.file)
+      const socket = body.meta.sockets?.[piece.socket]
+      if (!gear || !socket) continue
+      const origin = gear.meta.origin ?? [0, 0, 0]
+      const rotation = gear.meta.rotation ?? [0, 0, 0]
+      gear.group.position.set(-origin[0], -origin[2], -origin[1])
+      const pivot = new Group()
+      pivot.position.set(socket[0], socket[2], socket[1])
+      pivot.rotation.set(rotation[0], rotation[1], rotation[2])
+      pivot.add(gear.group)
+      body.group.add(pivot)
+    }
+    bob.add(body.group)
+    return true
+  }
+  if (!apply()) {
+    const onReady = () => {
+      if (apply()) window.removeEventListener('guild-models', onReady)
+    }
+    window.addEventListener('guild-models', onReady)
   }
 }
 

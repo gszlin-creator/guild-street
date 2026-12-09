@@ -10,6 +10,7 @@ import {
 } from 'three'
 import type { Hero } from '../sim/types'
 import { makeFigure } from './figures'
+import { modelEpoch } from './modelFiles'
 
 const cache = new Map<string, HTMLCanvasElement>()
 let renderer: WebGLRenderer | null = null
@@ -38,7 +39,7 @@ function stage(): { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCa
 
 /** A still of the same voxel figure the street uses, for the hero card. */
 export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armour' | 'classId'>, full: boolean): HTMLCanvasElement {
-  const key = `${hero.species}:${hero.seed % 17}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}:${full ? 'f' : 'b'}`
+  const key = `${hero.species}:${hero.seed % 17}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}:${full ? 'f' : 'b'}:${modelEpoch()}`
   const hit = cache.get(key)
   if (hit) return hit
   const view = stage()
@@ -51,8 +52,8 @@ export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armou
   })
   figure.setStep(0.4, false)
   view.scene.add(figure.root)
-  view.camera.position.set(0.45, full ? 1.5 : 1.9, full ? 4.6 : 2.8)
-  view.camera.lookAt(0, full ? 0.9 : 1.35, 0)
+  view.camera.position.set(0.7, full ? 1.35 : 1.7, full ? 4.8 : 3.1)
+  view.camera.lookAt(0, full ? 1.05 : 1.25, 0)
   view.renderer.render(view.scene, view.camera)
   view.scene.remove(figure.root)
   const canvas = document.createElement('canvas')
