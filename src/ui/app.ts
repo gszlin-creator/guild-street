@@ -1,0 +1,368 @@
+import type { BuildingId } from '../data/buildings'
+import { Street } from '../render/street'
+import {
+  acknowledgeMeet,
+  debugGold,
+  debugStock,
+  dismissBell,
+  forceFlare,
+  jumpToHour,
+  nameInn,
+  simulateHours,
+} from '../sim/actions'
+import { advance } from '../sim/advance'
+import { createGame } from '../sim/create'
+import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/save'
+import type { GameState, Recap } from '../sim/types'
+import { ITEMS, type ItemId } from '../data/items'
+import { btn, el } from './dom'
+import { hoursAway, when } from './format'
+import {
+  fillSheet,
+  paintGoals,
+  paintLive,
+  paintTabs,
+  type Tab,
+  type Ui,
+} from './views'
+
+interface Session {
+  state: GameState
+  tab: Tab
+  building: BuildingId
+  heroId: string | null
+  error: string
+  dev: boolean
+  scale: number
+  recap: Recap | null
+  capped: boolean
+  toast: string
+  drawn: number
+}
+
+export function start(root: HTMLElement): void {
+  const now = Date.now()
+  const saved = readSave(localStorage, now)
+  const session: Session = {
+    state: saved?.state ?? createGame(now % 1_000_000_000 || 1),
+    tab: 'street',
+    building: 'guild',
+    heroId: null,
+    error: '',
+    dev: new URLSearchParams(location.search).has('dev'),
+    scale: 1,
+    recap: null,
+    capped: false,
+    toast: '',
+    drawn: -1,
+  }
+  if (saved) {
+    const plan = offlinePlan(saved.gapMs)
+    if (plan.ms > 0 && session.state.onboard !== 'name') {
+      const recap = advance(session.state, plan.ms, { offline: true })
+      if (plan.celebrate) {
+        session.recap = recap
+        session.capped = plan.capped
+      }
+    }
+  }
+
+  const app = el('div', 'app')
+  const goals = el('header', 'goals')
+  const pane = el('div', 'street-pane')
+  const canvas = el('canvas')
+  const hud = el('div', 'street-hud')
+  const clock = el('button', 'clock')
+  clock.type = 'button'
+  const gold = el('div', 'goldpill', '')
+  gold.dataset.gold = ''
+  hud.append(clock, gold)
+  pane.append(canvas, hud)
+  const sheetWrap = el('div', 'sheet')
+  const sheet = el('div', 'sheet-scroll')
+  sheetWrap.append(sheet)
+  const tabs = el('nav', 'tabs')
+  const toast = el('div', 'toast')
+  app.append(goals, pane, sheetWrap, tabs)
+  const modals = el('div')
+  root.replaceChildren(app, modals, toast)
+
+  const street = new Street(canvas, (id) => {
+    session.building = id
+    session.tab = 'street'
+    session.error = ''
+    street.focus(id)
+    render()
+  })
+
+  let taps = 0
+  clock.addEventListener('click', () => {
+    taps += 1
+    if (taps >= 7) {
+      session.dev = !session.dev
+      taps = 0
+      render()
+    }
+  })
+  window.addEventListener('keydown', (event) => {
+    if (event.key === '`') {
+      session.dev = !session.dev
+      render()
+    }
+  })
+
+  const ui = (): Ui => ({
+    state: session.state,
+    tab: session.tab,
+    building: session.building,
+    heroId: session.heroId,
+    error: session.error,
+    dev: session.dev,
+    scale: session.scale,
+    go(tab) {
+      session.tab = tab
+      session.error = ''
+      if (tab === 'heroes' && session.state.onboard === 'meet') acknowledgeMeet(session.state)
+      render()
+    },
+    pickBuilding(id) {
+      session.building = id
+      session.tab = 'street'
+      street.focus(id)
+      render()
+    },
+    pickHero(id) {
+      session.heroId = id
+      if (id && session.state.onboard === 'meet') acknowledgeMeet(session.state)
+      render()
+    },
+    act(result) {
+      session.error = result && result.ok === false ? result.error ?? 'That did not work.' : ''
+      render()
+      save()
+    },
+    exportSave() {
+      const blob = new Blob([serialize(session.state, Date.now())], { type: 'application/json' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = 'guild-street-save.json'
+      link.click()
+      URL.revokeObjectURL(link.href)
+    },
+    importSave(file) {
+      file.text().then((raw) => {
+        const loaded = parseSave(raw, Date.now())
+        if (!loaded) {
+          session.error = 'That file is not a Guild Street save.'
+          render()
+          return
+        }
+        session.state = loaded.state
+        session.heroId = null
+        session.recap = null
+        save()
+        render()
+      })
+    },
+    devAction(id) {
+      runDev(id)
+    },
+  })
+
+  function render(): void {
+    const view = ui()
+    applyLayout()
+    paintGoals(goals, session.state, view.go, view.pickBuilding)
+    paintTabs(tabs, session.tab, view.go)
+    fillSheet(sheet, view)
+    if (session.dev) sheet.prepend(devPanel())
+    paintLive(session.state)
+    clock.textContent = when(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    toast.textContent = session.toast
+    modals.replaceChildren()
+    const modal = buildModal()
+    if (modal) modals.append(modal)
+    session.drawn = session.state.rev
+  }
+
+  function buildModal(): HTMLElement | null {
+    if (session.state.onboard === 'name') return nameModal()
+    if (session.recap) return recapModal(session.recap, session.capped)
+    if (session.state.onboard === 'bell') return bellModal()
+    return null
+  }
+
+  function nameModal(): HTMLElement {
+    const root = el('div', 'modal-root')
+    const box = el('div', 'modal')
+    box.append(el('h2', '', 'The sign is blank'))
+    box.append(el('p', '', 'You have a guild hall in Kesh, a lantern, and one goblin who stayed. What do you call the inn?'))
+    const form = el('form')
+    const input = el('input')
+    input.name = 'inn'
+    input.maxLength = 28
+    input.required = true
+    input.placeholder = 'The Last Lantern'
+    input.autocomplete = 'off'
+    const error = el('p', 'error', session.error)
+    form.append(el('label', '', 'Inn name'), input, error)
+    form.append(btn('Hang the sign', '', () => undefined))
+    const submit = form.querySelector('button')
+    if (submit) submit.type = 'submit'
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const result = nameInn(session.state, input.value)
+      session.error = result.ok ? '' : result.error ?? ''
+      if (result.ok) save()
+      render()
+    })
+    box.append(form)
+    root.append(box)
+    return root
+  }
+
+  function bellModal(): HTMLElement {
+    const root = el('div', 'modal-root')
+    const box = el('div', 'modal')
+    box.append(el('h2', '', 'The lantern asks'))
+    box.append(el('p', '', 'It can remember that you want to be rung when a party sends a flare. This prototype only stores the answer. A wrapped app would ask the phone after this, and never at first launch.'))
+    const row = el('div', 'actions')
+    row.append(btn('Ring me', '', () => { dismissBell(session.state, true); save(); render() }))
+    row.append(btn('Not now', 'ghost', () => { dismissBell(session.state, false); save(); render() }))
+    box.append(row)
+    root.append(box)
+    return root
+  }
+
+  function recapModal(recap: Recap, capped: boolean): HTMLElement {
+    const root = el('div', 'modal-root')
+    const box = el('div', 'modal')
+    box.append(el('h2', '', 'While you were away'))
+    box.append(el('p', 'muted', hoursAway(recap.ms) + (capped ? '. The books stop at eight hours.' : '.')))
+    if (recap.gold > 0) {
+      const tavern = recap.tavern > 0 ? ` ${recap.tavern} of it from the tavern.` : ''
+      box.append(el('p', '', `The guild took in ${recap.gold} gold.${tavern}`))
+    }
+    const items = Object.entries(recap.items).filter(([, n]) => (n ?? 0) > 0)
+    if (items.length) {
+      box.append(el('p', '', items.map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`).join(', ') + '.'))
+    }
+    for (const line of recap.levels) box.append(el('p', '', line))
+    for (const line of recap.homes) box.append(el('p', '', line))
+    for (const line of recap.coped) box.append(el('p', '', line))
+    if (recap.copedExtra) box.append(el('p', 'dim', `And ${recap.copedExtra} more flares they handled.`))
+    for (const line of recap.injuries) box.append(el('p', '', line))
+    for (const line of recap.deaths) box.append(el('p', '', line))
+    for (const line of recap.moments) box.append(el('p', '', line))
+    if (!recap.gold && !recap.levels.length && !recap.homes.length && !recap.coped.length && !recap.deaths.length) {
+      box.append(el('p', '', 'The lantern stayed lit. Nothing urgent reached the book.'))
+    }
+    box.append(btn('Back to the street', '', () => { session.recap = null; render() }))
+    root.append(box)
+    return root
+  }
+
+  function devPanel(): HTMLElement {
+    const box = el('div', 'dev')
+    box.append(el('strong', '', 'Debug'))
+    const speeds = el('div', 'actions')
+    for (const speed of [1, 10, 60]) {
+      speeds.append(btn(`×${speed}`, session.scale === speed ? '' : 'ghost small', () => {
+        session.scale = speed
+        render()
+      }))
+    }
+    box.append(speeds)
+    box.append(btn('Skip to night', 'ghost small', () => runDev('night')))
+    box.append(btn('End the day', 'ghost small', () => runDev('dawn')))
+    box.append(btn('Trigger a flare', 'ghost small', () => runDev('flare')))
+    const hours = el('div', 'actions')
+    for (const h of [1, 4, 8]) hours.append(btn(`${h}h away`, 'ghost small', () => runDev(`away-${h}`)))
+    box.append(hours)
+    box.append(btn('Add 40 gold', 'ghost small', () => runDev('gold')))
+    box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
+    return box
+  }
+
+  function runDev(id: string): void {
+    if (id === 'night') note(jumpToHour(session.state, 20))
+    else if (id === 'dawn') note(jumpToHour(session.state, 5))
+    else if (id === 'flare') {
+      if (!forceFlare(session.state)) session.error = 'No party is out.'
+    } else if (id.startsWith('away-')) {
+      const hours = Number(id.slice(5))
+      const recap = simulateHours(session.state, hours)
+      session.recap = recap
+      session.capped = hours >= 8
+    } else if (id === 'gold') debugGold(session.state, 40)
+    else if (id === 'stock') debugStock(session.state)
+    save()
+    render()
+  }
+
+  function note(recap: Recap): void {
+    session.toast = recap.levels[0] || recap.homes[0] || recap.deaths[0] || ''
+    if (session.toast) window.setTimeout(() => { session.toast = ''; toast.textContent = '' }, 4200)
+  }
+
+  function save(): void {
+    writeSave(localStorage, session.state, Date.now())
+  }
+
+  function applyLayout(): void {
+    const w = window.innerWidth
+    const h = window.innerHeight
+    const wide = w >= 700 && w / h >= 0.78
+    const fold = wide && w / h < 1.45 && Math.min(w, h) >= 640
+    app.classList.toggle('wide', wide)
+    app.classList.toggle('fold', fold && wide)
+    street.resize()
+  }
+
+  let last = performance.now()
+  let hiddenAt = 0
+  function frame(nowMs: number): void {
+    const dt = Math.min(250, nowMs - last)
+    last = nowMs
+    if (!document.hidden && session.state.onboard !== 'name') {
+      const flareOpen = session.state.parties.some((party) => party.flare)
+      const scale = flareOpen ? Math.min(session.scale, 3) : session.scale
+      const recap = advance(session.state, dt * scale, { offline: false })
+      if (recap.levels.length || recap.homes.length || recap.deaths.length) note(recap)
+      if (session.state.rev !== session.drawn) render()
+    }
+    street.frame(session.state, nowMs)
+    paintLive(session.state)
+    clock.textContent = when(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    requestAnimationFrame(frame)
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenAt = Date.now()
+      save()
+      return
+    }
+    const gap = hiddenAt ? Date.now() - hiddenAt : 0
+    hiddenAt = 0
+    last = performance.now()
+    if (session.state.onboard !== 'name' && gap > 0) {
+      const plan = offlinePlan(gap)
+      if (plan.ms > 0) {
+        const recap = advance(session.state, plan.ms, { offline: true })
+        if (plan.celebrate) {
+          session.recap = recap
+          session.capped = plan.capped
+          render()
+        }
+      }
+    }
+    save()
+  })
+  window.addEventListener('resize', () => {
+    applyLayout()
+  })
+  window.setInterval(save, 5000)
+  render()
+  requestAnimationFrame(frame)
+}

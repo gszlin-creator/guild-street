@@ -1,0 +1,204 @@
+import type { BuildingId } from '../data/buildings'
+import type { ClassId } from '../data/classes'
+import type { ItemId } from '../data/items'
+import type { ArchetypeId } from '../data/personalities'
+import type { SpeciesId } from '../data/species'
+import type { InjuryId, QuirkId } from '../data/traits'
+import type { SeasonId, WeatherId } from '../data/weather'
+
+export type Onboard = 'name' | 'meet' | 'send' | 'flare' | 'bell' | 'return' | 'forge' | 'done'
+
+export type FlareKind = 'supply' | 'extraction' | 'support'
+export type SupplyWant = 'food' | 'potion' | 'gear'
+
+export interface Hero {
+  id: string
+  name: string
+  shortName: string
+  species: SpeciesId
+  archetype: ArchetypeId
+  classId: ClassId
+  level: number
+  xp: number
+  strike: number
+  guard: number
+  heart: number
+  hp: number
+  grit: number
+  morale: number
+  quirks: QuirkId[]
+  injuries: InjuryId[]
+  history: string[]
+  voice: string
+  weapon: ItemId | null
+  armour: ItemId | null
+  status: 'home' | 'away' | 'dead' | 'retired'
+  restUntil: number
+  record: { clears: number; retreats: number; firstDoor: number }
+  seed: number
+}
+
+export interface Flare {
+  kind: FlareKind
+  want: SupplyWant
+  heroId: string
+  bark: string
+  reason: string
+  expiresAt: number
+  floor: number
+  /** The first extraction cannot cause a lasting loss. */
+  shield: boolean
+  tutorial: boolean
+}
+
+export interface Courier {
+  arrivesAt: number
+  leftAt: number
+  fast: boolean
+  kind: SupplyWant
+  item: ItemId
+}
+
+export interface Party {
+  id: string
+  name: string
+  heroIds: string[]
+  bold: boolean
+  tutorial: boolean
+  phase: 'marching' | 'delving' | 'returning'
+  floor: number
+  progress: number
+  travelled: number
+  supplies: { food: number; potions: number; gear: number }
+  loot: { id: ItemId; qty: number }[]
+  gold: number
+  flare: Flare | null
+  /** Progress (0 to 1) when the next flare should appear. Negative means none. */
+  nextFlareAt: number
+  planned: FlareKind | null
+  hadFlare: boolean
+  courier: Courier | null
+  mods: { power: number; loot: number; injury: number }
+  /** Loot kept is reduced by this much when a supply flare goes unanswered. */
+  cope: number
+  /** Floors remaining where death and lasting injury are refused. */
+  shield: number
+  why: string
+}
+
+export interface BuildingState {
+  level: number
+  upgradingTo: number
+  upgradeDoneAt: number
+}
+
+export type LedgerTag = 'loot' | 'level' | 'flare' | 'harm' | 'moment' | 'street' | 'sleep'
+
+export interface LedgerEntry {
+  id: string
+  at: number
+  day: number
+  text: string
+  tag: LedgerTag
+}
+
+export interface GameState {
+  version: 1
+  rng: number
+  seq: number
+  rev: number
+  timeMs: number
+  innName: string
+  onboard: Onboard
+  safeMode: boolean
+  gold: number
+  purse: number
+  stock: Record<ItemId, number>
+  buildings: Record<BuildingId, BuildingState>
+  heroes: Hero[]
+  recruits: Hero[]
+  recruitAcc: number
+  foodAcc: number
+  parties: Party[]
+  ledger: LedgerEntry[]
+  weather: WeatherId
+  standing: { unlocked: boolean; food: boolean; potion: boolean; gear: boolean }
+  marketNudgeDay: number
+  marketFace: 'pleased' | 'curious' | null
+  loreCrown: boolean
+  guild: { xp: number; level: number; skills: string[] }
+  legacy: { rest: number; gold: number; plaques: { name: string; note: string }[] }
+  stats: {
+    goldEarned: number
+    floors: number
+    runs: number
+    deepest: number
+    king: boolean
+    flaresAnswered: number
+    flaresCoped: number
+    extractions: number
+    supplyRuns: number
+    hires: number
+    crafts: number
+    upgrades: number
+  }
+  today: { gold: number; tavern: number; flares: number; runs: number; day: number }
+  season: { hired: number; raised: number; floors: number; index: number }
+  flags: {
+    flareAnswered: boolean
+    bellDismissed: boolean
+    firstExtractionDone: boolean
+    forgeStarted: boolean
+    returnedOnce: boolean
+    notifyFlares: boolean
+  }
+}
+
+export interface Recap {
+  offline: boolean
+  ms: number
+  gold: number
+  tavern: number
+  items: Partial<Record<ItemId, number>>
+  levels: string[]
+  coped: string[]
+  copedExtra: number
+  injuries: string[]
+  deaths: string[]
+  moments: string[]
+  homes: string[]
+  sleeps: number
+  flareSpawned: boolean
+}
+
+export interface GoalView {
+  kicker: string
+  label: string
+  progress: number
+  target: number
+}
+
+export function emptyRecap(offline: boolean, ms: number): Recap {
+  return {
+    offline,
+    ms,
+    gold: 0,
+    tavern: 0,
+    items: {},
+    levels: [],
+    coped: [],
+    copedExtra: 0,
+    injuries: [],
+    deaths: [],
+    moments: [],
+    homes: [],
+    sleeps: 0,
+    flareSpawned: false,
+  }
+}
+
+export function living(hero: Hero): boolean {
+  return hero.status === 'home' || hero.status === 'away'
+}
+
+export type { BuildingId, ClassId, ItemId, ArchetypeId, SpeciesId, InjuryId, QuirkId, SeasonId, WeatherId }
