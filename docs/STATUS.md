@@ -147,3 +147,15 @@ Branch `agent/claude-ui-flares`.
 - The Detail/Simple toggle moved out of the HUD into Ledger, as a Graphics card with the save buttons. The HUD is now one row: clock, goal chip, gold, and Debug only in dev. The dock top is the CSS var `--dock-top` (64px) so the dungeon panel never sits under HUD buttons.
 - The ledger is a ruled list. The goal dropdown is at least 250px wide. Toasts appear mid-street instead of over the dock.
 - Empty error lines no longer draw a red bar on the naming modal.
+
+### 2026-12-10 (live dungeon panel, Cellars monsters)
+
+Branch `agent/claude-dungeon-panel`.
+
+- `src/ui/dungeon.ts` + `src/ui/dungeon.css`: a live window into the Cellars in the street's `.dungeon-dock`. Shows the watched party walking, fighting and looting, with hero HP from the sim, the floor name and wave (`2/3`), and a caption. Tap the bar to fold it to one line (remembered in `guild-street-dungeon-collapsed`). With several parties out, dots switch between them; a party with a flare is picked first and the frame pulses red. Hidden when nobody is out.
+- `src/render/dungeon/`: its own small WebGL canvas (no post pass, no shadows, 30 fps cap, pixel ratio ≤ 2), made only the first time the window opens. `corridor.ts` is a looping cellar corridor (brick wall, arches, grate, barrels, torches) over an animated toon-water channel shader. `stage.ts` places heroes (`makeFigure`, using the equipment thread's `setPose` attack/hit/cheer/block and `setGlow`) and monsters, with hit sparks, flash, coins on the loot, and a rising red flare. Tuning is in `look.ts`.
+- `script.ts` (tested) turns a party's `phase/floor/progress/travelled` into a beat. Each floor is split into waves from `FLOOR_WAVES` in `src/data/monsters.ts`; each wave is walk-up, fight (foes drop one by one by toughness), loot. Pure presentation: the sim still resolves a floor as one roll, and nothing in `src/sim` changed.
+- Monsters: `scripts/models/build_monsters.py` writes `public/models/monsters/*.vox` at hero density with `parts` for animation: bilge rat, cask slime, drowned smuggler, crate mimic, sump eel (stands in the water channel), the Cellar King (floor 5 boss), lamp wisp, gate warden. Each has a gait in `MONSTERS` (scurry, hop, stride, lurk, sway, float, loom).
+- Playtest: the Party step now waits for the dungeon canvas to draw three frames.
+
+Open: monsters do not yet hit back with damage numbers; floor change has no stair transition; the panel could show a boss intro card.
