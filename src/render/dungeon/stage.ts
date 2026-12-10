@@ -16,7 +16,7 @@ import {
 import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
 import type { GameState, Hero, Party } from '../../sim/types'
 import { makeFigure, type Figure } from '../figures'
-import { buildCorridor, type Corridor } from './corridor'
+import { buildCorridor, THEMES, themeForFloor, type Corridor, type ThemeId } from './corridor'
 import { DUNGEON_LOOK as L } from './look'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
 import { beatFor, type Beat } from './script'
@@ -56,7 +56,8 @@ export class DungeonStage {
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
   private readonly camera: PerspectiveCamera
-  private readonly corridor: Corridor
+  private corridor: Corridor
+  private readonly corridors = new Map<ThemeId, Corridor>()
   private readonly torches: PointLight[]
   private readonly lantern: PointLight
   private readonly flareLight: PointLight
@@ -91,7 +92,8 @@ export class DungeonStage {
     const key = new DirectionalLight(L.key.color, L.key.power)
     key.position.set(L.key.x, L.key.y, L.key.z)
     this.scene.add(key)
-    this.corridor = buildCorridor()
+    this.corridor = buildCorridor(THEMES.cellar)
+    this.corridors.set('cellar', this.corridor)
     this.scene.add(this.corridor.group, this.cast)
     this.torches = [0, 1].map(() => {
       const light = new PointLight(L.torch.color, L.torch.power, L.torch.distance, L.torch.decay)
@@ -170,6 +172,7 @@ export class DungeonStage {
     }
     const beat = beatFor(party)
     this.lastBeat = beat
+    this.useTheme(themeForFloor(beat.floor))
     this.syncHeroes(state, party)
     this.syncFoes(beat)
 
@@ -188,6 +191,22 @@ export class DungeonStage {
     this.shake(beat, t, fighting)
     this.renderer.render(this.scene, this.camera)
     return true
+  }
+
+  /** Swap the corridor when the party reaches a floor with a different look. Built once per look. */
+  private useTheme(id: ThemeId): void {
+    if (this.corridor.theme.id === id) return
+    let next = this.corridors.get(id)
+    if (!next) {
+      next = buildCorridor(THEMES[id])
+      this.corridors.set(id, next)
+    }
+    this.scene.remove(this.corridor.group)
+    this.scene.add(next.group)
+    this.corridor = next
+    this.renderer.setClearColor(next.theme.clear, 1)
+    ;(this.scene.fog as Fog).color.setHex(next.theme.clear)
+    for (const light of this.torches) light.color.setHex(next.theme.torchLight)
   }
 
   private syncHeroes(state: GameState, party: Party): void {

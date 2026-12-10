@@ -147,6 +147,10 @@ export const GEAR = {
   dropTier: [1, 1, 2, 2, 3, 3, 4, 4] as const,
   /** Chance the find is one tier better, from floor 6 down. */
   dropLucky: 0.15,
+  /** Class affinity: strikers hit harder with their weapon, wardens hold their shield better, scouts go further in light kit. */
+  strikerWeapon: 1.3,
+  wardenOffhand: 1.5,
+  scoutReach: 0.06,
   /** Share of the recipe returned when kit is broken down. */
   salvageKeep: 0.5,
 }

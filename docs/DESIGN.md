@@ -90,7 +90,7 @@ The forge makes every tier. Tiers 1 and 2 need forge level 1, tier 3 level 2, ti
 
 Kit also drops: each cleared floor has a small chance (more on deeper floors, 35% on the boss) of one piece at that floor's tier, sometimes one better from floor 6 down. Kit can be sold, broken down at the forge for half its recipe, or reforged: three of one piece melt into one piece of the next tier, with the same forge and crown gates as crafting it. The send form shows the party's power and the deepest floor it should clear steadily.
 
-Kit adds strike, guard and heart (heart counts as half a point of guard). It also adds reach, so a well-kitted party can go deeper. All four slots at the same tier is a set, worth 8% more power. Heroes coming home take better kit from the stockroom on their own; the hero card has a switch for that and a Kit out button.
+Kit adds strike, guard and heart (heart counts as half a point of guard). It also adds reach, so a well-kitted party can go deeper. All four slots at the same tier is a set, worth 8% more power. Classes favour a slot: strikers get 30% more strike from weapons, wardens 50% more guard from shields, and scouts extra reach from helm and armour; Kit out serves those heroes first. Heroes coming home take better kit from the stockroom on their own; the hero card has a switch for that and a Kit out button.
 
 On the 3D street, gear is separate `.vox` files snapped to sockets `handR`, `handL`, and `head`. On the 2.5D street the same socket names attach simple pixel gear.
 
