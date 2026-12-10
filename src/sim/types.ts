@@ -30,6 +30,8 @@ export interface Hero {
   injuries: InjuryId[]
   history: string[]
   voice: string
+  /** Ids of this hero's last few lines, so they do not repeat themselves. Words only. */
+  recentLines?: number[]
   weapon: ItemId | null
   armour: ItemId | null
   helm: ItemId | null
@@ -57,7 +59,7 @@ export interface HeroRecord {
   kings: number
 }
 
-export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss'
+export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss' | 'clear' | 'mourn'
 
 /** A line a hero said on this run, for the dungeon panel and other views. Newest last. */
 export interface Chatter {

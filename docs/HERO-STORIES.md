@@ -406,3 +406,12 @@ Branch `agent/claude-hero-stories`.
 - `npm run sim:traits [seeds] [hours]` prints each quirk's effect against the same seeds with no quirk. Vitest runs a 12-seed version and fails if a quirk moves a veteran party's value outside −12% to +15%.
 
 What the first harness runs showed (60 seeds, 8 hours): every quirk lands within ±5% of control. On Keep delving, parties are limited by time on the stairs more than by power, so power and threat quirks barely show. That suits flavour-first traits, but it means "more power" quirks need harder content, or bigger numbers, before they feel different. Veteran trios fill most of their slots within 8 hours; Phase 3's larger catalogue and slower earn rates should spread that out.
+
+## Phase 2, as built
+
+- `src/sim/talk.ts` picks lines by tag. `tagsFor()` builds the tags (archetype, species, class, quirks, injuries, floor and band, night, weather, season, morale, hp, hungry, what the flare wants, solo or company, partymates' archetypes and species, green or veteran, whether the King is dead). Score is `weight × (1 + 0.6 × tags matched)`; a hero skips their last 6 lines (`hero.recentLines`, ids only).
+- Lines live in `src/data/talk/` (`archetypes.ts`, `traits.ts`, `world.ts`) as `lines(situation, 'tag tag !tag', ...texts)`. `BARKS` in `lines.ts` stay the generic archetype lines. Situations: supply, extraction, support, retreat, cope, home, clear, boss, injured, quirk, levelup, mourn.
+- Library: 465 lines (was 96) and 72 intros (was 12). Species asides moved into the library as home lines.
+- Supply barks now match what the flare asks for (`want:food|potion|gear`), and most name it through `{ask}`.
+- Each cleared floor adds one `clear` line to `party.chatter`; deaths add a `mourn` line from a survivor. Level-ups set the hero's voice.
+- Tests: every archetype has a line in every situation alone or in company, no unfilled slots, no repeats within 6, quirk lines actually come up.
