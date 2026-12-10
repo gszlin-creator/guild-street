@@ -167,3 +167,11 @@ Branch `agent/claude-dungeon-panel`.
 - Playtest: the Party step now waits for the dungeon canvas to draw three frames.
 
 Open: monsters do not yet hit back with damage numbers; floor change has no stair transition; the panel could show a boss intro card.
+
+### 2026-12-10 (UI pass 3: street and heroes menus)
+
+Branch `agent/claude-ui-street`.
+
+- Street tab: the tall building list at the bottom is now a horizontal plot strip under the title. Each chip shows the name and level pips; empty plots are dashed, a green corner marks an upgrade you can afford, scaffolding shows hatched pips. The selected chip is centred after each render.
+- Building card: name with a level badge, synergies in green, then an upgrade box (“Raise to level N”) with cost chips that turn red when short (gold, and have/need for materials), then the building's own body.
+- Heroes list: class and level on one line, plus a coloured status tag (At home, Resting, In the Cellars, Remembered).
