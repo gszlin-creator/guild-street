@@ -54,10 +54,12 @@ export function startGallery(root: HTMLElement): void {
 
   const camera = new PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.1, 60)
   const wide = window.innerWidth / window.innerHeight > 1.8
-  const cols = wide ? 6 : 3
+  const count = Math.min(params.get('species')?.split(',').length ?? SPECIES_IDS.length, SPECIES_IDS.length)
+  const cols = Math.min(count, wide ? 6 : 3)
   const gap = 1.25
-  const rows = Math.ceil(SPECIES_IDS.length / cols)
-  camera.position.set(0, rows > 1 ? 2.6 : 1.5, wide ? 9 : 7.2)
+  const shown = params.get('species')?.split(',').length ?? SPECIES_IDS.length
+  const rows = Math.ceil(Math.min(shown, SPECIES_IDS.length) / cols)
+  camera.position.set(0, rows > 1 ? 2.6 : 1.5, wide ? 2.4 + cols * 1.1 : 7.2)
   camera.lookAt(0, rows > 1 ? 1.75 : 0.8, 0)
 
   let figures: Figure[] = []
@@ -73,7 +75,9 @@ export function startGallery(root: HTMLElement): void {
     for (const figure of figures) scene.remove(figure.root)
     figures = []
     const kit = kitAt(tier)
-    SPECIES_IDS.forEach((species, i) => {
+    const only = params.get('species')
+    const list = only ? SPECIES_IDS.filter((id) => only.split(',').includes(id)) : SPECIES_IDS
+    list.forEach((species, i) => {
       const col = i % cols
       const row = Math.floor(i / cols)
       const figure = makeFigure({
