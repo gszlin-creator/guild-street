@@ -4,29 +4,20 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D street is what loads.
+Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D lit-voxel street is the default; the restyle merged on 2026-12-10. `?r=2d` is legacy. For the current picture (art direction, open PRs, next steps, deferred queue) read `docs/HANDOFF.md`, which is kept up to date.
 
-**Direction changed on 2026-12-10.** George chose lit, chunky voxels rendered in real time over the painted 2.5D street. References: Shadows of Doubt for the night lighting, Octopath Traveler (HD-2D) for the tilt-shift, bloom and warm lights, with chibi heroes. The restyle is on branch `agent/claude-lit-voxels` and not yet merged. `?r=2d` stays as it is until someone decides to retire it.
-
-The sim is playable: one street, eight cellar floors, flares, the larder, the forge, the market nudge, offline catch-up, and a version-1 save. The 2.5D view shows the guild, the inn, the forge, the market, and the cellar gate, with a squat goblin rig and pixel gear on the sockets.
+The sim is playable: one street, the Drowned Cellars and the Sunken Chapel, flares, parties, equipment tiers, offline catch-up, and a version-1 save. The dungeon panel shows the watched party with all 13 monsters sculpted.
 
 ## Known issues
 
-- Cobbles read as horizontal stripes with repeating orange streaks, like rails. They need a real cobble texture, not the current ground painting stretched into rows.
-- Goblins are small and muddy on screen. They need more size and more contrast.
-- The 3D post pass had ghosting from a wide nine-tap blur and skipped tone mapping. Rewritten on `agent/claude-lit-voxels` (HDR target, real blur); verify on a real phone.
-- Night facades get hot spots where a lantern light sits against a wall. Tune `lampGain` and the lantern positions.
+- Heroes' feet sink into the cobbles.
+- Environment is lower fidelity than the sculpted characters; architecture is being redone (see HANDOFF).
+- Night facades can get hot spots where a lantern sits against a wall (`lampGain`, lantern positions).
+- Verify the post pass on a real phone.
 
 ## Next
 
-1. Make 2.5D the default (`?r=2d` without the query).
-2. A cobble texture.
-3. A bigger, clearer goblin.
-4. Painted art for every plot type, then the plots that are still a stake (alchemist, shrine).
-
-## Open decisions
-
-- Retire the 3D renderer, or keep it behind a debug switch once 2.5D is the default?
+See `docs/HANDOFF.md`.
 
 ## Log
 

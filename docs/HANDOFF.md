@@ -4,6 +4,10 @@ For an agent picking this project up cold (for example Astra, if George's Claude
 
 Read in this order: `AGENTS.md`, this file, the log at the bottom of `docs/STATUS.md`, then `docs/ART-STYLE.md` and `docs/DESIGN.md`.
 
+## Keep this file current (standing rule for every agent)
+
+Update this file whenever you finish a work step, merge a PR, or notice you are close to running out of usage or time, and always before going idle with nothing outstanding. Refresh the open PRs, gameplay state, next steps and deferred queue so the next agent starts from the truth, and add a dated line to `docs/STATUS.md`. If you cannot tell how much usage is left, treat any pause as the moment to update it. Do this even if the rest of the work is unfinished: a half-done step noted here is worth more than a silent stop.
+
 ## Goal
 
 A phone-first idle guild game that is a cosy voxel diorama. The player keeps one street in the port city of Kesh. Heroes live there visibly: they walk, rest, argue and gear up, and parties go delving on their own, which the player can watch in a live dungeon panel. Static site, no server, saves in the browser. Live at https://gszlin-creator.github.io/guild-street/ (George owns the game).
