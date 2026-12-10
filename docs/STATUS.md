@@ -179,3 +179,9 @@ Branch `agent/claude-ui-street`.
 - Street tab: the tall building list at the bottom is now a horizontal plot strip under the title. Each chip shows the name and level pips; empty plots are dashed, a green corner marks an upgrade you can afford, scaffolding shows hatched pips. The selected chip is centred after each render.
 - Building card: name with a level badge, synergies in green, then an upgrade box (“Raise to level N”) with cost chips that turn red when short (gold, and have/need for materials), then the building's own body.
 - Heroes list: class and level on one line, plus a coloured status tag (At home, Resting, In the Cellars, Remembered).
+
+### 2026-12-10 (reforge, party odds, model polish)
+
+- Reforge in the stockroom: three of a piece become one of the next tier (`reforge` in `src/sim/gear.ts`). Spare drops now have a use besides selling.
+- The send form shows party power and "steady down to floor N" (`steadyFloor` in `derive.ts`), updated as heroes are ticked.
+- Kit colours: cellar-steel is bluer, drowned kit glows only at its pearls. `?gallery&species=goblin,human` filters the line-up.
