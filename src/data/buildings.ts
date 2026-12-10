@@ -22,7 +22,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Guild hall',
     blurb: 'A leaky hall, a lantern, and the book where the street keeps its names.',
     maxLevel: 3,
-    gold: [0, 0, 180, 400],
+    gold: [0, 0, 540, 1200],
     materials: [{}, {}, {}, { ore: 3 }],
   },
   tavern: {
@@ -30,7 +30,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Tavern',
     blurb: 'Meals, a few stools, and the only reliable income when the Cellars are quiet.',
     maxLevel: 3,
-    gold: [0, 0, 144, 320],
+    gold: [0, 0, 432, 960],
     materials: [{}, {}, {}, { mushroom: 2 }],
   },
   alchemist: {
@@ -38,7 +38,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Alchemist',
     blurb: 'A plot for a brewer from the marshes. The ground is still sour.',
     maxLevel: 3,
-    gold: [0, 90, 560, 800],
+    gold: [0, 90, 1680, 2400],
     materials: [{}, { slime: 6 }, {}, {}],
     locked: true,
     lockNote: 'A brewer comes once the rusted crown is in the hall and the market has been raised.',
@@ -48,7 +48,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Forge',
     blurb: 'Turns cellar ore and salvaged leather into blades and coats.',
     maxLevel: 3,
-    gold: [0, 32, 336, 560],
+    gold: [0, 32, 1008, 1680],
     materials: [{}, { ore: 2 }, { ore: 4 }, { ore: 4, hinge: 2 }],
   },
   market: {
@@ -56,7 +56,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Market',
     blurb: 'Sells what the Cellars cough up. Prices can be nudged, never must be.',
     maxLevel: 3,
-    gold: [0, 0, 192, 440],
+    gold: [0, 0, 576, 1320],
     materials: [{}, {}, {}, {}],
   },
   shrine: {
@@ -64,7 +64,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     name: 'Old shrine',
     blurb: 'A locked plot where the stone still hums if you put a hand on it.',
     maxLevel: 2,
-    gold: [0, 80, 560],
+    gold: [0, 80, 1680],
     materials: [{}, { hinge: 3 }, {}],
     locked: true,
     lockNote: 'The stone answers when three living heroes are in the book and one of them has reached level 4.',

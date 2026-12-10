@@ -146,10 +146,12 @@ export function quirkCandidates(hero: Hero, ev: EarnEvent, now = Number.POSITIVE
   if (hero.quirks.length >= quirkSlots(hero)) return []
   // Virtues come one at a time: a gap of clears after each. Flaws come when the bad thing happens.
   const rested = hero.lastQuirkAt === undefined || now - hero.lastQuirkAt >= TRAITS.quirkGapDays * TIME.dayMs
+  const flawRested = hero.lastQuirkAt === undefined || now - hero.lastQuirkAt >= (TRAITS.quirkGapDays / 2) * TIME.dayMs
   return QUIRK_IDS.filter((id) => {
     const rule = QUIRKS[id].earn
     if (!rule || hero.quirks.includes(id)) return false
     if (!QUIRKS[id].flaw && !rested) return false
+    if (QUIRKS[id].flaw && !flawRested) return false
     if ((rule.on ?? 'clear') !== ev.on) return false
     // A virtue a held flaw is turning into is earned by turning, not by luck.
     if (hero.quirks.some((q) => QUIRKS[q].becomes?.to === id)) return false

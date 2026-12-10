@@ -73,7 +73,7 @@ const CELLARS: DungeonDef = {
     {
       n: 4,
       name: 'The Drowned Stacks',
-      threat: 32,
+      threat: 37,
       gold: [4, 7],
       note: 'Crates from a city that is not on the map.',
       drops: [
@@ -85,7 +85,7 @@ const CELLARS: DungeonDef = {
     {
       n: 5,
       name: 'The Cellar King',
-      threat: 70,
+      threat: 91,
       gold: [8, 14],
       boss: true,
       note: 'A bloated rat-thing in a rusted crown.',
@@ -98,7 +98,7 @@ const CELLARS: DungeonDef = {
     {
       n: 6,
       name: 'The Understreet',
-      threat: 120,
+      threat: 156,
       gold: [6, 10],
       note: 'A road the crown remembers, under the king’s stair.',
       drops: [
@@ -111,7 +111,7 @@ const CELLARS: DungeonDef = {
     {
       n: 7,
       name: 'The Broken Vault',
-      threat: 170,
+      threat: 221,
       gold: [8, 12],
       note: 'Doors that open onto streets Kesh built over.',
       drops: [
@@ -125,7 +125,7 @@ const CELLARS: DungeonDef = {
     {
       n: 8,
       name: 'The Old Gate',
-      threat: 240,
+      threat: 312,
       gold: [12, 18],
       note: 'The last arch before the city that fell.',
       drops: [
@@ -152,7 +152,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 9,
       name: 'The Flooded Narthex',
-      threat: 250,
+      threat: 268,
       gold: [14, 20],
       note: 'Barnacled acolytes, still waiting at the door.',
       drops: [
@@ -164,7 +164,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 10,
       name: 'The Pew Rows',
-      threat: 285,
+      threat: 305,
       gold: [15, 22],
       note: 'Some of the pews walk sideways.',
       drops: [
@@ -176,7 +176,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 11,
       name: 'The Candle Choir',
-      threat: 320,
+      threat: 342,
       gold: [16, 24],
       note: 'Wisps that sing in a key nobody likes.',
       drops: [
@@ -188,7 +188,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 12,
       name: 'The Reliquary',
-      threat: 360,
+      threat: 385,
       gold: [18, 27],
       note: 'Every box is a gift. Some of them bite.',
       drops: [
@@ -200,7 +200,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 13,
       name: 'The Bell Stair',
-      threat: 400,
+      threat: 428,
       gold: [20, 30],
       note: 'A spiral up into the flooded tower. The rope still moves.',
       drops: [
@@ -212,7 +212,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 14,
       name: 'The Drowned Abbess',
-      threat: 470,
+      threat: 503,
       gold: [30, 45],
       boss: true,
       note: 'She tolls the great bell, and the water answers.',

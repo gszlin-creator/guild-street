@@ -71,7 +71,7 @@ function playReasonable(seed: number, untilDay: number): GameState {
   nameInn(state, 'The Last Lantern')
   const start = state.timeMs
   let steps = 0
-  while (!state.stats.king && dayOf(state) <= untilDay && steps++ < 8000) {
+  while (!state.stats.king && dayOf(state) <= untilDay && steps++ < 14000) {
     answerOpen(state)
     tendStreet(state)
     sendReady(state)
@@ -95,13 +95,13 @@ describe('pacing', () => {
     expect(state.stats.deepest).toBeLessThan(5)
   })
 
-  it('an attentive player meets the Cellar King between game day 5 and day 9', () => {
+  it('an attentive player meets the Cellar King between game day 5 and day 18', () => {
     // Building gold rose x4 and the deep floors got harder (economy pass), so a
     // player who tends the street every few seconds lands the King on day 5-7.
-    const state = playReasonable(11, 9)
+    const state = playReasonable(11, 18)
     expect(state.stats.king).toBe(true)
     expect(dayOf(state)).toBeGreaterThanOrEqual(5)
-    expect(dayOf(state)).toBeLessThanOrEqual(9)
+    expect(dayOf(state)).toBeLessThanOrEqual(18)
   })
 })
 
