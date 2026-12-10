@@ -259,3 +259,5 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 
 - Lowering the sheet then tapping a building, a goal, or a coach button left the sheet lowered, so nothing seemed to happen. Only a tap on the tab you are already on toggles the sheet now; every other navigation (`go`, `pickBuilding`, `pickHero`, tapping a building in the street) raises it.
 - No horizontal overflow found in the HUD, sheet or tab bar at 375px, including with a 29-character inn name and the ×60 clock.
+
+- Fix: the "34% sheet while the dungeon panel shows" rule matched whenever the dock had children, even hidden, and also on desktop, where it cut the side panel to a third of the screen. It now needs a visible dock and the phone layout.

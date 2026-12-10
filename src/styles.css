@@ -1049,7 +1049,7 @@ img, canvas { image-rendering: auto; }
 .tab.on { transition: transform 0.08s steps(2, end); }
 
 /* With the dungeon panel open, give the street a little more room. */
-.app:has(.dungeon-dock:not(:empty)) .sheet:not(.collapsed) { max-height: 34%; }
+.app:not(.wide):not(.fold):has(.dungeon-dock:not([hidden]):not(:empty)) .sheet:not(.collapsed) { max-height: 34%; }
 
 @media (prefers-reduced-motion: reduce) {
   .bar > span { transition: none; }
