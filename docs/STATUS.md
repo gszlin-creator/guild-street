@@ -390,3 +390,7 @@ Branch `agent/claude-hero-stories`.
 ### 2026-12-10 (balance: stage 4)
 
 - Cellars floors 5–8 threat 105/180/255/380 (King now falls on day 2.8 for idle, 2.7 regular, 2.5 keen; Abbess and tier 5 times barely moved: idle d10.6 / full set d11.1, regular d9.2 / d9.7, keen d7.5 / d6.8). Pacing test King window game day 5–24.
+
+## 2026-12-10 — Dungeon monsters: all 13 sculpted
+- Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
+- Next: keyframed attack/hit clips per monster, then panel environment fidelity.
