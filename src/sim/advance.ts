@@ -5,9 +5,9 @@ import { DUNGEON, floorDef } from '../data/dungeon'
 import { ITEMS } from '../data/items'
 import { BARKS } from '../data/lines'
 import { ARCHETYPES } from '../data/personalities'
-import { INJURIES, QUIRKS, INJURY_IDS, type QuirkId } from '../data/traits'
+import { INJURIES, QUIRKS, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
-import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
+import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { rollKitDrop } from './gear'
@@ -16,7 +16,9 @@ import { tickBounties } from './bounties'
 // actions imports advance too; only functions cross, so the cycle is safe.
 import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
-import { say } from './journal'
+import { chatter, say } from './journal'
+import { textPick } from './textrng'
+import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, rollQuirk, selfAdd } from './traits'
 import { syncOnboard } from './onboard'
 import { addPile, arriveHome, beginReturn, noteResult, shrinkLoot, who } from './party'
 import { chance, intBetween, nextRand, pick } from './rng'
@@ -108,7 +110,7 @@ function tickParty(state: GameState, party: Party, step: number, recap: Recap): 
     return
   }
   if (party.phase === 'returning') {
-    party.travelled += step / RUN.returnMs
+    party.travelled += step / (RUN.returnMs * partyMul(livingParty(state, party), 'returnTime'))
     if (party.travelled >= 1) arriveHome(state, party, recap)
     return
   }
@@ -166,7 +168,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
   const margin = (power * (0.9 + nextRand(state) * 0.22)) / Math.max(1, threat)
   const pressure = Math.min(1.3, Math.max(0, 1 - margin))
   // A bold run stays on a lethal floor. That is the opt-in, and the only way to die while away.
-  const wantLeave = pressure > tolerate(heroes) && !(party.bold && margin < 0.62)
+  const wantLeave = pressure > tolerate(heroes, ctxFor(state, party)) && !(party.bold && margin < 0.62)
   const offline = recap.offline
 
   if ((margin >= 1 && !wantLeave) || (margin >= 0.78 && !wantLeave)) {
@@ -177,6 +179,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     if (floor.n === 5 && !state.stats.king) {
       state.stats.king = true
       const line = `${who(heroes)} brought down the Cellar King.`
+      for (const hero of heroes) chatter(state, party, hero.id, 'The King is down. Nobody touch the crown yet.', 'boss')
       say(state, recap, line, 'moment', { offlineToo: true, moment: true })
       beginReturn(state, party, 'The Cellar King is quiet.')
       return
@@ -248,7 +251,8 @@ function grant(
   mul *= 1 + MOD.masteryLoot * Math.floor(state.stats.floors / MOD.masteryEvery)
   mul *= 1 + party.mods.loot
   mul *= Math.max(MOD.copeFloor, 1 - party.cope)
-  if (heroes.some((h) => h.quirks.includes('ratwise'))) mul *= MOD.ratwiseLoot
+  const ctx = ctxFor(state, party, floor.n)
+  mul *= partyMul(heroes, 'loot', ctx)
   party.gold += Math.max(1, Math.round(intBetween(state, floor.gold[0], floor.gold[1]) * mul))
 
   for (const drop of floor.drops) {
@@ -257,23 +261,38 @@ function grant(
     if (heroes.some((h) => h.archetype === 'greedy')) p = Math.min(0.98, p * 1.15)
     if (chance(state, p)) addPile(party, drop.id, drop.qty)
   }
-  const kit = rollKitDrop(state, floor.n, floor.boss ?? false)
+  const kit = rollKitDrop(state, floor.n, floor.boss ?? false, partyMul(heroes, 'kitDrop', ctx))
   if (kit) {
     addPile(party, kit, 1)
+    for (const hero of heroes) hero.record.kit += 1
     say(state, recap, `${who(heroes)} found a ${ITEMS[kit].name.toLowerCase()} on ${floor.name}.`, 'loot', { offlineToo: true })
   }
-  if (heroes.some((h) => h.archetype === 'greedy' || h.quirks.includes('packrat')) && chance(state, MOD.packratExtra)) {
+  if (heroes.some((h) => h.archetype === 'greedy') && chance(state, MOD.packratExtra)) {
     addPile(party, 'leather', 1)
   }
+  const extra = partyAdd(heroes, 'extraPile', ctx)
+  const piles = floor.drops.filter((drop) => drop.id !== 'crown')
+  if (extra > 0 && piles.length && chance(state, extra)) {
+    const drop = pick(state, piles)
+    addPile(party, drop.id, drop.qty)
+  }
   if (party.supplies.food > 0) party.supplies.food -= 1
-  else for (const hero of heroes) hero.morale = Math.max(0, hero.morale - MOD.hungryMorale)
+  else {
+    for (const hero of heroes) {
+      loseMorale(hero, MOD.hungryMorale, heroes, ctx)
+      hero.record.hungry += 1
+    }
+  }
 
   const leader = [...heroes].sort((a, b) => ARCHETYPES[b.archetype].risk - ARCHETYPES[a.archetype].risk)[0]
   leader.record.firstDoor += 1
   for (const hero of heroes) {
     hero.record.clears += 1
+    if (floor.n <= 2) hero.record.shallow += 1
+    if (floor.n === 3 || floor.n >= 7) hero.record.traps += 1
+    if (floor.boss) hero.record.kings += 1
     hero.xp += floorXp(floor.n, true)
-    maybeQuirk(state, hero, floor.n, floor.boss ?? false, recap)
+    maybeQuirk(state, party, hero, floor.n, floor.boss ?? false, recap)
   }
   state.stats.floors += 1
   state.season.floors += 1
@@ -291,8 +310,9 @@ function retreat(state: GameState, party: Party, heroes: Hero[], floorName: stri
     if (hero.record.retreats === 3) remember(hero, 'Turned back three times, and gave a reason each time.')
   }
   const voice = [...heroes].sort((a, b) => ARCHETYPES[a.archetype].retreat - ARCHETYPES[b.archetype].retreat)[0]
-  const reason = pick(state, BARKS[voice.archetype].retreat)
+  const reason = textPick(BARKS[voice.archetype].retreat, voice.seed, state.timeMs, 'retreat')
   voice.voice = reason
+  chatter(state, party, voice.id, reason, 'retreat')
   say(state, recap, `${who(heroes)} turned back at ${floorName}. ${reason}`, 'loot', { moment: true, offlineToo: true })
   if (party.shield > 0) party.shield -= 1
   beginReturn(state, party, why)
@@ -309,20 +329,25 @@ function bruise(
   allowDeath: boolean,
 ): boolean {
   if (margin >= 1.05) return false
-  const victim = [...heroes].sort((a, b) => a.hp / a.heart - b.hp / b.heart)[0]
+  // A Door-first hero takes the first knock while they can stand it; otherwise the frailest does.
+  const first = heroes.find((h) => selfAdd(h, 'bruiseFirst') > 0 && h.hp > h.heart * 0.35)
+  const victim = first ?? [...heroes].sort((a, b) => a.hp / a.heart - b.hp / b.heart)[0]
   const arch = ARCHETYPES[victim.archetype]
   let dmg = Math.max(1, Math.round(victim.heart * 0.16 * arch.injury * Math.max(0.4, 1 + party.mods.injury)))
   if (margin < 0.7) dmg = Math.round(dmg * 1.45)
   if (margin < 0.4) dmg = Math.round(victim.heart * 0.62 * arch.injury)
-  if (heroes.some((h) => h.id !== victim.id && (h.archetype === 'loyal' || h.quirks.includes('kinguard')))) {
-    dmg = Math.max(1, Math.round(dmg * MOD.loyalInjury))
-  }
+  const ctx = { ...ctxFor(state, party), victimHpShare: victim.hp / victim.heart }
+  let guarded = othersMul(heroes, victim, 'injuryTaken', ctx)
+  // Loyal and Kin-guard do not stack; the stronger one holds.
+  if (heroes.some((h) => h.id !== victim.id && h.archetype === 'loyal')) guarded = Math.min(guarded, MOD.loyalInjury)
+  if (guarded < 1) dmg = Math.max(1, Math.round(dmg * guarded))
   const lethal = victim.hp - dmg <= 0 && margin < 0.55 && allowDeath && deathAllowed(state, party, offline)
   if (lethal) {
     victim.hp = 0
     victim.status = 'dead'
     state.legacy.plaques.push({ name: victim.name, note: `Lost in the Drowned Cellars, on ${floorName}.` })
     const text = `The Cellars kept ${victim.name}. The guild lantern burns for them tonight.`
+    chatter(state, party, victim.id, `${victim.shortName} is down, and not getting up.`, 'death')
     recap.deaths.push(text)
     say(state, recap, text, 'harm', { offlineToo: true, moment: true })
     return true
@@ -333,7 +358,7 @@ function bruise(
     victim.injuries.length < 2 &&
     victim.hp < victim.heart * 0.48 &&
     margin < 0.95 &&
-    chance(state, 0.22 * arch.injury)
+    chance(state, 0.22 * arch.injury * lastingMul(victim, ctx))
   ) {
     const options = INJURY_IDS.filter((id) => !victim.injuries.includes(id))
     if (options.length) {
@@ -342,26 +367,17 @@ function bruise(
       const text = `${victim.name} came away with a lasting hurt: ${INJURIES[id].name}.`
       recap.injuries.push(text)
       say(state, recap, `${text} ${INJURIES[id].text}`, 'harm', { offlineToo: true })
+      chatter(state, party, victim.id, `${victim.shortName}: ${INJURIES[id].name.toLowerCase()}. That one will stay.`, 'injury')
     }
   }
   return false
 }
 
-function maybeQuirk(state: GameState, hero: Hero, floor: number, boss: boolean, recap: Recap): void {
-  const tryAdd = (id: QuirkId, p: number) => {
-    if (hero.quirks.includes(id) || hero.quirks.length >= 2) return
-    if (!chance(state, p)) return
-    hero.quirks.push(id)
-    say(state, recap, `${hero.shortName} has a new quirk: ${QUIRKS[id].name}.`, 'moment', { moment: true })
-  }
-  if (floor === 1) tryAdd('ratwise', 0.2)
-  if (hero.archetype === 'greedy') tryAdd('packrat', 0.15)
-  if (hero.archetype === 'tinkerer') tryAdd('lockear', 0.2)
-  if (hero.archetype === 'loyal') tryAdd('kinguard', 0.15)
-  if (hero.archetype === 'sunny') tryAdd('brightkettle', 0.15)
-  if (hero.species === 'corvi') tryAdd('shinyeye', 0.12)
-  if (boss) tryAdd('crownbitter', 0.85)
-  if (hero.record.firstDoor >= 3) tryAdd('doorfirst', 0.4)
+function maybeQuirk(state: GameState, party: Party, hero: Hero, floor: number, boss: boolean, recap: Recap): void {
+  const id = rollQuirk(state, hero, floor, boss)
+  if (!id) return
+  say(state, recap, `${hero.shortName} has a new quirk: ${QUIRKS[id].name}.`, 'moment', { moment: true })
+  chatter(state, party, hero.id, `${hero.shortName} picked up a habit: ${QUIRKS[id].name}.`, 'quirk')
 }
 
 function sleep(state: GameState, recap: Recap): void {

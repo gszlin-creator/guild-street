@@ -125,10 +125,8 @@ export const MOD = {
   glorySkip: 0.82,
   greedyLoot: 1.22,
   tinkererThreat: 0.88,
-  ratwiseLoot: 1.12,
+  /** Greedy heroes pocket an extra rat leather this often. */
   packratExtra: 0.35,
-  lockearSpeed: 1.1,
-  limpSpeed: 1.12,
 }
 
 /** Kit: tiers, drops, salvage. */
@@ -169,4 +167,35 @@ export const BOUNTY = {
   hours: { short: 0.5, daily: 2, season: 10 },
   /** Share of a clock's measured output a notice asks for. */
   share: 0.6,
+}
+
+/** Hero traits (quirks and injuries). Effects live in `src/data/traits.ts`; see docs/HERO-STORIES.md. */
+export const TRAITS = {
+  /** Quirk slots, and the level that opens the third. */
+  slots: 2,
+  thirdSlotLevel: 6,
+  /** Clamp on the combined trait effect per channel, after stacking. Archetypes and kit are outside this. */
+  caps: {
+    loot: [0.75, 1.35],
+    threat: [0.8, 1.15],
+    power: [0.9, 1.15],
+    floorTime: [0.8, 1.3],
+    returnTime: [0.8, 1.5],
+    courierTime: [0.75, 1.3],
+    injuryTaken: [0.5, 1.5],
+    kitDrop: [0.75, 1.5],
+    moraleLoss: [0.4, 1.6],
+    tolerance: [-0.15, 0.15],
+  } as Record<string, readonly [number, number]>,
+  /** Classes start with 10 to 12 grit. Grit is measured from here. */
+  gritBase: 10,
+  /** Each point of grit above the base lowers the chance of a lasting hurt by this share (below it, raises it)... */
+  gritLasting: 0.04,
+  /** ...within these multipliers. */
+  gritLastingRange: [0.6, 1.3] as const,
+  /** Morale never drops below (grit - gritMoraleFrom) times this. */
+  gritMoraleFrom: 8,
+  gritMoraleFloor: 3,
+  /** Lines a party keeps for the dungeon panel. */
+  chatterCap: 8,
 }

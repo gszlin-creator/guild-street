@@ -232,7 +232,7 @@ Lasting injuries keep the current gate (not on shielded runs, max 2) and each no
 
 | Injury | Kind | Effect |
 | --- | --- | --- |
-| Limping | lasting | return time ×1.3, floor time ×1.04 (was ×1.12 floor time) |
+| Limping | lasting | return time ×1.3, floor time ×1.04 (was ×1.12 floor time). Every lasting injury also costs 1 grit. |
 | Damp cough | lasting | moraleLoss ×1.4; power ×0.95 in rain and fog |
 | Shaky grip | lasting | weapon strike from kit ×0.8 |
 | Torn ear | lasting | threat ×0.96 on floors 1–2 (hears rats); courier time ×1.15 (misses the bell) |
@@ -386,9 +386,23 @@ Expanded `hero.record`, `RunLog`, the 40 beat rules, structured history, epithet
 **Phase 4: relationships.**
 Bonds, friends and close, grieving, rivals, bond-aware lines and beats. Speech bubbles in the dungeon panel, if the panel thread wants them.
 
-## Questions for George
+## Decisions (George, 2026-12-10)
 
-1. Flaws: are negative traits welcome, given most can be overcome? (Recommended: yes, it is where most of the stories come from.)
-2. Third slot at level 6, or let the player choose which trait to keep when slots are full?
-3. Should the shrine heal lasting injuries into scars, or should lasting hurts stay forever?
-4. Rivalries: fun, or too much friction for a cosy idle game?
+1. Flaws: yes.
+2. Third trait slot: yes, it opens at level 6.
+3. Shrine: it can heal lasting injuries fully, but only at higher shrine ranks. Plan: shrine level 1 tends minor injuries faster, level 2 turns a lasting injury into a scar, level 3 heals one fully.
+4. Rivalries: yes, but lighthearted. Rivals tease and race each other (small loot and speed edge, banter lines). No morale penalty and no fights.
+5. Everything here should show in the live dungeon panel. The sim exposes `party.chatter` (below) for that.
+
+## Phase 1, as built
+
+Branch `agent/claude-hero-stories`.
+
+- `src/data/traits.ts`: quirks and injuries are effect lists on channels, with conditions, rarity and earn rules. `src/sim/traits.ts` reads them (`selfMul`, `selfAdd`, `partyMul`, `partyAdd`, `othersMul`), clamps by `TRAITS.caps` in `balance.ts`, and rolls quirks from earn rules. No sim code checks a quirk id any more.
+- Line picks use `src/sim/textrng.ts`, a hash of the hero's seed, the time and the situation. A test rewrites every pool and checks the run is identical.
+- The four flavour quirks work. Injuries do what their text says, and each also costs a point of grit. Grit, measured from 10, scales the chance of a lasting hurt (×0.6 to ×1.3) and keeps morale above `(grit − 8) × 3`.
+- Supply and support flares use the archetype's own lines. Heroes coming home sometimes say their species aside.
+- `party.chatter`: what heroes said on this run, newest last, at most 8, as `{ id, at, heroId, text, kind }`. Kinds today: flare, cope, retreat, home, quirk, injury, death, boss. Later phases add story, bond and rivalry. Words only; the sim never reads it.
+- `npm run sim:traits [seeds] [hours]` prints each quirk's effect against the same seeds with no quirk. Vitest runs a 12-seed version and fails if a quirk moves a veteran party's value outside −12% to +15%.
+
+What the first harness runs showed (60 seeds, 8 hours): every quirk lands within ±5% of control. On Keep delving, parties are limited by time on the stairs more than by power, so power and threat quirks barely show. That suits flavour-first traits, but it means "more power" quirks need harder content, or bigger numbers, before they feel different. Veteran trios fill most of their slots within 8 hours; Phase 3's larger catalogue and slower earn rates should spread that out.

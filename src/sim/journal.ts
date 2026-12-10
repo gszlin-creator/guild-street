@@ -1,6 +1,13 @@
-import { RUN } from '../data/balance'
+import { RUN, TRAITS } from '../data/balance'
 import { dayIndex } from './time'
-import type { GameState, LedgerTag, Recap } from './types'
+import type { ChatterKind, GameState, LedgerTag, Party, Recap } from './types'
+
+/** Record a line a hero said on a run, for the dungeon panel. Never read by the sim. */
+export function chatter(state: GameState, party: Party, heroId: string, text: string, kind: ChatterKind): void {
+  party.chatter ??= []
+  party.chatter.push({ id: ++state.seq, at: state.timeMs, heroId, text, kind })
+  if (party.chatter.length > TRAITS.chatterCap) party.chatter.splice(0, party.chatter.length - TRAITS.chatterCap)
+}
 
 export function say(
   state: GameState,

@@ -48,6 +48,7 @@ function repair(state: GameState): GameState {
     party.repeat ??= false
     party.notice ??= null
     party.bruises ??= []
+    party.chatter ??= []
     if (party.flare && !party.flare.ask) party.flare.ask = 'a barley meal'
   }
   state.rosterNames ??= {}
@@ -70,6 +71,12 @@ function repair(state: GameState): GameState {
   for (const hero of [...state.heroes, ...state.recruits]) {
     hero.helm ??= null
     hero.offhand ??= null
+    hero.record ??= { clears: 0, retreats: 0, firstDoor: 0, shallow: 0, traps: 0, hungry: 0, kit: 0, kings: 0 }
+    hero.record.shallow ??= 0
+    hero.record.traps ??= 0
+    hero.record.hungry ??= 0
+    hero.record.kit ??= 0
+    hero.record.kings ??= 0
   }
   return state
 }

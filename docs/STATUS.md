@@ -266,4 +266,14 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 
 Branch `agent/claude-hero-stories`. Docs only, no code.
 
-- `docs/HERO-STORIES.md`: proposal for traits as data (effects on channels, rarity budgets, stacking caps, a headless trait harness), about 40 quirks and flaws, 14 injuries, scars, tag-selected lines (about 1,100), run records turned into story beats, bonds, and a four-phase plan. Found along the way: four quirks have no effect, `BARKS.supply`/`support` and `SPECIES_ASIDE` are unused, `hero.grit` is never read, and line picks use the sim RNG. Waiting on George's review.
+- `docs/HERO-STORIES.md`: proposal for traits as data (effects on channels, rarity budgets, stacking caps, a headless trait harness), about 40 quirks and flaws, 14 injuries, scars, tag-selected lines (about 1,100), run records turned into story beats, bonds, and a four-phase plan. Found along the way: four quirks have no effect, `BARKS.supply`/`support` and `SPECIES_ASIDE` are unused, `hero.grit` is never read, and line picks use the sim RNG. George answered the open questions (see the doc's Decisions).
+
+### 2026-12-10 (hero traits, phase 1)
+
+Branch `agent/claude-hero-stories`.
+
+- Traits as data (`src/data/traits.ts`, `src/sim/traits.ts`, caps in `TRAITS` in `balance.ts`). The four flavour quirks now work; injuries match their text and cost grit; grit scales lasting-hurt chance and floors morale; a third quirk slot opens at level 6. Earn rules use new `hero.record` counters (shallow, traps, hungry, kit, kings), repaired on load.
+- Line picks moved off the sim RNG to `src/sim/textrng.ts`. Supply and support flares use archetype lines; species asides are used.
+- `party.chatter` for the dungeon panel (cap 8, `{ id, at, heroId, text, kind }`).
+- `npm run sim:traits` harness (`src/sim/harness.ts`), plus `src/sim/traits.test.ts`.
+- Open: phase 2 (tagged line library), phase 3 (records, beats, the big catalogue, shrine healing), phase 4 (bonds, light rivalries).
