@@ -200,3 +200,10 @@ Branch `agent/claude-town-life`.
 - Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
 
 Next: funkier, less generic buildings; moving water in the street gutter.
+
+### 2026-12-10 (recap for long absences)
+
+- The away recap folds Keep-delving runs: "27 parties came home. The last two:" instead of 27 lines, one line for how often parties went back down, and a line when bounties are ready to claim.
+### 2026-12-10 (fonts restored)
+
+- `9eff385` replaced `src/main.ts` and dropped the `@fontsource` imports, so the UI fell back to Times. Restored them, and the playtest's Loaded step now fails if Alegreya Sans or Alegreya SC is not loaded. Keep those imports at the top of `main.ts` when editing it.

@@ -18,6 +18,7 @@ import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
 import { isNight } from '../sim/time'
 import { debugDress } from '../sim/gear'
+import { bountyDone } from '../sim/bounties'
 import { btn, el } from './dom'
 import { mountDungeon } from './dungeon'
 import { svg, weatherIcon } from './icons'
@@ -354,12 +355,18 @@ export function start(root: HTMLElement): void {
       for (const line of recap.levels) levels.append(el('p', '', line))
       box.append(levels)
     }
-    for (const line of recap.homes) box.append(el('p', '', line))
+    // Keep delving can bring a party home dozens of times; show the count and the last two.
+    if (recap.homes.length > 3) box.append(el('p', '', `${recap.homes.length} parties came home. The last two:`))
+    for (const line of recap.homes.slice(-3 + (recap.homes.length > 3 ? 1 : 0))) box.append(el('p', '', line))
     for (const line of recap.coped) box.append(el('p', '', line))
     if (recap.copedExtra) box.append(el('p', 'dim', `And ${recap.copedExtra} more flares they handled.`))
     for (const line of recap.injuries) box.append(el('p', '', line))
     for (const line of recap.deaths) box.append(el('p', '', line))
-    for (const line of recap.moments) box.append(el('p', '', line))
+    const relaunch = recap.moments.filter((line) => line.endsWith('went back down on its own.'))
+    for (const line of recap.moments) if (!relaunch.includes(line)) box.append(el('p', '', line))
+    if (relaunch.length) box.append(el('p', 'dim', `Parties went back down on their own ${relaunch.length} time${relaunch.length === 1 ? '' : 's'}.`))
+    const ready = session.state.bounties.filter((b) => !b.claimed && bountyDone(session.state, b)).length
+    if (ready) box.append(el('p', '', `${ready} bount${ready === 1 ? 'y is' : 'ies are'} ready to claim on the guild board.`))
     if (!recap.gold && !recap.levels.length && !recap.homes.length && !recap.coped.length && !recap.deaths.length) {
       box.append(el('p', '', 'The lantern stayed lit. Nothing urgent reached the book.'))
     }
