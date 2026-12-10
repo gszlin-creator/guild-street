@@ -180,3 +180,31 @@
   font-family: var(--font-title, serif);
   font-size: 14px;
 }
+
+.dungeon-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 62%;
+  padding: 3px 8px;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: 8px;
+  background: var(--parchment, #f2dfb4);
+  color: var(--parchment-ink, #3a2212);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  animation: dungeon-pop 0.18s ease-out;
+}
+.dungeon-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--parchment, #f2dfb4);
+}
+.dungeon-bubble[hidden] { display: none; }
+@keyframes dungeon-pop { from { transform: translate(-50%, -90%) scale(0.8); opacity: 0; } }
