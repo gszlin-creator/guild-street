@@ -1,7 +1,6 @@
-// Reference only (not compiled): the mock that produced docs/art/goblin-reference.png. Run it from mock/ in a checkout.
+// Reference only (not compiled): the mock library that produced docs/art/goblin-reference.png (run from mock/ in a checkout).
 // New work should import the shared kit from src/render/sculpt.ts instead of copying these helpers.
 import * as THREE from 'three'
-import { RENDER } from '../../src/render/config'
 
 // ---------------------------------------------------------------------------
 // Sculpted goblin study (style E + MrMustache-style organic shapes + JRPG charm). Not game code.
@@ -11,45 +10,40 @@ import { RENDER } from '../../src/render/config'
 // ---------------------------------------------------------------------------
 
 const q = new URLSearchParams(location.search)
-const view = q.get('view') ?? 'lineup'
-const W = Number(q.get('w') ?? 1200)
-const H = Number(q.get('h') ?? 700)
-const RES = Number(q.get('res') ?? 72)
-;(RENDER.rig as { preset: string }).preset = 'lean'
-const { heroBody, addOutline } = await import('../../src/render/rig')
-const { makeFigure } = await import('../../src/render/figures')
+const RES = Number(q.get('res') ?? 100)
+import { heroBody, addOutline } from '../../src/render/rig'
 
 // --- SDF helpers -----------------------------------------------------------------------
-type V3 = [number, number, number]
+export type V3 = [number, number, number]
 const len = (x: number, y: number, z: number): number => Math.hypot(x, y, z)
-function ellipsoid(p: V3, c: V3, r: V3): number {
+export function ellipsoid(p: V3, c: V3, r: V3): number {
   const k0 = len((p[0] - c[0]) / r[0], (p[1] - c[1]) / r[1], (p[2] - c[2]) / r[2])
   return (k0 - 1) * Math.min(r[0], r[1], r[2])
 }
 /** Tapered capsule from a (radius ra) to b (radius rb). Returns [distance, t along the bone]. */
-function capsule(p: V3, a: V3, b: V3, ra: number, rb: number, squash: V3 = [1, 1, 1]): [number, number] {
+export function capsule(p: V3, a: V3, b: V3, ra: number, rb: number, squash: V3 = [1, 1, 1]): [number, number] {
   const px = (p[0] - a[0]) / squash[0], py = (p[1] - a[1]) / squash[1], pz = (p[2] - a[2]) / squash[2]
   const bx = (b[0] - a[0]) / squash[0], by = (b[1] - a[1]) / squash[1], bz = (b[2] - a[2]) / squash[2]
   const t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz)))
   return [len(px - bx * t, py - by * t, pz - bz * t) - (ra + (rb - ra) * t), t]
 }
-function rbox(p: V3, c: V3, h: V3, r: number): number {
+export function rbox(p: V3, c: V3, h: V3, r: number): number {
   const qx = Math.abs(p[0] - c[0]) - h[0] + r, qy = Math.abs(p[1] - c[1]) - h[1] + r, qz = Math.abs(p[2] - c[2]) - h[2] + r
   return len(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r
 }
-function smin(a: number, b: number, k: number): number {
+export function smin(a: number, b: number, k: number): number {
   const h = Math.max(k - Math.abs(a - b), 0) / k
   return Math.min(a, b) - h * h * k * 0.25
 }
-function hash(x: number, y: number, z: number): number {
+export function hash(x: number, y: number, z: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453
   return s - Math.floor(s)
 }
 
 /** Field: distance (negative inside) and the colour at that point. */
-type Field = (p: V3) => [number, number]
+export type Field = (p: V3) => [number, number]
 
-function sculpt(field: Field, min: V3, max: V3, outline = q.has('outline')): THREE.Mesh {
+export function sculpt(field: Field, min: V3, max: V3, outline = q.has('outline')): THREE.Mesh {
   const s = 1 / RES
   const nx = Math.ceil((max[0] - min[0]) * RES), ny = Math.ceil((max[1] - min[1]) * RES), nz = Math.ceil((max[2] - min[2]) * RES)
   const cells = new Map<number, number>()
@@ -103,7 +97,7 @@ function sculpt(field: Field, min: V3, max: V3, outline = q.has('outline')): THR
 }
 
 // --- The goblin ------------------------------------------------------------------------
-const C = {
+export const C = {
   skin: 0x86b64c, skinLo: 0x5e8a34, skinHi: 0xa6d064, blush: 0xd88a62, lip: 0x3a2418,
   white: 0xf4f0e0, iris: 0xf0b830, pupil: 0x2a140c, brow: 0x3a4a1c, hair: 0x2e2014,
   tunic: 0xc8783a, tunicLo: 0x8a4a20, vest: 0x7a5232, vestHi: 0x94683e, belt: 0x3e2a1a, brass: 0xe0b44a,
@@ -114,7 +108,7 @@ const C = {
 const PELVIS_Y = 0.283
 const THIGH = 0.1, SHIN = 0.095, UPPER = 0.11, FORE = 0.1
 
-interface Goblin { root: THREE.Group; j: Record<string, THREE.Group> }
+export interface Goblin { root: THREE.Group; j: Record<string, THREE.Group> }
 
 function joint(name: string, parent: THREE.Object3D, x: number, y: number, z: number, j: Record<string, THREE.Group>): THREE.Group {
   const g = new THREE.Group()
@@ -198,7 +192,7 @@ function limb(a: V3, b: V3, ra: number, rb: number, paint: (t: number, p: V3) =>
   return sculpt(field, min, max)
 }
 
-function buildGoblin(): Goblin {
+export function buildGoblin(): Goblin {
   const j: Record<string, THREE.Group> = {}
   const root = new THREE.Group()
   root.scale.setScalar(Number(q.get('scale') ?? 1.22))
@@ -289,14 +283,14 @@ function buildGoblin(): Goblin {
   return { root, j }
 }
 
-type Pose = Partial<Record<string, [number, number, number]>>
-function pose(g: Goblin, p: Pose, hips = 0): void {
+export type Pose = Partial<Record<string, [number, number, number]>>
+export function pose(g: Goblin, p: Pose, hips = 0): void {
   for (const [k, r] of Object.entries(p)) if (r && g.j[k]) g.j[k].rotation.set(r[0], r[1], r[2])
   g.j.pelvis.position.y = PELVIS_Y + hips
 }
 
 // Swagger idle: weight on the left leg, hand on hip, dagger twirled low, head cocked.
-const IDLE: Pose = {
+export const IDLE: Pose = {
   pelvis: [0, 0.15, 0.06], waist: [0.18, -0.1, -0.05], neck: [-0.1, 0.1, 0.12], head: [-0.05, 0.15, 0.08],
   shoulderL: [0.1, 0, 0.75], elbowL: [-2.0, 0.3, 0], wristL: [0, 0, 0.3],
   shoulderR: [-0.35, 0, -0.25], elbowR: [-0.9, 0, 0], wristR: [0.2, 0, 0],
@@ -304,94 +298,10 @@ const IDLE: Pose = {
   hipR: [-0.3, 0.3, -0.2], kneeR: [0.25, 0, 0], ankleR: [0.05, 0, 0.15],
 }
 // Monogon-style lunge: wide stance, full extension, body twisted into the stab.
-const LUNGE: Pose = {
+export const LUNGE: Pose = {
   pelvis: [0, -0.5, 0], waist: [0.35, -0.35, 0], neck: [-0.2, 0.2, 0], head: [-0.15, 0.25, 0.05],
   shoulderR: [-1.5, 0.15, -0.1], elbowR: [-0.2, 0, 0], wristR: [1.35, 0, 0],
   shoulderL: [0.7, 0, 0.55], elbowL: [-0.9, 0, 0], wristL: [0, 0, -0.3],
   hipR: [-1.0, 0, -0.05], kneeR: [0.85, 0, 0], ankleR: [0.1, 0, 0],
   hipL: [0.55, 0, 0.15], kneeL: [0.55, 0, 0], ankleL: [-0.35, 0, 0],
 }
-
-// --- Scene -----------------------------------------------------------------------------
-const canvas = document.getElementById('c') as HTMLCanvasElement
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
-renderer.setPixelRatio(1)
-renderer.setSize(W, H, false)
-renderer.outputColorSpace = THREE.SRGBColorSpace
-renderer.toneMapping = THREE.ACESFilmicToneMapping
-renderer.toneMappingExposure = 1.15
-renderer.shadowMap.enabled = true
-renderer.shadowMap.type = THREE.PCFSoftShadowMap
-const scene = new THREE.Scene()
-scene.background = new THREE.Color(0x2a2230)
-scene.add(new THREE.HemisphereLight(0xffe2b0, 0x4a3030, 0.85))
-const sun = new THREE.DirectionalLight(0xffc27a, 2.2)
-sun.position.set(-2.5, 4, 3)
-sun.castShadow = true
-sun.shadow.mapSize.set(2048, 2048)
-sun.shadow.camera.left = -3; sun.shadow.camera.right = 3; sun.shadow.camera.top = 3; sun.shadow.camera.bottom = -3
-scene.add(sun)
-const rim = new THREE.DirectionalLight(0x9ab0ff, 1.2)
-rim.position.set(2.5, 2, -3)
-scene.add(rim)
-const floorMat = new THREE.MeshToonMaterial({ color: 0x8a6a50 })
-const cob = new THREE.Group()
-for (let z = -6; z < 6; z++) for (let x = -14; x < 14; x++) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), floorMat.clone())
-  ;(m.material as THREE.MeshToonMaterial).color.setHex([0x8a6a50, 0x7a5c46, 0x967558][(x * 7 + z * 3 + 99) % 3])
-  m.scale.set(0.2 - ((x * 13 + z) % 3) * 0.01, 0.05, 0.15)
-  m.position.set(x * 0.22 + (z % 2) * 0.11, -0.025, z * 0.17)
-  m.receiveShadow = true
-  cob.add(m)
-}
-scene.add(cob)
-
-const label = (text: string, x: number): void => {
-  const c = document.createElement('div')
-  c.textContent = text
-  c.style.cssText = `position:fixed;top:12px;left:${x}px;transform:translateX(-50%);color:#f0dca8;font:14px sans-serif`
-  document.body.appendChild(c)
-}
-
-const pitch = (24 * Math.PI) / 180
-let camera: THREE.OrthographicCamera
-if (view === 'face') {
-  const g = buildGoblin()
-  pose(g, { head: [0, 0.35, 0] })
-  scene.add(g.root)
-  const fh = 0.5
-  camera = new THREE.OrthographicCamera(-fh * (W / H) / 2, fh * (W / H) / 2, fh / 2, -fh / 2, 0.1, 40)
-  const t = new THREE.Vector3(0, 0.78, 0)
-  camera.position.copy(t).add(new THREE.Vector3(0, Math.sin(0.12), Math.cos(0.12)).multiplyScalar(8))
-  camera.lookAt(t)
-} else {
-  const fh = 1.5
-  camera = new THREE.OrthographicCamera(-fh * (W / H) / 2, fh * (W / H) / 2, fh / 2, -fh / 2, 0.1, 40)
-  const old = makeFigure({ species: 'goblin', seed: 1, weapon: null, armour: null, helm: null, offhand: null, classId: 'striker' })
-  old.setStep(0, false)
-  old.root.position.set(-0.95, 0, 0)
-  old.root.rotation.y = 0.35
-  scene.add(old.root)
-  const a = buildGoblin()
-  pose(a, IDLE, -0.01)
-  a.root.position.set(0, 0, 0)
-  a.root.rotation.y = 0.3
-  scene.add(a.root)
-  const b = buildGoblin()
-  pose(b, LUNGE, -0.075)
-  b.root.position.set(0.95, 0, 0)
-  b.root.rotation.y = 1.3
-  scene.add(b.root)
-  const t = new THREE.Vector3(0, 0.5, 0)
-  camera.position.copy(t).add(new THREE.Vector3(0, Math.sin(pitch), Math.cos(pitch)).multiplyScalar(10))
-  camera.lookAt(t)
-  const px = (x: number): number => W / 2 + (x / (fh * (W / H))) * W
-  label('Current (E, lean)', px(-0.95))
-  label('Sculpted: idle swagger', px(0))
-  label('Sculpted: lunge', px(0.95))
-}
-scene.traverse((n) => {
-  if (n instanceof THREE.Mesh && n.name !== 'outline') { n.castShadow = true; n.receiveShadow = true }
-})
-renderer.render(scene, camera)
-;(window as unknown as { ready: boolean }).ready = true

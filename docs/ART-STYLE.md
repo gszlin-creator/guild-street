@@ -13,6 +13,19 @@ Voxels sculpted organically, like MrMustache's voxel characters. Rounded, tapere
 faces replace stacked boxes. Add JRPG charm (big glinting eyes, readable expressions, warm colour)
 and Monogon-style dynamism in the poses.
 
+## Fantasy first
+
+George wants a strong fantasy feel. **Don't anthropomorphise other races or monsters too much.**
+- Only humans get a fully human build and face. Every other species keeps a body plan that reads as its own
+  creature: a hunch, digitigrade legs, odd limb counts or lengths, tails, wings, carapaces, mossy stone,
+  amphibian skin. Its anatomy should not be a person in a costume.
+- Faces stay expressive (eyes and brows), but they sit on non-human heads: snouts, beaks, wide frog mouths, stone
+  slabs with glowing slits. Don't give a monster a human nose, mouth and ears.
+- Monsters are creatures first. Slimes are blobs, skeletons are bone, golems are rock, rats are rats. Give
+  them charm through silhouette and eyes, not human expressions or clothes. Gear on monsters should be
+  scavenged or grown (bone, chitin, rust), not tailored.
+- Proportions differ by species, not just scale: long-armed and hunched, stubby and round, tall and gangly.
+
 ## Shapes
 
 - Build every part as a signed-distance shape, not a box.
