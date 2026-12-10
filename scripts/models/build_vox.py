@@ -38,6 +38,38 @@ PALETTE = {
     23: (154, 160, 168, 255),  # helmet
     24: (196, 164, 96, 255),  # shield boss
     25: (122, 78, 42, 255),  # shield wood
+    27: (255, 120, 40, 255),  # forge fire (glows)
+    28: (120, 255, 150, 255),  # alchemy glow (glows)
+    29: (196, 98, 62, 255),  # terracotta
+    30: (170, 80, 50, 255),
+    31: (220, 130, 86, 255),
+    32: (84, 98, 124, 255),  # slate
+    33: (66, 78, 102, 255),
+    34: (178, 158, 130, 255),  # warm stone
+    35: (152, 134, 110, 255),
+    36: (112, 98, 82, 255),  # mortar
+    37: (228, 190, 124, 255),  # ochre plaster
+    38: (140, 170, 196, 255),  # blue plaster
+    39: (216, 154, 134, 255),  # rose plaster
+    40: (70, 114, 80, 255),  # shutters
+    41: (204, 62, 60, 255),  # flowers
+    42: (238, 142, 172, 255),
+    43: (74, 122, 58, 255),  # leaves
+    44: (98, 162, 142, 255),  # copper
+    45: (232, 186, 82, 255),  # gold
+    46: (54, 76, 134, 255),  # banner
+    47: (180, 58, 50, 255),  # awning
+    48: (238, 222, 188, 255),
+    49: (152, 104, 64, 255),  # light wood
+    50: (58, 56, 62, 255),  # iron
+    51: (152, 72, 54, 255),  # brick
+    52: (128, 60, 46, 255),
+    53: (22, 18, 16, 255),  # dark opening
+    54: (255, 222, 150, 255),  # candle (glows)
+    55: (228, 222, 208, 255),  # white stone
+    56: (232, 142, 42, 255),  # produce
+    57: (122, 172, 62, 255),
+    58: (242, 212, 82, 255),
     26: (222, 128, 112, 255),  # blush
     59: (226, 206, 92, 255),  # yellow eye
     60: (150, 34, 30, 255),  # red pupil
@@ -321,6 +353,7 @@ def helmet() -> None:
 
 
 if __name__ == "__main__":
+    # The other species are drawn by build_heroes.py on the goblin's skeleton.
     # Buildings, including the tavern, come from build_town.py now. inn() stays as the first sketch.
     goblin()
     knife()

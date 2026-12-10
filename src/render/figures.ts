@@ -202,19 +202,18 @@ export function makeFigure(spec: FigureSpec): Figure {
 }
 
 function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group, onRig: (joints: Record<string, Group>) => void): void {
-  if (spec.town) return
   const file = HERO_VOX[spec.species]
   if (!file) return
   const apply = () => {
     if (modelState(file) === 'idle') requestModel(file)
     if (modelState(file) === 'loading') return false
     if (modelState(file) === 'missing') return true
-    const pieces = gearFor(spec)
+    const pieces = spec.town ? [] : gearFor(spec)
     for (const piece of pieces) {
       if (modelState(piece.file) === 'idle') requestModel(piece.file)
       if (modelState(piece.file) === 'loading') return false
     }
-    const body = instantiateRig(file)
+    const body = instantiateRig(file, outfit(spec))
     if (!body) return true
     proc.visible = false
     root.scale.setScalar(1)
@@ -259,6 +258,18 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group, o
     }
     window.addEventListener('guild-models', onReady)
   }
+}
+
+/** Palette 18 is the tunic and 19 the leather on every hero file. Villagers vary by seed; hirelings wear their class. */
+/** Villagers share one file per species, so each gets its clothes repainted from a seeded pick. Heroes keep their kit colours. */
+function outfit(spec: FigureSpec): Record<number, number> {
+  if (!spec.town) return {}
+  const look = RENDER.outfits
+  const pick = look.town[spec.seed % look.town.length]
+  const slots: readonly number[] = look.clothSlots[spec.species]
+  const out: Record<number, number> = {}
+  slots.forEach((slot, index) => { out[slot] = pick[index] })
+  return out
 }
 
 function shade(color: number): number {

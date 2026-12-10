@@ -9,6 +9,7 @@ import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { groundStamps, streetLamps } from './ground'
+import { edgeStamps } from './edges'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
 import { createMotes, stepMotes, type Motes } from './particles'
@@ -136,6 +137,7 @@ export class Street {
     stepHeroes(this.actors, this.heroActors, state, dt)
     stepTownsfolk(this.towns, dt)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
+    this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
     this.view.aim()
     if (this.city) {
@@ -163,6 +165,7 @@ export class Street {
     this.builtKey = key
     this.world.clear()
     this.world.add(stampGroup(groundStamps(wet || night, snowy, season)))
+    this.world.add(stampGroup(edgeStamps(season, snowy)))
     const winter = season === 'winter' || snowy
     const placed = assemblePlots(this.world, state, night, winter)
     this.roots = placed.roots
