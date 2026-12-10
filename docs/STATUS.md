@@ -100,3 +100,13 @@ Next: buildings, using George's references (warm golden-hour voxel town, clay ti
 - Goblin made uglier (hooked nose, tusks, uneven yellow eyes, warts, notched ears) and lankier (head about a third of the height), per George.
 
 Open: the forge fire is dimmed by day along with the windows (one glow mesh per model); the empty-plot stake is still procedural; the procedural `buildings.ts` models are now only a fallback.
+
+### 2026-12-10 (kit system, overnight thread)
+
+George asked for equipment, five tiers for every race with models and animations, and gameplay improvements, iterated overnight and merged in small steps.
+
+- Kit system: four slots (weapon, armour, helm, off-hand) and five tiers (scrap, iron, cellar-steel, crown, drowned). New materials gloomsteel and drowned pearl on floors 6 to 8. Floor drops, salvage at the forge, a set bonus, and auto-kit on return. Logic in `src/sim/gear.ts` with tests in `gear.test.ts`; the kit panel is `src/ui/kit.ts`. `Dress the goblin` now steps the first hero through full sets of tiers 1 to 5.
+- Save stays version 1: `repair` gives old heroes empty `helm` and `offhand` and turns `autoKit` on.
+- `scripts/playtest.mjs` takes `PLAYTEST_CHROME` (a local Chromium path) and has a new Kit panel step.
+
+Next on this thread: voxel heroes for the other five species, race-styled gear per tier, attack and cheer poses, then auto-delve.
