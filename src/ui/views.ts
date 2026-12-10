@@ -64,6 +64,8 @@ export interface Ui {
   exportSave(): void
   importSave(file: File): void
   devAction(id: string): void
+  look: 'full' | 'light'
+  setLook(look: 'full' | 'light'): void
 }
 
 export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) => void, pick: (id: BuildingId) => void): void {
@@ -478,7 +480,8 @@ function orderCard(ui: Ui, order: Order): HTMLElement {
 }
 
 function pinnedFlares(ui: Ui): HTMLElement | null {
-  const active = ui.state.parties.filter((party) => party.flare || party.notice)
+  const onBoard = ui.tab === 'expeditions'
+  const active = ui.state.parties.filter((party) => (onBoard && party.flare) || party.notice)
   if (!active.length) return null
   const pin = el('div', 'flare-pin')
   for (const party of active) {
@@ -486,6 +489,32 @@ function pinnedFlares(ui: Ui): HTMLElement | null {
     else if (party.notice) pin.append(resultCard(ui, party))
   }
   return pin
+}
+
+/* Off the Parties tab a flare is a slim banner on the sheet's edge, so it
+   never buries the menu the player opened. Answer jumps to the full card. */
+export function paintFlareBanner(host: HTMLElement, state: GameState, tab: Tab, open: boolean, answer: () => void): void {
+  host.replaceChildren()
+  if (tab === 'expeditions' && open) return
+  for (const party of state.parties) {
+    const flare = party.flare
+    if (!flare) continue
+    const row = el('div', 'flare-banner')
+    row.dataset.testid = 'flare-banner'
+    row.append(el('span', 'flag', flareLabel(flare.kind)))
+    const text = el('span', 'flare-banner-text')
+    text.append(el('strong', '', party.name))
+    const timer = el('span', 'flare-time', '')
+    timer.dataset.live = `flare:${party.id}`
+    text.append(timer)
+    row.append(text)
+    row.append(btn('Answer', 'small', answer))
+    host.append(row)
+  }
+}
+
+function flareLabel(kind: string): string {
+  return kind === 'supply' ? 'Needs supplies' : kind === 'extraction' ? 'Cornered' : 'Wants support'
 }
 
 function resultCard(ui: Ui, party: Party): HTMLElement {
@@ -522,8 +551,7 @@ function flareBlock(ui: Ui, party: Party, pinned: boolean): HTMLElement {
   const card = el('div', pinned ? 'card flare-live' : 'stack')
   if (!flare) return card
   const row = el('div', 'flare-row')
-  const label = flare.kind === 'supply' ? 'NEEDS SUPPLIES' : flare.kind === 'extraction' ? 'CORNERED' : 'WANTS SUPPORT'
-  row.append(el('span', 'flag', label))
+  row.append(el('span', 'flag', flareLabel(flare.kind)))
   const timer = el('span', 'dim', '')
   timer.dataset.live = `flare:${party.id}`
   row.append(timer)
@@ -547,7 +575,7 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
       : elsewhere
         ? `They asked for ${asked.label}. That is not in the stockroom. Other goods are, and they will not do for this call.`
         : `They asked for ${asked.label}. The stockroom does not have it.`))
-    const row = el('div', 'actions')
+    const row = el('div', 'actions choices')
     row.append(btn('Send a cart · free, slow', '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: false })), !have))
     row.append(btn(`Send a runner · ${RUN.runnerCost}g, fast`, '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: true })), !have || state.gold < RUN.runnerCost))
     box.append(row)
@@ -557,13 +585,13 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
     box.append(el('p', 'dim', flare.shield
       ? 'This first call cannot take anyone for good. Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone.'
       : 'Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone for 2 floors.'))
-    const row = el('div', 'actions')
+    const row = el('div', 'actions choices')
     row.append(btn(`Rescue · ${cost}g, safe`, '', () => ui.act(answerFlare(state, party.id, { kind: 'rescue' })), state.gold < cost))
     row.append(btn('Retreat · free, lose 45%', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'retreat' }))))
     row.append(btn('Trust them · +40% loot', '', () => ui.act(answerFlare(state, party.id, { kind: 'push' }))))
     box.append(row)
   } else {
-    const row = el('div', 'actions')
+    const row = el('div', 'actions choices')
     box.append(el('p', 'dim', 'A mercenary adds power. A healer spends a tonic and mends. A scout is cheap and improves the haul. Leaving it costs 15% of the haul.'))
     row.append(btn(`Mercenary · ${RUN.mercCost}g, +power`, '', () => ui.act(answerFlare(state, party.id, { kind: 'merc' })), state.gold < RUN.mercCost))
     row.append(btn(`Healer · ${RUN.healerGold}g + tonic`, '', () => ui.act(answerFlare(state, party.id, { kind: 'healer' })), state.gold < RUN.healerGold || state.stock.tonic < 1))
@@ -571,7 +599,17 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
     box.append(row)
   }
   box.append(btn('Leave it', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'cope' }))))
+  for (const node of box.querySelectorAll<HTMLButtonElement>('.btn')) twoLine(node)
   return box
+}
+
+/* "Send a runner · 12g, fast" becomes a bold action over a small cost line. */
+function twoLine(node: HTMLButtonElement): void {
+  const text = node.textContent ?? ''
+  const cut = text.indexOf(' · ')
+  if (cut < 0) return
+  node.classList.add('choice')
+  node.replaceChildren(el('span', 'btn-main', text.slice(0, cut)), el('span', 'btn-sub', text.slice(cut + 3)))
 }
 
 function sendForm(host: HTMLElement, ui: Ui): void {
@@ -641,26 +679,44 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
 }
 
 function ledgerSheet(host: HTMLElement, ui: Ui): void {
-  const card = el('div', 'card')
-  if (!ui.state.ledger.length) card.append(el('p', 'muted', 'Nothing written yet.'))
-  for (const entry of ui.state.ledger.slice(0, 40)) {
-    const times = entry.count > 1 ? ` × ${entry.count}` : ''
-    card.append(el('p', '', `${entry.text}${times}`))
+  const settings = el('div', 'card')
+  settings.append(el('h3', '', 'Graphics'))
+  const seg = el('div', 'segmented')
+  seg.setAttribute('role', 'group')
+  for (const [id, label, note] of [['full', 'Detail', 'Shadows and bloom'], ['light', 'Simple', 'Faster, cooler phone']] as const) {
+    const option = el('button', ui.look === id ? 'seg on' : 'seg')
+    option.type = 'button'
+    option.dataset.testid = `look-${id}`
+    option.setAttribute('aria-pressed', String(ui.look === id))
+    option.append(el('span', 'btn-main', label), el('span', 'btn-sub', note))
+    option.addEventListener('click', () => ui.setLook(id))
+    seg.append(option)
   }
+  settings.append(seg)
+  settings.append(el('h3', 'gap-top', 'Save'))
   const row = el('div', 'actions')
-  row.append(btn('Export save', 'ghost', () => ui.exportSave()))
+  row.append(btn('Export save', 'ghost small', () => ui.exportSave()))
   const input = el('input')
   input.type = 'file'
   input.accept = 'application/json'
+  input.hidden = true
   input.addEventListener('change', () => {
     const file = input.files?.[0]
     if (file) ui.importSave(file)
   })
-  const importBtn = btn('Import save', 'ghost', () => input.click())
-  row.append(importBtn, input)
-  input.hidden = true
-  card.append(row)
-  host.append(card)
+  row.append(btn('Import save', 'ghost small', () => input.click()), input)
+  settings.append(row)
+
+  const card = el('div', 'card')
+  card.append(el('h3', '', 'The book'))
+  if (!ui.state.ledger.length) card.append(el('p', 'muted', 'Nothing written yet.'))
+  const list = el('ul', 'ledger')
+  for (const entry of ui.state.ledger.slice(0, 40)) {
+    const times = entry.count > 1 ? ` × ${entry.count}` : ''
+    list.append(el('li', '', `${entry.text}${times}`))
+  }
+  card.append(list)
+  host.append(card, settings)
 }
 
 function stamp(hero: Hero, full: boolean, width: number): HTMLCanvasElement {
@@ -707,10 +763,9 @@ export function paintLive(state: GameState): void {
       const progress = party.phase === 'delving' ? party.progress : party.travelled
       bar.style.width = `${Math.max(0, Math.min(1, progress)) * 100}%`
     }
-    const live = document.querySelector<HTMLElement>(`[data-live="flare:${party.id}"]`)
-    if (live && party.flare) {
-      const left = Math.max(0, party.flare.expiresAt - state.timeMs)
-      live.textContent = `${Math.ceil(left / 1000)}s`
+    if (party.flare) {
+      const left = `${Math.ceil(Math.max(0, party.flare.expiresAt - state.timeMs) / 1000)}s`
+      for (const live of document.querySelectorAll<HTMLElement>(`[data-live="flare:${party.id}"]`)) live.textContent = left
     }
   }
   const badge = document.querySelector<HTMLElement>('[data-flare-badge]')

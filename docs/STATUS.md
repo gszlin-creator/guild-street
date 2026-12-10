@@ -145,3 +145,13 @@ Genre research (idle RPGs: AFK Arena/Journey, Legend of Mushroom, Gold & Goblins
 - Auto-kit (earlier today) covers the gear friction.
 
 Next: a bounty board on staggered clocks (short, daily, seasonal) paying out kit chests.
+### 2026-12-10 (UI pass 2: flares, choices, HUD row)
+
+Branch `agent/claude-ui-flares`.
+
+- Flares no longer pin a full card over every tab. Off the Parties tab (or with the sheet lowered) each flare is a slim red banner riding on the sheet's top edge with the timer and an Answer button that opens Parties. The full card shows only on Parties, and is no longer sticky.
+- Flare choices are two-line buttons in a grid: the action, then its cost or effect (`twoLine()` splits labels on " · ").
+- `paintLive` updates every element for a flare timer (banner, card and tab badge).
+- The Detail/Simple toggle moved out of the HUD into Ledger, as a Graphics card with the save buttons. The HUD is now one row: clock, goal chip, gold, and Debug only in dev. The dock top is the CSS var `--dock-top` (64px) so the dungeon panel never sits under HUD buttons.
+- The ledger is a ruled list. The goal dropdown is at least 250px wide. Toasts appear mid-street instead of over the dock.
+- Empty error lines no longer draw a red bar on the naming modal.
