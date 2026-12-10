@@ -687,7 +687,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     return
   }
   const picked = new Set<string>()
-  const odds = el('p', 'dim')
+  const odds = el('p', 'odds')
   odds.dataset.testid = 'party-odds'
   const showOdds = () => {
     const heroes = home.filter((h) => picked.has(h.id))
@@ -701,7 +701,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       ? `Power ${power}. Steady down to floor ${floor}, ${DUNGEON.floors[floor - 1].name}.`
       : `Power ${power}. Even the Wet Stairs will be a fight.`
   }
-  const list = el('div')
+  const list = el('div', 'pick-list')
   for (const hero of home) {
     const label = el('label', 'check')
     const input = el('input')
@@ -713,7 +713,10 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       showOdds()
     })
     const resting = hero.restUntil > ui.state.timeMs ? ' · still eating' : ''
-    label.append(input, document.createTextNode(`${hero.name} · ${ARCHETYPES[hero.archetype].name}${resting}`))
+    label.className = 'check pick-hero'
+    const text = el('span', 'pick-text')
+    text.append(el('strong', '', hero.name), el('span', 'dim', `${CLASSES[hero.classId].name} ${hero.level} · ${ARCHETYPES[hero.archetype].name}${resting}`))
+    label.append(stamp(hero, false, 40), text, input)
     list.append(label)
   }
   card.append(list)
@@ -732,7 +735,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const againLabel = el('label', 'check')
   againLabel.append(again, document.createTextNode('Keep delving: when they are home and rested, they go back down on their own.'))
   card.append(againLabel)
-  card.append(el('p', 'dim', 'One may go. Two to four is a proper party.'))
+  card.append(el('p', 'dim small-print', 'One may go. Two to four is a proper party.'))
   const send = btn('Send them', '', () => {
     const result = sendParty(ui.state, [...picked], bold.checked, again.checked)
     ui.act(result)
@@ -742,26 +745,46 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   host.append(card)
 }
 
+const STOCK_GROUPS: { title: string; kinds: string[] }[] = [
+  { title: 'Supplies', kinds: ['food', 'potion', 'supply'] },
+  { title: 'Materials', kinds: ['material'] },
+  { title: 'Loot', kinds: ['loot', 'relic'] },
+  { title: 'Kit', kinds: ['weapon', 'armour', 'helm', 'offhand'] },
+]
+
 function stockSheet(host: HTMLElement, ui: Ui): void {
-  const card = el('div', 'card')
   let any = false
-  for (const id of Object.keys(ITEMS) as ItemId[]) {
-    if (ui.state.stock[id] <= 0) continue
+  for (const group of STOCK_GROUPS) {
+    const ids = (Object.keys(ITEMS) as ItemId[]).filter((id) => ui.state.stock[id] > 0 && group.kinds.includes(ITEMS[id].kind))
+    if (!ids.length) continue
     any = true
-    const item = ITEMS[id]
-    const row = el('div', 'row')
-    row.append(el('span', '', `${item.name} × ${ui.state.stock[id]}`))
-    if (item.sell) row.append(btn(`Sell ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
-    if (isGear(id) && ui.state.buildings.forge.level >= 1) row.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
-    const into = reforgeInto(id)
-    if (into && ui.state.stock[id] >= REFORGE_COUNT && ui.state.buildings.forge.level >= 1) {
-      row.append(btn(`Reforge ${REFORGE_COUNT} into ${ITEMS[into].name}`, 'small', () => ui.act(reforge(ui.state, id))))
+    const card = el('div', 'card stock-group')
+    card.append(el('h3', '', group.title))
+    for (const id of ids) {
+      const item = ITEMS[id]
+      const row = el('div', 'stock-row')
+      const text = el('div', 'stock-text')
+      const name = el('div', 'stock-name')
+      name.append(el('span', 'qty', `×${ui.state.stock[id]}`), el('strong', '', item.name))
+      text.append(name, el('div', 'stock-blurb', item.blurb))
+      const acts = el('div', 'stock-acts')
+      if (item.sell) acts.append(btn(`Sell · ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
+      if (isGear(id) && ui.state.buildings.forge.level >= 1) acts.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
+      const into = reforgeInto(id)
+      if (into && ui.state.stock[id] >= REFORGE_COUNT && ui.state.buildings.forge.level >= 1) {
+        acts.append(btn(`Reforge ${REFORGE_COUNT} · ${ITEMS[into].name}`, 'small', () => ui.act(reforge(ui.state, id))))
+      }
+      for (const node of acts.querySelectorAll<HTMLButtonElement>('.btn')) twoLine(node)
+      row.append(text, acts)
+      card.append(row)
     }
-    card.append(row)
-    card.append(el('p', 'dim', item.blurb))
+    host.append(card)
   }
-  if (!any) card.append(el('p', 'muted', 'The shelves are bare.'))
-  host.append(card)
+  if (!any) {
+    const card = el('div', 'card')
+    card.append(el('p', 'muted', 'The shelves are bare.'))
+    host.append(card)
+  }
 }
 
 function ledgerSheet(host: HTMLElement, ui: Ui): void {

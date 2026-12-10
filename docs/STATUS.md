@@ -229,3 +229,10 @@ Branch `agent/claude-ui-juice`. Small, steppy motion to match the voxel look; al
 - Switching tabs slides the sheet's cards in, staggered, for 0.3s. Re-renders inside a tab do not animate.
 - The "affordable upgrade" corner on plot chips blinks; toasts pop in.
 - While the dungeon panel is showing, the open sheet is capped at 34% height (was 38%) so the street keeps a usable band.
+
+### 2026-12-10 (UI pass 6: stockroom and send form)
+
+Branch `agent/claude-ui-stock`.
+
+- Stockroom is grouped into Supplies, Materials, Loot and Kit cards. Each row has a parchment quantity tag, the name, the blurb in small type, and stacked two-line action buttons (Sell · 3g, Break down, Reforge 3 · next tier).
+- Send form: each hero is a pickable row with a small portrait, class, level and temperament, and a checkbox on the right; picked rows light up in brass. The power/odds line is a highlighted verdict above the run options.
