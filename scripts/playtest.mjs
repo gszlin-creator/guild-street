@@ -237,6 +237,11 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="party-hero"]').first().check()
       await page.locator('[data-testid="send-party"]').click()
       await page.locator('[data-testid="party-card"]').waitFor()
+      // The live dungeon window opens in the street dock and draws on its own canvas.
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="dungeon-canvas"]')
+        return Number(canvas?.getAttribute('data-frames') || '0') >= 3
+      })
       return shot(page, `${mode}-04-party.png`)
     })
 

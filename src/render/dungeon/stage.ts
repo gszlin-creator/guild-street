@@ -278,7 +278,8 @@ export class DungeonStage {
     let ahead = 0
     for (let j = 0; j < index; j++) ahead += Math.min(1, beat.foes[j].fallen * 1.5)
     const F = L.foes
-    return F.engageX + (index - ahead) * F.spacing + beat.gap
+    const reach = this.foes[index]?.monster.reach ?? 0.3
+    return F.engageX + Math.max(0, reach - 0.35) + (index - ahead) * F.spacing + beat.gap
   }
 
   private poseFoes(beat: Beat, t: number, fighting: boolean): void {

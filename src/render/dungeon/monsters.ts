@@ -28,6 +28,8 @@ export interface Monster {
   root: Group
   /** Model height in world units, once loaded. */
   height: number
+  /** Half its length front to back, so big ones stand further off. */
+  reach: number
   pose(p: MonsterPose): void
   dispose(): void
 }
@@ -58,6 +60,7 @@ export function makeMonster(id: MonsterId): Monster {
   let joints: Record<string, Group> = {}
   let mats: MeshToonMaterial[] = []
   let height = 0.8
+  let reach = 0.3
   let built = false
   const voxel = L.voxel * def.scale
 
@@ -75,6 +78,7 @@ export function makeMonster(id: MonsterId): Monster {
     body.add(rig.base)
     joints = rig.joints
     height = sy * voxel
+    reach = sz * voxel * 0.5
     mats = []
     rig.base.traverse((node: Object3D) => {
       const mat = (node as Mesh).material
@@ -88,6 +92,9 @@ export function makeMonster(id: MonsterId): Monster {
     root,
     get height() {
       return height
+    },
+    get reach() {
+      return reach
     },
     pose(p) {
       tryBuild()

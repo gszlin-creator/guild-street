@@ -92,10 +92,13 @@
 
 .dungeon-hp {
   position: absolute;
-  top: 6px;
-  left: 8px;
+  top: 5px;
+  left: 6px;
   display: grid;
-  gap: 3px;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(8, 5, 3, 0.55);
   pointer-events: none;
 }
 .dungeon-hero {
@@ -103,6 +106,7 @@
   align-items: center;
   gap: 5px;
   font-size: 10px;
+  line-height: 1.1;
   font-weight: 700;
   color: var(--text, #f7f1e6);
   text-shadow: 0 1px 2px #000;
