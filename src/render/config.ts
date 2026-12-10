@@ -308,7 +308,7 @@ export const RENDER = {
     wallThick: 9,
     wallHeight: 50,
     wallFrom: -70,
-    wallTo: 72,
+    wallTo: 112,
     gateZ0: 13,
     gateZ1: 47,
     gateHeight: 30,

@@ -13,14 +13,15 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
   const cols = Math.ceil(STREET_END / U) + 8
   const tone = RENDER.ground
   // The slab, curb and gutter stop at the canal's banks (canal.ts).
-  for (const [a, b] of besideCanal(-120 * U, (cols + 160) * U)) {
+  // Everything stops at the town walls, on both sides alike.
+  const bounds = streetBounds()
+  for (const [a, b] of besideCanal(bounds.left, bounds.right)) {
     put(stamps, a / U, -0.9, -80, (b - a) / U, 0.9, 520, tone.slab, { roughness: tone.slabRough, metalness: 0 })
-    put(stamps, Math.max(a / U, -20), 0, 108, (b - a) / U, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
-    put(stamps, Math.max(a / U, -20), 0.04, 104, (b - a) / U, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
+    put(stamps, a / U, 0, 108, (b - a) / U, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
+    put(stamps, a / U, 0.04, 104, (b - a) / U, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
   }
   // Irregular setts: running bond, each stone a little different in size, height, and tone.
   const c = tone.cobble
-  const bounds = streetBounds()
   let row = 0
   for (let z = 12; z < 108; z += c.rowStep, row++) {
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
