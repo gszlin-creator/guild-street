@@ -194,7 +194,7 @@ export const RENDER = {
     modelFront: 3.68,
     steps: 8,
     riser: 0.14,
-    width: 1.1,
+    width: 1.7,
     headZ: 3.45,
     wall: 0x6a645a,
     tread: [0x78726a, 0x6a645a],
@@ -207,7 +207,7 @@ export const RENDER = {
     returnShare: 0.22,
   },
   /** Fishing quay on the near bank of the canal, and the barge moored beside it. */
-  quay: { width: 1.2, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
+  quay: { width: 1.8, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
   town: {
     z: 4.7,
     zStep: 0.4,
@@ -349,7 +349,7 @@ export const RENDER = {
   canal: {
     after: 'alchemist' as const,
     /** Plot gap the canal and mill sit in. */
-    gap: 4.4,
+    gap: 5.0,
     bankPad: 0.3,
     width: 1.7,
     near: 26,

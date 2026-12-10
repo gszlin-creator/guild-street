@@ -20,10 +20,10 @@ export interface Footprint {
 export const FOOT: Record<BuildingId, Footprint> = {
   guild: { w: 22, d: 14, h: 26 },
   tavern: { w: 28, d: 14, h: 28 },
-  alchemist: { w: 18, d: 12, h: 24 },
+  alchemist: { w: 34, d: 12, h: 24 },
   forge: { w: 18, d: 12, h: 24 },
   market: { w: 18, d: 12, h: 16 },
-  shrine: { w: 16, d: 12, h: 24 },
+  shrine: { w: 26, d: 12, h: 24 },
   gate: { w: 18, d: 16, h: 20 },
 }
 

@@ -21,6 +21,8 @@ import { toonMaterial, toonRamp } from './toon'
 /** Levels baked so far; a higher level uses the highest one available. */
 export const ARCH_LEVELS: Partial<Record<BuildingId, number[]>> = {
   tavern: [1, 2, 3],
+  shrine: [1],
+  alchemist: [1],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */
