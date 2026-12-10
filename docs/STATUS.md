@@ -261,3 +261,9 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 - No horizontal overflow found in the HUD, sheet or tab bar at 375px, including with a 29-character inn name and the ×60 clock.
 
 - Fix: the "34% sheet while the dungeon panel shows" rule matched whenever the dock had children, even hidden, and also on desktop, where it cut the side panel to a third of the screen. It now needs a visible dock and the phone layout.
+
+### 2026-12-10 (hero stories proposal)
+
+Branch `agent/claude-hero-stories`. Docs only, no code.
+
+- `docs/HERO-STORIES.md`: proposal for traits as data (effects on channels, rarity budgets, stacking caps, a headless trait harness), about 40 quirks and flaws, 14 injuries, scars, tag-selected lines (about 1,100), run records turned into story beats, bonds, and a four-phase plan. Found along the way: four quirks have no effect, `BARKS.supply`/`support` and `SPECIES_ASIDE` are unused, `hero.grit` is never read, and line picks use the sim RNG. Waiting on George's review.
