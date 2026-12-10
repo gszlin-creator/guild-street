@@ -23,6 +23,8 @@ export type PoseKind = 'none' | 'attack' | 'hit' | 'block' | 'cheer'
 
 export interface Figure {
   root: Group
+  /** The jointed rig underneath, for keyframed motion (motion.ts). */
+  rig: RigFigure
   setStep(phase: number, moving: boolean): void
   setCarry(on: boolean): void
   /** Call after setStep. Overrides the arms (and leans the body) for an action. */
@@ -86,6 +88,7 @@ export function makeFigure(spec: FigureSpec): Figure {
   if (!spec.town) mountKit(spec, rig)
   return {
     root,
+    rig,
     setStep(phase, moving) {
       stepRig(rig, phase, moving)
     },
@@ -142,7 +145,12 @@ function mountKit(spec: FigureSpec, rig: RigFigure): void {
       pivot.name = `kit-${piece.socket}`
       pivot.position.set(...place.at)
       pivot.rotation.set(rotation[0], rotation[1], rotation[2])
-      if (typeof place.scale === 'number') pivot.scale.setScalar(place.scale)
+      if (piece.socket === 'head') {
+        // Fit the helm to this head from the helm's own size: a little wider than the head, height in proportion.
+        const [hw, , hd] = rig.look.head
+        const across = (hw * RENDER.rig.helmWrap) / Math.max(1, gear.size[0])
+        pivot.scale.set(across, across, (hd * RENDER.rig.helmWrap) / Math.max(1, gear.size[2]))
+      } else if (typeof place.scale === 'number') pivot.scale.setScalar(place.scale)
       else pivot.scale.set(...place.scale)
       pivot.add(gear.group)
       place.joint.add(pivot)

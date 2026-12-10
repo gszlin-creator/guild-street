@@ -92,7 +92,7 @@ export const RENDER = {
     foot: 0.07,
     kitHeld: 0.034,
     /** The head a helm was drawn for, in kit voxels: width, height, depth. */
-    helmFit: [9.5, 9, 7] as [number, number, number],
+    helmFit: [9.5, 9, 7] as [number, number, number], helmWrap: 1.12,
     kitBody: 0.036,
   },
   /** [tunic, leather] for voxel heroes. */

@@ -17,7 +17,7 @@ import { toonMaterial } from './toon'
  * villagers shares a handful of meshes.
  */
 
-type Paint = (u: number, v: number, w: number) => number | null
+export type Paint = (u: number, v: number, w: number) => number | null
 
 export interface Look {
   skin: number
@@ -105,7 +105,7 @@ function shade(hex: number, k: number): number {
 }
 
 /** Voxelise a box of world size (sx, sy, sz) with a painter and cull hidden faces. Pivot at fractions (px, py, pz). */
-function segment(key: string, sx: number, sy: number, sz: number, paint: Paint, px = 0.5, py = 1, pz = 0.5, round = 0.3): Mesh {
+export function segment(key: string, sx: number, sy: number, sz: number, paint: Paint, px = 0.5, py = 1, pz = 0.5, round = 0.3): Mesh {
   let geo = cache.get(key)
   if (!geo) {
     geo = voxelise(sx, sy, sz, paint, px, py, pz, round)
