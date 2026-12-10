@@ -122,6 +122,30 @@ export function salvage(state: GameState, id: ItemId): ActionResult {
   return { ok: true }
 }
 
+export const REFORGE_COUNT = 3
+
+/** The piece three of `id` reforge into: same slot, one tier up. */
+export function reforgeInto(id: ItemId): ItemId | null {
+  const slot = slotOf(id)
+  if (!slot) return null
+  return gearForSlot(slot).find((other) => tierOf(other) === tierOf(id) + 1) ?? null
+}
+
+/** Melt three pieces of one kind into one piece of the next tier. Uses up spare drops. */
+export function reforge(state: GameState, id: ItemId): ActionResult {
+  const next = reforgeInto(id)
+  if (!next) return { ok: false, error: 'That is as good as it gets.' }
+  const recipe = RECIPES.find((r) => r.item === next)
+  if (recipe && state.buildings.forge.level < recipe.forge) return { ok: false, error: `Needs forge level ${recipe.forge}.` }
+  if (recipe?.crown && !state.loreCrown) return { ok: false, error: 'Drowned kit needs the rusted crown in the hall.' }
+  if (qty(state, id) < REFORGE_COUNT) return { ok: false, error: `Reforging takes ${REFORGE_COUNT}.` }
+  takeItem(state, id, REFORGE_COUNT)
+  addItem(state, next, 1)
+  state.stats.crafts += 1
+  state.rev++
+  return { ok: true }
+}
+
 /** Debug: put the first living hero in the next tier's full set (1 to 5, then round again). */
 export function debugDress(state: GameState): void {
   const hero = state.heroes.find((h) => h.status !== 'dead' && h.status !== 'retired')
