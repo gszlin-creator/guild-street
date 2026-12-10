@@ -397,3 +397,7 @@ Branch `agent/claude-hero-stories`.
 
 ## 2026-12-10 — Dungeon monsters: keyframed strike and hit
 - `strikeEnvelope` in `src/render/dungeon/monsters.ts`: wind-up and squash to 0.38, snap to contact at 0.5 (matches the foe's hit on the front hero), recoil with a small overshoot. Every gait uses it (arm slams, claws, lid snaps, lunges). Hit reaction is longer (0.22 s): knock back, tip and squash, then spring back. Unit tests added.
+### 2026-12-10 (balance check, stage 5)
+
+- `npm run sim:traits -- 120 8`: no quirk outside its band. Highest are scavenger +9.2% gold (veteran trio), packrat +7.4%, doorfirst +2.9% gold and +2.4% floors, jumpy +2.1% floors; lampkeeper is the weakest at −2.4% floors. No numbers changed.
+- Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.
