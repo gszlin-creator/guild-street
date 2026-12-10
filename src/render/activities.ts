@@ -103,3 +103,19 @@ export const FISH: Clip = {
 }
 
 export const ACTIVITIES: Record<ActivityId, Clip> = { drink: DRINK, hammer: HAMMER, stir: STIR, fish: FISH }
+
+/**
+ * Where in a clip to sample at `seconds` of looping time. Clips with a hit-stop hold the
+ * strike pose for that long (the stop is extra time, not part of the clip). `since` is the
+ * time since the hit, or -1 when the clip has none.
+ */
+export function activityPhase(clip: Clip, seconds: number): { u: number; since: number } {
+  const stop = clip.hitStop ?? 0
+  const total = clip.seconds + stop
+  const local = ((seconds % total) + total) % total
+  if (clip.hitAt === undefined) return { u: Math.min(1, local / clip.seconds), since: -1 }
+  const hit = clip.hitAt * clip.seconds
+  if (local <= hit) return { u: local / clip.seconds, since: -1 }
+  if (local < hit + stop) return { u: clip.hitAt, since: local - hit }
+  return { u: Math.min(1, (local - stop) / clip.seconds), since: local - hit }
+}

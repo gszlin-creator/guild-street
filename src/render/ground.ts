@@ -6,6 +6,7 @@ import { RENDER } from './config'
 import type { FlameSpot } from './flames'
 import { streetBounds } from './edges'
 import { besideCanal, overCanal } from './canal'
+import { pitRect } from './layout'
 
 /** Slab, curb, gutter, and cobbles. Block units, same as the procedural buildings. */
 export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
@@ -16,14 +17,27 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
   // Everything stops at the town walls, on both sides alike.
   const bounds = streetBounds()
   for (const [a, b] of besideCanal(bounds.left, bounds.right)) {
-    put(stamps, a / U, -0.9, -80, (b - a) / U, 0.9, 520, tone.slab, { roughness: tone.slabRough, metalness: 0 })
+    // The slab has a hole where the cellar stair goes down.
+    const pit = pitRect()
+    const slab = (x0: number, x1: number, z0: number, z1: number): void => {
+      if (x1 > x0 && z1 > z0) put(stamps, x0 / U, -0.9, z0 / U, (x1 - x0) / U, 0.9, (z1 - z0) / U, tone.slab, { roughness: tone.slabRough, metalness: 0 })
+    }
+    const inPit = pit.x1 > a && pit.x0 < b
+    if (inPit) {
+      slab(a, pit.x0, -80 * U, 520 * U)
+      slab(pit.x1, b, -80 * U, 520 * U)
+      slab(Math.max(a, pit.x0), Math.min(b, pit.x1), -80 * U, pit.z0)
+      slab(Math.max(a, pit.x0), Math.min(b, pit.x1), pit.z1, 520 * U)
+    } else slab(a, b, -80 * U, 520 * U)
     put(stamps, a / U, 0, 108, (b - a) / U, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
     put(stamps, a / U, 0.04, 104, (b - a) / U, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
   }
   // Irregular setts: running bond, each stone a little different in size, height, and tone.
   const c = tone.cobble
   let row = 0
-  for (let z = 12; z < 108; z += c.rowStep, row++) {
+  const pit = pitRect()
+  const yard = RENDER.yard
+  for (let z = tone.backZ / U; z < 108; z += c.rowStep, row++) {
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
     for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U
@@ -36,7 +50,11 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
       const d = c.rowStep - c.gap - b * c.sizeJitter * 0.6
       const h = c.height + (a - 0.5) * c.heightJitter
       const pickTone = a > 0.66 ? tone.cobbleA : a > 0.33 ? tone.cobbleB : tone.cobbleC
-      const color = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : pickTone
+      const worldZ = z * U
+      // Nothing over the stair trench.
+      if (worldX + c.colStep * U > pit.x0 - 0.1 && worldX < pit.x1 + 0.1 && worldZ + c.rowStep * U > pit.z0 - 0.1 && worldZ < pit.z1 + 0.1) continue
+      const flagged = worldZ < yard.kerbZ - 0.2
+      const color = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : flagged ? yard.flags[Math.floor(a * 3) % 3] : pickTone
       put(stamps, x + (b - 0.5) * c.posJitter, 0, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
         roughness: wet ? tone.wetRough : tone.cobbleRough,
         metalness: wet ? tone.wetMetal : tone.cobbleMetal,

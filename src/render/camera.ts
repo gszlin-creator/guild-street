@@ -27,6 +27,9 @@ export class StreetCamera {
     const guild = PLOTS.find((plot) => plot.id === 'guild')
     const tavern = PLOTS.find((plot) => plot.id === 'tavern')
     this.cam = guild && tavern ? (guild.x + tavern.x + tavern.w) * 0.5 : RENDER.camera.fallbackX
+    // Dev: ?cam=18 starts the camera at that x (screenshots, bug reports).
+    const start = Number(new URLSearchParams(location.search).get('cam'))
+    if (Number.isFinite(start) && new URLSearchParams(location.search).has('cam')) this.cam = start
     canvas.style.touchAction = 'none'
     canvas.addEventListener('pointerdown', this.down)
     canvas.addEventListener('pointermove', this.move)

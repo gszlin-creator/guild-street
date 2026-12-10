@@ -37,11 +37,11 @@ export function assemblePlots(
     const level = rising ? built.upgradingTo : built.level
     const model = buildingModel(plot.id, level, night, winter)
     const group = new Group()
-    group.position.x = plot.x
+    group.position.set(plot.x, 0, -RENDER.yard.setBack)
     const authored = placeAuthored(plot.id, level, night)
     group.add(authored ? authored.group : stampGroup(model.stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
-    scaffold.position.x = plot.x
+    scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising
     world.add(group, scaffold)
     roots.set(plot.id, { model: group, scaffold })
@@ -51,7 +51,7 @@ export function assemblePlots(
         lamps.push({
           x: plot.x + lx * authored.scale,
           y: lz * authored.scale,
-          z: ly * authored.scale + RENDER.lanternOut * 0.5,
+          z: ly * authored.scale + RENDER.lanternOut * 0.5 - RENDER.yard.setBack,
           color: spec.color,
           intensity: spec.intensity,
           distance: spec.distance,
@@ -62,7 +62,7 @@ export function assemblePlots(
         lamps.push({
           x: plot.x + lamp.x * U,
           y: lamp.y * U,
-          z: lamp.z * U + RENDER.lanternOut,
+          z: lamp.z * U + RENDER.lanternOut - RENDER.yard.setBack,
           color: lamp.color,
           intensity: lamp.intensity,
           distance: lamp.distance,
@@ -131,6 +131,6 @@ function signMesh(name: string, plotX: number): Mesh {
     new PlaneGeometry(spec.width, spec.height),
     toonMaterial({ map: texture }),
   )
-  mesh.position.set(plotX + spec.x, spec.y, spec.z)
+  mesh.position.set(plotX + spec.x, spec.y, spec.z - RENDER.yard.setBack)
   return mesh
 }

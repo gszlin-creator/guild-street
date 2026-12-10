@@ -14,6 +14,7 @@ import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
+import { yardStamps } from './yards'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
@@ -182,7 +183,10 @@ export class Street {
     this.roots = placed.roots
     const posts = streetLamps(night)
     this.world.add(stampGroup(posts.stamps))
-    this.placedLamps = [...placed.lamps, ...posts.lamps]
+    const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
+    const yards = yardStamps(standing)
+    this.world.add(stampGroup(yards.stamps))
+    this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]
     this.flames.set([...posts.flames, ...torchFlames()])
     this.lampNight = night
     this.lampCam = Number.NaN

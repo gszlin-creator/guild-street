@@ -30,7 +30,7 @@ export const RENDER = {
     aspectMid: 0.8,
     pitchDeg: 24,
     lookY: 1.7,
-    lookZ: 3.8,
+    lookZ: 2.4,
     nudge: 0.35,
     damping: 0.9,
     stopSpeed: 0.0008,
@@ -139,7 +139,51 @@ export const RENDER = {
     idleRate: 0.0025,
     lineGap: 0.18,
     faceIdle: 0.2,
+    /** Where a hero's soles meet the cobbles (the sett tops are `ground.cobble.height` blocks). */
+    groundY: 0.1,
+    /** Walking in the yards and on the street: world units per second, and walk-cycle radians per world unit. */
+    walkSpeed: 1.05,
+    stride: 6.5,
+    /** Turning to face the workstation or the way of travel, per second (fraction). */
+    turnRate: 9,
+    /** How long a hero keeps a workstation before they may pick another, in game ms, plus a per-hero spread. */
+    dwellMs: 90_000,
+    dwellSpread: 0.6,
+    /** A hero is not placed at a workstation straight away on load; they simply start there. */
+    props: { mug: 0xc8b078, wood: 0x5a3e28, iron: 0x6a6e78, tongs: 0x3a3836, spoon: 0x7a5430, rod: 0x6a4a28, line: 0xe8e0d0, bobber: 0xff3a30 },
   },
+  /** The yards: the buildings stand back, leaving a flagged yard for workstations between them and the street. */
+  yard: {
+    setBack: 2.9,
+    /** Where the yards end and the street proper starts, and the lane heroes walk along. */
+    kerbZ: 3.95,
+    laneZ: 4.75,
+    kerb: 0x5a4a3c,
+    /** Flagstone tones, a shade lighter than the street cobbles. */
+    flags: [0x9a8068, 0x8a7058, 0xa68a70],
+    /** Idle-activity timing: sparks per hammer hit and how long they fly. */
+    sparks: { count: 7, life: 0.45 },
+  },
+  /** The cellar stair: a trench in front of the gate house, running down toward the vault under it. */
+  stair: {
+    /** Front of the gate house model before the yards push it back (world z). */
+    modelFront: 3.68,
+    steps: 8,
+    riser: 0.14,
+    width: 1.1,
+    headZ: 3.45,
+    wall: 0x6a645a,
+    tread: [0x78726a, 0x6a645a],
+    dark: 0x07060a,
+    /** Fraction of the stair, from the top, before the dark starts to take a hero, and where they are fully gone. */
+    fadeFrom: 0.25,
+    fadeTo: 0.95,
+    /** The fraction of the march and of the walk home spent on the stair. */
+    marchShare: 0.22,
+    returnShare: 0.22,
+  },
+  /** Fishing quay on the near bank of the canal, and the barge moored beside it. */
+  quay: { width: 1.2, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
   town: {
     z: 4.7,
     zStep: 0.4,
@@ -249,6 +293,8 @@ export const RENDER = {
     slab: 0x241f1c,
     curb: 0x3c3832,
     gutter: 0x1a1714,
+    /** The cobbles start this far back (world z), under the yards. */
+    backZ: -3.6,
     cobbleA: 0x857a6c,
     cobbleB: 0x6c645a,
     cobbleC: 0x766a5e,
@@ -286,7 +332,7 @@ export const RENDER = {
     far: -5.2,
     waterY: -0.42,
     bedY: -1.1,
-    bridgeZ0: 2.3,
+    bridgeZ0: 3.3,
     bridgeZ1: 6.4,
     deckY: 0.08,
     arch: 0.55,
@@ -342,7 +388,7 @@ export const RENDER = {
     /** Rows of tall houses behind the street, nearest first. Storeys are counted, sizes in world units. */
     rows: [
       // Hard against the backs of the street buildings, no gap: taller, darker, and blurred so the plots stand out.
-      { z: -1.7, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35 },
+      { z: -4.6, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35 },
       { z: -6.8, lag: 0.08, seed: 1, depth: 2.2, width: [1.2, 2.2], storeys: [3, 5], towers: 0.08, bridges: 0.35, gap: 0.2, dim: 0.8, litShare: 0.7 },
       { z: -12.5, lag: 0.2, seed: 2, depth: 2.6, width: [1.4, 2.6], storeys: [3, 5], towers: 0.16, bridges: 0.3, gap: 0.3, dim: 0.9, litShare: 1 },
     ],
