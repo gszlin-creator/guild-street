@@ -344,3 +344,9 @@ Branch `agent/claude-equipment`. George asked for content over timers: this pass
 - Deep floors 5–8 threat 70/120/170/240.
 - pacing.test.ts bot now reads building costs from BUILDINGS; the attentive-player King window moved to game day 5–9 (it lands on 5–7 across seeds).
 - sim:progress (6 seeds, idle): King day 2.1, tier 5 worn day 2.6, full tier 5 day 3.6, buildings maxed day 3.1, 34.6k gold in 7 days. Next: a second dungeon zone after the Cellars, then a time stretch toward 1–1.5 weeks.
+### 2026-12-10 (hero stories, phase 4)
+
+Branch `agent/claude-hero-stories`.
+
+- Bonds and light rivalries (`src/sim/ties.ts`, `src/sim/bonds.ts`, `BONDS` in `balance.ts`), 46 tie lines, chatter kinds `bond` and `rivalry`, hero card shows friends and rivals.
+- Quirk pacing moved from floors to game days: `TRAITS.quirkGapDays` (3) between virtues, flaws turn after `becomes.days` days with a run. A 3-hero Keep-delving party now fills two slots in about 6 real hours and the third (level 6) in about 12; that follows the global pace, which is still an open decision.

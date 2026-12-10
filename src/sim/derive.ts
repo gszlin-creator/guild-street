@@ -1,4 +1,4 @@
-import { GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
+import { BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
 import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
 import { DUNGEON } from '../data/dungeon'
@@ -10,6 +10,7 @@ import { kitReach, kitStats, setTier } from './gear'
 import { findHero } from './heroes'
 import { nextRand, type RngState } from './rng'
 import { ctxFor, partyMul, selfAdd, selfMul, type TraitCtx } from './traits'
+import { friendPower, hasRivals } from './ties'
 import { dayIndex, isNight, seasonOf } from './time'
 import type { GameState, GoalView, Hero, Party } from './types'
 import { living } from './types'
@@ -169,7 +170,7 @@ export function partyPower(state: GameState, party: Party): number {
   const heroes = livingParty(state, party)
   if (!heroes.length) return 0
   const ctx = ctxFor(state, party)
-  let power = heroes.reduce((sum, h) => sum + heroPower(h) * selfMul(h, 'power', ctx), 0)
+  let power = heroes.reduce((sum, h) => sum + heroPower(h) * selfMul(h, 'power', ctx) * friendPower(h, heroes), 0)
   power *= partyMul(heroes, 'power', ctx)
   power += party.mods.power
   if (hasArch(heroes, 'glory') && party.floor >= 5) power *= MOD.gloryBoss
@@ -202,6 +203,7 @@ export function floorDuration(state: GameState, party: Party): number {
   ms /= Math.max(0.45, speed)
   if (state.weather === 'snow') ms *= MOD.snowDelve
   ms *= partyMul(heroes, 'floorTime', ctxFor(state, party))
+  if (hasRivals(heroes)) ms *= BONDS.rivalFloorTime
   return ms
 }
 

@@ -4,6 +4,7 @@ import { PHRASES, TALK, type Situation, type TalkLine } from '../data/talk'
 import { WEATHER_INFO } from '../data/weather'
 import { textPick, textRand } from './textrng'
 import { isNight, seasonOf } from './time'
+import { tieInParty } from './ties'
 import type { GameState, Hero } from './types'
 
 /**
@@ -88,6 +89,9 @@ export function tagsFor(state: GameState, hero: Hero, ctx: TalkCtx = {}): Set<st
   }
   const others = (ctx.party ?? []).filter((h) => h.id !== hero.id && h.status !== 'dead')
   tags.add(others.length ? 'company' : 'solo')
+  const tie = tieInParty(hero, others)
+  if (tie) tags.add(tie.kind === 'rival' ? 'rival' : 'bond')
+  if (tie?.kind === 'close') tags.add('close')
   if (others.length >= 3) tags.add('full')
   for (const other of others) {
     tags.add(`with:${other.archetype}`)
@@ -98,7 +102,8 @@ export function tagsFor(state: GameState, hero: Hero, ctx: TalkCtx = {}): Set<st
 
 function fill(state: GameState, text: string, hero: Hero, ctx: TalkCtx, seed: number): string {
   const others = (ctx.party ?? []).filter((h) => h.id !== hero.id && h.status !== 'dead')
-  const friend = others.length ? textPick(others, seed, 'friend').shortName : 'the lamp'
+  const tie = tieInParty(hero, others)
+  const friend = tie ? tie.other.shortName : others.length ? textPick(others, seed, 'friend').shortName : 'the lamp'
   let out = text.replace(/\{\[(\w+)\]\}/g, (_, key: string) => {
     const pool = PHRASES[key]
     return pool ? textPick(pool, seed, key) : key

@@ -115,14 +115,19 @@ export interface EarnRule {
   unfed?: boolean
   /** Only when the hero's morale is below this. */
   moraleBelow?: number
+  /** Much likelier (×1 rather than ×0.3) when the one who died was a friend. */
+  bonded?: boolean
   p: number
 }
 
-/** How a flaw turns into a virtue: this many clears after it was earned (on these floors, if given). */
+/**
+ * How a flaw turns into a virtue: after this many game days on which the hero
+ * came home from a run (a run that beat the King, if boss is set). Paced by
+ * days, not floors, so it does not race when parties delve faster.
+ */
 export interface Turning {
   to: QuirkId
-  clears: number
-  floors?: number[]
+  days: number
   boss?: boolean
 }
 
@@ -420,12 +425,12 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
   ratshy: {
     id: 'ratshy',
     name: 'Rat-shy',
-    text: 'Got bitten badly on the shallow stairs and flinches there now. Ten clean clears up there will cure it.',
+    text: 'Got bitten badly on the shallow stairs and flinches there now. A few days of runs will cure it.',
     rarity: 'common',
     flaw: true,
     effects: [{ channel: 'power', mul: 0.94, scope: 'self', when: { floors: [1, 2] } }],
     earn: { on: 'injury', floors: [1, 2], p: 0.5 },
-    becomes: { to: 'ratwise', clears: 10, floors: [1, 2] },
+    becomes: { to: 'ratwise', days: 3 },
   },
   stairsick: {
     id: 'stairsick',
@@ -435,7 +440,7 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
     flaw: true,
     effects: [{ channel: 'tolerance', add: -0.08, scope: 'self' }],
     earn: { on: 'retreat', need: { retreats: 3 }, p: 0.08 },
-    becomes: { to: 'stairsure', clears: 20 },
+    becomes: { to: 'stairsure', days: 4 },
   },
   lightsleeper: {
     id: 'lightsleeper',
@@ -445,7 +450,7 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
     flaw: true,
     effects: [{ channel: 'rest', mul: 1.2, scope: 'self' }],
     earn: { on: 'home', unfed: true, need: { runs: 4 }, p: 0.2 },
-    becomes: { to: 'quickmend', clears: 8 },
+    becomes: { to: 'quickmend', days: 3 },
   },
   hoarder: {
     id: 'hoarder',
@@ -462,12 +467,12 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
   glorysick: {
     id: 'glorysick',
     name: 'Glory-sick',
-    text: 'Wants the King badly. Stays too long below it. Standing over the King, twice, would cure it.',
+    text: 'Wants the King badly. Stays too long below it. Beating the King on two different days would cure it.',
     rarity: 'uncommon',
     flaw: true,
     effects: [{ channel: 'tolerance', add: 0.1, scope: 'self', when: DEEP }],
     earn: { on: 'retreat', archetype: ['glory'], floors: [4, 5], p: 0.4 },
-    becomes: { to: 'kingbreaker', clears: 2, boss: true },
+    becomes: { to: 'kingbreaker', days: 2, boss: true },
   },
   grieving: {
     id: 'grieving',
@@ -479,8 +484,8 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
       { channel: 'power', mul: 0.95, scope: 'self' },
       { channel: 'moraleLoss', mul: 1.3, scope: 'self' },
     ],
-    earn: { on: 'death', p: 1 },
-    becomes: { to: 'lanternsworn', clears: 15 },
+    earn: { on: 'death', bonded: true, p: 1 },
+    becomes: { to: 'lanternsworn', days: 5 },
   },
   jumpy: {
     id: 'jumpy',
@@ -495,7 +500,7 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
       { channel: 'loot', mul: 0.97, scope: 'party' },
     ],
     earn: { on: 'injury', archetype: ['hothead', 'bold'], p: 0.4 },
-    becomes: { to: 'doorfirst', clears: 12 },
+    becomes: { to: 'doorfirst', days: 3 },
   },
   bittertongue: {
     id: 'bittertongue',
@@ -505,7 +510,7 @@ export const QUIRKS: Record<QuirkId, QuirkDef> = {
     flaw: true,
     effects: [{ channel: 'homeMorale', add: -3, scope: 'party' }],
     earn: { on: 'home', moraleBelow: 20, p: 0.3 },
-    becomes: { to: 'brightkettle', clears: 12 },
+    becomes: { to: 'brightkettle', days: 3 },
   },
   haunted: {
     id: 'haunted',

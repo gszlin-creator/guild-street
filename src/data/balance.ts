@@ -177,8 +177,8 @@ export const TRAITS = {
   /** Quirk slots, and the level that opens the third. */
   slots: 2,
   thirdSlotLevel: 6,
-  /** Clears between two virtues (flaws ignore this). */
-  quirkGap: 35,
+  /** Game days between two virtues (flaws ignore this). Paced by time, not floors, so faster delving does not fill slots faster. */
+  quirkGapDays: 3,
   /** Shrine tending: gold by shrine level (level 1 leaves a scar, level 2 heals fully), and the rest it costs. */
   tendGold: [0, 30, 60],
   tendRestMs: 30 * 60 * 1000,
@@ -206,4 +206,27 @@ export const TRAITS = {
   gritMoraleFloor: 3,
   /** Lines a party keeps for the dungeon panel. */
   chatterCap: 8,
+}
+
+/** Bonds and light rivalries between heroes who delve together. See docs/HERO-STORIES.md. */
+export const BONDS = {
+  /** Bond score to be friends, and close friends. About one point per floor cleared together. */
+  friend: 25,
+  close: 60,
+  /** Rivalry score to be rivals. */
+  rival: 20,
+  /** Bond for a shield, a boss together, a retreat that got everyone home. */
+  shieldBond: 3,
+  bossBond: 5,
+  retreatBond: 2,
+  /** Each friend in the party adds this much power to a hero, up to the cap. */
+  friendPower: 0.03,
+  friendPowerCap: 0.09,
+  /** Rivals racing each other: party loot and floor time when any rival pair is in it. */
+  rivalLoot: 1.04,
+  rivalFloorTime: 0.97,
+  /** Archetypes that pick up rivalries with each other. */
+  rivalArchetypes: ['bold', 'glory', 'hothead', 'greedy'] as readonly string[],
+  /** Ties a hero keeps. */
+  keep: 5,
 }
