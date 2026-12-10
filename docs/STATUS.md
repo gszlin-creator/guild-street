@@ -383,3 +383,8 @@ Branch `agent/claude-hero-stories`.
 - Deep Cellars (floors 5–8) threat ×1.3 (91/156/221/312), floor 4 ×1.15, Chapel ×1.07. Flaws now wait half of `TRAITS.quirkGapDays` between quirks (a hero's slots fill in about 13 h, was 4). Building gold from level 3 up ×3 on top of the earlier ×4. The Cellar King pacing test window is game day 5–18.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
+
+### 2026-12-10 — buildings and environment design language (claude)
+- `docs/ART-STYLE.md` has a new section, Buildings and environment: the palette (wood, stone, iron, flame-lit dusk, with hex values), rickety construction with the mock's numbers (lean, bow, per-floor offsets, ridge sag, props, sagging bridges, sagging and bulging stone), voxel density by depth (front row 38 per unit, back rows 18–24 and 12–16 with haze, the distant cathedral at 3), lighting, city layering, gates, cobbles and the dungeon. The eye text now allows the bead eye (A) for any character where it fits.
+- References: `docs/art/env-street.png`, `env-dungeon.png`, `env-gate.png`; the mock is `docs/art/town-sculpt.ts` (reference only).
+- Not wired into `src/render` yet. Next: port `house()`, `timber()` and the cobbles into a cached runtime kit, then rebuild the street plots and the dungeon corridor with them.
