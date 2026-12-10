@@ -387,3 +387,6 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon monsters: sculpted chapel set
 - Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
 - Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.
+### 2026-12-10 (balance: stage 4)
+
+- Cellars floors 5–8 threat 105/180/255/380 (King now falls on day 2.8 for idle, 2.7 regular, 2.5 keen; Abbess and tier 5 times barely moved: idle d10.6 / full set d11.1, regular d9.2 / d9.7, keen d7.5 / d6.8). Pacing test King window game day 5–24.

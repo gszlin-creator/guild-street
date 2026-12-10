@@ -85,7 +85,7 @@ const CELLARS: DungeonDef = {
     {
       n: 5,
       name: 'The Cellar King',
-      threat: 91,
+      threat: 105,
       gold: [8, 14],
       boss: true,
       note: 'A bloated rat-thing in a rusted crown.',
@@ -98,7 +98,7 @@ const CELLARS: DungeonDef = {
     {
       n: 6,
       name: 'The Understreet',
-      threat: 156,
+      threat: 180,
       gold: [6, 10],
       note: 'A road the crown remembers, under the king’s stair.',
       drops: [
@@ -111,7 +111,7 @@ const CELLARS: DungeonDef = {
     {
       n: 7,
       name: 'The Broken Vault',
-      threat: 221,
+      threat: 255,
       gold: [8, 12],
       note: 'Doors that open onto streets Kesh built over.',
       drops: [
@@ -125,7 +125,7 @@ const CELLARS: DungeonDef = {
     {
       n: 8,
       name: 'The Old Gate',
-      threat: 312,
+      threat: 380,
       gold: [12, 18],
       note: 'The last arch before the city that fell.',
       drops: [
