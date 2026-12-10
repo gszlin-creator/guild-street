@@ -147,3 +147,11 @@ Branch `agent/claude-ui-flares`.
 - The Detail/Simple toggle moved out of the HUD into Ledger, as a Graphics card with the save buttons. The HUD is now one row: clock, goal chip, gold, and Debug only in dev. The dock top is the CSS var `--dock-top` (64px) so the dungeon panel never sits under HUD buttons.
 - The ledger is a ruled list. The goal dropdown is at least 250px wide. Toasts appear mid-street instead of over the dock.
 - Empty error lines no longer draw a red bar on the naming modal.
+
+### 2026-12-10 (UI pass 3: street and heroes menus)
+
+Branch `agent/claude-ui-street`.
+
+- Street tab: the tall building list at the bottom is now a horizontal plot strip under the title. Each chip shows the name and level pips; empty plots are dashed, a green corner marks an upgrade you can afford, scaffolding shows hatched pips. The selected chip is centred after each render.
+- Building card: name with a level badge, synergies in green, then an upgrade box (“Raise to level N”) with cost chips that turn red when short (gold, and have/need for materials), then the building's own body.
+- Heroes list: class and level on one line, plus a coloured status tag (At home, Resting, In the Cellars, Remembered).
