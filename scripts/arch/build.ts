@@ -6,12 +6,14 @@ import { bakeBuilding } from './pipeline'
 import { tavern } from './tavern'
 import { shrine } from './shrine'
 import { alchemist } from './alchemist'
+import { forge } from './forge'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building }> = {
   tavern: { levels: [1, 2, 3], make: tavern },
   shrine: { levels: [1], make: shrine },
   alchemist: { levels: [1], make: alchemist },
+  forge: { levels: [1, 2, 3], make: forge },
 }
 
 const only = process.argv.slice(2)

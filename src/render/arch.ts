@@ -23,6 +23,7 @@ export const ARCH_LEVELS: Partial<Record<BuildingId, number[]>> = {
   tavern: [1, 2, 3],
   shrine: [1],
   alchemist: [1],
+  forge: [1, 2, 3],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */
