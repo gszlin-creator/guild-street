@@ -242,3 +242,10 @@ Branch `agent/claude-ui-stock`.
 Branch `agent/claude-ui-hero`.
 
 - Hero profile opens with "‹ All heroes" at the top (the bottom "Back to the book" stays) and ‹ › buttons with "2 of 5" to step through heroes without going back to the list. The portrait stage is 170px tall (was 200px).
+
+### 2026-12-10 (UI fixes from a long playtest)
+
+A scripted 375×667 session at ×60 (send, answer flares from the banner, build the forge, hire, every tab) turned up one bug.
+
+- Lowering the sheet then tapping a building, a goal, or a coach button left the sheet lowered, so nothing seemed to happen. Only a tap on the tab you are already on toggles the sheet now; every other navigation (`go`, `pickBuilding`, `pickHero`, tapping a building in the street) raises it.
+- No horizontal overflow found in the HUD, sheet or tab bar at 375px, including with a 29-character inn name and the ×60 clock.

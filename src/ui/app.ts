@@ -175,6 +175,7 @@ export function start(root: HTMLElement): void {
   root.replaceChildren(app, modals, devHost, toast)
 
   const onPick = (id: BuildingId): void => {
+    session.sheetOpen = true
     session.building = id
     session.tab = 'street'
     session.error = ''
@@ -219,19 +220,21 @@ export function start(root: HTMLElement): void {
     dev: session.dev,
     scale: session.scale,
     go(tab) {
-      session.sheetOpen = tab !== session.tab || !session.sheetOpen
+      session.sheetOpen = true
       session.tab = tab
       session.error = ''
       if (tab === 'heroes' && session.state.onboard === 'meet') acknowledgeMeet(session.state)
       render()
     },
     pickBuilding(id) {
+      session.sheetOpen = true
       session.building = id
       session.tab = 'street'
       street.focus(id)
       render()
     },
     pickHero(id) {
+      session.sheetOpen = true
       session.heroId = id
       if (id && session.state.onboard === 'meet') acknowledgeMeet(session.state)
       render()
@@ -289,7 +292,13 @@ export function start(root: HTMLElement): void {
       shownTab = session.tab
     }
     paintGoals(goals, session.state, view.go, view.pickBuilding)
-    paintTabs(tabs, session.tab, view.go, session.state)
+    paintTabs(tabs, session.tab, (tab) => {
+      // Tapping the tab you are on lowers or raises the sheet; any other tab opens it.
+      if (tab === session.tab) {
+        session.sheetOpen = !session.sheetOpen
+        render()
+      } else view.go(tab)
+    }, session.state)
     fillSheet(sheet, view)
     paintFlareBanner(flareHost, session.state, session.tab, session.sheetOpen, () => {
       session.tab = 'expeditions'
