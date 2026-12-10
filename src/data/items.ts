@@ -16,6 +16,8 @@ export type ItemId =
   | 'crown'
   | 'gloom'
   | 'pearl'
+  | 'wax'
+  | 'glass'
   | 'tidecutter'
   | 'jerkin'
   | 'crownplate'
@@ -71,6 +73,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   mail: { id: 'mail', name: 'Cellar mail', blurb: 'Rings that remember being a hinge.', kind: 'armour', sell: 24, buy: 0, strike: 0, guard: 6, tier: 3 },
   crownblade: { id: 'crownblade', name: 'Crown-bit blade', blurb: 'A notch in the steel from something that wore a crown.', kind: 'weapon', sell: 40, buy: 0, strike: 10, guard: 0, tier: 4 },
   gloom: { id: 'gloom', name: 'Gloomsteel', blurb: 'Black iron from the understreet. It drinks lamplight.', kind: 'material', sell: 9, buy: 0, strike: 0, guard: 0 },
+  wax: { id: 'wax', name: 'Chapel wax', blurb: 'Candle ends from the Sunken Chapel. Still warm, somehow.', kind: 'loot', sell: 6, buy: 0, strike: 0, guard: 0 },
+  glass: { id: 'glass', name: 'Saint-glass', blurb: 'A shard of amber and rose window. Light comes out of it slowly.', kind: 'material', sell: 12, buy: 0, strike: 0, guard: 0 },
   pearl: { id: 'pearl', name: 'Drowned pearl', blurb: 'Cold, green, and faintly humming, like a shell held to the ear.', kind: 'loot', sell: 16, buy: 0, strike: 0, guard: 0 },
   tidecutter: { id: 'tidecutter', name: 'Tidecutter', blurb: 'Forged around a drowned pearl. The edge is always wet.', kind: 'weapon', sell: 64, buy: 0, strike: 14, guard: 0, tier: 5 },
   jerkin: { id: 'jerkin', name: 'Padded jerkin', blurb: 'Two old coats sewn into one bad idea that works.', kind: 'armour', sell: 6, buy: 0, strike: 0, guard: 2, tier: 1 },
@@ -121,11 +125,11 @@ export const RECIPES: Recipe[] = [
   { id: 'crownplate', item: 'crownplate', forge: 3, cost: { gloom: 2, ore: 3, leather: 2 } },
   { id: 'crest', item: 'crest', forge: 3, cost: { gloom: 1, ore: 3, hinge: 1 } },
   { id: 'crownshield', item: 'crownshield', forge: 3, cost: { gloom: 2, ore: 2, hinge: 1 } },
-  // Tier 5: drowned. Pearls from the vault and the gate, and the crown in the hall.
-  { id: 'tidecutter', item: 'tidecutter', forge: 3, crown: true, cost: { pearl: 4, gloom: 3, hinge: 2 } },
-  { id: 'tidemail', item: 'tidemail', forge: 3, crown: true, cost: { pearl: 4, gloom: 3, leather: 3 } },
-  { id: 'tidehelm', item: 'tidehelm', forge: 3, crown: true, cost: { pearl: 3, gloom: 2, ore: 2 } },
-  { id: 'tideward', item: 'tideward', forge: 3, crown: true, cost: { pearl: 4, gloom: 2, hinge: 1 } },
+  // Tier 5: drowned. Pearls (a trickle from the vault and gate, mostly the Sunken Chapel), saint-glass from the Chapel, and the crown in the hall.
+  { id: 'tidecutter', item: 'tidecutter', forge: 3, crown: true, cost: { pearl: 4, glass: 2, gloom: 3, hinge: 2 } },
+  { id: 'tidemail', item: 'tidemail', forge: 3, crown: true, cost: { pearl: 4, glass: 2, gloom: 3, leather: 3 } },
+  { id: 'tidehelm', item: 'tidehelm', forge: 3, crown: true, cost: { pearl: 3, glass: 2, gloom: 2, ore: 2 } },
+  { id: 'tideward', item: 'tideward', forge: 3, crown: true, cost: { pearl: 4, glass: 2, gloom: 2, hinge: 1 } },
 ]
 
 export function emptyStock(): Record<ItemId, number> {

@@ -1,3 +1,4 @@
+import { dungeonOfFloor } from '../data/dungeon'
 import { GEAR } from '../data/balance'
 import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, isGear, slotOf, tierOf, type GearSlot, type ItemId } from '../data/items'
 import { addItem, qty, takeItem } from './economy'
@@ -138,6 +139,8 @@ export const REFORGE_COUNT = 3
 export function reforgeInto(id: ItemId): ItemId | null {
   const slot = slotOf(id)
   if (!slot) return null
+  // Drowned kit needs Chapel pearls and saint-glass at the forge; melting crown kit will not make it.
+  if (tierOf(id) + 1 > GEAR.reforgeMaxTier) return null
   return gearForSlot(slot).find((other) => tierOf(other) === tierOf(id) + 1) ?? null
 }
 
@@ -173,7 +176,8 @@ export function rollKitDrop(state: GameState, floor: number, boss: boolean, mul 
   const index = Math.min(GEAR.dropTier.length, Math.max(1, floor)) - 1
   let tier: number = GEAR.dropTier[index]
   if (floor >= 6 && nextRand(state) < GEAR.dropLucky) tier += 1
-  tier = Math.min(5, tier)
+  // Drowned kit only drops in the Sunken Chapel.
+  tier = Math.min(dungeonOfFloor(floor) === 'chapel' ? 5 : 4, tier)
   const slot = pick(state, GEAR_SLOTS)
   const options = gearForSlot(slot).filter((id) => tierOf(id) === tier)
   return options.length ? options[0] : null

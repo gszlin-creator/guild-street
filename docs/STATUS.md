@@ -350,3 +350,12 @@ Branch `agent/claude-hero-stories`.
 
 - Bonds and light rivalries (`src/sim/ties.ts`, `src/sim/bonds.ts`, `BONDS` in `balance.ts`), 46 tie lines, chatter kinds `bond` and `rivalry`, hero card shows friends and rivals.
 - Quirk pacing moved from floors to game days: `TRAITS.quirkGapDays` (3) between virtues, flaws turn after `becomes.days` days with a run. A 3-hero Keep-delving party now fills two slots in about 6 real hours and the third (level 6) in about 12; that follows the global pace, which is still an open decision.
+
+### 2026-12-10 (zone 2: the Sunken Chapel, third party slot)
+
+- Second zone, George's pick (theme 1). `src/data/dungeon.ts` now has `DUNGEONS` (`cellars` floors 1–8, `chapel` floors 9–14), `dungeonOfFloor`, `firstFloor`, `lastFloor`, `ALL_FLOORS`; `DUNGEON` still means the Cellars. Floor numbers are global depth, so reach, nemesis, stories and kit drops are unchanged. `party.dungeon` and `order.dungeon` (defaults 'cellars' in save repair), `stats.abbess`.
+- Opens when the Cellar King falls (`dungeonOpen`). Boss: the Drowned Abbess (floor 14). New items: Chapel wax (loot) and saint-glass (material). Pearls are mostly found in the Chapel, and tier 5 recipes now need 2 saint-glass. Drowned (tier 5) kit only drops in the Chapel, bounties pay it only after reaching floor 9, and reforge stops at tier 4.
+- Send form has a zone picker once the Chapel is open; the gate lists both zones; goals, talk lines (band:chapel, band:abbess) added.
+- Third party slot at guild hall level 3 (`RUN.partyCapByGuild`). The refusal and the Street tab's "Parties at once" line name the level that adds a slot.
+- Monster ids for the panel: acolyte, candlewisp, bellmimic, pewcrab, abbess.
+- sim:progress now marks the third slot and Chapel milestones. Chapel threat numbers are first-pass; pacing comes in the time-stretch step.

@@ -43,6 +43,8 @@ export const RUN = {
   maxGuildLevel: 4,
   ledgerCap: 80,
   partyCapBase: 1,
+  /** Parties out at once, by guild hall level (index = level). */
+  partyCapByGuild: [1, 1, 2, 3] as const,
 }
 
 /** Floor clear awards this much xp before the night and cope modifiers. */
@@ -145,7 +147,7 @@ export const GEAR = {
   dropPerFloor: 0.006,
   dropBoss: 0.25,
   /** Tier found on each floor (index 0 is floor 1). */
-  dropTier: [1, 1, 2, 2, 3, 3, 4, 4] as const,
+  dropTier: [1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5] as const,
   /** Chance the find is one tier better, from floor 6 down. */
   dropLucky: 0.15,
   /** Class affinity: strikers hit harder with their weapon, wardens hold their shield better, scouts go further in light kit. */
@@ -154,6 +156,8 @@ export const GEAR = {
   scoutReach: 0.06,
   /** Share of the recipe returned when kit is broken down. */
   salvageKeep: 0.5,
+  /** Reforging stops at this tier: drowned kit is forged from Chapel materials or found there. */
+  reforgeMaxTier: 4,
 }
 
 /** The bounty board: three notices on staggered clocks, each paying out on claim. */

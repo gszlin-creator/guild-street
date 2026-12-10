@@ -1,7 +1,7 @@
 import { BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
 import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
-import { DUNGEON } from '../data/dungeon'
+import { DUNGEONS, floorDef, type DungeonId } from '../data/dungeon'
 import { ITEMS, RECIPES, type ItemId, type Recipe } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { WEATHER_INFO, WEATHER_WEIGHTS, type WeatherId } from '../data/weather'
@@ -141,12 +141,12 @@ export function heroPower(hero: Hero): number {
  * them, on a plain day: their power against each floor's threat, with the
  * reach penalty. For the send form; the run itself rolls dice.
  */
-export function steadyFloor(state: GameState, heroes: Hero[]): number {
+export function steadyFloor(state: GameState, heroes: Hero[], dungeon: DungeonId = 'cellars'): number {
   if (!heroes.length) return 0
   const power = heroes.reduce((sum, hero) => sum + heroPower(hero), 0)
   const reach = partyReach(heroes)
   let best = 0
-  for (const floor of DUNGEON.floors) {
+  for (const floor of DUNGEONS[dungeon].floors) {
     let threat = floor.threat
     if (isNight(state.timeMs)) threat *= MOD.nightThreat
     threat *= threatWeather(state.weather)
@@ -180,7 +180,7 @@ export function partyPower(state: GameState, party: Party): number {
 }
 
 export function floorThreat(state: GameState, party: Party, floorN: number): number {
-  const floor = DUNGEON.floors[floorN - 1]
+  const floor = floorDef(floorN)
   let threat = floor.threat
   if (isNight(state.timeMs)) threat *= MOD.nightThreat
   threat *= threatWeather(state.weather)
@@ -194,7 +194,7 @@ export function floorThreat(state: GameState, party: Party, floorN: number): num
 }
 
 export function floorDuration(state: GameState, party: Party): number {
-  const floor = DUNGEON.floors[Math.min(DUNGEON.floors.length, Math.max(1, party.floor)) - 1]
+  const floor = floorDef(party.floor)
   let ms = floor.boss ? RUN.bossFloorMs : party.floor > 5 ? RUN.understreetMs : RUN.floorMs
   const heroes = livingParty(state, party)
   const speed = heroes.length
@@ -298,7 +298,24 @@ export function rescueCost(state: GameState, party: Party): number {
 }
 
 export function partyCap(state: GameState): number {
-  return state.buildings.guild.level >= 2 ? 2 : RUN.partyCapBase
+  const table = RUN.partyCapByGuild
+  return table[Math.min(state.buildings.guild.level, table.length - 1)] ?? RUN.partyCapBase
+}
+
+/** The guild hall level that adds the next party slot, or null when the hall is at its most. */
+export function nextPartySlotLevel(state: GameState): number | null {
+  const cap = partyCap(state)
+  const table = RUN.partyCapByGuild
+  for (let level = state.buildings.guild.level + 1; level < table.length; level++) if (table[level] > cap) return level
+  return null
+}
+
+/** One line on how many parties can be out, and what raises it. */
+export function partySlotNote(state: GameState): string {
+  const next = nextPartySlotLevel(state)
+  const cap = partyCap(state)
+  const now = `The hall can field ${cap === 1 ? 'one party' : `${cap} parties`} at once.`
+  return next ? `${now} Raise the guild hall to level ${next} for another.` : `${now} That is as many as it can hold.`
 }
 
 export function guildTitle(state: GameState): string {
@@ -376,7 +393,10 @@ function chainGoal(state: GameState): GoalView {
     return { kicker: 'Next', label: open ? 'Raise the alchemist' : 'Unlock the alchemist', progress: open ? 0 : state.buildings.market.level, target: open ? 1 : 2 }
   }
   if (state.stats.deepest < 7) return { kicker: 'Understreet', label: 'Reach floor 7', progress: state.stats.deepest, target: 7 }
-  return { kicker: 'Understreet', label: 'The understreet is open', progress: 1, target: 1 }
+  if (state.stats.deepest < 9) return { kicker: 'Chapel', label: 'Enter the Sunken Chapel', progress: 0, target: 1 }
+  if (state.stats.deepest < 12) return { kicker: 'Chapel', label: 'Reach the Reliquary', progress: state.stats.deepest - 8, target: 4 }
+  if (!state.stats.abbess) return { kicker: 'Chapel', label: 'Silence the Drowned Abbess', progress: 0, target: 1 }
+  return { kicker: 'Chapel', label: 'The bell is still', progress: 1, target: 1 }
 }
 
 export function goalStrip(state: GameState): { today: GoalView; season: GoalView; dungeon: GoalView } {
@@ -436,4 +456,9 @@ export function activeHeroes(state: GameState): Hero[] {
 /** Loot multiplier from total floors cleared: +MOD.masteryLoot per MOD.masteryLootEvery floors, capped. */
 export function masteryLootMul(floors: number): number {
   return 1 + Math.min(MOD.masteryLootCap, MOD.masteryLoot * Math.floor(floors / MOD.masteryLootEvery))
+}
+
+/** Whether a party may be sent to this zone. The Chapel opens with the Cellar King's crown. */
+export function dungeonOpen(state: GameState, id: DungeonId): boolean {
+  return id === 'cellars' || state.stats.king
 }

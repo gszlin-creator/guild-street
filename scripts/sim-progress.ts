@@ -10,7 +10,8 @@ import { claimBounty, craft, hire, nameInn, sell, sendParty, upgradeBuilding } f
 import { advance } from '../src/sim/advance'
 import { bountyDone } from '../src/sim/bounties'
 import { createGame } from '../src/sim/create'
-import { canCraft, partyCap, recruitCost, upgradeQuote } from '../src/sim/derive'
+import { canCraft, partyCap, recruitCost, steadyFloor, upgradeQuote } from '../src/sim/derive'
+import { findHero } from '../src/sim/heroes'
 import { kitOut, reforge, reforgeInto, setTier, worn } from '../src/sim/gear'
 import { quirkSlots } from '../src/sim/traits'
 import type { GameState } from '../src/sim/types'
@@ -30,7 +31,7 @@ const STYLES: Style[] = [
 ]
 
 const H = 3_600_000
-const keep: Partial<Record<ItemId, number>> = { mushroom: 8, ore: 14, leather: 8, hinge: 6, slime: 4, gloom: 12, pearl: 10, meal: 99, tonic: 99, oil: 4 }
+const keep: Partial<Record<ItemId, number>> = { mushroom: 8, ore: 14, leather: 8, hinge: 6, slime: 4, gloom: 12, pearl: 16, glass: 8, meal: 99, tonic: 99, oil: 4 }
 
 export const tally = { sell: 0, bounty: 0, sellKit: 0 }
 
@@ -66,12 +67,19 @@ function visit(state: GameState): void {
     if (isGear(id)) tally.sellKit += state.gold - g0
     else tally.sell += state.gold - g0
   }
+  // Go to the Chapel once a party can hold its first floor.
+  const zoneFor = (ids: string[]) => {
+    const heroes = ids.map((id) => findHero(state, id)).filter((h): h is NonNullable<typeof h> => Boolean(h))
+    return state.stats.king && steadyFloor(state, heroes, 'chapel') >= 9 ? 'chapel' : 'cellars'
+  }
+  for (const order of state.orders) order.dungeon = zoneFor(order.heroIds)
   // Everyone at home and not on a standing order goes out on Keep delving.
   const busy = new Set([...state.parties.flatMap((p) => p.heroIds), ...state.orders.flatMap((o) => o.heroIds)])
   const free = state.heroes.filter((h) => h.status === 'home' && !busy.has(h.id))
   while (free.length && state.parties.length + state.orders.length < partyCap(state)) {
     const group = free.splice(0, 4)
-    if (!sendParty(state, group.map((h) => h.id), false, true).ok) break
+    const ids = group.map((h) => h.id)
+    if (!sendParty(state, ids, false, true, zoneFor(ids)).ok) break
   }
 }
 
@@ -96,7 +104,11 @@ function run(seed: number, style: Style, days: number): { marks: Marks; end: Gam
     mark('Floor 3 reached', s.stats.deepest >= 3, t)
     mark('Cellar King down', s.stats.king, t)
     mark('Floor 8 reached', s.stats.deepest >= 8, t)
+    mark('Chapel entered', s.stats.deepest >= 9, t)
+    mark('Chapel floor 12', s.stats.deepest >= 12, t)
+    mark('Drowned Abbess down', s.stats.abbess, t)
     mark('Second party slot', partyCap(s) >= 2, t)
+    mark('Third party slot', partyCap(s) >= 3, t)
     mark('4 heroes', heroes.length >= 4, t)
     mark('8 heroes', heroes.length >= 8, t)
     mark('A hero at level 5', topLevel >= 5, t)
@@ -165,9 +177,9 @@ for (const style of STYLES) {
   const labels = [...new Set(all.flatMap((m) => Object.keys(m)))]
   console.log(`\n${style.name}: ${seeds} seeds, ${days} real days. Median real time from first launch ("d2.0" = start of day 2).`)
   const order = [
-    'Forge lit', 'Floor 3 reached', 'Cellar King down', 'Second party slot', '4 heroes', 'Tier 3 kit worn', 'A hero at level 5',
+    'Forge lit', 'Floor 3 reached', 'Cellar King down', 'Second party slot', 'Third party slot', '4 heroes', 'Tier 3 kit worn', 'A hero at level 5',
     'First quirk slot full', 'A hero with all quirk slots full', 'Half the heroes full of quirks', 'Floor 8 reached', 'Tier 4 kit worn',
-    '8 heroes', 'A hero at level 8', 'Every building maxed', 'Tier 5 kit worn', 'Full tier 5 set', 'A hero at level 12 (cap)', 'All heroes level 12',
+    '8 heroes', 'A hero at level 8', 'Every building maxed', 'Tier 5 kit worn', 'Full tier 5 set', 'A hero at level 12 (cap)', 'All heroes level 12', 'Chapel entered', 'Chapel floor 12', 'Drowned Abbess down',
   ]
   for (const label of order.filter((l) => labels.includes(l) || true)) {
     const times = all.map((m) => m[label] ?? null)

@@ -41,7 +41,9 @@ function depth(state: GameState): number {
 
 function rewardTier(state: GameState, clock: BountyClock): number {
   const base = Math.min(5, 1 + Math.floor(depth(state) / 2))
-  return Math.min(5, clock === 'season' ? base + 1 : base)
+  // Drowned kit is a Chapel prize: the board only pays it once someone has been down there.
+  const top = state.stats.deepest >= 9 ? 5 : 4
+  return Math.min(top, clock === 'season' ? base + 1 : base)
 }
 
 function makeBounty(state: GameState, clock: BountyClock): Bounty {

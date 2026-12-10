@@ -1,9 +1,10 @@
+import { DUNGEONS, firstFloor, type DungeonId } from '../data/dungeon'
 import { MOD, RUN, TRAITS } from '../data/balance'
 import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEMS, RECIPES, type ItemId } from '../data/items'
 import { INJURIES, SCARS, SCAR_OF } from '../data/traits'
 import { advance } from './advance'
-import { buyPrice, partyCap, recipeCost, recruitCost, sellPrice, upgradeQuote } from './derive'
+import { buyPrice, dungeonOpen, partyCap, partySlotNote, recipeCost, recruitCost, sellPrice, upgradeQuote } from './derive'
 import { addGold, addItem, qty, spendGold, takeItem } from './economy'
 import { answerFlare, spawnFlare, type ActionResult, type FlareChoice } from './flares'
 import { findHero, nextId, remember } from './heroes'
@@ -53,12 +54,13 @@ export function dismissBell(state: GameState, notify: boolean): void {
   state.rev++
 }
 
-export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false): ActionResult {
+export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false, dungeon: DungeonId = 'cellars'): ActionResult {
   if (state.onboard === 'name') return { ok: false, error: 'Hang the sign first.' }
+  if (!dungeonOpen(state, dungeon)) return { ok: false, error: 'The Sunken Chapel opens once the Cellar King has fallen.' }
   const unique = [...new Set(heroIds)]
   if (unique.length < 1 || unique.length > 4) return { ok: false, error: 'A party is one to four heroes.' }
   if (state.parties.length >= partyCap(state)) {
-    return { ok: false, error: 'The hall cannot field another party until the guild is raised.' }
+    return { ok: false, error: partySlotNote(state) }
   }
   const heroes: Hero[] = []
   for (const id of unique) {
@@ -82,7 +84,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
     bold: bold && !state.safeMode,
     tutorial,
     phase: 'marching',
-    floor: 1,
+    floor: firstFloor(dungeon),
     progress: 0,
     travelled: 0,
     supplies: { food, potions, gear: 0 },
@@ -102,11 +104,12 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
     chatter: [],
     story: { ...emptyStory(), rough: ['rain', 'fog', 'snow', 'storm'].includes(state.weather) },
     repeat,
+    dungeon,
   }
   state.orders = state.orders.filter((order) => !order.heroIds.some((id) => party.heroIds.includes(id)))
   state.parties.push(party)
   if (state.onboard === 'meet' || state.onboard === 'send') state.onboard = 'flare'
-  say(state, null, `${party.name} left for the Drowned Cellars: ${who(heroes)}.`, 'moment')
+  say(state, null, `${party.name} left for ${DUNGEONS[dungeon].name.replace(/^The /, 'the ')}: ${who(heroes)}.`, 'moment')
   state.rev++
   return { ok: true }
 }
