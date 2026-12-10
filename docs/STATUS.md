@@ -390,3 +390,7 @@ Branch `agent/claude-hero-stories`.
 - New `src/render/dungeon/sculptEnv.ts`: uneven rounded flagstones (per-stone height, some sunk), brick back wall with deep dark arched doorways (res 32), sculpted pillars, barrels and crate (res 64-72), all via the shared `sculpt()` so lighting and cavity shading match the characters. Floor, wall and pillars replaced the old box stamps in `corridor.ts`; torches, beams, decor and chapel windows are still stamps.
 - Cost: geometry is built once per theme and cached; the first open of a theme builds a few hundred thousand voxels (about a second in headless). Watch this on a real phone.
 - Next: chapel/apse props (pews, stained glass, great bell) at the same density; keyframed attack/hit clips.
+
+## 2026-12-10 — Dungeon panel: clutter, chapel props, baked occlusion
+- `sculptEnv.ts` gains rubble, bones, leaning planks, hanging chains, vines, a broken pew and the cracked great bell, placed per theme (`props`). Wall, floor and pillars have baked occlusion (darker at the foot, under beams, and by the back wall).
+- Chapel stained glass is a finer pane grid with an arched head; the old coarse pew and bell stamps are gone.

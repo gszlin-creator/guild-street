@@ -26,7 +26,7 @@ A phone-first idle guild game that is a cosy voxel diorama. The player keeps one
 
 ## Gameplay state
 
-Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). An idle player beats the Abbess around day 10.6 (balance numbers in STATUS). All 13 dungeon monsters are sculpted (`src/render/dungeon/creatures.ts`). Next for monsters: keyframed attack and hit animations. Equipment is 4 slots x 5 tiers, race-styled, for all six species.
+Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). An idle player beats the Abbess around day 10.6 (balance numbers in STATUS). All 13 dungeon monsters are sculpted (`src/render/dungeon/creatures.ts`). The dungeon panel's fight plane (floor, wall, pillars, props, chapel pews and bell, clutter) is sculpted in `src/render/dungeon/sculptEnv.ts` with baked occlusion in vertex colours. Next for monsters: keyframed attack and hit animations. Equipment is 4 slots x 5 tiers, race-styled, for all six species.
 
 ## Open PRs
 
@@ -38,7 +38,7 @@ Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). An idle play
 
 1. Finish the architecture guide (PR 2) and do building studies.
 2. New street layout: yards, workstations, the quay and a descending cellar stairway.
-3. Dungeon panel backdrops at the finer density (after monster animations).
+3. Dungeon panel: far layers behind the back wall at the coarser density, and stained glass beyond stamps.
 4. Then the economy and 3rd party slot items listed in STATUS.
 
 ## Deferred queue (do after art and layout are final)

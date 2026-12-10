@@ -248,14 +248,21 @@ const GLASS = [0xffb040, 0xff6a80, 0x60c0b0, 0xffd070, 0xc070e0]
 /** A stained-glass window in the arch, candles on the sill, and a broken pew or the great bell in front. */
 function chapelBay(out: Stamp[], theme: CorridorTheme, bay: number, first: boolean): void {
   const wz = L.wallZ
-  // Glass panes in lead, glowing.
-  for (let gx = 0; gx < 6; gx++) {
-    for (let gy = 0; gy < 7; gy++) {
-      const x = bay - 0.6 + gx * 0.2
-      const y = 0.55 + gy * 0.2
-      const r = h(gx + (first ? 0 : 11), gy, 7)
+  // Glass panes in lead, glowing: a finer grid with an arched head.
+  const cols = 10
+  const rows = 13
+  const paneW = 1.24 / cols
+  const paneH = 1.44 / rows
+  for (let gx = 0; gx < cols; gx++) {
+    for (let gy = 0; gy < rows; gy++) {
+      const x = bay - 0.62 + gx * paneW
+      const y = 0.53 + gy * paneH
+      // Round the top of the window.
+      const cx = (gx + 0.5) / cols - 0.5
+      if (gy > rows - 5 && Math.abs(cx) > 0.5 - (gy - (rows - 5)) * 0.07 - 0.02) continue
+      const r = h(Math.floor(gx / 2) + (first ? 0 : 11), Math.floor(gy / 2), 7)
       const color = pickTone(GLASS, r)
-      put(out, x + 0.02, y + 0.02, wz - 0.12, 0.16, 0.16, 0.03, color, { emissive: color, intensity: 0.9 })
+      put(out, x + 0.012, y + 0.012, wz - 0.12, paneW - 0.024, paneH - 0.024, 0.03, color, { emissive: color, intensity: 0.9 })
     }
   }
   put(out, bay - 0.62, 0.53, wz - 0.13, 1.24, 1.44, 0.02, 0x14100c)
@@ -265,21 +272,7 @@ function chapelBay(out: Stamp[], theme: CorridorTheme, bay: number, first: boole
     put(out, bay + dx + 0.005, 0.45 + hgt, wz + 0.025, 0.05, 0.06, 0.05, 0xffc060, { emissive: 0xffb040, intensity: 2.2 })
   }
   put(out, bay - 0.7, 0.4, wz - 0.06, 1.4, 0.06, 0.2, theme.trim)
-  if (theme.id === 'apse' && !first) {
-    // The great cracked bell, fallen and half sunk, with its rope.
-    for (let i = 0; i < 9; i++) {
-      const w = 1.5 - i * 0.1
-      put(out, bay - w / 2, i * 0.13, wz + 0.25, w, 0.13, 0.9, i % 3 === 0 ? 0x5a8a78 : 0xa07a38)
-    }
-    put(out, bay - 0.04, 0.1, wz + 1.14, 0.06, 0.9, 0.02, 0x14100c)
-    put(out, bay + 0.25, 1.2, wz + 0.6, 0.05, 1.8, 0.05, 0x9a7a50)
-  } else {
-    // A broken pew, one end sunk.
-    put(out, bay - 0.7, 0.1, wz + 0.45, 1.3, 0.08, 0.35, 0x6e462c)
-    put(out, bay - 0.7, 0.18, wz + 0.45, 1.3, 0.5, 0.06, 0x5a3820)
-    put(out, bay - 0.72, 0, wz + 0.42, 0.08, 0.7, 0.42, 0x50301c)
-    put(out, bay + 0.55, -0.05, wz + 0.5, 0.3, 0.06, 0.3, 0x6e462c)
-  }
+  // The broken pew or the great bell in front are sculpted props (sculptEnv.ts).
   // Barnacles and kelp on the next pillar.
   const px = bay + L.period / 4
   for (let i = 0; i < 4; i++) {
