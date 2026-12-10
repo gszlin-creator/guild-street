@@ -198,6 +198,16 @@ export const RENDER = {
     intensity: 26,
     distance: 10,
   },
+  /** Voxel flames in lamps and torches: outer, core, tip colours and brightness; size by day; how far the lamp light wavers. */
+  flames: {
+    colors: [0xff8a2a, 0xffe6a0, 0xff6a1e],
+    glow: [2.2, 3, 1.8],
+    day: 0.75,
+    /** Point-light intensity wobble, as a fraction. Kept small so only the pool round each lamp moves. */
+    lightSway: 0.06,
+    lampSize: 0.2,
+    torchSize: 0.24,
+  },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
   lampGain: { night: 0.7, day: 0.3 },
   motes: {

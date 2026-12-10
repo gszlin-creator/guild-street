@@ -3,6 +3,7 @@ import { PLOTS, STREET_END } from './buildings'
 import { U } from './blocks'
 import { hash } from './hash'
 import { RENDER } from './config'
+import type { FlameSpot } from './flames'
 import { streetBounds } from './edges'
 import { besideCanal, overCanal } from './canal'
 
@@ -54,10 +55,11 @@ export interface StreetLamp {
 }
 
 /** Iron lamp posts in the gaps between plots. They are what lights the street at night. */
-export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLamp[] } {
+export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLamp[]; flames: FlameSpot[] } {
   const spec = RENDER.streetLamp
   const stamps: Stamp[] = []
   const lamps: StreetLamp[] = []
+  const flames: FlameSpot[] = []
   const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.x + plot.w + spec.gapPad)]
   for (const x of spots) {
     const bx = x / U
@@ -65,9 +67,12 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
     put(stamps, bx - 0.4, 0, bz - 0.4, 0.8, spec.height, 0.8, spec.iron)
     put(stamps, bx - 0.9, 0, bz - 0.9, 1.8, 1, 1.8, spec.iron)
     put(stamps, bx - 0.8, spec.height, bz - 0.8, 1.6, 0.4, 1.6, spec.iron)
-    put(stamps, bx - 0.6, spec.height + 0.4, bz - 0.6, 1.2, 1.4, 1.2, spec.glass, night ? { emissive: spec.glow, intensity: spec.glowStrength } : {})
+    // An open cage round a candle: the flame inside is animated (flames.ts).
+    for (const [cx, cz] of [[-0.6, -0.6], [0.4, -0.6], [-0.6, 0.4], [0.4, 0.4]]) put(stamps, bx + cx, spec.height + 0.4, bz + cz, 0.2, 1.4, 0.2, spec.iron)
+    put(stamps, bx - 0.25, spec.height + 0.4, bz - 0.25, 0.5, 0.35, 0.5, spec.glass, night ? { emissive: spec.glow, intensity: spec.glowStrength * 0.4 } : {})
     put(stamps, bx - 0.9, spec.height + 1.8, bz - 0.9, 1.8, 0.5, 1.8, spec.iron)
+    flames.push({ x, y: (spec.height + 0.75) * U, z: spec.z, size: RENDER.flames.lampSize })
     lamps.push({ x, y: (spec.height + 1.1) * U, z: spec.z, color: spec.light, intensity: spec.intensity, distance: spec.distance })
   }
-  return { stamps, lamps }
+  return { stamps, lamps, flames }
 }

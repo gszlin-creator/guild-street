@@ -4,6 +4,7 @@ import { CANAL, PLOTS } from './buildings'
 import { besideCanal } from './canal'
 import { hash } from './hash'
 import { RENDER } from './config'
+import type { FlameSpot } from './flames'
 
 /** The inner faces of the two town walls, in world units. The cobbles run right up to them. */
 export function streetBounds(): { left: number; right: number } {
@@ -170,13 +171,31 @@ function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, see
     put(out, cx - cr, towerH + k * 3, spec.towerZ - cr, cr * 2, 3, cr * 2, tone, { roughness: 0.7 })
   }
   put(out, cx - 0.3, towerH + 27, spec.towerZ - 0.3, 0.6, 5, 0.6, spec.iron)
-  // A torch in an iron bracket on the street side of the gate.
-  const fx = side < 0 ? inner + 0.2 : inner - 1.4
-  for (const z of [g0 - 3, g1 + 2]) {
+  // A torch in an iron bracket on the street side of the gate. The flame itself is animated (flames.ts).
+  for (const [fx, z] of torchBrackets(inner, side)) {
     put(out, fx, spring - 2, z, 1.2, 1, 1.2, spec.iron)
     put(out, fx + 0.2, spring - 1, z + 0.2, 0.8, 2.4, 0.8, spec.wood)
-    put(out, fx + 0.1, spring + 1.4, z + 0.1, 1, 1.6, 1, spec.flame, { emissive: spec.flame, intensity: night ? 2.4 : 0.9 })
+    put(out, fx + 0.2, spring + 1.3, z + 0.2, 0.8, 0.3, 0.8, spec.flame, { emissive: spec.flame, intensity: night ? 1.6 : 0.6 })
   }
+}
+
+/** Where the gate torches sit, block units: [x, z] of each bracket. */
+function torchBrackets(inner: number, side: -1 | 1): [number, number][] {
+  const spec = RENDER.edges
+  const fx = side < 0 ? inner + 0.2 : inner - 1.4
+  return [[fx, spec.gateZ0 - 3], [fx, spec.gateZ1 + 2]]
+}
+
+/** The gate torches' flames, world units. */
+export function torchFlames(): FlameSpot[] {
+  const spec = RENDER.edges
+  const spring = spec.gateHeight * 0.62
+  const { left, right } = streetBounds()
+  const out: FlameSpot[] = []
+  for (const [inner, side] of [[left / U, -1], [right / U, 1]] as const) {
+    for (const [fx, z] of torchBrackets(inner, side)) out.push({ x: (fx + 0.6) * U, y: (spring + 1.5) * U, z: (z + 0.6) * U, size: RENDER.flames.torchSize })
+  }
+  return out
 }
 
 function barrel(out: Stamp[], x: number, z: number): void {
