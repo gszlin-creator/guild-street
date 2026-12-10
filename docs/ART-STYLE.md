@@ -55,14 +55,21 @@ George wants a strong fantasy feel. **Don't anthropomorphise other races or mons
 
 ## Faces (the charm)
 
-- Paint faces on the front plane (+z). Use `eyePaint()` for eyes: a dark upper half, a coloured lower
-  half, a big highlight up and out, a small lower glint, a white sliver either side and a lid line.
+- Paint faces on the front plane (+z). Eyes are small and soft. No pure black-and-white, and no big
+  anime eyes. George chose these on 2026-12-10 (`docs/art/eye-styles.png`):
+  - **Almond (B)** for humans and the friendlier races: a soft cream almond tilted up at the outer corner,
+    an amber or coloured iris, a dark-brown pupil, one warm glint and a lid crease above. About 6 by 4 voxels.
+  - **Slit (C)** for goblins and monsters: a heavy upper lid over a glowing iris with a slit pupil and a
+    small glint.
+  - Bead (A) is a fallback for tiny creatures: a small dark-brown eye with one warm glint.
+  - `eyePaint()` in the kit still draws the older big eye, so use the shapes in `docs/art/goblin-sculpt.ts`
+    (`eyeStyle`) until it is updated.
 - Brows are thick and angled to give expression (cheeky, angry, worried). They do most of the acting.
 - A grin or mouth line curves at the corners. Small tusks or teeth poke up from the lower lip where the species fits.
 - Add blush spots on the cheeks for living creatures.
 - Give each species one big signature feature. For goblins it's the large pointed nose with a bulb tip
   and big swept ears with pink insides. Exaggerate it rather than add detail elsewhere.
-- Undead and constructs keep the eye style but swap the colours (glowing iris, no white).
+- Undead and constructs use the slit or a plain glow (stone slits, ember sockets).
 
 ## Colour
 

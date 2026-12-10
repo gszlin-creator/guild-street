@@ -1,4 +1,4 @@
-// Reference only (not compiled): the mock library that produced docs/art/goblin-reference.png (run from mock/ in a checkout).
+// Reference only (not compiled): the mock library that produced docs/art/goblin-reference.png and eye-styles.png (run from mock/ in a checkout).
 // New work should import the shared kit from src/render/sculpt.ts instead of copying these helpers.
 import * as THREE from 'three'
 
@@ -97,6 +97,32 @@ export function sculpt(field: Field, min: V3, max: V3, outline = q.has('outline'
 }
 
 // --- The goblin ------------------------------------------------------------------------
+/** Eye style mock: a = small bead, b = almond with coloured iris, c = heavy-lidded slit. */
+export const EYE = q.get('eye') ?? 'b'
+function eyeStyle(style: string, ex: number, ey: number, sx: number): number | null {
+  if (style === 'a') {
+    if (Math.hypot(ex - sx * 0.005, ey - 0.008) < 0.0055) return 0xfff4d8
+    return Math.hypot(ex / 0.015, ey / 0.019) < 1 ? 0x2a1a10 : null
+  }
+  if (style === 'c') {
+    const r = Math.hypot(ex / 0.026, ey / 0.02)
+    if (ey > 0.003 && ey < 0.013 && Math.abs(ex) < 0.029) return 0x4a6e26 // heavy upper lid
+    if (r < 1 && ey <= 0.003) {
+      if (Math.hypot(ex - sx * 0.011, ey + 0.002) < 0.005) return 0xfff4d0
+      return Math.abs(ex) < 0.005 ? 0x2a140a : 0xf0c040
+    }
+    return null
+  }
+  const t = ey - sx * ex * 0.25
+  const h = 0.018 * Math.sqrt(Math.max(0, 1 - (ex / 0.029) ** 2))
+  if (t > h && t < h + 0.008 && Math.abs(ex) < 0.027) return 0x3e5a22 // upper lid crease
+  if (Math.abs(t) > h) return null
+  if (Math.hypot(ex - sx * 0.006, ey - 0.007) < 0.005) return 0xfff4d8
+  if (Math.abs(ex) < 0.007) return 0x3a1a0c
+  if (Math.abs(ex) < 0.015) return 0xd89030
+  return 0xe6dab6
+}
+
 export const C = {
   skin: 0x86b64c, skinLo: 0x5e8a34, skinHi: 0xa6d064, blush: 0xd88a62, lip: 0x3a2418,
   white: 0xf4f0e0, iris: 0xf0b830, pupil: 0x2a140c, brow: 0x3a4a1c, hair: 0x2e2014,
@@ -141,14 +167,10 @@ function head(): THREE.Group {
     if (front) {
       for (const sx of [-1, 1]) {
         const ex = x - sx * 0.044, ey = y - 0.108
-        const r = Math.hypot(ex / 0.018, ey / 0.025)
-        if (z > 0.075 && ey > 0.024 && ey < 0.032 && Math.abs(ex) < 0.022) return [d, C.lip] // lid line
-        if (r < 1 && z > 0.075) {
-          if (Math.hypot(ex - sx * 0.007, ey - 0.012) < 0.0075) return [d, 0xffffff] // highlight
-          if (Math.hypot(ex + sx * 0.006, ey + 0.014) < 0.006) return [d, 0xfff0c0] // lower glint
-          return [d, ey > -0.004 ? C.pupil : C.iris]
+        if (z > 0.075) {
+          const e = eyeStyle(EYE, ex, ey, sx)
+          if (e !== null) return [d, e]
         }
-        if (r < 1.35 && z > 0.075 && Math.abs(ey) < 0.02) return [d, C.white]
         // Brows: thick, angled up at the outer end (cheeky).
         const by = 0.16 + (ax - 0.02) * 0.45
         if (Math.sign(x) === sx && ax > 0.012 && ax < 0.08 && Math.abs(y - by) < 0.008 && z > 0.075) return [d, C.brow]
