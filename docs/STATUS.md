@@ -394,3 +394,8 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon panel: clutter, chapel props, baked occlusion
 - `sculptEnv.ts` gains rubble, bones, leaning planks, hanging chains, vines, a broken pew and the cracked great bell, placed per theme (`props`). Wall, floor and pillars have baked occlusion (darker at the foot, under beams, and by the back wall).
 - Chapel stained glass is a finer pane grid with an arched head; the old coarse pew and bell stamps are gone.
+
+### 2026-12-10 (balance check, stage 5)
+
+- `npm run sim:traits -- 120 8`: no quirk outside its band. Highest are scavenger +9.2% gold (veteran trio), packrat +7.4%, doorfirst +2.9% gold and +2.4% floors, jumpy +2.1% floors; lampkeeper is the weakest at −2.4% floors. No numbers changed.
+- Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.
