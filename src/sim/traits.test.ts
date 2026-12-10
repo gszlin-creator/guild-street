@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { BARKS, INTRO, SPECIES_ASIDE } from '../data/lines'
+import { BARKS, INTRO } from '../data/lines'
+import { TALK } from '../data/talk'
+import { resetTalkCache } from './talk'
 import { TRAITS } from '../data/balance'
 import { QUIRKS, QUIRK_IDS } from '../data/traits'
 import { nameInn, sendParty } from './actions'
@@ -53,7 +55,7 @@ describe('words never move the dice', () => {
     const saved = {
       barks: structuredClone(BARKS),
       intro: structuredClone(INTRO),
-      aside: { ...SPECIES_ASIDE },
+      talk: [...TALK],
     }
     try {
       for (const set of Object.values(BARKS)) {
@@ -63,12 +65,15 @@ describe('words never move the dice', () => {
         }
       }
       for (const pool of Object.values(INTRO)) pool.push('{name} is new here.')
-      for (const key of Object.keys(SPECIES_ASIDE) as (keyof typeof SPECIES_ASIDE)[]) SPECIES_ASIDE[key] = 'Different.'
+      TALK.reverse()
+      TALK.push({ at: 'clear', when: '', text: 'A line that was not here before.' })
+      resetTalkCache()
       expect(fingerprint(delve(77))).toBe(before)
     } finally {
       Object.assign(BARKS, saved.barks)
       Object.assign(INTRO, saved.intro)
-      Object.assign(SPECIES_ASIDE, saved.aside)
+      TALK.splice(0, TALK.length, ...saved.talk)
+      resetTalkCache()
     }
   })
 

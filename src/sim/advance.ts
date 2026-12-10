@@ -3,7 +3,6 @@ import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { CLASSES, GUILD_TITLES } from '../data/classes'
 import { DUNGEON, floorDef } from '../data/dungeon'
 import { ITEMS } from '../data/items'
-import { BARKS } from '../data/lines'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, QUIRKS, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
@@ -17,6 +16,7 @@ import { tickBounties } from './bounties'
 import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
 import { chatter, say } from './journal'
+import { talk } from './talk'
 import { textPick } from './textrng'
 import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, rollQuirk, selfAdd } from './traits'
 import { syncOnboard } from './onboard'
@@ -179,7 +179,8 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     if (floor.n === 5 && !state.stats.king) {
       state.stats.king = true
       const line = `${who(heroes)} brought down the Cellar King.`
-      for (const hero of heroes) chatter(state, party, hero.id, 'The King is down. Nobody touch the crown yet.', 'boss')
+      const speaker = textPick(heroes, state.timeMs, 'boss')
+      chatter(state, party, speaker.id, talk(state, speaker, 'boss', { party: heroes, floor: floor.n }), 'boss')
       say(state, recap, line, 'moment', { offlineToo: true, moment: true })
       beginReturn(state, party, 'The Cellar King is quiet.')
       return
@@ -298,6 +299,12 @@ function grant(
   state.season.floors += 1
   state.stats.deepest = Math.max(state.stats.deepest, floor.n)
   say(state, recap, `${who(heroes)} cleared ${floor.name}.`, 'loot')
+  if (!floor.boss) {
+    const speaker = textPick(heroes, state.timeMs, 'clear')
+    const tags = party.supplies.food <= 0 ? ['hungry'] : []
+    const line = talk(state, speaker, 'clear', { party: heroes, floor: floor.n, tags })
+    if (line) chatter(state, party, speaker.id, line, 'clear')
+  }
 }
 
 function retreat(state: GameState, party: Party, heroes: Hero[], floorName: string, recap: Recap, why: string): void {
@@ -310,7 +317,7 @@ function retreat(state: GameState, party: Party, heroes: Hero[], floorName: stri
     if (hero.record.retreats === 3) remember(hero, 'Turned back three times, and gave a reason each time.')
   }
   const voice = [...heroes].sort((a, b) => ARCHETYPES[a.archetype].retreat - ARCHETYPES[b.archetype].retreat)[0]
-  const reason = textPick(BARKS[voice.archetype].retreat, voice.seed, state.timeMs, 'retreat')
+  const reason = talk(state, voice, 'retreat', { party: heroes, floor: party.floor })
   voice.voice = reason
   chatter(state, party, voice.id, reason, 'retreat')
   say(state, recap, `${who(heroes)} turned back at ${floorName}. ${reason}`, 'loot', { moment: true, offlineToo: true })
@@ -348,6 +355,12 @@ function bruise(
     state.legacy.plaques.push({ name: victim.name, note: `Lost in the Drowned Cellars, on ${floorName}.` })
     const text = `The Cellars kept ${victim.name}. The guild lantern burns for them tonight.`
     chatter(state, party, victim.id, `${victim.shortName} is down, and not getting up.`, 'death')
+    const survivors = heroes.filter((h) => h.id !== victim.id && h.status !== 'dead')
+    if (survivors.length) {
+      const mourner = textPick(survivors, state.timeMs, 'mourn')
+      const line = talk(state, mourner, 'mourn', { party: survivors, floor: party.floor })
+      if (line) chatter(state, party, mourner.id, line, 'mourn')
+    }
     recap.deaths.push(text)
     say(state, recap, text, 'harm', { offlineToo: true, moment: true })
     return true
@@ -367,7 +380,7 @@ function bruise(
       const text = `${victim.name} came away with a lasting hurt: ${INJURIES[id].name}.`
       recap.injuries.push(text)
       say(state, recap, `${text} ${INJURIES[id].text}`, 'harm', { offlineToo: true })
-      chatter(state, party, victim.id, `${victim.shortName}: ${INJURIES[id].name.toLowerCase()}. That one will stay.`, 'injury')
+      chatter(state, party, victim.id, talk(state, victim, 'injured', { party: heroes, floor: party.floor }) || `${INJURIES[id].name}. That one will stay.`, 'injury')
     }
   }
   return false
@@ -377,7 +390,8 @@ function maybeQuirk(state: GameState, party: Party, hero: Hero, floor: number, b
   const id = rollQuirk(state, hero, floor, boss)
   if (!id) return
   say(state, recap, `${hero.shortName} has a new quirk: ${QUIRKS[id].name}.`, 'moment', { moment: true })
-  chatter(state, party, hero.id, `${hero.shortName} picked up a habit: ${QUIRKS[id].name}.`, 'quirk')
+  const ctx = { party: livingParty(state, party), floor }
+  chatter(state, party, hero.id, talk(state, hero, 'quirk', ctx) || `${hero.shortName} picked up a habit: ${QUIRKS[id].name}.`, 'quirk')
 }
 
 function sleep(state: GameState, recap: Recap): void {
@@ -390,6 +404,7 @@ function sleep(state: GameState, recap: Recap): void {
       levelUp(hero)
       gained.push(`${CLASSES[hero.classId].name} ${hero.level}`)
     }
+    if (gained.length) hero.voice = talk(state, hero, 'levelup') || hero.voice
     if (gained.length) {
       const line = `${hero.name} reached ${gained.join(', ')} while the guild slept.`
       recap.levels.push(line)
