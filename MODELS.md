@@ -8,7 +8,8 @@ Street buildings and heroes can be MagicaVoxel files. The game loads whatever is
 2. Keep the front of a building toward +Y, and up as +Z. A hero faces +Y as well. One voxel is one block.
 3. Glowing voxels use palette index 12 (windows) or 13 (lanterns). Other indices are plain colour. The list is in the `.json` beside the file, under `emissive`.
 4. Gear is its own file. `origin` in its `.json` is the voxel that sits on the body socket. `goblin.json` names the sockets `handR`, `handL`, and `head` in voxel coordinates `(x, y, z-up)`.
-5. Save the `.vox` back into the same path. Reload the game. No rebuild is required for a model swap during `npm run dev`.
+5. A hero can list moving `parts` in its `.json`: each has a `box` `[x0, y0, z0, x1, y1, z1)` in voxel coordinates and a `pivot` (the joint). The walk swings `legL`, `legR`, `armL`, `armR`, and tilts `head`. Gear follows the part that holds its socket.
+6. Save the `.vox` back into the same path. Reload the game. No rebuild is required for a model swap during `npm run dev`.
 
 To change which file a building level or a species uses, edit the maps at the top of `src/render/modelFiles.ts`.
 

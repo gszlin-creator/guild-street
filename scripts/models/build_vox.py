@@ -38,6 +38,7 @@ PALETTE = {
     23: (154, 160, 168, 255),  # helmet
     24: (196, 164, 96, 255),  # shield boss
     25: (122, 78, 42, 255),  # shield wood
+    26: (222, 128, 112, 255),  # blush
 }
 
 
@@ -158,107 +159,111 @@ def round_box(g: Grid, x0, y0, z0, x1, y1, z1, color: int, cut: int = 1) -> None
 
 
 def goblin() -> None:
-    """Chibi goblin at double density: the head is over half the figure."""
-    sx, sy, sz = 32, 18, 34
+    """Slim, cute goblin: about three heads tall, thin limbs, big eyes and ears.
+
+    The arms, legs, and head are cut out at run time by the boxes in `parts`,
+    so the body walks. Keep each limb inside its box when you edit it.
+    """
+    sx, sy, sz = 18, 10, 28
     g = Grid(sx, sy, sz)
-    face = 15
-    # Boots with a sole and a turned cuff, toes a little forward.
-    for x0 in (8, 18):
-        round_box(g, x0, 5, 0, x0 + 6, 14, 4, 19, 1)
-        g.fill(x0, 5, 0, x0 + 6, 14, 1, 20)
-        g.fill(x0, 6, 3, x0 + 6, 13, 5, 15)
-        g.fill(x0 + 1, 7, 5, x0 + 5, 12, 7, 17)
-    # Barrel tunic, belt, buckle, and a front flap.
-    round_box(g, 7, 4, 6, 25, 16, 15, 18, 3)
-    round_box(g, 7, 4, 9, 25, 16, 11, 19, 3)
-    g.fill(14, 15, 9, 18, 16, 11, 24)
-    g.set(15, 15, 10, 19)
-    g.fill(12, 15, 5, 20, 16, 9, 18)
-    g.fill(12, 15, 5, 20, 16, 6, 19)
-    # Arms: sleeve, then green forearm and a fist.
-    for x0 in (3, 25):
-        g.fill(x0, 7, 11, x0 + 4, 13, 15, 18)
-        g.fill(x0, 7, 8, x0 + 4, 13, 11, 16)
-        g.fill(x0, 7, 6, x0 + 4, 13, 8, 17)
-    # Big rounded head, darker jaw.
-    round_box(g, 6, 2, 14, 26, 16, 29, 16, 3)
-    round_box(g, 7, 3, 14, 25, 16, 17, 17, 3)
-    round_box(g, 8, 3, 29, 24, 15, 30, 16, 3)
-    # Long ears that taper and tilt up.
-    for z, (a, b) in enumerate(((7, 4), (6, 3), (5, 2), (3, 1), (2, 1))):
-        g.fill(6 - a, 8, 20 + z, 6, 12, 21 + z, 16 if z < 4 else 17)
-        g.fill(26, 8, 20 + z, 26 + a, 12, 21 + z, 16 if z < 4 else 17)
-        g.fill(6 - a + b, 9, 20 + z, 6, 11, 21 + z, 17)
-        g.fill(26, 9, 20 + z, 26 + a - b, 11, 21 + z, 17)
-    # Hood: a cap over the crown, sides down the back, a darker brim.
-    round_box(g, 6, 2, 27, 26, 16, 32, 18, 3)
-    round_box(g, 8, 3, 32, 24, 14, 34, 18, 3)
-    g.fill(7, 2, 18, 25, 6, 27, 18)
-    g.fill(7, face, 27, 25, face + 1, 28, 19)
-    # Eyes with a light, brows angled in, a long nose, a grin with two fangs.
-    for x0 in (10, 19):
-        g.fill(x0, face, 20, x0 + 3, face + 1, 24, 20)
-        g.set(x0 + (0 if x0 < 16 else 2), face, 23, 21)
-    for i in range(5):
-        g.set(9 + i, face, 25 + (1 if i < 2 else 0), 19)
-        g.set(22 - i, face, 25 + (1 if i < 2 else 0), 19)
-    g.fill(15, face + 1, 18, 17, face + 2, 21, 17)
-    g.fill(15, face + 2, 18, 17, face + 3, 19, 17)
-    g.fill(11, face, 16, 21, face + 1, 18, 20)
-    g.set(12, face, 17, 21)
-    g.set(19, face, 17, 21)
+    face = 8
+    # Feet and boots, toes a little forward.
+    for x0 in (5, 10):
+        g.fill(x0, 3, 0, x0 + 3, 9, 1, 20)
+        g.fill(x0, 3, 1, x0 + 3, 8, 3, 19)
+    # Thin green legs.
+    for x0 in (6, 10):
+        g.fill(x0, 4, 3, x0 + 2, 6, 8, 17)
+    # Tunic, belt, buckle.
+    round_box(g, 5, 3, 8, 13, 8, 15, 18, 1)
+    g.fill(4, 3, 8, 14, 8, 9, 19)
+    g.fill(5, 3, 10, 13, 8, 11, 19)
+    g.set(9, 7, 10, 24)
+    # Arms: sleeve, green forearm, a fist.
+    for x0 in (3, 13):
+        g.fill(x0, 4, 12, x0 + 2, 7, 15, 18)
+        g.fill(x0, 4, 9, x0 + 2, 6, 12, 16)
+        g.fill(x0, 4, 7, x0 + 2, 7, 9, 17)
+    # Big round head.
+    round_box(g, 4, 1, 15, 14, 9, 25, 16, 2)
+    round_box(g, 5, 2, 25, 13, 8, 26, 16, 2)
+    # Ears: long, tapering, tipped up.
+    for z, reach in ((19, 3), (20, 4), (21, 3), (22, 2), (23, 1)):
+        g.fill(4 - reach, 4, z, 4, 6, z + 1, 16)
+        g.fill(14, 4, z, 14 + reach, 6, z + 1, 16)
+    g.fill(2, 5, 20, 4, 6, 22, 17)
+    g.fill(14, 5, 20, 16, 6, 22, 17)
+    # Little pointed cap.
+    round_box(g, 5, 2, 24, 13, 8, 26, 18, 2)
+    round_box(g, 7, 3, 26, 11, 7, 27, 18, 1)
+    g.fill(8, 4, 27, 10, 6, 28, 18)
+    # Face: big eyes with a light, blush, a button nose, a small grin with one fang.
+    for x0 in (6, 10):
+        g.fill(x0, face, 19, x0 + 2, face + 1, 22, 20)
+    g.set(6, face, 21, 21)
+    g.set(11, face, 21, 21)
+    g.set(5, face, 18, 26)
+    g.set(12, face, 18, 26)
+    g.set(9, face + 1, 18, 17)
+    g.fill(8, face, 17, 11, face + 1, 18, 20)
+    g.set(7, face, 18, 20)
+    g.set(11, face, 18, 20)
+    g.set(10, face, 17, 21)
     meta = {
         "emissive": [],
         "sockets": {
-            "handR": [5, 10, 7],
-            "handL": [27, 10, 7],
-            "head": [16, 9, 33],
+            "handR": [3, 5, 8],
+            "handL": [14, 5, 8],
+            "head": [9, 5, 25],
+        },
+        "parts": {
+            "legR": {"box": [5, 0, 0, 9, 10, 8], "pivot": [7, 5, 8]},
+            "legL": {"box": [9, 0, 0, 14, 10, 8], "pivot": [11, 5, 8]},
+            "armR": {"box": [2, 0, 6, 5, 10, 15], "pivot": [4, 5, 14]},
+            "armL": {"box": [13, 0, 6, 16, 10, 15], "pivot": [14, 5, 14]},
+            "head": {"box": [0, 0, 15, 18, 10, 28], "pivot": [9, 5, 15]},
         },
     }
     write_vox(ROOT / "heroes" / "goblin.vox", sx, sy, sz, g.cells, meta)
 
 
 def knife() -> None:
-    g = Grid(6, 6, 20)
-    g.fill(2, 2, 13, 4, 4, 18, 19)  # grip
-    g.fill(2, 2, 14, 4, 4, 15, 15)
-    g.fill(2, 2, 16, 4, 4, 17, 15)
-    g.fill(1, 1, 18, 5, 5, 20, 24)  # pommel
-    g.fill(0, 1, 11, 6, 5, 13, 23)  # guard
-    g.fill(2, 2, 2, 4, 4, 11, 22)  # blade
-    g.fill(2, 3, 2, 3, 4, 11, 23)  # edge shade
-    g.fill(2, 2, 0, 3, 4, 2, 22)  # tip
-    write_vox(ROOT / "gear" / "knife.vox", 6, 6, 20, g.cells, {"origin": [3, 3, 15], "rotation": [0.9, 0.2, 0.4]})
+    """A short sword, oversized so it reads at phone size."""
+    g = Grid(5, 4, 15)
+    g.fill(1, 1, 0, 4, 3, 1, 24)  # pommel
+    g.fill(2, 1, 1, 3, 3, 4, 19)  # grip
+    g.fill(2, 1, 2, 3, 3, 3, 15)
+    g.fill(0, 1, 4, 5, 3, 5, 24)  # guard
+    g.fill(2, 1, 5, 3, 3, 14, 22)  # blade
+    g.fill(2, 2, 5, 3, 3, 14, 23)
+    g.fill(2, 1, 14, 3, 2, 15, 22)  # tip
+    write_vox(ROOT / "gear" / "knife.vox", 5, 4, 15, g.cells, {"origin": [2, 2, 2], "rotation": [0.45, 0, 0]})
 
 
 def shield() -> None:
-    g = Grid(19, 5, 21)
-    for z in range(21):
-        for x in range(19):
-            dx, dz = x - 9, z - 10
+    g = Grid(11, 3, 11)
+    for z in range(11):
+        for x in range(11):
+            dx, dz = x - 5, z - 5
             r2 = dx * dx + dz * dz
-            if r2 <= 90:
-                rim = r2 > 66
-                plank = 25 if (x // 4) % 2 == 0 else 15
-                g.set(x, 2, z, 23 if rim else plank)
-                g.set(x, 3, z, 23 if rim else plank)
-                if rim:
-                    g.set(x, 4, z, 23)
-    round_box(g, 7, 4, 8, 12, 5, 13, 24, 1)
-    g.set(9, 4, 10, 23)
-    g.fill(8, 0, 9, 11, 2, 12, 19)  # strap
-    write_vox(ROOT / "gear" / "shield.vox", 19, 5, 21, g.cells, {"origin": [9, -4, 10]})
+            if r2 <= 28:
+                rim = r2 > 18
+                g.set(x, 1, z, 23 if rim else (25 if x % 3 else 15))
+                g.set(x, 2, z, 23 if rim else (25 if x % 3 else 15))
+    g.fill(4, 2, 4, 7, 3, 7, 24)
+    g.fill(4, 0, 4, 7, 1, 7, 19)  # strap
+    write_vox(ROOT / "gear" / "shield.vox", 11, 3, 11, g.cells, {"origin": [5, -2, 5]})
 
 
 def helmet() -> None:
-    g = Grid(24, 18, 8)
-    round_box(g, 0, 0, 0, 24, 18, 2, 2, 4)  # brim
-    for z, inset in zip(range(2, 8), (2, 2, 3, 3, 4, 6)):
-        round_box(g, inset, inset - 1, z, 24 - inset, 19 - inset, z + 1, 23, 4)
-    g.fill(2, 16, 2, 22, 17, 3, 2)  # band
-    for x in range(4, 21, 4):
-        g.set(x, 17, 2, 24)  # rivets on the band
-    write_vox(ROOT / "gear" / "helmet.vox", 24, 18, 8, g.cells, {"origin": [12, 9, 0]})
+    g = Grid(12, 10, 6)
+    round_box(g, 0, 0, 0, 12, 10, 1, 2, 2)  # brim
+    for z, inset in zip(range(1, 6), (1, 1, 2, 2, 3)):
+        round_box(g, inset, inset, z, 12 - inset, 10 - inset, z + 1, 23, 2)
+    g.fill(1, 8, 1, 11, 9, 2, 2)  # band
+    for x in (3, 6, 9):
+        g.set(x, 9, 1, 24)
+    write_vox(ROOT / "gear" / "helmet.vox", 12, 10, 6, g.cells, {"origin": [6, 5, 0]})
 
 
 if __name__ == "__main__":

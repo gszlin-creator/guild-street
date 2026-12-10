@@ -22,6 +22,37 @@ export interface VoxMeta {
   origin?: [number, number, number]
   rotation?: [number, number, number]
   sockets?: Record<string, [number, number, number]>
+  /** Moving parts of a hero, in voxel coordinates (x, y, z-up). `box` is [x0, y0, z0, x1, y1, z1), `pivot` is the joint. */
+  parts?: Record<string, VoxPart>
+}
+
+export interface VoxPart {
+  box: [number, number, number, number, number, number]
+  pivot: [number, number, number]
+}
+
+function inBox(box: VoxPart['box'], x: number, y: number, z: number): boolean {
+  return x >= box[0] && y >= box[1] && z >= box[2] && x < box[3] && y < box[4] && z < box[5]
+}
+
+/** A copy of the model that keeps only the voxels inside `keep` and outside every box in `drop`. Same size, so coordinates line up. */
+export function cropVox(model: VoxModel, keep: VoxPart['box'] | null, drop: VoxPart['box'][] = []): VoxModel {
+  const [sx, sy, sz] = model.size
+  const grid = new Uint8Array(model.grid.length)
+  // sx, sy, sz here are the stored (y-up) sizes.
+  for (let z = 0; z < sz; z++) {
+    for (let y = 0; y < sy; y++) {
+      for (let x = 0; x < sx; x++) {
+        const at = x + y * sx + z * sx * sy
+        if (!model.grid[at]) continue
+        // The grid is stored y-up; boxes are written in MagicaVoxel's z-up coordinates.
+        if (keep && !inBox(keep, x, z, y)) continue
+        if (drop.some((box) => inBox(box, x, z, y))) continue
+        grid[at] = model.grid[at]
+      }
+    }
+  }
+  return { ...model, grid }
 }
 
 /** Corner shade. Kept gentle so faces read as flat bands under the toon ramp. */

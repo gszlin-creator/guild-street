@@ -72,3 +72,13 @@ Double-density goblin and gear, on the same branch.
 - Facade bricks on the procedural buildings at step 1 (was 1.5).
 
 Still open: the tavern `.vox` and the procedural buildings are at the old density. Doubling them means rewriting `inn()` and halving the stamp sizes in `buildings.ts`.
+
+### 2026-12-10 (goblin restyle)
+
+George picked a slim, cute style (about three heads tall, thin limbs, oversized gear) over the chibi.
+
+- `build_vox.py`: new goblin, 18×10×28, with `parts` boxes for `legL`, `legR`, `armL`, `armR`, and `head`. Knife (short sword, blade up), shield, and kettle helmet resized to match. Blush is palette index 26.
+- `vox.ts`: `cropVox` cuts a model by z-up boxes. `modelFiles.ts`: `instantiateRig` builds the base plus one pivot per part. `figures.ts` swings the parts on the walk and hangs gear on the part that holds its socket, so the knife swings with the arm. A `.json` without `parts` still loads as one rigid mesh.
+- MODELS.md should mention `parts` the next time someone edits it.
+
+Next: buildings, using George's references (warm golden-hour voxel town, clay tile roofs, dense detail).

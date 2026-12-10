@@ -4,7 +4,7 @@ import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
-import { HERO_VOX, gearFor, instantiate, modelState, requestModel } from './modelFiles'
+import { HERO_VOX, gearFor, instantiate, instantiateRig, modelState, requestModel } from './modelFiles'
 
 /** Chibi scale. The head is about 40% of the figure. */
 const U = 0.13
@@ -111,7 +111,10 @@ export function makeFigure(spec: FigureSpec): Figure {
   proc.name = 'proc'
   while (bob.children.length) proc.add(bob.children[0])
   bob.add(proc)
-  mountAuthored(spec, bob, proc, root)
+  let joints: Record<string, Group> = {}
+  mountAuthored(spec, bob, proc, root, (found) => {
+    joints = found
+  })
   return {
     root,
     setStep(phase, moving) {
@@ -120,6 +123,11 @@ export function makeFigure(spec: FigureSpec): Figure {
       hipR.rotation.x = -swing * 0.7
       armL.rotation.x = -swing * 0.5
       armR.rotation.x = swing * 0.5
+      if (joints.legL) joints.legL.rotation.x = swing * 0.6
+      if (joints.legR) joints.legR.rotation.x = -swing * 0.6
+      if (joints.armL) joints.armL.rotation.x = -swing * 0.55
+      if (joints.armR) joints.armR.rotation.x = swing * 0.55
+      if (joints.head) joints.head.rotation.z = moving ? Math.sin(phase * 0.5) * 0.05 : Math.sin(phase * 0.2) * 0.08
       bob.position.y = Math.abs(swing) * 0.04
     },
     setCarry(on) {
@@ -128,7 +136,7 @@ export function makeFigure(spec: FigureSpec): Figure {
   }
 }
 
-function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group): void {
+function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group, onRig: (joints: Record<string, Group>) => void): void {
   if (spec.town) return
   const file = HERO_VOX[spec.species]
   if (!file) return
@@ -141,16 +149,18 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group): 
       if (modelState(piece.file) === 'idle') requestModel(piece.file)
       if (modelState(piece.file) === 'loading') return false
     }
-    const body = instantiate(file)
+    const body = instantiateRig(file)
     if (!body) return true
     proc.visible = false
     root.scale.setScalar(1)
     const previous = bob.getObjectByName('authored')
     if (previous) bob.remove(previous)
     const scale = RENDER.figure.authoredHeight / body.size[1]
-    body.group.scale.setScalar(scale)
-    body.group.position.set(-body.size[0] * scale * 0.5, 0, -body.size[2] * scale * 0.5)
-    body.group.name = 'authored'
+    const group = body.base
+    group.scale.setScalar(scale)
+    group.position.set(-body.size[0] * scale * 0.5, 0, -body.size[2] * scale * 0.5)
+    group.name = 'authored'
+    const parts = body.meta.parts ?? {}
     for (const piece of pieces) {
       const gear = instantiate(piece.file)
       const socket = body.meta.sockets?.[piece.socket]
@@ -158,13 +168,21 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group): 
       const origin = gear.meta.origin ?? [0, 0, 0]
       const rotation = gear.meta.rotation ?? [0, 0, 0]
       gear.group.position.set(-origin[0], -origin[2], -origin[1])
+      // Gear rides on whichever part holds its socket, so a knife swings with the arm.
+      const owner = Object.entries(parts).find(([, part]) => {
+        const b = part.box
+        return socket[0] >= b[0] && socket[1] >= b[1] && socket[2] >= b[2] && socket[0] < b[3] && socket[1] < b[4] && socket[2] < b[5]
+      })
+      const joint = owner ? body.joints[owner[0]] : undefined
+      const pivotAt = owner ? owner[1].pivot : [0, 0, 0]
       const pivot = new Group()
-      pivot.position.set(socket[0], socket[2], socket[1])
+      pivot.position.set(socket[0] - pivotAt[0], socket[2] - pivotAt[2], socket[1] - pivotAt[1])
       pivot.rotation.set(rotation[0], rotation[1], rotation[2])
       pivot.add(gear.group)
-      body.group.add(pivot)
+      ;(joint ?? group).add(pivot)
     }
-    bob.add(body.group)
+    onRig(body.joints)
+    bob.add(group)
     return true
   }
   if (!apply()) {

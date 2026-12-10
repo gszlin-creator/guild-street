@@ -2,8 +2,8 @@ import type { BuildingId } from '../data/buildings'
 import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import type { Hero } from '../sim/types'
-import { parseVox, voxObject, type VoxMeta } from './vox'
-import type { Group } from 'three'
+import { cropVox, parseVox, voxObject, type VoxMeta, type VoxModel } from './vox'
+import { Group } from 'three'
 
 export const BUILDING_VOX: Partial<Record<BuildingId, Partial<Record<number, string>>>> = {
   tavern: { 1: 'buildings/tavern-1.vox' },
@@ -32,6 +32,7 @@ export const ITEM_GEAR: Partial<Record<ItemId, GearPiece[]>> = {
 }
 
 interface Loaded {
+  model: VoxModel
   meta: VoxMeta
   size: [number, number, number]
   object: () => Group
@@ -73,6 +74,44 @@ export function instantiate(file: string): { group: Group; meta: VoxMeta; size: 
   return { group: hit.object(), meta: hit.meta, size: hit.size }
 }
 
+export interface Rig {
+  /** Everything that does not move on its own. */
+  base: Group
+  /** One pivot per moving part, already placed at its joint. Children hang from it. */
+  joints: Record<string, Group>
+  meta: VoxMeta
+  size: [number, number, number]
+}
+
+/**
+ * A hero cut into its parts. Each part keeps the model's coordinates inside a
+ * pivot group, so rotating the pivot swings the part about its joint.
+ */
+export function instantiateRig(file: string): Rig | null {
+  const hit = ready.get(file)
+  if (hit === undefined) {
+    requestModel(file)
+    return null
+  }
+  if (hit === null) return null
+  const parts = hit.meta.parts ?? {}
+  const boxes = Object.values(parts).map((part) => part.box)
+  const base = new Group()
+  base.add(voxObject(cropVox(hit.model, null, boxes), 1))
+  const joints: Record<string, Group> = {}
+  for (const [name, part] of Object.entries(parts)) {
+    const joint = new Group()
+    const [px, py, pz] = part.pivot
+    joint.position.set(px, pz, py)
+    const piece = voxObject(cropVox(hit.model, part.box), 1)
+    piece.position.set(-px, -pz, -py)
+    joint.add(piece)
+    base.add(joint)
+    joints[name] = joint
+  }
+  return { base, joints, meta: hit.meta, size: hit.size }
+}
+
 export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'>): GearPiece[] {
   const pieces: GearPiece[] = []
   const weapon = hero.weapon ? ITEM_GEAR[hero.weapon] : undefined
@@ -98,6 +137,7 @@ async function fetchModel(file: string): Promise<Loaded | null> {
     }
     const model = parseVox(buffer, meta)
     return {
+      model,
       meta,
       size: model.size,
       object: () => voxObject(model, 1),
