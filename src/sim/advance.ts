@@ -1,10 +1,10 @@
-import { MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
+import { BONDS, MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { CLASSES, GUILD_TITLES } from '../data/classes'
 import { DUNGEON, floorDef } from '../data/dungeon'
 import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
-import { INJURIES, QUIRKS, INJURY_IDS } from '../data/traits'
+import { INJURIES, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
 import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
@@ -17,9 +17,10 @@ import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
 import { chatter, say } from './journal'
 import { earn } from './earn'
+import { addBond, areClose, areFriends, areRivals, hasRivals, tiesOnClear } from './bonds'
 import { talk } from './talk'
 import { textPick } from './textrng'
-import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, selfAdd, selfMul, turnFlaws } from './traits'
+import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, selfAdd, selfMul } from './traits'
 import { syncOnboard } from './onboard'
 import { addPile, arriveHome, beginReturn, noteResult, shrinkLoot, who } from './party'
 import { chance, intBetween, nextRand, pick } from './rng'
@@ -258,6 +259,7 @@ function grant(
   mul *= Math.max(MOD.copeFloor, 1 - party.cope)
   const ctx = ctxFor(state, party, floor.n)
   mul *= partyMul(heroes, 'loot', ctx)
+  if (hasRivals(heroes)) mul *= BONDS.rivalLoot
   party.gold += Math.max(1, Math.round(intBetween(state, floor.gold[0], floor.gold[1]) * mul))
 
   for (const drop of floor.drops) {
@@ -309,14 +311,9 @@ function grant(
       hero.nemesis = undefined
     }
     hero.xp += Math.round(floorXp(floor.n, true) * selfMul(hero, 'xp', ctx))
-    const turned = turnFlaws(hero, floor.n, floor.boss ?? false)
-    if (turned) {
-      const line = `${hero.shortName} is not ${QUIRKS[turned.from].name.toLowerCase()} any more: ${QUIRKS[turned.to].name}.`
-      say(state, recap, line, 'moment', { offlineToo: true, moment: true })
-      chatter(state, party, hero.id, talk(state, hero, 'quirk', { party: heroes, floor: floor.n }) || line, 'quirk')
-    }
     maybeQuirk(state, party, hero, floor.n, floor.boss ?? false, recap)
   }
+  tiesOnClear(state, party, heroes, floor.boss ?? false, recap)
   party.story.cleared += 1
   if (floor.boss) party.story.boss = true
   if (party.story.runnerFloor === floor.n) party.story.runnerThenClear = true
@@ -349,6 +346,7 @@ function retreat(state: GameState, party: Party, heroes: Hero[], floorName: stri
   const reason = talk(state, voice, 'retreat', { party: heroes, floor: party.floor })
   voice.voice = reason
   party.story.retreat = { floor: party.floor, caller: voice.id, margin }
+  if (margin < 0.5) for (const hero of heroes) addBond(state, party, voice, hero, BONDS.retreatBond, recap)
   chatter(state, party, voice.id, reason, 'retreat')
   say(state, recap, `${who(heroes)} turned back at ${floorName}. ${reason}`, 'loot', { moment: true, offlineToo: true })
   if (party.shield > 0) party.shield -= 1
@@ -376,11 +374,16 @@ function bruise(
   const ctx = { ...ctxFor(state, party), victimHpShare: victim.hp / victim.heart }
   let guarded = othersMul(heroes, victim, 'injuryTaken', ctx)
   // Loyal and Kin-guard do not stack; the stronger one holds.
-  if (heroes.some((h) => h.id !== victim.id && h.archetype === 'loyal')) guarded = Math.min(guarded, MOD.loyalInjury)
+  // Loyal heroes, and close friends, shield the hurt one.
+  const shield = (h: Hero) => h.id !== victim.id && (h.archetype === 'loyal' || areClose(h, victim))
+  if (heroes.some(shield)) guarded = Math.min(guarded, MOD.loyalInjury)
   if (guarded < 1) {
     dmg = Math.max(1, Math.round(dmg * guarded))
-    const by = heroes.find((h) => h.id !== victim.id && (h.archetype === 'loyal' || h.quirks.some((q) => q === 'kinguard')))
-    if (by && victim.hp < victim.heart * 0.5) party.story.shielded.push({ by: by.id, for: victim.id, floor: party.floor })
+    const by = heroes.find((h) => shield(h) || (h.id !== victim.id && h.quirks.includes('kinguard')))
+    if (by && victim.hp < victim.heart * 0.5) {
+      party.story.shielded.push({ by: by.id, for: victim.id, floor: party.floor })
+      addBond(state, party, by, victim, BONDS.shieldBond, recap)
+    }
   }
   dmg = Math.max(1, Math.round(dmg * selfMul(victim, 'injuryTaken', ctx)))
   party.story.bruises += 1
@@ -395,10 +398,11 @@ function bruise(
     const survivors = heroes.filter((h) => h.id !== victim.id && h.status !== 'dead')
     if (survivors.length) {
       const mourner = textPick(survivors, state.timeMs, 'mourn')
-      const line = talk(state, mourner, 'mourn', { party: survivors, floor: party.floor })
+      const tags = areFriends(mourner, victim) ? ['bond'] : areRivals(mourner, victim) ? ['rival'] : []
+      const line = talk(state, mourner, 'mourn', { party: survivors, floor: party.floor, tags })
       if (line) chatter(state, party, mourner.id, line, 'mourn')
     }
-    for (const survivor of survivors) earn(state, party, survivor, { on: 'death', floor: party.floor }, recap)
+    for (const survivor of survivors) earn(state, party, survivor, { on: 'death', floor: party.floor, bonded: areFriends(survivor, victim) }, recap)
     recap.deaths.push(text)
     say(state, recap, text, 'harm', { offlineToo: true, moment: true })
     return true

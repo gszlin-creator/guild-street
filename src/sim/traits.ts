@@ -1,4 +1,4 @@
-import { TRAITS } from '../data/balance'
+import { TIME, TRAITS } from '../data/balance'
 import { INJURIES, QUIRKS, QUIRK_IDS, SCARS, type Channel, type Condition, type EarnOn, type Effect, type QuirkId } from '../data/traits'
 import type { WeatherId } from '../data/weather'
 import { chance, pick } from './rng'
@@ -137,13 +137,15 @@ export interface EarnEvent {
   floor?: number
   boss?: boolean
   unfed?: boolean
+  /** A friend died. */
+  bonded?: boolean
 }
 
 /** The quirks (and flaws) this hero could pick up on this event, in data order, before the dice. */
-export function quirkCandidates(hero: Hero, ev: EarnEvent): QuirkId[] {
+export function quirkCandidates(hero: Hero, ev: EarnEvent, now = Number.POSITIVE_INFINITY): QuirkId[] {
   if (hero.quirks.length >= quirkSlots(hero)) return []
   // Virtues come one at a time: a gap of clears after each. Flaws come when the bad thing happens.
-  const rested = hero.record.clears - (hero.lastQuirkAt ?? -Infinity) >= TRAITS.quirkGap
+  const rested = hero.lastQuirkAt === undefined || now - hero.lastQuirkAt >= TRAITS.quirkGapDays * TIME.dayMs
   return QUIRK_IDS.filter((id) => {
     const rule = QUIRKS[id].earn
     if (!rule || hero.quirks.includes(id)) return false
@@ -170,25 +172,33 @@ export function quirkCandidates(hero: Hero, ev: EarnEvent): QuirkId[] {
 
 /** Roll for one new quirk or flaw. Returns it, or null. Uses the sim RNG: this changes the hero. */
 export function rollQuirk(state: GameState, hero: Hero, ev: EarnEvent): QuirkId | null {
-  const won = quirkCandidates(hero, ev).filter((id) => chance(state, QUIRKS[id].earn?.p ?? 0))
+  const won = quirkCandidates(hero, ev, state.timeMs).filter((id) => {
+    const rule = QUIRKS[id].earn
+    const p = (rule?.p ?? 0) * (rule?.bonded && !ev.bonded ? 0.3 : 1)
+    return chance(state, p)
+  })
   if (!won.length) return null
   const id = pick(state, won)
   hero.quirks.push(id)
-  if (!QUIRKS[id].flaw) hero.lastQuirkAt = hero.record.clears
+  if (!QUIRKS[id].flaw) hero.lastQuirkAt = state.timeMs
   return id
 }
 
-/** Count a clear toward any flaw that is turning; swap the flaw for its virtue when it is time. No dice. */
-export function turnFlaws(hero: Hero, floor: number, boss: boolean): { from: QuirkId; to: QuirkId } | null {
+/**
+ * Count a day of runs toward any flaw that is turning (once per game day, when
+ * the hero comes home); swap the flaw for its virtue when it is time. No dice.
+ */
+export function turnFlaws(hero: Hero, day: number, boss: boolean): { from: QuirkId; to: QuirkId } | null {
+  if (hero.turnDay === day) return null
+  hero.turnDay = day
   for (const id of hero.quirks) {
     const turn = QUIRKS[id].becomes
     if (!turn) continue
-    if (turn.floors && !turn.floors.includes(floor)) continue
     if (turn.boss && !boss) continue
     hero.turning ??= {}
     const n = (hero.turning[id] ?? 0) + 1
     hero.turning[id] = n
-    if (n < turn.clears) continue
+    if (n < turn.days) continue
     delete hero.turning[id]
     const at = hero.quirks.indexOf(id)
     if (hero.quirks.includes(turn.to)) hero.quirks.splice(at, 1)

@@ -38,8 +38,12 @@ export interface Hero {
   /** The one story worth keeping above the rest, for the card and the plaque. */
   pinned?: string
   pinnedScore?: number
-  /** record.clears when the last virtue was earned. */
+  /** Game time when the last virtue was earned. */
   lastQuirkAt?: number
+  /** The last game day counted toward a flaw turning. */
+  turnDay?: number
+  /** Bonds and rivalries with other heroes. Words and small numbers; see src/sim/bonds.ts. */
+  ties?: Tie[]
   voice: string
   /** Ids of this hero's last few lines, so they do not repeat themselves. Words only. */
   recentLines?: number[]
@@ -99,7 +103,13 @@ export interface RunStory {
   payback: { id: string; floor: number }[]
 }
 
-export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss' | 'clear' | 'mourn'
+export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss' | 'clear' | 'mourn' | 'bond' | 'rivalry'
+
+export interface Tie {
+  id: string
+  bond: number
+  rival: number
+}
 
 /** A line a hero said on this run, for the dungeon panel and other views. Newest last. */
 export interface Chatter {
