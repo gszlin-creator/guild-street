@@ -7,13 +7,20 @@ import { tavern } from './tavern'
 import { shrine } from './shrine'
 import { alchemist } from './alchemist'
 import { forge } from './forge'
+import { guild } from './guild'
+import { market } from './market'
+import { tree } from './tree'
 import type { Building } from './building'
 
-const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building }> = {
+const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
   tavern: { levels: [1, 2, 3], make: tavern },
   shrine: { levels: [1], make: shrine },
   alchemist: { levels: [1], make: alchemist },
   forge: { levels: [1, 2, 3], make: forge },
+  guild: { levels: [1, 2, 3], make: guild },
+  market: { levels: [1, 2, 3], make: market },
+  // Foliage barely greedy-merges, so trees bake at the guide's minimum front-row density.
+  tree: { levels: [1, 2, 3], make: tree, res: 64 },
 }
 
 const only = process.argv.slice(2)
@@ -21,7 +28,7 @@ mkdirSync('public/models/arch', { recursive: true })
 for (const [id, spec] of Object.entries(BUILDERS)) {
   if (only.length && !only.includes(id)) continue
   for (const level of spec.levels) {
-    const baked = bakeBuilding(spec.make(level))
+    const baked = bakeBuilding(spec.make(level), spec.res)
     const header = new TextEncoder().encode(JSON.stringify({ res: baked.res, min: baked.min, quads: baked.quads.length / 8, atlasW: baked.atlasW, atlasH: baked.atlasH }))
     const pad = (4 - ((8 + header.length) % 4)) % 4
     const out = new Uint8Array(8 + header.length + pad + baked.quads.byteLength + baked.atlas.byteLength)

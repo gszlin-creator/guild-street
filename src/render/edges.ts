@@ -223,11 +223,21 @@ function flagstones(out: Stamp[], x0: number, x1: number, z0: number, z1: number
   }
 }
 
+/** Where the gnarled trees stand (world units): inside each gate and one on the mill quay. */
+export function edgeTrees(): { x: number; z: number; size: number; seed: number; variant: number }[] {
+  const { left, right } = streetBounds()
+  return [
+    { x: left + 3 * U, z: 6 * U, size: 1, seed: 201, variant: 1 },
+    { x: right - 3 * U, z: 6 * U, size: 0.9, seed: 202, variant: 2 },
+    { x: CANAL.gapEnd - 0.55, z: 1.15, size: 0.8, seed: 203, variant: 3 },
+  ]
+}
+
 /**
  * The street ends and the ground off the street. No grass: the street is a stronghold. A town wall with
  * a gate closes each end, old flagstones fill the yards, and gnarled trees break through the cobbles.
  */
-export function edgeStamps(season: SeasonId, snowy: boolean, night = false): Stamp[] {
+export function edgeStamps(season: SeasonId, snowy: boolean, night = false, bakedTrees = false): Stamp[] {
   const out: Stamp[] = []
   const spec = RENDER.edges
   const leaves = leafTones(season, snowy)
@@ -243,9 +253,7 @@ export function edgeStamps(season: SeasonId, snowy: boolean, night = false): Sta
   townWall(out, lb, -1, night, 11)
   townWall(out, rb, 1, night, 21)
   // Gnarled trees in the cracked cobbles inside each gate, and one on the mill quay.
-  gnarledTree(out, lb + 3, 6, spec.treeSize, 201, leaves)
-  gnarledTree(out, rb - 3, 6, spec.treeSize * 0.9, 202, leaves)
-  gnarledTree(out, (CANAL.gapEnd - 0.55) / U, 1.15 / U, spec.treeSize * 0.8, 203, leaves)
+  if (!bakedTrees) for (const t of edgeTrees()) gnarledTree(out, t.x / U, t.z / U, spec.treeSize * t.size, t.seed, leaves)
   barrel(out, lb + 1, 44)
   barrel(out, lb + 1.5, 48)
   barrel(out, rb - 4, 46)

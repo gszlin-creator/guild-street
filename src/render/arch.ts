@@ -8,7 +8,6 @@ import {
   RGBAFormat,
   type MeshToonMaterial,
 } from 'three'
-import type { BuildingId } from '../data/buildings'
 import { RENDER } from './config'
 import { toonMaterial, toonRamp } from './toon'
 
@@ -19,11 +18,15 @@ import { toonMaterial, toonRamp } from './toon'
 // Sun, moon and sky stay live through the toon ramp, so day, night and weather still work.
 
 /** Levels baked so far; a higher level uses the highest one available. */
-export const ARCH_LEVELS: Partial<Record<BuildingId, number[]>> = {
+/** Baked levels per model id: street buildings by id, plus props such as `tree` (levels are variants). */
+export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   tavern: [1, 2, 3],
   shrine: [1],
   alchemist: [1],
   forge: [1, 2, 3],
+  guild: [1, 2, 3],
+  market: [1, 2, 3],
+  tree: [1, 2, 3],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */
@@ -55,7 +58,7 @@ export function archEpoch(): number {
 }
 
 /** A fresh group for the building, or null while it loads (or when there is none). */
-export function archModel(id: BuildingId, level: number): { group: Group; width: number; offset: number } | null {
+export function archModel(id: string, level: number): { group: Group; width: number; offset: number } | null {
   const levels = ARCH_LEVELS[id]
   if (!levels || level <= 0) return null
   const use = [...levels].reverse().find((l) => l <= level) ?? levels[0]

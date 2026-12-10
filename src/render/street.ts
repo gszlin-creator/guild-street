@@ -4,13 +4,13 @@ import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { stampGroup } from './blocks'
-import { archEpoch, archUniforms } from './arch'
+import { archEpoch, archModel, archOn, archUniforms } from './arch'
 import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { groundStamps, streetLamps } from './ground'
-import { edgeStamps, torchFlames } from './edges'
+import { edgeStamps, edgeTrees, torchFlames } from './edges'
 import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
@@ -174,7 +174,16 @@ export class Street {
     this.builtKey = key
     this.world.clear()
     this.world.add(stampGroup(groundStamps(wet || night, snowy)))
-    this.world.add(stampGroup(edgeStamps(season, snowy, night)))
+    // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
+    const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
+    const baked = trees.length > 0 && trees.every((e) => e.m)
+    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked)))
+    if (baked) for (const { t, m } of trees) {
+      if (!m) continue
+      m.group.position.set(t.x, 0, t.z)
+      m.group.scale.setScalar(t.size * RENDER.arch.treeScale)
+      this.world.add(m.group)
+    }
     this.world.add(stampGroup(canalStamps()))
     const winter = season === 'winter' || snowy
     this.waterFrozen = snowy

@@ -107,7 +107,7 @@ export const RENDER = {
    * strength at night (scaled by the street's lamp gain and flicker). decodeGamma/gain: how the
    * baked sRGB-times-occlusion texels become linear albedo; lampGain: baked lamp pool strength.
    */
-  arch: { on: true, glow: 1.6, decodeGamma: 1.75, gain: 1.1, lampGain: 3.2, lampColor: [1.0, 0.62, 0.32], lampNight: 1.0, lampDay: 0.0 },
+  arch: { on: true, treeScale: 1.25, glow: 1.6, decodeGamma: 1.75, gain: 1.1, lampGain: 3.2, lampColor: [1.0, 0.62, 0.32], lampNight: 1.0, lampDay: 0.0 },
   rig: {
     res: 42,
     trunk: 0.32,
