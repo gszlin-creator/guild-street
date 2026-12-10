@@ -80,6 +80,21 @@ export const RENDER = {
   },
   /** Chibi heroes stand about a third as tall as a building. */
   figure: { procScale: 1.15, authoredHeight: 1.45 },
+  /** Jointed voxel heroes (rig.ts). Lengths in world units; kit scales are world units per kit voxel. */
+  rig: {
+    res: 42,
+    trunk: 0.32,
+    upperArm: 0.2,
+    foreArm: 0.18,
+    hand: 0.1,
+    thigh: 0.24,
+    shin: 0.22,
+    foot: 0.07,
+    kitHeld: 0.034,
+    /** The head a helm was drawn for, in kit voxels: width, height, depth. */
+    helmFit: [9.5, 9, 7] as [number, number, number],
+    kitBody: 0.036,
+  },
   /** [tunic, leather] for voxel heroes. */
   outfits: {
     /** Palette slots of each species' tunic and breeches, so a villager can be repainted. Empty means leave as drawn. */
