@@ -249,7 +249,159 @@ function seam(t: number, base: number): number {
 function detailPaint(species: SpeciesId, part: Part, l: Look): Paint | null {
   if (species === 'human') return humanPaint(part, l)
   if (species === 'goblin') return goblinPaint(part, l)
+  if (species === 'burrowkin') return burrowPaint(part, l)
+  if (species === 'corvi') return corviPaint(part, l)
+  if (species === 'mirefolk') return mirePaint(part, l)
+  if (species === 'stonebound') return stonePaint(part, l)
   return null
+}
+
+/** Burrowkin: badger-folk diggers. Fur streaks, a heavy leather apron with tool loops, claws, hobnailed boots. */
+function burrowPaint(part: Part, l: Look): Paint {
+  const fur = (u: number, v: number): number => (Math.floor(u * 14 + Math.sin(v * 9) * 2) % 3 === 0 ? l.skin2 : l.skin)
+  const apron = 0x7a5232
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        const du = Math.abs(u - 0.5) * 2
+        if (v < 0.13) return Math.abs(u - 0.5) < 0.06 && w > 0.85 ? BRASS : LEATHER
+        // The apron bib over the tunic, with a tool loop and a hammer handle tucked in.
+        if (w > 0.85 && du < 0.62 && v < 0.82) {
+          if (Math.abs(u - 0.32) < 0.05 && v > 0.2 && v < 0.6) return 0x8a6a48
+          if (Math.abs(v - 0.45) < 0.03) return shade(apron, 0.75)
+          return du > 0.55 ? shade(apron, 0.8) : apron
+        }
+        if (v > 0.86) return 0xeee8dc
+        if (du > 0.88) return seam(v, l.tunic)
+        return l.tunic
+      }
+    case 'pelvis':
+      return (u, v, w) => (w > 0.75 && Math.abs(u - 0.5) < 0.3 ? (v > 0.2 ? apron : null) : v > 0.55 ? l.tunic : l.pants)
+    case 'upper':
+      // Rolled-up sleeves.
+      return (u, v) => (v > 0.55 ? l.tunic : v > 0.45 ? shade(l.tunic, 1.2) : fur(u, v))
+    case 'fore':
+      return (u, v) => (v > 0.85 ? shade(l.tunic, 1.2) : fur(u, v))
+    case 'hand':
+      // Big digging claws.
+      return (u, v, w) => (v < 0.3 && w > 0.5 && Math.floor(u * 6) % 2 === 0 ? 0xe8e0d0 : l.skin2)
+    case 'thigh':
+      return (u, v, w) => (u > 0.2 && u < 0.45 && v > 0.3 && v < 0.6 && w > 0.5 ? shade(l.pants, 0.75) : Math.abs(u - 0.5) > 0.42 ? seam(v, l.pants) : l.pants)
+    case 'shin':
+      return (u, v) => (v > 0.8 ? shade(l.boots, 1.3) : v < 0.14 ? (Math.floor(u * 10) % 2 ? 0x9a948a : shade(l.boots, 0.7)) : l.boots)
+    case 'foot':
+      return (u, v, w) => (v < 0.3 ? (Math.floor(u * 8 + w * 8) % 3 === 0 ? 0x9a948a : 0x2a1e18) : l.boots)
+  }
+}
+
+/** Corvi: crow-folk. Layered feather scallops, a fringed mantle, scaly yellow shins and talons. */
+function corviPaint(part: Part, l: Look): Paint {
+  const feather = (u: number, v: number, base: number): number => {
+    const row = Math.floor(v * 9)
+    const k = (u * 6 + (row % 2) * 0.5) % 1
+    const tip = (v * 9) % 1 < 0.22 && Math.abs(k - 0.5) > 0.3
+    return tip ? shade(base, 0.7) : (v * 9) % 1 > 0.8 ? shade(base, 1.25) : base
+  }
+  const scale = 0xc8a040
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        if (v < 0.12) return Math.floor(u * 16) % 4 === 0 ? BRASS : LEATHER
+        // A satchel strap and a fringed feather mantle over the shoulders.
+        if (Math.abs(u * 0.9 - (v - 0.12)) < 0.06 && (w > 0.8 || w < 0.2)) return LEATHER
+        if (v > 0.62) return feather(u, v, l.skin)
+        return feather(u, v, l.tunic)
+      }
+    case 'pelvis':
+      return (u, v) => (v > 0.4 ? feather(u, v, l.tunic) : (Math.floor(u * 10) % 2 ? l.pants : null))
+    case 'upper':
+      return (u, v) => feather(u, v, v > 0.4 ? l.skin : l.tunic)
+    case 'fore':
+      // Feathered cuff, then bare scaly wrist.
+      return (u, v) => (v > 0.55 ? feather(u, v, l.skin) : Math.floor(v * 14) % 2 ? scale : shade(scale, 0.8))
+    case 'hand':
+      return (u, v) => (v < 0.35 ? (Math.floor(u * 5) % 2 ? 0x1a1a1e : scale) : scale)
+    case 'thigh':
+      return (u, v) => feather(u, v, v > 0.5 ? l.pants : l.skin)
+    case 'shin':
+      // Bare scaly bird legs.
+      return (u, v) => (Math.floor(v * 16 + (Math.floor(u * 4) % 2) * 0.5) % 2 ? scale : shade(scale, 0.78))
+    case 'foot':
+      // Talons.
+      return (u, v, w) => (w > 0.8 && Math.floor(u * 6) % 2 === 0 ? 0x1a1a1e : v < 0.4 ? shade(scale, 0.7) : scale)
+  }
+}
+
+/** Mirefolk: frog-folk. Spotted skin, a woven reed sash, shell beads, webbed hands and feet. */
+function mirePaint(part: Part, l: Look): Paint {
+  const spots = (u: number, v: number, w: number): number => (hashSeed(Math.floor(u * 7) + Math.floor(w * 7) * 9, Math.floor(v * 7)) > 0.8 ? shade(l.skin2, 0.8) : (v < 0.25 ? l.hair : l.skin))
+  const reed = [0xb8a860, 0x8a7a40]
+  const web = shade(l.skin, 1.25)
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        const du = Math.abs(u - 0.5) * 2
+        if (v < 0.14) return Math.floor(u * 18 + v * 40) % 2 ? reed[0] : reed[1]
+        // A diagonal reed sash, shell beads at the collar, a short mossy vest.
+        if (Math.abs(u * 0.85 - (v - 0.14)) < 0.08) return Math.floor((u + v) * 30) % 2 ? reed[0] : reed[1]
+        if (w > 0.85 && v > 0.7 && v < 0.78 && Math.floor(u * 14) % 2 === 0) return 0xf2e8d8
+        if (du > 0.45 && v > 0.2) return Math.floor(v * 12 + u * 4) % 4 === 0 ? shade(l.tunic, 0.8) : l.tunic
+        return spots(u, v, w)
+      }
+    case 'pelvis':
+      return (u, v, w) => (v > 0.5 ? (Math.floor(u * 18) % 2 ? reed[0] : reed[1]) : Math.floor(u * 9 + w * 3) % 3 === 0 ? null : l.tunic)
+    case 'upper':
+    case 'thigh':
+      return spots
+    case 'fore':
+      return (u, v, w) => (v < 0.3 && Math.floor(v * 20) % 2 ? reed[0] : spots(u, v, w))
+    case 'hand':
+      return (u, v) => (v < 0.4 && Math.floor(u * 6) % 2 ? web : l.skin2)
+    case 'shin':
+      return (u, v, w) => spots(u, v, w)
+    case 'foot':
+      return (u, v, w) => (w > 0.6 && Math.floor(u * 6) % 2 ? web : v < 0.3 ? shade(l.skin2, 0.8) : l.skin2)
+  }
+}
+
+/** Stonebound: living stone. Cracks, moss in the seams, faintly glowing carved runes, iron bands. */
+function stonePaint(part: Part, l: Look): Paint {
+  const rune = 0x7adcc8
+  const iron = 0x4a4e54
+  const rock = (u: number, v: number, w: number): number => {
+    if (Math.abs(Math.sin(u * 21 + v * 13)) < 0.07 || Math.abs(Math.sin(w * 17 - v * 9)) < 0.05) return shade(l.skin2, 0.85)
+    if (hashSeed(Math.floor(u * 6) + Math.floor(w * 6) * 7, Math.floor(v * 6)) > 0.88) return l.hair
+    return hashSeed(Math.floor(u * 4), Math.floor(v * 5) + Math.floor(w * 4) * 3) > 0.5 ? l.skin : shade(l.skin, 0.92)
+  }
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        const du = Math.abs(u - 0.5) * 2
+        // Riveted plate belt, a rune circle on the chest, a tabard down the middle.
+        if (v < 0.14) return Math.floor(u * 12) % 3 === 0 && v > 0.05 && v < 0.1 ? 0x8a8e94 : iron
+        if (w > 0.85) {
+          const r = Math.hypot(u - 0.5, (v - 0.62) * 1.2)
+          if (Math.abs(r - 0.14) < 0.025) return rune
+          if (du < 0.3 && v < 0.5) return Math.abs(du - 0.28) < 0.04 ? l.tunic2 : l.tunic
+        }
+        if (w < 0.15 && du < 0.3 && v < 0.6) return l.tunic
+        return rock(u, v, w)
+      }
+    case 'pelvis':
+      return (u, v, w) => (w > 0.8 && Math.abs(u - 0.5) < 0.15 ? l.tunic : v > 0.5 ? iron : rock(u, v, w))
+    case 'upper':
+      return (u, v, w) => (v > 0.8 ? l.hair : w > 0.85 && Math.abs(v - 0.4) < 0.03 ? rune : rock(u, v, w))
+    case 'fore':
+      return (u, v, w) => (v < 0.28 ? (Math.floor(u * 8 + w * 8) % 4 === 0 ? 0x8a8e94 : iron) : rock(u, v, w))
+    case 'hand':
+      return (u, v, w) => (v < 0.3 ? shade(l.skin2, 0.85) : rock(u, v, w))
+    case 'thigh':
+      return rock
+    case 'shin':
+      return (u, v, w) => (v > 0.75 && v < 0.88 ? iron : rock(u, v, w))
+    case 'foot':
+      return (u, v, w) => (v < 0.3 ? shade(l.skin2, 0.75) : rock(u, v, w))
+  }
 }
 
 function humanPaint(part: Part, l: Look): Paint {
@@ -568,7 +720,7 @@ export function buildRig(species: SpeciesId, look: Look): RigFigure {
     if (v > 0.86) return look.tunic2
     return look.tunic
   }), 0.5, 0, 0.5))
-  if (species === 'human' || species === 'goblin') {
+  if (species !== 'stonebound') {
     // A pouch on the belt at the right hip, flap and toggle.
     const pouch = segment(`${key}|pouch`, 0.08, 0.08, 0.06, (_u, v, w) => (v > 0.6 ? (w > 0.8 && v < 0.75 ? BONE : shade(LEATHER, 1.2)) : LEATHER), 0.5, 1, 0.5, 0.3)
     pouch.position.set(-0.15 * ts, 0.05, 0.05 * ts)
