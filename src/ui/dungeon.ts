@@ -50,7 +50,9 @@ export function caption(party: Party, beat: Beat | null): string {
   if (party.phase === 'marching') return 'Down the wet stair'
   if (party.phase === 'returning') return party.gold > 0 ? `Heading home with ${party.gold} gold` : 'Heading home'
   if (!beat) return floorName(party.floor)
+  if (beat.arrive < 1 && beat.waveIndex === 0) return `Floor ${party.floor}: ${floorName(party.floor)}`
   const alive = beat.foes.filter((f) => f.hp > 0).map((f) => f.id)
+  if (beat.boss && beat.mode === 'walk' && beat.gap < 4) return `${MONSTERS[beat.foes[beat.foes.length - 1].id].name} blocks the way`
   if (beat.mode === 'walk') return beat.gap < 3 ? `Something moves: ${listNames(beat.foes.map((f) => f.id))}` : `Pressing on through ${floorName(party.floor)}`
   if (beat.mode === 'fight') return alive.length ? `Fighting ${listNames(alive)}` : 'The last one falls'
   return 'Picking up the haul'
@@ -83,7 +85,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   const cap = el('div', 'dungeon-caption')
   const hp = el('div', 'dungeon-hp')
   const pick = el('div', 'dungeon-pick')
-  view.append(canvas, cap, hp, pick)
+  const fade = el('div', 'dungeon-fade')
+  view.append(canvas, fade, cap, hp, pick)
   panel.append(bar, view)
   dock.append(panel)
 
@@ -194,8 +197,13 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       if (stage && stage.frame(state, party, nowMs)) {
         canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       }
-      const text = caption(party, stage?.beat() ?? null)
+      const now = stage?.beat() ?? null
+      const text = caption(party, now)
       if (cap.textContent !== text) cap.textContent = text
+      const dark = now ? 1 - now.arrive : 0
+      const opacity = dark.toFixed(2)
+      if (fade.style.opacity !== opacity) fade.style.opacity = opacity
+      panel.classList.toggle('boss', Boolean(now?.boss && now.mode !== 'loot'))
     },
   }
 }
