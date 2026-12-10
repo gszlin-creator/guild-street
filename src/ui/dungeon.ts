@@ -56,6 +56,8 @@ const CHATTER_ICON: Record<string, string> = {
   injury: '✚',
   death: '☠',
   boss: '♛',
+  clear: '✓',
+  mourn: '☾',
   story: '✎',
   bond: '♥',
   rivalry: '⚔',

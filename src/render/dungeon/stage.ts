@@ -288,7 +288,7 @@ export class DungeonStage {
         lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
-        if (i < 2 && strike > 0.5 && this.lastPeak[i] !== peakAt) {
+        if (i < 2 && strike >= L.swing.contact && this.lastPeak[i] !== peakAt) {
           this.lastPeak[i] = peakAt
           this.onHeroHit(i)
         }

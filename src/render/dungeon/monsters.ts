@@ -150,7 +150,7 @@ export function makeMonster(id: MonsterId): Monster {
       }
       // Knocked back a little when hit, and a white flash.
       body.position.z -= p.hurt * 0.12
-      for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? FLASH : BLACK).multiplyScalar(p.hurt * 0.3)
+      for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? FLASH : BLACK).multiplyScalar(p.hurt * 0.2)
       // The fall: tip away from the party, sink, and shrink out.
       const f = p.fallen
       fall.rotation.x = -f * 1.25

@@ -297,3 +297,4 @@ Branch `agent/claude-jointed-heroes`.
 ### 2026-12-10 (dungeon panel: chatter bubbles)
 
 - Bubbles now read `party.chatter` directly (hero traits phase 1). On first sight of a party a line shows only if it is under 4.5 s old in sim time.
+- Jointed heroes checked in the panel. The hit spark and the foe's flinch now fire at strike 0.42 (`DUNGEON_LOOK.swing.contact`), inside the rig's frozen contact (0.4 to 0.52). Icons for the coming chatter kinds `clear` (✓) and `mourn` (☾). Foe hit flash softened.
