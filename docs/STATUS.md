@@ -430,3 +430,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 - `npm run sim:traits -- 120 8`: no quirk outside its band. Highest are scavenger +9.2% gold (veteran trio), packrat +7.4%, doorfirst +2.9% gold and +2.4% floors, jumpy +2.1% floors; lampkeeper is the weakest at −2.4% floors. No numbers changed.
 - Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.
+- 2026-12-10 22:40 (claude): HANDOFF refreshed before a usage pause: PR 2 conflict-free, street-arch branch state and next steps.

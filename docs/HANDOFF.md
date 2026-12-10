@@ -28,16 +28,20 @@ A phone-first idle guild game that is a cosy voxel diorama. The player keeps one
 
 Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). Balance is tuned (sim:progress, 6 seeds, 21 days): idle / regular / keen player beats the Cellar King on day 2.8 / 2.7 / 2.5, the Abbess on day 10.6 / 9.2 / 7.5, and wears a full tier 5 set on day 11.1 / 9.7 / 6.8; buildings max on day 7.6 / 7.7 / 6.2. Knobs: `src/data/balance.ts` (floor and rest timers, `xpToNext`, `TRAITS.quirkGapDays`), threat in `src/data/dungeon.ts`, building gold in `src/data/buildings.ts`. The trait harness (`npm run sim:traits -- 120 8`) shows no quirk outside its band. Open: no item icons exist in the stock UI; keen players finish about 3 days before idle ones. All 13 dungeon monsters are sculpted (`src/render/dungeon/creatures.ts`). The dungeon panel's fight plane (floor, wall, pillars, props, chapel pews and bell, clutter) is sculpted in `src/render/dungeon/sculptEnv.ts` with baked occlusion in vertex colours. Monsters have keyframed strike and hit clips (`strikeEnvelope`). Equipment is 4 slots x 5 tiers, race-styled, for all six species.
 
-## Open PRs
+## Open PRs and branches
 
-- PR 2: architecture and environment guide. Being rewritten to the direction above. Do not merge as is.
+- PR 2: architecture and environment guide v2 (rugged-not-leaning, overgrowth from stonework, clutter kit, baked lighting, density by depth) plus studies in `docs/art/arch-*.png`. Conflicts resolved 2026-12-10 22:30; ready for George to merge.
 - PR 3: world sheet (draft). Needs George's read.
 - PR 4: sculpted species as the default in-game figures. CI green, ready to merge once George says so.
+- Branch `agent/claude-street-arch` (no PR yet, not for merging until George reviews screenshots in `/art-mockups/street-arch/` in project files): the whole street at study detail. Built on `agent/claude-street-layout` + PR 4.
+  - Offline bake `scripts/arch/` (`npm run arch:build [id ...]`): SDF parts at res 80 (trees 64), sky occlusion + cavity + warm bounce baked into an atlas, the building's own lamps in atlas alpha, greedy-merged quads, written to `public/models/arch/<id>-<level>.bin.gz` (~0.2-1.3 MB, 25-140k triangles each).
+  - Loader `src/render/arch.ts`: sun, moon and hemisphere stay live (toon), baked lamp light scales with night; `?arch=0` falls back to the old block models. Knobs in `RENDER.arch`.
+  - Done: tavern, guild hall, forge, market (levels 1-3), shrine (golem ruin) and alchemist (rickety stack) at level 1, gnarled trees (3 variants), barge. Plots widened (guild 29, tavern 28, alchemist 34, forge 25, market 28, shrine 26 blocks), cellar stair 1.7 and quay 1.8 wide, canal gap 5.0. Tests, lint, build, playtest pass.
 
 ## Next steps, in order
 
-1. Finish the architecture guide (PR 2) and do building studies.
-2. New street layout: yards, workstations, the quay and a descending cellar stairway.
+1. Street-arch branch: still at old block fidelity are the gate house (and its cellar stair head), the mill and its wheel, the yard props (tavern tables, forge anvil, alchemist bench, quay crates) and the street floor (should be finer and uneven). Bake them the same way, then levels 2-3 for shrine and alchemist (clutter passes from `mock/arch.ts` `detailPass*`).
+2. Check the street on the 12 viewports (`scripts/viewports.mjs`), then send George a whole-street day/night set and open a PR when he's happy. Trees lost their seasonal leaf tints when baked; consider a per-season variant.
 3. Dungeon panel: far layers behind the back wall at the coarser density, and stained glass beyond stamps.
 4. Then the economy and 3rd party slot items listed in STATUS.
 
