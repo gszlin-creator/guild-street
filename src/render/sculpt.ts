@@ -128,30 +128,35 @@ export function limb(key: string, a: V3, b: V3, ra: number, rb: number, paint: (
   return sculpt(key, field, lo, hi)
 }
 
-export interface EyeStyle {
-  /** Half-width and half-height of the eye on the face plane. */
-  size: [number, number]
-  iris: number
-  pupil: number
-  white: number
-  lid: number
+/**
+ * Eye language (docs/ART-STYLE.md). (ex, ey) is the point relative to the eye centre on a face looking down +z,
+ * `side` is -1 or 1 so the glint mirrors, `k` scales the eye (1 = goblin-size head at res 100).
+ * Each returns a colour, or null where the point is not part of the eye.
+ */
+/** Almond (humans, friendly races): cream almond tilted up at the outer corner, coloured iris, dark pupil, glint, lid crease. */
+export function eyeAlmond(ex: number, ey: number, side: number, iris: number, crease: number, k = 1): number | null {
+  const t = ey - side * ex * 0.25
+  const h = 0.018 * k * Math.sqrt(Math.max(0, 1 - (ex / (0.029 * k)) ** 2))
+  if (t > h && t < h + 0.008 * k && Math.abs(ex) < 0.027 * k) return crease
+  if (Math.abs(t) > h) return null
+  if (Math.hypot(ex - side * 0.006 * k, ey - 0.007 * k) < 0.005 * k) return 0xfff4d8
+  if (Math.abs(ex) < 0.007 * k) return 0x3a1a0c
+  if (Math.abs(ex) < 0.015 * k) return iris
+  return 0xe6dab6
 }
 
-/**
- * Painted JRPG eye at (cx, cy) on a face that looks down +z: dark upper half, coloured lower half,
- * a big highlight up and out plus a small lower glint, a white sliver either side and a lid line.
- * `side` is -1 or 1 so the highlights mirror. Returns a colour or null if (x, y) is not part of the eye.
- */
-export function eyePaint(x: number, y: number, cx: number, cy: number, side: number, e: EyeStyle): number | null {
-  const ex = x - cx, ey = y - cy
-  const [w, h] = e.size
-  const r = Math.hypot(ex / w, ey / h)
-  if (ey > h * 0.96 && ey < h * 1.28 && Math.abs(ex) < w * 1.22) return e.lid
-  if (r < 1) {
-    if (Math.hypot(ex - side * w * 0.38, ey - h * 0.48) < w * 0.42) return 0xffffff
-    if (Math.hypot(ex + side * w * 0.33, ey + h * 0.56) < w * 0.33) return 0xfff0c0
-    return ey > -h * 0.16 ? e.pupil : e.iris
+/** Slit (goblins, monsters): heavy upper lid over a glowing iris with a slit pupil and a small glint. */
+export function eyeSlit(ex: number, ey: number, side: number, iris: number, lid: number, k = 1): number | null {
+  if (ey > 0.003 * k && ey < 0.013 * k && Math.abs(ex) < 0.029 * k) return lid
+  if (Math.hypot(ex / (0.026 * k), ey / (0.02 * k)) < 1 && ey <= 0.003 * k) {
+    if (Math.hypot(ex - side * 0.011 * k, ey + 0.002 * k) < 0.005 * k) return 0xfff4d0
+    return Math.abs(ex) < 0.005 * k ? 0x2a140a : iris
   }
-  if (r < 1.35 && Math.abs(ey) < h * 0.8) return e.white
   return null
+}
+
+/** Bead (tiny creatures): small dark-brown eye with one warm glint. */
+export function eyeBead(ex: number, ey: number, side: number, k = 1): number | null {
+  if (Math.hypot(ex - side * 0.005 * k, ey - 0.008 * k) < 0.0055 * k) return 0xfff4d8
+  return Math.hypot(ex / (0.015 * k), ey / (0.019 * k)) < 1 ? 0x2a1a10 : null
 }

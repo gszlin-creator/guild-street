@@ -62,8 +62,7 @@ George wants a strong fantasy feel. **Don't anthropomorphise other races or mons
   - **Slit (C)** for goblins and monsters: a heavy upper lid over a glowing iris with a slit pupil and a
     small glint.
   - Bead (A) is a fallback for tiny creatures: a small dark-brown eye with one warm glint.
-  - `eyePaint()` in the kit still draws the older big eye, so use the shapes in `docs/art/goblin-sculpt.ts`
-    (`eyeStyle`) until it is updated.
+  - Kit functions: `eyeAlmond`, `eyeSlit` and `eyeBead` in `src/render/sculpt.ts`.
 - Brows are thick and angled to give expression (cheeky, angry, worried). They do most of the acting.
 - A grin or mouth line curves at the corners. Small tusks or teeth poke up from the lower lip where the species fits.
 - Add blush spots on the cheeks for living creatures.
