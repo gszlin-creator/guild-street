@@ -375,6 +375,26 @@ Branch `agent/claude-hero-stories`.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
 
+### 2026-12-10 (sculpted heroes and villagers behind a flag)
+
+Branch `agent/claude-sculpted-heroes`, for review (not merged).
+
+- `?figures=sculpt` (or `RENDER.figures = 'sculpt'`, default `'rig'`) builds heroes, hirelings and villagers from the six sculpted species in `src/render/species/` (`kit.ts` shared roles, tier paint and class accents; `shield.ts` the shared buckler) through `src/render/sculpted.ts`. `makeFigure` keeps the same `Figure` contract, so the street, gallery and dungeon panel need no change. The body is handed to motion.ts as a `RigFigure` with the game's joint names; the species weapon sits on `wristR`, the buckler on `wristL`, and `heldLines` tells `bladeLine` where the blade is for the swing smear.
+- Sizes (`RENDER.sculpt.height`): goblin 1.0, human 1.25, burrowkin 0.9, mirefolk 1.15, corvi 1.4, stonebound 1.8. Feet are put back on y = 0 after every pose from each species' sole points.
+- Kit tiers are interim: each species keeps its signature weapon, and tier shows only as paint on the weapon, buckler and armour roles (scrap rust/brown, iron grey, cellar-steel blue with brass, crown steel with gold, drowned sea-green with pearl). Helm tier is not shown. The old `.vox` kit is not mounted in sculpt mode; `setGlow` does nothing yet (no glowing tier 5 kit). Per-tier sculpted kit is the next step.
+- Polish from George's review, in both `src/render/species/` and `mock/`: corvi base feather lighter, sheen only on a thin band of some feather edges, no per-voxel crest speckle; stonebound moss only as small patches near top edges. Renders: `art-mockups/species/corvi-lineup-v2.png`, `stonebound-lineup-v2.png`.
+- Dungeon panel spaces heroes by width (`DUNGEON_LOOK.party.footprint`; rig spacing unchanged). Street: the fifth and sixth heroes at home no longer stand inside the first and second; sculpted figures use `RENDER.hero.homeSpreadSculpt`. `PLAYTEST_QUERY=figures=sculpt npm run playtest` runs the playtest with the flag (passes, as does the default run).
+- Cost (node, one desktop core, first build of body + weapon; repaints share geometry): goblin 25k triangles / 0.17 s, human 29k / 0.09 s, burrowkin 49k / 0.41 s, corvi 50k / 0.48 s, mirefolk 44k / 0.18 s, stonebound 174k / 1.44 s. The old rig is 22–25k triangles and about 0.04 s. Villagers include all six species, so the first sculpt-mode street load voxelises everything (about 2.8 s on desktop, likely 3–5x that on a phone, on the main thread).
+- Open (proposal, not done): stonebound is too heavy for phones at `RENDER.sculpt.res` 100. Options: a per-species res (stonebound at 70 would be roughly half the triangles), build the villagers a few frames apart or in a worker, and cache voxelised parts. Burrowkin can still be hidden behind a stonebound in the home cluster.
+- Shots: `art-mockups/sculpted-ingame/`.
+
+### 2026-12-10 20:40 — sculpted figures on by default (claude)
+- George approved the six-species lineup and rigging (19:54). `RENDER.figures` is now `'sculpt'`; `?figures=rig` brings back the old rig for one load.
+- `RENDER.sculpt.resBy` sets a per-species res; stonebound builds at 72 (89k triangles / 0.79 s, was 174k / 1.44 s). `withRes()` in sculpt.ts scopes it.
+- Townsfolk join one per frame (`stepTownsfolk` builds them), so their bodies no longer stall the first street frame.
+- Dungeon panel: a hero's swing lunge is capped (`slack`) so it no longer steps inside the hero ahead.
+- Still open: home cluster can hide a burrowkin behind a stonebound (layout work moves idle heroes to stations), per-tier sculpted kit, `setGlow`, main bundle >500 kB warning.
+
 ## 2026-12-10 — Dungeon monsters: sculpted chapel set
 - Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
 - Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.
