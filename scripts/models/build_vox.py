@@ -39,6 +39,10 @@ PALETTE = {
     24: (196, 164, 96, 255),  # shield boss
     25: (122, 78, 42, 255),  # shield wood
     26: (222, 128, 112, 255),  # blush
+    59: (226, 206, 92, 255),  # yellow eye
+    60: (150, 34, 30, 255),  # red pupil
+    61: (92, 118, 52, 255),  # wart
+    62: (226, 214, 176, 255),  # tusk
 }
 
 
@@ -183,45 +187,95 @@ def goblin() -> None:
     for x0 in (3, 13):
         g.fill(x0, 4, 12, x0 + 2, 7, 15, 18)
         g.fill(x0, 4, 9, x0 + 2, 6, 12, 16)
-        g.fill(x0, 4, 7, x0 + 2, 7, 9, 17)
-    # Big round head.
-    round_box(g, 4, 1, 15, 14, 9, 25, 16, 2)
-    round_box(g, 5, 2, 25, 13, 8, 26, 16, 2)
-    # Ears: long, tapering, tipped up.
-    for z, reach in ((19, 3), (20, 4), (21, 3), (22, 2), (23, 1)):
+        g.fill(x0, 4, 7, x0 + 2, 8, 9, 17)
+        g.set(x0 + (0 if x0 < 9 else 1), 8, 8, 62)  # a claw
+    # Big lumpy head, pushed forward a little (a hunch), with a heavy jaw.
+    round_box(g, 4, 2, 15, 14, 9, 25, 16, 2)
+    round_box(g, 5, 3, 25, 13, 8, 26, 16, 2)
+    g.fill(5, 3, 15, 13, 10, 18, 17)  # jaw juts past the face
+    g.fill(6, 3, 14, 12, 7, 15, 17)  # neck stoop
+    # Ears: long, drooping at the tips, with a notch bitten out of the left.
+    for z, reach in ((18, 2), (19, 4), (20, 5), (21, 4), (22, 2)):
         g.fill(4 - reach, 4, z, 4, 6, z + 1, 16)
         g.fill(14, 4, z, 14 + reach, 6, z + 1, 16)
-    g.fill(2, 5, 20, 4, 6, 22, 17)
-    g.fill(14, 5, 20, 16, 6, 22, 17)
-    # Little pointed cap.
+    g.set(0, 4, 18, 16)
+    g.set(0, 5, 18, 16)
+    g.set(17, 4, 18, 16)
+    g.cells.pop((1, 4, 20), None)
+    g.cells.pop((1, 5, 20), None)
+    g.fill(2, 5, 19, 4, 6, 22, 17)
+    g.fill(14, 5, 19, 16, 6, 22, 17)
+    # Scruffy cap, slumped to one side.
     round_box(g, 5, 2, 24, 13, 8, 26, 18, 2)
-    round_box(g, 7, 3, 26, 11, 7, 27, 18, 1)
-    g.fill(8, 4, 27, 10, 6, 28, 18)
-    # Face: big eyes with a light, blush, a button nose, a small grin with one fang.
+    round_box(g, 6, 3, 26, 10, 7, 27, 18, 1)
+    g.set(6, 4, 27, 18)
+    g.set(5, 4, 27, 18)
+    # Uneven eyes: a big yellow one with a red pupil, a squinting smaller one.
+    g.fill(5, face, 20, 8, face + 1, 23, 59)
+    g.fill(6, face, 21, 7, face + 1, 23, 60)
+    g.fill(10, face, 21, 12, face + 1, 22, 59)
+    g.set(11, face, 21, 60)
+    g.fill(5, face, 23, 8, face + 1, 24, 17)  # heavy brow
+    g.fill(10, face, 22, 13, face + 1, 23, 17)
+    # Long hooked nose, drooping over the lip.
+    g.fill(8, face, 18, 10, face + 1, 21, 17)
+    g.fill(8, face + 1, 18, 10, face + 2, 20, 17)
+    g.fill(8, face + 2, 17, 10, face + 3, 19, 17)
+    g.set(9, face + 3, 17, 17)
+    # Wide mouth with an underbite: two tusks poke up past the upper lip.
+    g.fill(7, face + 1, 16, 12, face + 2, 17, 20)
+    g.set(7, face + 1, 17, 62)
+    g.set(11, face + 1, 17, 62)
+    g.set(11, face + 1, 18, 62)
+    # Warts.
+    g.set(12, face, 19, 61)
+    g.set(5, face, 18, 61)
+    g.set(13, 6, 24, 61)
+    # Stretch it lankier, closer to the reference: legs four voxels longer,
+    # the arms two longer, the head about a third of the height.
+    lift = 4
+    stretched = {}
+    for (x, y, z), c in g.cells.items():
+        if z >= 8:
+            stretched[(x, y, z + lift)] = c
+        else:
+            stretched[(x, y, z)] = c
     for x0 in (6, 10):
-        g.fill(x0, face, 19, x0 + 2, face + 1, 22, 20)
-    g.set(6, face, 21, 21)
-    g.set(11, face, 21, 21)
-    g.set(5, face, 18, 26)
-    g.set(12, face, 18, 26)
-    g.set(9, face + 1, 18, 17)
-    g.fill(8, face, 17, 11, face + 1, 18, 20)
-    g.set(7, face, 18, 20)
-    g.set(11, face, 18, 20)
-    g.set(10, face, 17, 21)
+        for z in range(8, 8 + lift):
+            for x in range(x0, x0 + 2):
+                for y in range(4, 6):
+                    stretched[(x, y, z)] = 17
+    # Redraw the arms at the new length: sleeve, long green forearm, big hand, a claw.
+    for key in [k for k in stretched if (k[0] < 5 or k[0] >= 13) and k[2] < 20]:
+        del stretched[key]
+    for x0 in (3, 13):
+        for x in range(x0, x0 + 2):
+            for z in range(16, 19):
+                for y in range(4, 7):
+                    stretched[(x, y, z)] = 18
+            for z in range(11, 16):
+                for y in range(4, 6):
+                    stretched[(x, y, z)] = 16
+            for z in range(9, 11):
+                for y in range(4, 8):
+                    stretched[(x, y, z)] = 17
+        stretched[(x0 + (0 if x0 < 9 else 1), 8, 10)] = 62
+    g.cells = stretched
+    sz += lift
+    g.sz = sz
     meta = {
         "emissive": [],
         "sockets": {
-            "handR": [3, 5, 8],
-            "handL": [14, 5, 8],
-            "head": [9, 5, 25],
+            "handR": [3, 5, 10],
+            "handL": [14, 5, 10],
+            "head": [9, 5, 29],
         },
         "parts": {
-            "legR": {"box": [5, 0, 0, 9, 10, 8], "pivot": [7, 5, 8]},
-            "legL": {"box": [9, 0, 0, 14, 10, 8], "pivot": [11, 5, 8]},
-            "armR": {"box": [2, 0, 6, 5, 10, 15], "pivot": [4, 5, 14]},
-            "armL": {"box": [13, 0, 6, 16, 10, 15], "pivot": [14, 5, 14]},
-            "head": {"box": [0, 0, 15, 18, 10, 28], "pivot": [9, 5, 15]},
+            "legR": {"box": [5, 0, 0, 9, 10, 12], "pivot": [7, 5, 12]},
+            "legL": {"box": [9, 0, 0, 14, 10, 12], "pivot": [11, 5, 12]},
+            "armR": {"box": [2, 0, 8, 5, 10, 19], "pivot": [4, 5, 18]},
+            "armL": {"box": [13, 0, 8, 16, 10, 19], "pivot": [14, 5, 18]},
+            "head": {"box": [0, 0, 18, 18, 11, 32], "pivot": [9, 5, 19]},
         },
     }
     write_vox(ROOT / "heroes" / "goblin.vox", sx, sy, sz, g.cells, meta)
@@ -267,7 +321,7 @@ def helmet() -> None:
 
 
 if __name__ == "__main__":
-    inn()
+    # Buildings, including the tavern, come from build_town.py now. inn() stays as the first sketch.
     goblin()
     knife()
     shield()

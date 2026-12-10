@@ -82,3 +82,12 @@ George picked a slim, cute style (about three heads tall, thin limbs, oversized 
 - MODELS.md should mention `parts` the next time someone edits it.
 
 Next: buildings, using George's references (warm golden-hour voxel town, clay tile roofs, dense detail).
+
+### 2026-12-10 (buildings)
+
+- `scripts/models/build_town.py` writes every building and level (`<id>-<level>.vox`) in the warm voxel-town style George picked: stone plinths, plaster in several colours, clay tile and slate roofs, shutters, flower boxes, lanterns, bell tower, copper dome. Two voxels per building block. The tavern now comes from here, not `build_vox.py`.
+- Building `.json` can list `lamps` in voxel coordinates; `plots.ts` turns them into point lights. Authored windows are tinted down by day (`RENDER.dayGlass`).
+- The inn name sign is now sized to the tavern's hanging board (`RENDER.sign`).
+- Goblin made uglier (hooked nose, tusks, uneven yellow eyes, warts, notched ears) and lankier (head about a third of the height), per George.
+
+Open: the forge fire is dimmed by day along with the windows (one glow mesh per model); the empty-plot stake is still procedural; the procedural `buildings.ts` models are now only a fallback.

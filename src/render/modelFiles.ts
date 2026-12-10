@@ -5,8 +5,21 @@ import type { Hero } from '../sim/types'
 import { cropVox, parseVox, voxObject, type VoxMeta, type VoxModel } from './vox'
 import { Group } from 'three'
 
+/** Written by scripts/models/build_town.py. A missing level falls back to the procedural model. */
 export const BUILDING_VOX: Partial<Record<BuildingId, Partial<Record<number, string>>>> = {
-  tavern: { 1: 'buildings/tavern-1.vox' },
+  guild: levels('guild', 3),
+  tavern: levels('tavern', 3),
+  alchemist: levels('alchemist', 3),
+  forge: levels('forge', 3),
+  market: levels('market', 3),
+  shrine: levels('shrine', 2),
+  gate: levels('gate', 1),
+}
+
+function levels(id: BuildingId, top: number): Record<number, string> {
+  const out: Record<number, string> = {}
+  for (let level = 1; level <= top; level++) out[level] = `buildings/${id}-${level}.vox`
+  return out
 }
 
 export const HERO_VOX: Partial<Record<SpeciesId, string>> = {

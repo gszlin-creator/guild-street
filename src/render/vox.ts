@@ -24,6 +24,8 @@ export interface VoxMeta {
   sockets?: Record<string, [number, number, number]>
   /** Moving parts of a hero, in voxel coordinates (x, y, z-up). `box` is [x0, y0, z0, x1, y1, z1), `pivot` is the joint. */
   parts?: Record<string, VoxPart>
+  /** Point lights, in voxel coordinates (x, y, z-up). */
+  lamps?: [number, number, number][]
 }
 
 export interface VoxPart {

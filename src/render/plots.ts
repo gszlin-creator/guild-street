@@ -1,4 +1,4 @@
-import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
@@ -38,23 +38,25 @@ export function assemblePlots(
     const model = buildingModel(plot.id, level, night, winter)
     const group = new Group()
     group.position.x = plot.x
-    const authored = placeAuthored(plot.id, level)
-    group.add(authored ?? stampGroup(model.stamps))
+    const authored = placeAuthored(plot.id, level, night)
+    group.add(authored ? authored.group : stampGroup(model.stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
     scaffold.position.x = plot.x
     scaffold.visible = rising
     world.add(group, scaffold)
     roots.set(plot.id, { model: group, scaffold })
     if (authored) {
-      const lamp = RENDER.authoredLamp
-      lamps.push({
-        x: plot.x + FOOT[plot.id].w * U * lamp.xScale,
-        y: lamp.y,
-        z: lamp.z,
-        color: lamp.color,
-        intensity: lamp.intensity,
-        distance: lamp.distance,
-      })
+      const spec = RENDER.authoredLamp
+      for (const [lx, ly, lz] of authored.lamps) {
+        lamps.push({
+          x: plot.x + lx * authored.scale,
+          y: lz * authored.scale,
+          z: ly * authored.scale + RENDER.lanternOut * 0.5,
+          color: spec.color,
+          intensity: spec.intensity,
+          distance: spec.distance,
+        })
+      }
     } else {
       for (const lamp of model.lamps) {
         lamps.push({
@@ -89,13 +91,19 @@ export function raisePlots(roots: Map<BuildingId, PlotNode>, state: GameState): 
   }
 }
 
-function placeAuthored(id: BuildingId, level: number): Group | null {
+function placeAuthored(id: BuildingId, level: number, night: boolean): { group: Group; scale: number; lamps: [number, number, number][] } | null {
   const file = BUILDING_VOX[id]?.[level]
   if (!file) return null
   const placed = instantiate(file)
   if (!placed) return null
-  placed.group.scale.setScalar((FOOT[id].w * U) / placed.size[0])
-  return placed.group
+  const scale = (FOOT[id].w * U) / placed.size[0]
+  placed.group.scale.setScalar(scale)
+  if (!night) {
+    placed.group.traverse((node) => {
+      if (node instanceof Mesh && node.material instanceof MeshBasicMaterial) node.material.color.setHex(RENDER.dayGlass)
+    })
+  }
+  return { group: placed.group, scale, lamps: placed.meta.lamps ?? [] }
 }
 
 function signMesh(name: string, plotX: number): Mesh {

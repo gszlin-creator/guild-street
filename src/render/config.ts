@@ -47,7 +47,7 @@ export const RENDER = {
   fill: { color: 0xffc080, night: 4, day: 0, y: 2.4, z: 4.2, distance: 18, decay: 2 },
   sun: { dayX: -6, duskX: 10, nightY: 6, dayY: 14, z: 8 },
   fog: { boot: 0x1a2433, bootDensity: 0.038, fog: 0.05, storm: 0.035, night: 0.026, day: 0.011 },
-  exposure: { night: 1.1, dusk: 1.1, day: 0.9 },
+  exposure: { night: 1.0, dusk: 0.95, day: 0.9 },
   hemi: { bootSky: 0xd5e2f4, bootGround: 0x5a4034, boot: 0.85, night: 0.3, dusk: 0.6, day: 0.75, ground: 0x6a4a3a },
   sunBoot: { color: 0xfff0dc, power: 1.7 },
   lampBoot: { color: 0xffb060, distance: 8, decay: 2 },
@@ -104,8 +104,11 @@ export const RENDER = {
     spacing: 4.5,
     origin: 2,
   },
-  sign: { x: 0.7, y: 1.55, z: 2.7, width: 2.05, height: 0.72 },
-  authoredLamp: { xScale: 0.32, y: 1.7, z: 3.3, color: 0xffb060, intensity: 7, distance: 8 },
+  /** The inn's name, painted over the board on tavern-*.vox. */
+  sign: { x: 0.52, y: 1.24, z: 2.73, width: 0.98, height: 0.5 },
+  /** Authored windows glow at night. By day they are tinted down to read as glass. */
+  dayGlass: 0x5a6470,
+  authoredLamp: { xScale: 0.32, y: 1.7, z: 3.3, color: 0xffb060, intensity: 3.5, distance: 5 },
   scaffold: { min: 0.2, span: 0.8 },
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
@@ -143,7 +146,7 @@ export const RENDER = {
     glow: 0xffa040,
     glowStrength: 3,
     light: 0xff9a40,
-    intensity: 40,
+    intensity: 26,
     distance: 10,
   },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
