@@ -144,7 +144,7 @@ async function drag(page, direction) {
   const canvas = page.locator('[data-testid="street-canvas"]')
   const box = await canvas.boundingBox()
   if (!box) throw new Error('street canvas has no box')
-  const y = box.y + box.height * 0.55
+  const y = box.y + box.height * 0.45
   const from = direction === 'left' ? box.x + box.width * 0.78 : box.x + box.width * 0.22
   const to = direction === 'left' ? box.x + box.width * 0.22 : box.x + box.width * 0.78
   await page.mouse.move(from, y)
