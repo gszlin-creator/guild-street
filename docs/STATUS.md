@@ -403,3 +403,14 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Townsfolk join one per frame (`stepTownsfolk` builds them), so their bodies no longer stall the first street frame.
 - Dungeon panel: a hero's swing lunge is capped (`slack`) so it no longer steps inside the hero ahead.
 - Still open: home cluster can hide a burrowkin behind a stonebound (layout work moves idle heroes to stations), per-tier sculpted kit, `setGlow`, main bundle >500 kB warning.
+
+## 2026-12-10 — Dungeon monsters: sculpted chapel set
+- Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
+- Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.
+### 2026-12-10 (balance: stage 4)
+
+- Cellars floors 5–8 threat 105/180/255/380 (King now falls on day 2.8 for idle, 2.7 regular, 2.5 keen; Abbess and tier 5 times barely moved: idle d10.6 / full set d11.1, regular d9.2 / d9.7, keen d7.5 / d6.8). Pacing test King window game day 5–24.
+
+## 2026-12-10 — Dungeon monsters: all 13 sculpted
+- Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
+- Next: keyframed attack/hit clips per monster, then panel environment fidelity.
