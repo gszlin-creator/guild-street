@@ -155,3 +155,15 @@ Branch `agent/claude-ui-flares`.
 - The Detail/Simple toggle moved out of the HUD into Ledger, as a Graphics card with the save buttons. The HUD is now one row: clock, goal chip, gold, and Debug only in dev. The dock top is the CSS var `--dock-top` (64px) so the dungeon panel never sits under HUD buttons.
 - The ledger is a ruled list. The goal dropdown is at least 250px wide. Toasts appear mid-street instead of over the dock.
 - Empty error lines no longer draw a red bar on the naming modal.
+
+### 2026-12-10 (town life: background, street ends, depth fade)
+
+Branch `agent/claude-town-life`.
+
+- Villagers (`townsfolk.ts`) are any of the six species, using the kit thread's hero models with no kit. `RENDER.outfits.clothSlots` names each species' tunic and breeches slots; `outfit()` in `figures.ts` repaints them from `RENDER.outfits.town` by seed. Heroes are no longer recoloured.
+- `build_vox.py` no longer draws the other species (that is `build_heroes.py` now); it keeps the goblin and the first gear.
+- Background (`city.ts`): each row is gabled, jettied houses with stepped voxel roofs, towers, chimneys and trees on a grass strip, coloured per instance (`RENDER.city.walls/roofs/leaves`). A fourth, slowest layer has rolling hills and a hilltop keep.
+- Street ends (`edges.ts`, new): cobbles thin out raggedly at `streetBounds()`, a dirt track with ruts carries on into grass, with dry-stone walls, fences, voxel trees (`voxTree`), flowering bushes, barrels and a signpost. Back gardens get hedges and a few trees between plots. Leaves follow the season. The dark hole in front of the gate is packed earth.
+- Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
+
+Next: funkier, less generic buildings; moving water in the street gutter.
