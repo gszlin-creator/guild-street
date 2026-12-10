@@ -8,7 +8,9 @@ import { syncOnboard } from './onboard'
 import { talk } from './talk'
 import { earn } from './earn'
 import { tellStory } from './story'
-import { selfMul } from './traits'
+import { QUIRKS } from '../data/traits'
+import { selfMul, turnFlaws } from './traits'
+import { dayIndex } from './time'
 import { loseMorale, partyAdd } from './traits'
 import { restDuration } from './derive'
 import type { GameState, Hero, Party, Recap } from './types'
@@ -100,6 +102,13 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
     if (warmth) hero.morale = Math.min(100, hero.morale + warmth)
     hero.voice = talk(state, hero, 'home', { party: alive }) || hero.voice
     earn(state, null, hero, { on: 'home', unfed: !fed }, recap)
+    if (party.story.cleared > 0) {
+      const turned = turnFlaws(hero, dayIndex(state.timeMs), party.story.boss)
+      if (turned) {
+        say(state, recap, `${hero.shortName} is not ${QUIRKS[turned.from].name.toLowerCase()} any more: ${QUIRKS[turned.to].name}.`, 'moment', { offlineToo: true, moment: true })
+        remember(hero, `Got over being ${QUIRKS[turned.from].name.toLowerCase()}, and came out ${QUIRKS[turned.to].name.toLowerCase()}.`)
+      }
+    }
     if (hero.record.clears >= 5) remember(hero, 'Knows the Cellars better than the street.')
     if (hero.record.firstDoor >= 3) remember(hero, 'Often first through the door.')
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')

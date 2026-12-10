@@ -421,9 +421,17 @@ What the first harness runs showed (60 seeds, 8 hours): every quirk lands within
 - **Run story.** Each party carries `party.story` (`RunStory` in `src/sim/types.ts`): floors cleared, hunger, bruises, lowest hp per hero, who shielded whom, runner timing, kit found, the retreat and its caller, deaths, first-ever floors, weather, nemesis and payback.
 - **Beats.** `src/data/beats.ts` holds 17 beats with scores and texts; `src/sim/story.ts` picks each hero's best one at home, writes it to their history (now 10 lines), pins it if it scores 7 or more, and puts the run's best in the ledger and away recap. Plaques for the dead add the pinned line.
 - **Nemesis.** Three retreats from the same floor start a nemesis; clearing it later is a Payback beat.
-- **Catalogue.** 25 quirks (8 original, 17 new) and 9 flaws, earned on clear, retreat, injury, home or a partymate's death (`EarnRule.on`). Seven flaws turn into a virtue after a set number of clears (`becomes`), in the same slot; the hero card counts down. Virtues need `TRAITS.quirkGap` (35) clears between them; flaws come when the bad thing happens. 8 lasting injuries (4 new: cracked ribs, bad eye, burned hand, night terrors), 8 scars.
+- **Catalogue.** 25 quirks (8 original, 17 new) and 9 flaws, earned on clear, retreat, injury, home or a partymate's death (`EarnRule.on`). Seven flaws turn into a virtue after a set number of game days with a run (`becomes.days`, counted once a day at home), in the same slot; the hero card counts down. Virtues need `TRAITS.quirkGapDays` (3) game days between them; flaws come when the bad thing happens. Both were first paced by floors; the gameplay thread's sim showed two Keep-delving parties clear about 700 floors a day, so pacing moved to game days. 8 lasting injuries (4 new: cracked ribs, bad eye, burned hand, night terrors), 8 scars.
 - **Shrine tending.** `tendHero()` in `actions.ts`, a button on the hero card: level 1 leaves a scar (30 gold), level 2 heals fully (60 gold), plus half an hour of rest.
 - **Epithets.** `src/sim/epithet.ts` derives a title from the record (Kingbreaker, Twice-returned, the Unbitten, of the Understreet...). Shown under the name.
 - New channels: rest, xp, foodSave, retreatKeep; self-scope injuryTaken.
 
 Harness (40 seeds, 6 hours, in `harness-phase3.txt`): nearly every trait lands within ±5% of control, which is about the seed noise at this size. Bright kettle (+4% to +7%) and Door-first (+3%) sit at the top of the common band. Two things to know when tuning: parties on Keep delving are limited by time on the stairs rather than power, so speed effects dominate; and slots fill within a few hours of Keep delving because floors come fast (about 15 an hour).
+
+## Phase 4, as built
+
+- `hero.ties`: `{ id, bond, rival }` for up to 5 other heroes. `src/sim/ties.ts` answers questions; `src/sim/bonds.ts` changes them. Numbers in `BONDS` in `balance.ts`.
+- Bond: +1 per floor cleared together, +5 for the King, +3 for a shield, +2 for a retreat that got everyone home. Friends at 25: +3% power per friend in the party (cap +9%). Close at 60: they shield each other like a loyal hero would.
+- Rivalry: +1 per floor for pairs of bold, glory-hound, hothead or greedy heroes. Rivals at 20: party loot ×1.04 and floor time ×0.97 while racing. No morale penalty. Lines are teasing, never mean.
+- Grief: a partymate's death gives Grieving for certain if they were friends, otherwise at 30% of the usual chance.
+- Lines: 46 more (`src/data/talk/ties.ts`), tagged `bond`, `close`, `rival`; `{friend}` names the friend or rival. New friendships, close friendships and rivalries go in the ledger, the hero's history, and `party.chatter` as kinds `bond` and `rivalry`. The hero card lists them.

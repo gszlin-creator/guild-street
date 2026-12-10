@@ -6,6 +6,7 @@ import { ARCHETYPES } from '../data/personalities'
 import { SPECIES } from '../data/species'
 import { INJURIES, QUIRKS, SCARS } from '../data/traits'
 import { epithet } from '../sim/epithet'
+import { areClose, areFriends, areRivals } from '../sim/ties'
 import { portrait } from '../render/actors'
 import {
   buy,
@@ -539,8 +540,8 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(pills)
   for (const id of hero.quirks) {
     const turning = QUIRKS[id].becomes
-    const left = turning ? turning.clears - (hero.turning?.[id] ?? 0) : 0
-    const note = turning ? ` Turning into ${QUIRKS[turning.to].name}: ${left} more ${turning.boss ? 'King' : 'floor'}${left === 1 ? '' : 's'}.` : ''
+    const left = turning ? turning.days - (hero.turning?.[id] ?? 0) : 0
+    const note = turning ? ` Turning into ${QUIRKS[turning.to].name}: ${left} more day${left === 1 ? '' : 's'} of ${turning.boss ? 'beating the King' : 'runs'}.` : ''
     card.append(el('p', 'dim', `${QUIRKS[id].text}${note}`))
   }
   for (const id of hero.injuries) card.append(el('p', '', `${INJURIES[id].name}. ${INJURIES[id].text}`))
@@ -555,6 +556,16 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     if (!quote.ok) card.append(el('p', 'dim', quote.note))
   }
   if (hero.pinned) card.append(el('p', 'pinned', hero.pinned))
+  const others = ui.state.heroes.filter((h) => h.id !== hero.id && h.status !== 'retired')
+  const close = others.filter((h) => areClose(hero, h)).map((h) => h.shortName)
+  const friends = others.filter((h) => areFriends(hero, h) && !areClose(hero, h)).map((h) => h.shortName)
+  const rivals = others.filter((h) => areRivals(hero, h)).map((h) => h.shortName)
+  const ties = [
+    close.length ? `Close to ${close.join(', ')}.` : '',
+    friends.length ? `Friends with ${friends.join(', ')}.` : '',
+    rivals.length ? `Friendly rivalry with ${rivals.join(', ')}.` : '',
+  ].filter(Boolean)
+  if (ties.length) card.append(el('p', 'dim', ties.join(' ')))
   card.append(el('p', 'quote', `“${hero.voice}”`))
   if (hero.history.length) {
     const ul = el('ul', 'history')

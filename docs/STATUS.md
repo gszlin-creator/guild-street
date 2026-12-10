@@ -327,3 +327,10 @@ Branch `agent/claude-hero-stories`.
 - 25 quirks and 9 flaws (most turn into virtues), 8 injuries, 8 scars, earn events beyond floor clears, a 35-clear gap between virtues.
 - Shrine tending (`tendHero`), epithets (`src/sim/epithet.ts`), hero card shows epithet, flaws, turning countdown, scars, pinned story, tend button.
 - Open: phase 4 (bonds, light rivalries). The harness is noisy at 40 seeds; use 100+ for fine tuning.
+
+### 2026-12-10 (hero stories, phase 4)
+
+Branch `agent/claude-hero-stories`.
+
+- Bonds and light rivalries (`src/sim/ties.ts`, `src/sim/bonds.ts`, `BONDS` in `balance.ts`), 46 tie lines, chatter kinds `bond` and `rivalry`, hero card shows friends and rivals.
+- Quirk pacing moved from floors to game days: `TRAITS.quirkGapDays` (3) between virtues, flaws turn after `becomes.days` days with a run. A 3-hero Keep-delving party now fills two slots in about 6 real hours and the third (level 6) in about 12; that follows the global pace, which is still an open decision.

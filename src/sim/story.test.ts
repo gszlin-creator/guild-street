@@ -66,16 +66,17 @@ describe('story beats', () => {
 })
 
 describe('flaws', () => {
-  it('a flaw turns into its virtue after enough clears, in the same slot', () => {
+  it('a flaw turns into its virtue after enough days of runs, in the same slot', () => {
     const state = ready(4)
     const [a] = team(state, 1)
     a.quirks = ['ratshy', 'packrat']
     const turn = QUIRKS.ratshy.becomes
     expect(turn).toBeDefined()
     let turned = null
-    for (let i = 0; i < (turn?.clears ?? 0); i++) turned = turnFlaws(a, 6, false) ?? turned
+    // Many runs on one day count once.
+    for (let i = 0; i < 20; i++) turned = turnFlaws(a, 1, false) ?? turned
     expect(turned).toBeNull()
-    for (let i = 0; i < (turn?.clears ?? 0); i++) turned = turnFlaws(a, 1, false) ?? turned
+    for (let day = 2; day <= (turn?.days ?? 0); day++) turned = turnFlaws(a, day, false) ?? turned
     expect(turned).toEqual({ from: 'ratshy', to: 'ratwise' })
     expect(a.quirks).toEqual(['ratwise', 'packrat'])
   })
@@ -87,12 +88,13 @@ describe('flaws', () => {
     expect(quirkCandidates(a, { on: 'death', floor: 2 })).toContain('grieving')
   })
 
-  it('virtues wait a gap of clears; flaws do not', () => {
+  it('virtues wait a gap of days; flaws do not', () => {
     const state = ready(6)
     const [a] = team(state, 1)
     a.record.night = 99
-    a.lastQuirkAt = a.record.clears
-    expect(quirkCandidates(a, { on: 'clear', floor: 2 })).not.toContain('nighteyed')
+    a.lastQuirkAt = state.timeMs
+    expect(quirkCandidates(a, { on: 'clear', floor: 2 }, state.timeMs + 1000)).not.toContain('nighteyed')
+    expect(quirkCandidates(a, { on: 'clear', floor: 2 }, state.timeMs + 5 * 24 * 3600 * 1000)).toContain('nighteyed')
     expect(quirkCandidates(a, { on: 'injury', floor: 1 })).toContain('ratshy')
   })
 })
