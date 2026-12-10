@@ -46,6 +46,8 @@ export const DUNGEON_LOOK = {
     foeLunge: 0.22,
   },
   bar: { width: 0.62, height: 0.06, lift: 0.18 },
+  /** Height above a hero's feet where a speech bubble points. */
+  bubbleLift: 1.55,
   sparks: 18,
   coins: 10,
 }

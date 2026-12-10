@@ -7,10 +7,11 @@ import { ITEMS } from '../data/items'
 import { courierMs, livingParty, rescueCost } from './derive'
 import { qty, spareGear, spendGold, takeItem } from './economy'
 import { findHero } from './heroes'
-import { pushCoped, say } from './journal'
+import { chatter, pushCoped, say } from './journal'
+import { textPick } from './textrng'
 import { syncOnboard } from './onboard'
 import { beginReturn, noteResult, shaveHaul } from './party'
-import { chance, nextRand, pick } from './rng'
+import { chance, nextRand } from './rng'
 import { emptyRecap, type Flare, type FlareKind, type GameState, type Hero, type Party, type Recap, type SupplyWant } from './types'
 
 export interface ActionResult {
@@ -100,13 +101,12 @@ export function wanted(state: GameState, want: SupplyWant): { id: ItemId | null;
 }
 
 function barkFor(state: GameState, hero: Hero, kind: FlareKind, ask: string): string {
+  const line = textPick(BARKS[hero.archetype][kind], hero.seed, state.timeMs, kind)
   if (kind === 'supply') {
-    return `${hero.shortName}: send ${ask} if the stockroom has it. A cart is free and slow. A runner costs ${RUN.runnerCost} gold and usually gets here.`
+    return `${hero.shortName}: ${line} Send ${ask} if the stockroom has it: a cart is free and slow, a runner costs ${RUN.runnerCost} gold.`
   }
-  if (kind === 'support') {
-    return `${hero.shortName}: the next room has a name. A hired arm, a healer, or a scout’s report would change the odds.`
-  }
-  return pick(state, BARKS[hero.archetype].extraction)
+  if (kind === 'support') return `${hero.shortName}: ${line}`
+  return line
 }
 
 function standingOn(state: GameState, want: SupplyWant): boolean {
@@ -162,6 +162,7 @@ export function spawnFlare(state: GameState, party: Party, recap: Recap): void {
 
   party.flare = flare
   speaker.voice = bark
+  chatter(state, party, speaker.id, bark, 'flare')
   recap.flareSpawned = true
   say(state, recap, `${speaker.shortName} sent a flare from ${floorDef(party.floor).name}. ${flare.reason}`, 'flare')
 }
@@ -183,7 +184,7 @@ function sendSupply(
     return { ok: false, error: 'Not enough gold.' }
   }
   party.courier = {
-    arrivesAt: state.timeMs + courierMs(state, fast),
+    arrivesAt: state.timeMs + courierMs(state, fast, livingParty(state, party)),
     leftAt: state.timeMs,
     fast,
     kind: flare.want,
@@ -207,8 +208,11 @@ export function copeFlare(state: GameState, party: Party, recap: Recap): void {
   const flare = party.flare
   if (!flare) return
   const speaker = findHero(state, flare.heroId)
-  const bark = speaker ? pick(state, BARKS[speaker.archetype].cope) : 'They made do.'
-  if (speaker) speaker.voice = bark
+  const bark = speaker ? textPick(BARKS[speaker.archetype].cope, speaker.seed, state.timeMs, 'cope') : 'They made do.'
+  if (speaker) {
+    speaker.voice = bark
+    chatter(state, party, speaker.id, bark, 'cope')
+  }
   party.flare = null
   state.stats.flaresCoped += 1
   markShield(state, party, flare)
