@@ -16,7 +16,7 @@ import {
 import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
 import type { GameState, Hero, Party } from '../../sim/types'
 import { makeFigure, type Figure } from '../figures'
-import { buildCorridor, type Corridor } from './corridor'
+import { buildCorridor, THEMES, themeForFloor, type Corridor, type ThemeId } from './corridor'
 import { DUNGEON_LOOK as L } from './look'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
 import { beatFor, type Beat } from './script'
@@ -38,6 +38,7 @@ const SPARK_MAT = new MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false })
 const COIN_GEO = new BoxGeometry(0.09, 0.09, 0.03)
 const COIN_MAT = new MeshBasicMaterial({ color: 0xffc84a, toneMapped: false })
 const FLARE_MAT = new MeshBasicMaterial({ color: 0xff5a40, toneMapped: false })
+const HURT_MAT = new MeshBasicMaterial({ color: 0xff6050, toneMapped: false })
 
 function figureKey(hero: Hero): string {
   return `${hero.species}:${hero.seed}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
@@ -55,7 +56,8 @@ export class DungeonStage {
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
   private readonly camera: PerspectiveCamera
-  private readonly corridor: Corridor
+  private corridor: Corridor
+  private readonly corridors = new Map<ThemeId, Corridor>()
   private readonly torches: PointLight[]
   private readonly lantern: PointLight
   private readonly flareLight: PointLight
@@ -72,6 +74,7 @@ export class DungeonStage {
   private cssW = 0
   private cssH = 0
   private lastBeat: Beat | null = null
+  private cameraBase = { x: 0, y: 0, z: 0 }
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power', stencil: false })
@@ -89,7 +92,8 @@ export class DungeonStage {
     const key = new DirectionalLight(L.key.color, L.key.power)
     key.position.set(L.key.x, L.key.y, L.key.z)
     this.scene.add(key)
-    this.corridor = buildCorridor()
+    this.corridor = buildCorridor(THEMES.cellar)
+    this.corridors.set('cellar', this.corridor)
     this.scene.add(this.corridor.group, this.cast)
     this.torches = [0, 1].map(() => {
       const light = new PointLight(L.torch.color, L.torch.power, L.torch.distance, L.torch.decay)
@@ -140,6 +144,7 @@ export class DungeonStage {
     const pull = Math.max(1, (16 / 9) / this.camera.aspect)
     this.camera.position.set(base.x, base.y, base.z * pull)
     this.camera.lookAt(base.lookX, base.lookY, base.lookZ)
+    this.cameraBase = { x: base.x, y: base.y, z: base.z * pull }
     this.camera.updateProjectionMatrix()
   }
 
@@ -167,6 +172,7 @@ export class DungeonStage {
     }
     const beat = beatFor(party)
     this.lastBeat = beat
+    this.useTheme(themeForFloor(beat.floor))
     this.syncHeroes(state, party)
     this.syncFoes(beat)
 
@@ -182,8 +188,25 @@ export class DungeonStage {
     this.poseCoins(beat)
     this.poseFlare(flaring, t)
 
+    this.shake(beat, t, fighting)
     this.renderer.render(this.scene, this.camera)
     return true
+  }
+
+  /** Swap the corridor when the party reaches a floor with a different look. Built once per look. */
+  private useTheme(id: ThemeId): void {
+    if (this.corridor.theme.id === id) return
+    let next = this.corridors.get(id)
+    if (!next) {
+      next = buildCorridor(THEMES[id])
+      this.corridors.set(id, next)
+    }
+    this.scene.remove(this.corridor.group)
+    this.scene.add(next.group)
+    this.corridor = next
+    this.renderer.setClearColor(next.theme.clear, 1)
+    ;(this.scene.fog as Fog).color.setHex(next.theme.clear)
+    for (const light of this.torches) light.color.setHex(next.theme.torchLight)
   }
 
   private syncHeroes(state: GameState, party: Party): void {
@@ -261,6 +284,7 @@ export class DungeonStage {
       const foeCycle = frac(t / L.swing.foePeriod)
       const hitT = fighting && i === 0 && foeCycle > 0.45 && foeCycle < 0.7 ? (foeCycle - 0.45) / 0.25 : 0
       const hurt = hitT > 0 ? Math.sin(hitT * Math.PI) : 0
+      if (hitT > 0.3) this.foeStrike(t)
       slot.holder.position.set(x + lunge - hurt * 0.1, 0, z)
       slot.holder.rotation.y = face
       const phase = walking ? t * 9 + i * 1.7 : t * 2 + i
@@ -313,6 +337,43 @@ export class DungeonStage {
   }
 
   private hurtAt = -99
+  private lastFoePeak = -1
+
+  /** A boss's blows rattle the camera. */
+  private shake(beat: Beat, t: number, fighting: boolean): void {
+    const base = this.cameraBase
+    let dx = 0
+    let dy = 0
+    if (fighting && beat.boss) {
+      const cycle = frac(t / L.swing.foePeriod)
+      if (cycle > 0.45 && cycle < 0.6) {
+        const k = 1 - (cycle - 0.45) / 0.15
+        dx = Math.sin(t * 90) * 0.06 * k
+        dy = Math.cos(t * 77) * 0.04 * k
+      }
+    }
+    this.camera.position.set(base.x + dx, base.y + dy, base.z)
+  }
+
+  private foeStrike(t: number): void {
+    const peak = Math.floor(t / L.swing.foePeriod)
+    if (peak === this.lastFoePeak) return
+    this.lastFoePeak = peak
+    const lead = this.heroes[0]
+    if (!lead) return
+    let spawned = 0
+    for (const spark of this.sparks) {
+      if (spark.life > 0) continue
+      spark.mesh.visible = true
+      spark.mesh.material = HURT_MAT
+      spark.mesh.position.set(lead.holder.position.x + 0.2, 0.8, lead.holder.position.z + 0.2)
+      const a = (spawned / 5) * Math.PI + Math.PI * 0.5
+      spark.vx = Math.cos(a) * 1.4
+      spark.vy = Math.sin(a) * 1.2 + 0.6
+      spark.life = 0.28
+      if (++spawned >= 5) break
+    }
+  }
 
   private onHeroHit(heroIndex: number): void {
     const beat = this.lastBeat
@@ -326,6 +387,7 @@ export class DungeonStage {
     for (const spark of this.sparks) {
       if (spark.life > 0) continue
       spark.mesh.visible = true
+      spark.mesh.material = SPARK_MAT
       spark.mesh.position.set(x, y, 0.3)
       const a = (spawned / 6) * Math.PI * 2 + heroIndex
       spark.vx = Math.cos(a) * 1.6

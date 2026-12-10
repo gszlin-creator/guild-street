@@ -17,6 +17,7 @@ import {
   retire,
   sell,
   salvage,
+  reforge,
   setRepeat,
   cancelOrder,
   sendParty,
@@ -31,6 +32,8 @@ import {
   activeSynergies,
   buyPrice,
   canCraft,
+  heroPower,
+  steadyFloor,
   goalStrip,
   guildTitle,
   partyCap,
@@ -45,6 +48,7 @@ import type { GameState, Hero, Order, Party } from '../sim/types'
 import { btn, el } from './dom'
 import { coins } from './format'
 import { kitPanel } from './kit'
+import { REFORGE_COUNT, reforgeInto } from '../sim/gear'
 import { bountyBoard } from './bounties'
 import { svg } from './icons'
 
@@ -166,8 +170,12 @@ function coachCard(ui: Ui): HTMLElement | null {
     }
   } else if (state.onboard === 'send') {
     text = `The Drowned Cellars sit under the street. Send ${hero.shortName} out. One hero is enough for a first look. A full party is two to four.`
-    label = 'Open the board'
-    run = () => ui.go('expeditions')
+    if (ui.tab === 'expeditions') {
+      text = `Tick ${hero.shortName} below and press Send them. One hero is enough for a first look.`
+    } else {
+      label = 'Open the board'
+      run = () => ui.go('expeditions')
+    }
   } else if (state.onboard === 'flare') {
     text = state.parties.some((p) => p.flare)
       ? 'A red flare is a choice with a cost. Answer it, or leave it. They cope, and the win is just smaller.'
@@ -679,6 +687,20 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     return
   }
   const picked = new Set<string>()
+  const odds = el('p', 'dim')
+  odds.dataset.testid = 'party-odds'
+  const showOdds = () => {
+    const heroes = home.filter((h) => picked.has(h.id))
+    if (!heroes.length) {
+      odds.textContent = 'Pick who goes.'
+      return
+    }
+    const power = Math.round(heroes.reduce((sum, h) => sum + heroPower(h), 0))
+    const floor = steadyFloor(ui.state, heroes)
+    odds.textContent = floor
+      ? `Power ${power}. Steady down to floor ${floor}, ${DUNGEON.floors[floor - 1].name}.`
+      : `Power ${power}. Even the Wet Stairs will be a fight.`
+  }
   const list = el('div')
   for (const hero of home) {
     const label = el('label', 'check')
@@ -688,12 +710,15 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     input.addEventListener('change', () => {
       if (input.checked) picked.add(hero.id)
       else picked.delete(hero.id)
+      showOdds()
     })
     const resting = hero.restUntil > ui.state.timeMs ? ' · still eating' : ''
     label.append(input, document.createTextNode(`${hero.name} · ${ARCHETYPES[hero.archetype].name}${resting}`))
     list.append(label)
   }
   card.append(list)
+  showOdds()
+  card.append(odds)
   const bold = el('input')
   bold.type = 'checkbox'
   bold.disabled = ui.state.safeMode
@@ -728,6 +753,10 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
     row.append(el('span', '', `${item.name} × ${ui.state.stock[id]}`))
     if (item.sell) row.append(btn(`Sell ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
     if (isGear(id) && ui.state.buildings.forge.level >= 1) row.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
+    const into = reforgeInto(id)
+    if (into && ui.state.stock[id] >= REFORGE_COUNT && ui.state.buildings.forge.level >= 1) {
+      row.append(btn(`Reforge ${REFORGE_COUNT} into ${ITEMS[into].name}`, 'small', () => ui.act(reforge(ui.state, id))))
+    }
     card.append(row)
     card.append(el('p', 'dim', item.blurb))
   }

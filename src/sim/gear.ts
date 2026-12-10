@@ -24,12 +24,18 @@ export function kitStats(hero: Hero): { strike: number; guard: number; heart: nu
   let strike = 0
   let guard = 0
   let heart = 0
-  for (const id of kitOf(hero)) {
-    strike += ITEMS[id].strike
-    guard += ITEMS[id].guard
+  for (const slot of GEAR_SLOTS) {
+    const id = worn(hero, slot)
+    if (!id) continue
+    let s = ITEMS[id].strike
+    let g = ITEMS[id].guard
+    if (hero.classId === 'striker' && slot === 'weapon') s *= GEAR.strikerWeapon
+    if (hero.classId === 'warden' && slot === 'offhand') g *= GEAR.wardenOffhand
+    strike += s
+    guard += g
     heart += ITEMS[id].heart ?? 0
   }
-  return { strike, guard, heart }
+  return { strike: Math.round(strike), guard: Math.round(guard), heart }
 }
 
 /** How much deeper the kit lets a hero go, in floors. */
@@ -40,6 +46,7 @@ export function kitReach(hero: Hero): number {
     if (!tier) continue
     const [base, per] = slot === 'weapon' || slot === 'armour' ? GEAR.reachMain : GEAR.reachSide
     reach += base + per * tier
+    if (hero.classId === 'scout' && (slot === 'helm' || slot === 'armour')) reach += GEAR.scoutReach * tier
   }
   return reach
 }
@@ -86,8 +93,11 @@ export function kitOut(state: GameState, heroIds?: string[]): number {
     .filter((h) => h.status === 'home' && (!heroIds || heroIds.includes(h.id)))
     .sort((a, b) => b.level - a.level || b.xp - a.xp)
   let changed = 0
+  // Whoever gets the most from a slot is served first: strikers for weapons, wardens for shields, scouts for helms.
+  const fond: Partial<Record<GearSlot, Hero['classId']>> = { weapon: 'striker', offhand: 'warden', helm: 'scout' }
   for (const slot of GEAR_SLOTS) {
-    for (const hero of heroes) {
+    const order = [...heroes].sort((a, b) => Number(b.classId === fond[slot]) - Number(a.classId === fond[slot]))
+    for (const hero of order) {
       const best = bestInStock(state, slot)
       if (!best || tierOf(best) <= tierOf(worn(hero, slot))) continue
       takeItem(state, best, 1)
@@ -118,6 +128,30 @@ export function salvage(state: GameState, id: ItemId): ActionResult {
   if (state.buildings.forge.level < 1) return { ok: false, error: 'Light the forge first.' }
   if (!takeItem(state, id, 1)) return { ok: false, error: 'It is not in the stockroom.' }
   for (const [mat, n] of Object.entries(salvageYield(id)) as [ItemId, number][]) addItem(state, mat, n)
+  state.rev++
+  return { ok: true }
+}
+
+export const REFORGE_COUNT = 3
+
+/** The piece three of `id` reforge into: same slot, one tier up. */
+export function reforgeInto(id: ItemId): ItemId | null {
+  const slot = slotOf(id)
+  if (!slot) return null
+  return gearForSlot(slot).find((other) => tierOf(other) === tierOf(id) + 1) ?? null
+}
+
+/** Melt three pieces of one kind into one piece of the next tier. Uses up spare drops. */
+export function reforge(state: GameState, id: ItemId): ActionResult {
+  const next = reforgeInto(id)
+  if (!next) return { ok: false, error: 'That is as good as it gets.' }
+  const recipe = RECIPES.find((r) => r.item === next)
+  if (recipe && state.buildings.forge.level < recipe.forge) return { ok: false, error: `Needs forge level ${recipe.forge}.` }
+  if (recipe?.crown && !state.loreCrown) return { ok: false, error: 'Drowned kit needs the rusted crown in the hall.' }
+  if (qty(state, id) < REFORGE_COUNT) return { ok: false, error: `Reforging takes ${REFORGE_COUNT}.` }
+  takeItem(state, id, REFORGE_COUNT)
+  addItem(state, next, 1)
+  state.stats.crafts += 1
   state.rev++
   return { ok: true }
 }

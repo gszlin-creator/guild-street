@@ -170,7 +170,11 @@ Branch `agent/claude-dungeon-panel`.
 - Monsters: `scripts/models/build_monsters.py` writes `public/models/monsters/*.vox` at hero density with `parts` for animation: bilge rat, cask slime, drowned smuggler, crate mimic, sump eel (stands in the water channel), the Cellar King (floor 5 boss), lamp wisp, gate warden. Each has a gait in `MONSTERS` (scurry, hop, stride, lurk, sway, float, loom).
 - Playtest: the Party step now waits for the dungeon canvas to draw three frames.
 
-Open: monsters do not yet hit back with damage numbers; floor change has no stair transition; the panel could show a boss intro card.
+- Then: each floor fades in from black off the stair with a "Floor N: name" caption; the boss (Cellar King, gate warden) gets a gold "blocks the way" caption, and its blows shake the camera; a foe's strike throws red sparks off the front hero. Monster lighting softened so their colours read.
+
+- Then: four corridor looks in `corridor.ts` (`THEMES`, `themeForFloor`): cellar brick (floors 1–4), the King's hall with crown banners and bones (5), the Understreet's plaster shopfronts and setts (6–7), and the Old Gate's big stone, portcullises and green rune light (8). Each is built once, the first time a party reaches it.
+
+Open: damage numbers; a stair model for the fade.
 
 ### 2026-12-10 (UI pass 3: street and heroes menus)
 
@@ -180,6 +184,11 @@ Branch `agent/claude-ui-street`.
 - Building card: name with a level badge, synergies in green, then an upgrade box (“Raise to level N”) with cost chips that turn red when short (gold, and have/need for materials), then the building's own body.
 - Heroes list: class and level on one line, plus a coloured status tag (At home, Resting, In the Cellars, Remembered).
 
+### 2026-12-10 (reforge, party odds, model polish)
+
+- Reforge in the stockroom: three of a piece become one of the next tier (`reforge` in `src/sim/gear.ts`). Spare drops now have a use besides selling.
+- The send form shows party power and "steady down to floor N" (`steadyFloor` in `derive.ts`), updated as heroes are ticked.
+- Kit colours: cellar-steel is bluer, drowned kit glows only at its pearls. `?gallery&species=goblin,human` filters the line-up.
 ### 2026-12-10 (town life: background, street ends, depth fade)
 
 Branch `agent/claude-town-life`.
@@ -191,6 +200,35 @@ Branch `agent/claude-town-life`.
 - Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
 
 Next: funkier, less generic buildings; moving water in the street gutter.
+
+### 2026-12-10 (recap for long absences)
+
+- The away recap folds Keep-delving runs: "27 parties came home. The last two:" instead of 27 lines, one line for how often parties went back down, and a line when bounties are ready to claim.
+### 2026-12-10 (fonts restored)
+
+- `9eff385` replaced `src/main.ts` and dropped the `@fontsource` imports, so the UI fell back to Times. Restored them, and the playtest's Loaded step now fails if Alegreya Sans or Alegreya SC is not loaded. Keep those imports at the top of `main.ts` when editing it.
+
+### 2026-12-10 (class affinity)
+
+- Strikers get 30% more strike from weapons, wardens 50% more guard from shields, scouts extra reach from helm and armour (`GEAR` in `balance.ts`). Kit out hands each slot to the class that favours it first. The kit panel says which.
+
+### 2026-12-10 (UI pass 4: wide screens)
+
+Branch `agent/claude-ui-polish`.
+
+- Desktop and fold layouts: the tab bar sat under the sheet (z-index 3 vs 5) and could not be clicked. It is now above it.
+- The goal chip is capped at 380px and centred, so it does not stretch across a desktop street.
+- On portrait tablets (640px and up) the sheet is centred and at most 680px wide.
+- The first-run coach no longer offers "Open the board" while you are already on it; it says to tick the hero and send.
+
+### 2026-12-10 (UI pass 5: motion)
+
+Branch `agent/claude-ui-juice`. Small, steppy motion to match the voxel look; all of it is off under `prefers-reduced-motion`.
+
+- Gold pill hops when gold comes in and shakes when it is spent, with a floating `+N` / `-N` under it (`juiceGold` in `app.ts`, checked every frame).
+- Switching tabs slides the sheet's cards in, staggered, for 0.3s. Re-renders inside a tab do not animate.
+- The "affordable upgrade" corner on plot chips blinks; toasts pop in.
+- While the dungeon panel is showing, the open sheet is capped at 34% height (was 38%) so the street keeps a usable band.
 
 ### 2026-12-10 (funkier buildings, walled-city background)
 
