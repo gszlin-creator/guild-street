@@ -238,4 +238,4 @@ Branch `agent/claude-town-life`.
 - Background (`city.ts`), after George's walled-city references: two rows of tall, jettied, leaning houses (timber bands, shutters, flower boxes, vines, dormers, lanterns, wooden bridges between neighbours, the odd tower), a crenellated city wall with towers, a field of spires, and one huge tiered citadel far back (`RENDER.city.citadel`, no scene fog so it reads as a cool silhouette; the post pass hazes it). On wide screens the camera looks down too steeply to see the far layers; the phone view shows them.
 - Depth fade softened so far shapes stay legible (`fadeEnd` 45, `farBlur` 0.55, `hazeStrength` 0.28).
 
-Next: moving water in the street.
+- Moving water (`water.ts`, new): a runnel across the street in front of the lamps (`RENDER.water`). One plane with a cheap unlit shader: flow streaks drift downstream on a voxel grid, foam at the stone lips, blinking glints (warm at night), frozen and still in snow. The cobbles leave a gap for it (`channelRows()`), and `channelStamps()` lays the bed and lips.

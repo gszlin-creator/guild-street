@@ -10,6 +10,7 @@ import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { groundStamps, streetLamps } from './ground'
 import { edgeStamps } from './edges'
+import { channelStamps, createWater, type Water } from './water'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
 import { createMotes, stepMotes, type Motes } from './particles'
@@ -33,6 +34,8 @@ export class Street {
   private readonly lights: StreetLights
   private readonly post: PostPass
   private readonly world = new Group()
+  private readonly water: Water = createWater(STREET_END)
+  private waterFrozen = false
   private readonly actors = new Group()
   private readonly motes: Motes
   private roots = new Map<BuildingId, PlotNode>()
@@ -54,7 +57,7 @@ export class Street {
     const look = detectLook()
     this.renderer = createRenderer(canvas, look === 'full', look === 'full')
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
-    this.scene.add(this.world, this.actors)
+    this.scene.add(this.world, this.actors, this.water.mesh)
     this.lights = createLights(this.scene)
     this.post = new PostPass(this.renderer, look)
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
@@ -139,6 +142,7 @@ export class Street {
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
+    this.water.step(now / 1000, night, this.waterFrozen)
     this.view.aim()
     if (this.city) {
       for (const layer of this.city.layers) layer.group.position.x = this.view.cam * layer.lag
@@ -166,7 +170,9 @@ export class Street {
     this.world.clear()
     this.world.add(stampGroup(groundStamps(wet || night, snowy, season)))
     this.world.add(stampGroup(edgeStamps(season, snowy)))
+    this.world.add(stampGroup(channelStamps(STREET_END)))
     const winter = season === 'winter' || snowy
+    this.waterFrozen = snowy
     const placed = assemblePlots(this.world, state, night, winter)
     this.roots = placed.roots
     const posts = streetLamps(night)
