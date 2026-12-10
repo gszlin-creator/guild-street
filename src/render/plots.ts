@@ -1,4 +1,5 @@
-import { CanvasTexture, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
+import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
 import type { GameState } from '../sim/types'
@@ -120,7 +121,7 @@ function signMesh(name: string, plotX: number): Mesh {
   const spec = RENDER.sign
   const mesh = new Mesh(
     new PlaneGeometry(spec.width, spec.height),
-    new MeshStandardMaterial({ map: texture, roughness: 0.62 }),
+    toonMaterial({ map: texture }),
   )
   mesh.position.set(plotX + spec.x, spec.y, spec.z)
   return mesh

@@ -1,44 +1,53 @@
 import {
-  ClampToEdgeWrapping,
-  GLSL3,
+  HalfFloatType,
+  LinearFilter,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
-  SRGBColorSpace,
   UnsignedByteType,
+  Vector2,
   WebGLRenderer,
   WebGLRenderTarget,
+  type Camera,
+  type Scene as ThreeScene,
+  type TextureDataType,
 } from 'three'
-import type { Scene as ThreeScene, Camera } from 'three'
 import { RENDER, type Look } from './config'
 
+/**
+ * HD-2D finish. The scene is drawn into a linear HDR target. A quarter-size
+ * copy is blurred once, then the composite mixes it back in two ways: bloom
+ * (only what is brighter than white) and tilt-shift (towards the top and bottom
+ * edges). Tone mapping and sRGB happen once, at the end.
+ */
 export class PostPass {
-  readonly target: WebGLRenderTarget
+  look: Look
+  private readonly full: WebGLRenderTarget
+  private readonly half: WebGLRenderTarget
+  private readonly blurA: WebGLRenderTarget
+  private readonly blurB: WebGLRenderTarget
+  private readonly quad: Mesh
   private readonly postScene = new Scene()
   private readonly postCam = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  private readonly material: ShaderMaterial
-  look: Look
+  private readonly down = copyMaterial()
+  private readonly blur = blurMaterial()
+  private readonly composite = compositeMaterial()
   private active = true
   private checked = false
-  private note = 'on · tilt-shift and bloom'
+  private type: TextureDataType = HalfFloatType
+  private note = ''
 
   constructor(private readonly renderer: WebGLRenderer, look: Look) {
     this.look = look
-    this.target = new WebGLRenderTarget(2, 2, {
-      type: UnsignedByteType,
-      samples: 0,
-      depthBuffer: true,
-      stencilBuffer: false,
-    })
-    this.target.texture.colorSpace = SRGBColorSpace
-    this.target.texture.wrapS = ClampToEdgeWrapping
-    this.target.texture.wrapT = ClampToEdgeWrapping
-    this.material = postMaterial()
-    const quad = new Mesh(new PlaneGeometry(2, 2), this.material)
-    quad.frustumCulled = false
-    this.postScene.add(quad)
+    this.full = target(this.type, true)
+    this.half = target(this.type, false)
+    this.blurA = target(this.type, false)
+    this.blurB = target(this.type, false)
+    this.quad = new Mesh(new PlaneGeometry(2, 2), this.composite)
+    this.quad.frustumCulled = false
+    this.postScene.add(this.quad)
     this.apply()
   }
 
@@ -48,13 +57,19 @@ export class PostPass {
   }
 
   resize(width: number, height: number): void {
+    const w = Math.max(2, width)
+    const h = Math.max(2, height)
+    const qw = Math.max(2, Math.floor(w / RENDER.post.downscale))
+    const qh = Math.max(2, Math.floor(h / RENDER.post.downscale))
     try {
-      this.target.setSize(Math.max(2, width), Math.max(2, height))
-      this.target.texture.wrapS = ClampToEdgeWrapping
-      this.target.texture.wrapT = ClampToEdgeWrapping
+      this.full.setSize(w, h)
+      this.half.setSize(Math.max(2, Math.floor(w / 2)), Math.max(2, Math.floor(h / 2)))
+      this.blurA.setSize(qw, qh)
+      this.blurB.setSize(qw, qh)
+      this.blur.uniforms.texel.value.set(1 / qw, 1 / qh)
+      this.down.uniforms.texel.value.set(1 / w, 1 / h)
       this.checked = false
       this.active = true
-      this.note = this.look === 'full' ? 'on · tilt-shift and bloom' : 'on · bloom only'
     } catch {
       this.active = false
       this.note = 'off · render target failed, scene drawn direct'
@@ -64,29 +79,48 @@ export class PostPass {
 
   report(): string {
     const tier = this.look === 'full' ? 'Detail' : 'Simple'
-    return `${tier} · ${this.note}`
+    const hdr = this.type === HalfFloatType ? 'HDR' : '8-bit'
+    return this.active ? `${tier} · on · ${this.note || (this.look === 'full' ? 'tilt-shift and bloom' : 'bloom')} · ${hdr}` : `${tier} · ${this.note}`
   }
 
   render(scene: ThreeScene, camera: Camera): void {
+    const r = this.renderer
     if (!this.active) {
-      this.renderer.setRenderTarget(null)
-      this.renderer.render(scene, camera)
+      r.setRenderTarget(null)
+      r.render(scene, camera)
       return
     }
-    this.renderer.setRenderTarget(this.target)
-    this.renderer.render(scene, camera)
+    r.setRenderTarget(this.full)
+    r.render(scene, camera)
     if (!this.confirm()) {
-      this.renderer.setRenderTarget(null)
-      this.renderer.render(scene, camera)
+      r.setRenderTarget(null)
+      r.render(scene, camera)
       return
     }
-    this.renderer.setRenderTarget(null)
-    this.material.uniforms.tDiffuse.value = this.target.texture
-    this.renderer.render(this.postScene, this.postCam)
+    // Full -> half -> quarter, each a four-tap box, so small lights do not flicker.
+    this.pass(this.down, { src: this.full.texture }, this.half, 1 / this.full.width, 1 / this.full.height)
+    this.pass(this.down, { src: this.half.texture }, this.blurA, 1 / this.half.width, 1 / this.half.height)
+    for (let i = 0; i < RENDER.post.blurPasses; i++) {
+      this.pass(this.blur, { src: this.blurA.texture, dir: new Vector2(1, 0) }, this.blurB)
+      this.pass(this.blur, { src: this.blurB.texture, dir: new Vector2(0, 1) }, this.blurA)
+    }
+    this.composite.uniforms.base.value = this.full.texture
+    this.composite.uniforms.soft.value = this.blurA.texture
+    this.quad.material = this.composite
+    r.setRenderTarget(null)
+    r.render(this.postScene, this.postCam)
   }
 
   dispose(): void {
-    this.target.dispose()
+    for (const t of [this.full, this.half, this.blurA, this.blurB]) t.dispose()
+  }
+
+  private pass(material: ShaderMaterial, uniforms: Record<string, unknown>, out: WebGLRenderTarget, tx?: number, ty?: number): void {
+    for (const [key, value] of Object.entries(uniforms)) material.uniforms[key].value = value
+    if (tx !== undefined && ty !== undefined) material.uniforms.texel.value.set(tx, ty)
+    this.quad.material = material
+    this.renderer.setRenderTarget(out)
+    this.renderer.render(this.postScene, this.postCam)
   }
 
   private confirm(): boolean {
@@ -95,78 +129,130 @@ export class PostPass {
     const gl = this.renderer.getContext()
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER)
     if (status === gl.FRAMEBUFFER_COMPLETE) return true
+    if (this.type === HalfFloatType) {
+      // No float targets on this device. Retry in 8-bit before giving up.
+      this.type = UnsignedByteType
+      for (const t of [this.full, this.half, this.blurA, this.blurB]) {
+        t.texture.type = UnsignedByteType
+        t.dispose()
+      }
+      this.checked = false
+      return false
+    }
     this.active = false
     this.note = `off · framebuffer ${status}, scene drawn direct`
-    this.apply()
     return false
   }
 
   private apply(): void {
-    this.material.uniforms.dof.value = this.look === 'full' && this.active ? 1 : 0
-    this.material.uniforms.bloom.value = this.active ? (this.look === 'full' ? RENDER.post.fullBloom : RENDER.post.lightBloom) : 0
+    const p = RENDER.post
+    const u = this.composite.uniforms
+    u.tilt.value = this.look === 'full' ? p.tilt : 0
+    u.bloom.value = this.look === 'full' ? p.fullBloom : p.lightBloom
   }
 }
 
-function postMaterial(): ShaderMaterial {
+function target(type: TextureDataType, depth: boolean): WebGLRenderTarget {
+  return new WebGLRenderTarget(2, 2, {
+    type,
+    depthBuffer: depth,
+    stencilBuffer: false,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+    generateMipmaps: false,
+  })
+}
+
+const VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`
+
+function copyMaterial(): ShaderMaterial {
   return new ShaderMaterial({
-    glslVersion: GLSL3,
-    uniforms: {
-      tDiffuse: { value: null },
-      bloom: { value: RENDER.post.fullBloom },
-      dof: { value: 1 },
-    },
-    vertexShader: /* glsl */ `
-      out vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = vec4(position.xy, 0.0, 1.0);
-      }
-    `,
+    uniforms: { src: { value: null }, texel: { value: new Vector2(1, 1) } },
+    vertexShader: VERT,
     fragmentShader: /* glsl */ `
-      precision highp float;
-      uniform sampler2D tDiffuse;
-      uniform float bloom;
-      uniform float dof;
-      in vec2 vUv;
-      out vec4 fragColor;
-      vec3 sampleAt(vec2 uv) {
-        return texture(tDiffuse, clamp(uv, vec2(${RENDER.post.uvClamp}), vec2(${1 - RENDER.post.uvClamp}))).rgb;
-      }
+      uniform sampler2D src;
+      uniform vec2 texel;
+      varying vec2 vUv;
       void main() {
-        vec3 base = sampleAt(vUv);
-        vec3 glow = vec3(0.0);
-        for (int i = 0; i < ${RENDER.post.taps}; i++) {
-          float a = float(i) * ${RENDER.post.ring};
-          vec2 dir = vec2(cos(a), sin(a));
-          vec3 near = sampleAt(vUv + dir * ${RENDER.post.nearRadius});
-          vec3 wide = sampleAt(vUv + dir * ${RENDER.post.wideRadius});
-          glow += max(near - vec3(${RENDER.post.nearThreshold}), 0.0);
-          glow += max(wide - vec3(${RENDER.post.wideThreshold}), 0.0) * ${RENDER.post.wideWeight};
-        }
-        glow *= bloom * ${RENDER.post.bloomGain};
-        float along = abs(vUv.y - ${RENDER.post.focusY});
-        float amount = smoothstep(${RENDER.post.focusInner}, ${RENDER.post.focusOuter}, along) * dof;
-        vec3 soft = base;
-        if (amount > ${RENDER.post.blurStart}) {
-          float spread = ${RENDER.post.blurSpread} * amount;
-          soft = sampleAt(vUv) * 0.18;
-          soft += sampleAt(vUv + vec2(0.0, spread)) * 0.14;
-          soft += sampleAt(vUv + vec2(0.0, -spread)) * 0.14;
-          soft += sampleAt(vUv + vec2(0.0, spread * 1.8)) * 0.1;
-          soft += sampleAt(vUv + vec2(0.0, -spread * 1.8)) * 0.1;
-          soft += sampleAt(vUv + vec2(spread * 0.7, spread * 0.45)) * 0.09;
-          soft += sampleAt(vUv + vec2(-spread * 0.7, -spread * 0.45)) * 0.09;
-          soft += sampleAt(vUv + vec2(spread, 0.0)) * 0.08;
-          soft += sampleAt(vUv + vec2(-spread, 0.0)) * 0.08;
-        }
-        vec3 color = mix(base, soft, amount) + glow;
-        float vig = smoothstep(${RENDER.post.vignetteFar}, ${RENDER.post.vignetteNear}, length((vUv - 0.5) * vec2(${RENDER.post.vignetteX}, ${RENDER.post.vignetteY})));
-        color *= mix(${RENDER.post.vignetteFloor}, 1.0, vig);
-        fragColor = vec4(color, 1.0);
+        vec3 c = texture2D(src, vUv + texel * vec2(-0.5, -0.5)).rgb;
+        c += texture2D(src, vUv + texel * vec2(0.5, -0.5)).rgb;
+        c += texture2D(src, vUv + texel * vec2(-0.5, 0.5)).rgb;
+        c += texture2D(src, vUv + texel * vec2(0.5, 0.5)).rgb;
+        gl_FragColor = vec4(c * 0.25, 1.0);
       }
     `,
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
+  })
+}
+
+function blurMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { src: { value: null }, texel: { value: new Vector2(1, 1) }, dir: { value: new Vector2(1, 0) } },
+    vertexShader: VERT,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D src;
+      uniform vec2 texel;
+      uniform vec2 dir;
+      varying vec2 vUv;
+      void main() {
+        // Nine-tap Gaussian folded into five linear samples.
+        vec2 s = dir * texel * ${RENDER.post.blurStep.toFixed(2)};
+        vec3 c = texture2D(src, vUv).rgb * 0.2270270;
+        c += texture2D(src, vUv + s * 1.3846154).rgb * 0.3162162;
+        c += texture2D(src, vUv - s * 1.3846154).rgb * 0.3162162;
+        c += texture2D(src, vUv + s * 3.2307692).rgb * 0.0702703;
+        c += texture2D(src, vUv - s * 3.2307692).rgb * 0.0702703;
+        gl_FragColor = vec4(c, 1.0);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  })
+}
+
+function compositeMaterial(): ShaderMaterial {
+  const p = RENDER.post
+  return new ShaderMaterial({
+    uniforms: {
+      base: { value: null },
+      soft: { value: null },
+      tilt: { value: p.tilt },
+      bloom: { value: p.fullBloom },
+    },
+    vertexShader: VERT,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D base;
+      uniform sampler2D soft;
+      uniform float tilt;
+      uniform float bloom;
+      varying vec2 vUv;
+      void main() {
+        vec3 sharp = texture2D(base, vUv).rgb;
+        vec3 blurred = texture2D(soft, vUv).rgb;
+        float away = abs(vUv.y - ${p.focusY.toFixed(3)});
+        float amount = smoothstep(${p.focusInner.toFixed(3)}, ${p.focusOuter.toFixed(3)}, away) * tilt;
+        vec3 color = mix(sharp, blurred, amount);
+        float lum = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
+        float knee = smoothstep(${p.threshold.toFixed(3)}, ${(p.threshold + p.knee).toFixed(3)}, lum);
+        color += blurred * knee * bloom;
+        vec2 v = (vUv - 0.5) * vec2(${p.vignetteX.toFixed(3)}, ${p.vignetteY.toFixed(3)});
+        color *= mix(${p.vignetteFloor.toFixed(3)}, 1.0, smoothstep(${p.vignetteFar.toFixed(3)}, ${p.vignetteNear.toFixed(3)}, length(v)));
+        gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: true,
   })
 }

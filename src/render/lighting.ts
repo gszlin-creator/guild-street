@@ -18,6 +18,18 @@ export function createLights(scene: Scene): StreetLights {
   const hemi = new HemisphereLight(RENDER.hemi.bootSky, RENDER.hemi.bootGround, RENDER.hemi.boot)
   const sun = new DirectionalLight(RENDER.sunBoot.color, RENDER.sunBoot.power)
   sun.position.set(RENDER.sun.dayX, RENDER.sun.dayY, RENDER.sun.z)
+  const shadow = RENDER.shadow
+  sun.castShadow = true
+  sun.shadow.mapSize.set(shadow.size, shadow.size)
+  sun.shadow.camera.left = -shadow.span
+  sun.shadow.camera.right = shadow.span
+  sun.shadow.camera.top = shadow.span
+  sun.shadow.camera.bottom = -shadow.span
+  sun.shadow.camera.near = shadow.near
+  sun.shadow.camera.far = shadow.far
+  sun.shadow.bias = shadow.bias
+  sun.shadow.normalBias = shadow.normalBias
+  scene.add(sun.target)
   const fill = new PointLight(RENDER.fill.color, RENDER.fill.day, RENDER.fill.distance, RENDER.fill.decay)
   scene.add(hemi, sun, fill)
   const lamps: PointLight[] = []
@@ -72,7 +84,9 @@ export function applyLighting(
   lights.sun.color.setHex(sun)
   lights.sun.intensity = sunPower
   renderer.toneMappingExposure = night ? RENDER.exposure.night : dusk ? RENDER.exposure.dusk : RENDER.exposure.day
-  lights.sun.position.set(dusk ? RENDER.sun.duskX : RENDER.sun.dayX, night ? RENDER.sun.nightY : RENDER.sun.dayY, RENDER.sun.z)
+  // The sun (or moon) follows the camera so its shadow map only covers what is on screen.
+  lights.sun.position.set(camX + (dusk ? RENDER.sun.duskX : RENDER.sun.dayX), night ? RENDER.sun.nightY : RENDER.sun.dayY, RENDER.shadow.targetZ + RENDER.sun.z)
+  lights.sun.target.position.set(camX, 0, RENDER.shadow.targetZ)
   lights.fill.intensity = night ? RENDER.fill.night : RENDER.fill.day
   lights.fill.position.set(camX, RENDER.fill.y, RENDER.fill.z)
 }

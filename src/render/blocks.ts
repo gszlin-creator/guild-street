@@ -1,9 +1,10 @@
+import { toonMaterial } from './toon'
 import {
   BoxGeometry,
   Color,
   Group,
   InstancedMesh,
-  MeshStandardMaterial,
+  MeshToonMaterial,
   Object3D,
 } from 'three'
 
@@ -34,7 +35,7 @@ export interface Lamp {
 }
 
 const geo = new BoxGeometry(1, 1, 1)
-const mats = new Map<string, MeshStandardMaterial>()
+const mats = new Map<string, MeshToonMaterial>()
 const dummy = new Object3D()
 const tint = new Color()
 
@@ -53,14 +54,13 @@ export function put(
   out.push({ x, y, z, w, h, d, color, roughness: 0.82, metalness: 0.02, ...extra })
 }
 
-export function material(sample: Pick<Stamp, 'color' | 'emissive' | 'intensity' | 'roughness' | 'metalness'>): MeshStandardMaterial {
+export function material(sample: Pick<Stamp, 'color' | 'emissive' | 'intensity' | 'roughness' | 'metalness'>): MeshToonMaterial {
   const key = `${sample.color}|${sample.emissive ?? 0}|${sample.intensity ?? 1}|${sample.roughness ?? 0.82}|${sample.metalness ?? 0.02}`
   const hit = mats.get(key)
   if (hit) return hit
-  const mat = new MeshStandardMaterial({
+  // Roughness and metalness stay in the stamp for the key, but the toon look ignores them.
+  const mat = toonMaterial({
     color: sample.color,
-    roughness: sample.roughness ?? 0.82,
-    metalness: sample.metalness ?? 0.02,
     emissive: sample.emissive ?? 0x000000,
     emissiveIntensity: sample.emissive ? (sample.intensity ?? 1) : 0,
   })
@@ -93,6 +93,8 @@ export function stampGroup(stamps: Stamp[], unit = U): Group {
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.frustumCulled = false
+    mesh.castShadow = !sample.emissive
+    mesh.receiveShadow = true
     group.add(mesh)
   }
   return group

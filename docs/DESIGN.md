@@ -106,13 +106,13 @@ Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to n
 
 ## Art direction
 
-The 2.5D street is the direction. Pixel art with HD-2D lighting: parallax planes, normal-mapped point lights, fog, embers, and a soft blur on the top and bottom edges. The street is sideways and scrollable, with room for more plots. Every building that has art should be reachable by drag or the side arrows.
+Chunky voxels, rendered in real time, flat-shaded with a toon ramp. Lighting is the point: a moody night street lit by warm lamps and windows (the reference is Shadows of Doubt), finished with HD-2D tilt-shift, bloom and haze (the reference is Octopath Traveler). Detail turns on shadows and tilt-shift; Simple is for weaker phones.
 
-Heroes are squat, ugly, charming goblins, about three heads tall. Not elf-like. Gear is visible on the body through the sockets above.
+Heroes are chibi: the head is over half the figure. Squat, ugly, charming goblins, not elf-like. Gear is visible on the body through the sockets above, and each building level can be its own `.vox` file, so upgrades and equipment both show.
 
 The UI is navy and gold, in a clean sans-serif (Avenir Next, Segoe UI, Helvetica Neue). Never a serif.
 
-The 3D voxel street is still the default when the page loads. It has known ghosting and magnification bugs in the post pass. **Planned:** make `?r=2d` the default. Whether to retire the 3D renderer is an open decision, recorded in [STATUS.md](STATUS.md).
+The painted 2.5D street (`?r=2d`) was the previous direction. Whether to retire it is an open decision, recorded in [STATUS.md](STATUS.md).
 
 ## Platforms
 

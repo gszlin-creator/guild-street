@@ -1,5 +1,6 @@
 import { hash } from './hash'
 import { RENDER } from './config'
+import { toonMaterial } from './toon'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -87,11 +88,7 @@ function silhouette(length: number, z: number, wall: number, roof: number, night
 }
 
 function blocks(items: number[][], color: number): InstancedMesh {
-  const mesh = new InstancedMesh(box, new MeshStandardMaterial({
-    color,
-    roughness: 1,
-    metalness: 0,
-  }), items.length)
+  const mesh = new InstancedMesh(box, toonMaterial({ color }), items.length)
   place(mesh, items)
   return mesh
 }
@@ -120,7 +117,7 @@ function place(mesh: InstancedMesh, items: number[][]): void {
 }
 
 function skyPlane(): Mesh {
-  const geo = new PlaneGeometry(280, 100)
+  const geo = new PlaneGeometry(280, RENDER.city.skyHeight)
   const color = new BufferAttribute(new Float32Array(4 * 3), 3)
   const top = new Color(RENDER.city.placeholderTop)
   const bottom = new Color(RENDER.city.placeholderHorizon)
@@ -128,7 +125,7 @@ function skyPlane(): Mesh {
   for (let i = 2; i < 4; i++) color.setXYZ(i, bottom.r, bottom.g, bottom.b)
   geo.setAttribute('color', color)
   const mesh = new Mesh(geo, new MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }))
-  mesh.position.set(0, 18, -48)
+  mesh.position.set(0, RENDER.city.skyY, -48)
   mesh.frustumCulled = false
   mesh.renderOrder = -2
   return mesh

@@ -3,6 +3,7 @@ import type { ClassId } from '../data/classes'
 import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
+import { RENDER } from './config'
 import { HERO_VOX, gearFor, instantiate, modelState, requestModel } from './modelFiles'
 
 /** Chibi scale. The head is about 40% of the figure. */
@@ -38,6 +39,7 @@ function add(
   const mesh = new Mesh(BOX, material({ color, roughness: extra.roughness ?? 0.72, metalness: extra.metalness ?? 0.02, emissive: extra.emissive, intensity: extra.intensity }))
   mesh.scale.set(w * U, h * U, d * U)
   mesh.position.set((x + w / 2) * U, (y + h / 2) * U, (z + d / 2) * U)
+  mesh.castShadow = !extra.emissive
   parent.add(mesh)
   return mesh
 }
@@ -104,7 +106,7 @@ export function makeFigure(spec: FigureSpec): Figure {
   add(chest, -0.7, 1.3, -0.9, 1.4, 0.3, 1, 0xc4a15a, { metalness: 0.45, roughness: 0.4 })
   chest.visible = false
 
-  root.scale.setScalar(1.7)
+  root.scale.setScalar(RENDER.figure.procScale)
   const proc = new Group()
   proc.name = 'proc'
   while (bob.children.length) proc.add(bob.children[0])
@@ -145,7 +147,7 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group): 
     root.scale.setScalar(1)
     const previous = bob.getObjectByName('authored')
     if (previous) bob.remove(previous)
-    const scale = 2.15 / body.size[1]
+    const scale = RENDER.figure.authoredHeight / body.size[1]
     body.group.scale.setScalar(scale)
     body.group.position.set(-body.size[0] * scale * 0.5, 0, -body.size[2] * scale * 0.5)
     body.group.name = 'authored'

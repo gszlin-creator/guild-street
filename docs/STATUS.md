@@ -4,7 +4,9 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D street is what loads. `?r=2d` is the 2.5D street, and that is the direction.
+Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D street is what loads.
+
+**Direction changed on 2026-12-10.** George chose lit, chunky voxels rendered in real time over the painted 2.5D street. References: Shadows of Doubt for the night lighting, Octopath Traveler (HD-2D) for the tilt-shift, bloom and warm lights, with chibi heroes. The restyle is on branch `agent/claude-lit-voxels` and not yet merged. `?r=2d` stays as it is until someone decides to retire it.
 
 The sim is playable: one street, eight cellar floors, flares, the larder, the forge, the market nudge, offline catch-up, and a version-1 save. The 2.5D view shows the guild, the inn, the forge, the market, and the cellar gate, with a squat goblin rig and pixel gear on the sockets.
 
@@ -12,7 +14,8 @@ The sim is playable: one street, eight cellar floors, flares, the larder, the fo
 
 - Cobbles read as horizontal stripes with repeating orange streaks, like rails. They need a real cobble texture, not the current ground painting stretched into rows.
 - Goblins are small and muddy on screen. They need more size and more contrast.
-- The 3D post pass has ghosting and magnification bugs. It is effectively superseded by the 2.5D street.
+- The 3D post pass had ghosting from a wide nine-tap blur and skipped tone mapping. Rewritten on `agent/claude-lit-voxels` (HDR target, real blur); verify on a real phone.
+- Night facades get hot spots where a lantern light sits against a wall. Tune `lampGain` and the lantern positions.
 
 ## Next
 
@@ -47,3 +50,16 @@ Source moved to GitHub; Pages now deploys from Actions on push to main.
 - `c43f1fa` — The publish step authenticates with the Actions token. Workflow run [48433756330](https://github.com/gszlin-creator/guild-street/actions/runs/48433756330) succeeded.
 
 The token cannot change the Pages source (`pages=write` and `administration=write` are missing). Pages is still “Deploy from a branch”, branch `main`, folder `/`. That serves the source `index.html`, not the build. Switch it to branch `gh-pages`, folder `/ (root)`.
+
+### 2026-12-10
+
+Lit voxel restyle, on branch `agent/claude-lit-voxels`.
+
+- Toon materials everywhere in `src/render` (`toon.ts`, ramp in `RENDER.toon`). Faces read as flat bands. Voxel corner shading softened.
+- Sun and moon cast one shadow map that follows the camera (Detail only).
+- Post pass rewritten: HalfFloat scene target (8-bit fallback), half and quarter downsample, separable Gaussian, then bloom above white, tilt-shift, vignette, and tone mapping in one composite. Simple keeps bloom only and no shadows.
+- Iron street lamps in the gaps between plots. The eight point lights go to the lamps nearest the camera.
+- Camera closer and lower (24° pitch). Skyline lower and hazier. Facade bricks chunkier.
+- Goblin rebuilt as a chibi in `build_vox.py` (big head, barrel body, stubby legs). Sockets moved. Heroes scaled to about a third of a building (`RENDER.figure`).
+
+Still open: merge the branch, tune night facade hot spots, decide whether to retire `src/render2d` and the painting pipeline, more building levels as `.vox`.

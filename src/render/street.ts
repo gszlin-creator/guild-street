@@ -8,11 +8,11 @@ import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
-import { groundStamps } from './ground'
+import { groundStamps, streetLamps } from './ground'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
 import { createMotes, stepMotes, type Motes } from './particles'
-import { assemblePlots, raisePlots, type PlotNode } from './plots'
+import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
 import { createRenderer } from './scene'
 import { stepHeroes, type HeroActor } from './heroes'
@@ -38,6 +38,9 @@ export class Street {
   private heroActors = new Map<string, HeroActor>()
   private readonly towns: Town[]
   private builtKey = ''
+  private placedLamps: PlacedLamp[] = []
+  private lampNight = false
+  private lampCam = Number.NaN
   private city: City | null = null
   private cityKey = ''
   private cssW = 0
@@ -48,7 +51,7 @@ export class Street {
 
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     const look = detectLook()
-    this.renderer = createRenderer(canvas, look === 'full')
+    this.renderer = createRenderer(canvas, look === 'full', look === 'full')
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
     this.scene.add(this.world, this.actors)
     this.lights = createLights(this.scene)
@@ -75,6 +78,13 @@ export class Street {
       /* private mode */
     }
     this.post.setLook(look)
+    this.renderer.shadowMap.enabled = look === 'full'
+    this.scene.traverse((node) => {
+      const mat = (node as { material?: { needsUpdate: boolean } | { needsUpdate: boolean }[] }).material
+      if (Array.isArray(mat)) mat.forEach((m) => (m.needsUpdate = true))
+      else if (mat) mat.needsUpdate = true
+    })
+    this.builtKey = ''
     this.cssW = 0
     this.resize()
   }
@@ -122,6 +132,7 @@ export class Street {
     const night = isNightHour(hour)
     this.ensureWorld(state, night, season)
     this.syncCity(night)
+    this.aimLamps()
     stepHeroes(this.actors, this.heroActors, state, dt)
     stepTownsfolk(this.towns, dt)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
@@ -153,20 +164,33 @@ export class Street {
     const winter = season === 'winter' || snowy
     const placed = assemblePlots(this.world, state, night, winter)
     this.roots = placed.roots
+    const posts = streetLamps(night)
+    this.world.add(stampGroup(posts.stamps))
+    this.placedLamps = [...placed.lamps, ...posts.lamps]
+    this.lampNight = night
+    this.lampCam = Number.NaN
+    raisePlots(this.roots, state)
+  }
+
+  /** Point lights are few, so they go to the lamps nearest the middle of the screen. */
+  private aimLamps(): void {
+    const cam = this.view.cam
+    if (Math.abs(cam - this.lampCam) < RENDER.lampReaim) return
+    this.lampCam = cam
     const keep = this.post.look === 'full' ? RENDER.fullLampKeep : RENDER.lightLampKeep
-    const lamps = [...placed.lamps].sort((a, b) => b.intensity - a.intensity)
+    const gain = this.lampNight ? RENDER.lampGain.night : RENDER.lampGain.day
+    const near = [...this.placedLamps].sort((a, b) => Math.abs(a.x - cam) - Math.abs(b.x - cam))
     this.lights.lamps.forEach((light, index) => {
-      const lamp = lamps[index]
+      const lamp = near[index]
       if (!lamp || index >= keep) {
         light.intensity = 0
         return
       }
       light.color.setHex(lamp.color)
       light.position.set(lamp.x, lamp.y, lamp.z)
-      light.intensity = lamp.intensity
+      light.intensity = lamp.intensity * gain
       light.distance = lamp.distance
     })
-    raisePlots(this.roots, state)
   }
 
   private syncCity(night: boolean): void {

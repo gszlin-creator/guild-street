@@ -11,8 +11,9 @@ The picture is built in `src/render`. It only reads `GameState`. It never change
 | `camera.ts` | Pose, drag, wheel, the side-arrow nudge, and tapping a plot. |
 | `lighting.ts` | Sun, fill, hemisphere, fog, and the clock-to-colour map. |
 | `city.ts` | Sky gradient, stars, and the three hazy rooftop rows. |
-| `post.ts` | Detail / Simple, the colour target, tilt-shift, and bloom. |
-| `ground.ts` | Slab, curb, gutter, cobbles. |
+| `post.ts` | Detail / Simple. HDR target, downsampled Gaussian blur, then bloom, tilt-shift, vignette, tone mapping. |
+| `toon.ts` | The shared toon ramp and material. Every lit surface uses it. |
+| `ground.ts` | Slab, curb, gutter, cobbles, and the street lamp posts. |
 | `plots.ts` | Each building: a `.vox` file when one has loaded, otherwise the procedural fallback, plus scaffold and the inn sign. |
 | `buildings.ts` | Procedural block models. |
 | `modelFiles.ts` | Which file belongs to which building level, species, and item. |
@@ -35,7 +36,8 @@ The picture is built in `src/render`. It only reads `GameState`. It never change
 6. Set lights and the sky from the hour, season, and weather.
 7. Step particles.
 8. Aim the camera and slide the skyline a fraction of the scroll (parallax).
-9. Draw into an 8-bit target, then the tilt-shift and bloom pass. If that target cannot be created, draw the scene directly.
+9. Hand the point lights to the lamps nearest the camera.
+10. Draw into a HalfFloat target (8-bit if the device refuses), blur a quarter-size copy, then composite bloom, tilt-shift, and tone mapping. If no target works, draw the scene directly.
 
 Look numbers (camera, fog, sky colours, bloom, blur, light levels, cobbles, and the skyline palette) live in `config.ts`. Brick and cloth colours stay next to the procedural models in `buildings.ts` and `figures.ts`.
 

@@ -1,10 +1,10 @@
+import { toonMaterial } from './toon'
 import {
   BufferAttribute,
   BufferGeometry,
   Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
 } from 'three'
 
 /** MagicaVoxel model, axes already converted to Y-up (x right, y up, z toward the camera). */
@@ -24,7 +24,8 @@ export interface VoxMeta {
   sockets?: Record<string, [number, number, number]>
 }
 
-const AO = [0.42, 0.62, 0.82, 1]
+/** Corner shade. Kept gentle so faces read as flat bands under the toon ramp. */
+const AO = [0.72, 0.84, 0.93, 1]
 
 export function parseVox(buffer: ArrayBuffer, meta?: VoxMeta): VoxModel {
   const view = new DataView(buffer)
@@ -277,11 +278,9 @@ export function voxObject(model: VoxModel, voxelSize: number): Group {
   const group = new Group()
   group.scale.setScalar(voxelSize)
   if (solid.positions.length) {
-    const mesh = new Mesh(geometry(solid), new MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.68,
-      metalness: 0.03,
-    }))
+    const mesh = new Mesh(geometry(solid), toonMaterial({ vertexColors: true }))
+    mesh.castShadow = true
+    mesh.receiveShadow = true
     group.add(mesh)
   }
   if (glow.positions.length) {

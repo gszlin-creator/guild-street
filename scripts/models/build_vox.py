@@ -147,41 +147,48 @@ def inn() -> None:
 
 
 def goblin() -> None:
-    sx, sy, sz = 14, 10, 18
+    """Chibi goblin: the head is over half the figure, the body is a short barrel."""
+    sx, sy, sz = 16, 10, 17
     g = Grid(sx, sy, sz)
     front = 7
-    # Boots and legs.
-    g.fill(3, 3, 0, 6, 6, 5, 19)
-    g.fill(8, 3, 0, 11, 6, 5, 19)
-    # Tunic.
-    g.fill(3, 3, 5, 11, front + 1, 10, 18)
-    g.fill(4, 4, 6, 10, front, 9, 19)
-    # Arms, skin.
-    g.fill(1, 3, 6, 3, 6, 10, 16)
-    g.fill(11, 3, 6, 13, 6, 10, 16)
+    # Stubby legs and boots.
+    g.fill(4, 3, 0, 7, 6, 3, 19)
+    g.fill(9, 3, 0, 12, 6, 3, 19)
+    g.fill(4, 3, 0, 7, 7, 1, 20)
+    g.fill(9, 3, 0, 12, 7, 1, 20)
+    # Barrel tunic with a belt.
+    g.fill(4, 3, 3, 12, front + 1, 7, 18)
+    g.fill(4, 3, 4, 12, front + 1, 5, 19)
+    g.fill(7, front, 4, 9, front + 1, 5, 24)
+    # Short arms.
+    g.fill(2, 4, 3, 4, 6, 7, 16)
+    g.fill(12, 4, 3, 14, 6, 7, 16)
     # Big head.
-    g.fill(3, 2, 10, 11, front + 1, 17, 16)
-    g.fill(4, 3, 11, 10, front, 16, 17)
-    # Ears.
-    g.fill(1, 4, 12, 3, 7, 15, 16)
-    g.fill(11, 4, 12, 13, 7, 15, 16)
-    # Hood: top and sides, face stays open.
-    g.fill(3, 2, 15, 11, front + 1, 18, 18)
-    g.fill(2, 3, 12, 4, front, 16, 18)
-    g.fill(10, 3, 12, 12, front, 16, 18)
-    g.fill(3, 2, 11, 11, 4, 16, 18)
-    # Eyes and a small mouth, on the front of the head.
-    g.set(5, front, 13, 20)
-    g.set(8, front, 13, 20)
-    g.set(5, front, 14, 21)
-    g.set(8, front, 14, 21)
-    g.fill(6, front, 12, 8, front + 1, 13, 17)
+    g.fill(3, 1, 7, 13, front + 1, 15, 16)
+    g.fill(4, 2, 8, 12, front, 14, 17)
+    g.fill(3, 1, 7, 13, front + 1, 8, 17)
+    # Long ears, swept out and up.
+    g.fill(0, 4, 11, 3, 6, 13, 16)
+    g.fill(13, 4, 11, 16, 6, 13, 16)
+    g.set(0, 4, 13, 16)
+    g.set(15, 4, 13, 16)
+    # Hood over the crown, face open.
+    g.fill(3, 1, 14, 13, front + 1, 17, 18)
+    g.fill(3, 1, 9, 13, 3, 14, 18)
+    # Big eyes with a light, a nose, and a wide mouth.
+    g.fill(5, front, 10, 7, front + 1, 13, 20)
+    g.fill(9, front, 10, 11, front + 1, 13, 20)
+    g.set(5, front, 12, 21)
+    g.set(9, front, 12, 21)
+    g.set(7, front, 9, 17)
+    g.set(8, front, 9, 17)
+    g.fill(6, front, 8, 10, front + 1, 9, 20)
     meta = {
         "emissive": [],
         "sockets": {
-            "handR": [0, 7, 6],
-            "handL": [13, 7, 6],
-            "head": [7, 5, 17],
+            "handR": [2, 6, 3],
+            "handL": [13, 6, 3],
+            "head": [8, 4, 16],
         },
     }
     write_vox(ROOT / "heroes" / "goblin.vox", sx, sy, sz, g.cells, meta)
