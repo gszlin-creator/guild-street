@@ -63,3 +63,12 @@ Lit voxel restyle, on branch `agent/claude-lit-voxels`.
 - Goblin rebuilt as a chibi in `build_vox.py` (big head, barrel body, stubby legs). Sockets moved. Heroes scaled to about a third of a building (`RENDER.figure`).
 
 Still open: merge the branch, tune night facade hot spots, decide whether to retire `src/render2d` and the painting pipeline, more building levels as `.vox`.
+
+### 2026-12-10 (later)
+
+Double-density goblin and gear, on the same branch.
+
+- `build_vox.py`: goblin is now 32×18×34 (was 16×10×17) with brows, nose, fangs, belt and buckle, boot cuffs, tapered ears. Knife, shield (planked, rimmed, boss) and kettle helmet rebuilt at the same density. Sockets and origins updated. Gear must stay at the body's density, because it is scaled in body voxels.
+- Facade bricks on the procedural buildings at step 1 (was 1.5).
+
+Still open: the tavern `.vox` and the procedural buildings are at the old density. Doubling them means rewriting `inn()` and halving the stamp sizes in `buildings.ts`.

@@ -132,10 +132,10 @@ function doorArch(out: Stamp[], x: number, y: number, z: number): void {
 }
 
 function shell(out: Stamp[], w: number, h: number, d: number, upper: number[]): void {
-  bricks(out, 0, 0, d - 0.7, w, 4, 0.7, stone, {}, 1.5)
+  bricks(out, 0, 0, d - 0.7, w, 4, 0.7, stone, {}, 1)
   bricks(out, 0, 0, 0, 0.7, 4, d, stone)
   bricks(out, w - 0.7, 0, 0, 0.7, 4, d, stone)
-  bricks(out, 0, 4, d - 0.7, w, h - 4, 0.7, upper, {}, 1.5)
+  bricks(out, 0, 4, d - 0.7, w, h - 4, 0.7, upper, {}, 1)
   bricks(out, 0, 4, 0, 0.7, h - 4, d, upper)
   bricks(out, w - 0.7, 4, 0, 0.7, h - 4, d, upper)
   for (const x of [0.2, w * 0.33, w * 0.66, w - 0.8]) beam(out, x, 4, d - 0.15, 0.45, h - 4, 0.4)
