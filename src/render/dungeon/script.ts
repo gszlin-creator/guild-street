@@ -19,6 +19,8 @@ export const BEAT = {
   waveLength: 6,
   /** Walking units covered by the march from the street to the stair. */
   marchLength: 10,
+  /** Share of a floor spent fading in from the stair. */
+  arrive: 0.025,
 } as const
 
 export type BeatMode = 'march' | 'walk' | 'fight' | 'loot' | 'return'
@@ -53,6 +55,8 @@ export interface Beat {
   loot: number
   /** A boss is in the corridor. */
   boss: boolean
+  /** 0 just off the stair onto a new floor, 1 once settled in. Drives the fade-in. */
+  arrive: number
 }
 
 type PartyView = Pick<Party, 'phase' | 'floor' | 'progress' | 'travelled'>
@@ -77,6 +81,7 @@ export function beatFor(party: PartyView): Beat {
       homeward,
       loot: 0,
       boss: false,
+      arrive: homeward ? clamp01((1 - t) / 0.08) : clamp01(t / 0.08),
     }
   }
 
@@ -116,6 +121,7 @@ export function beatFor(party: PartyView): Beat {
     walking: mode === 'walk' || (mode === 'loot' && lootT > 0.6),
     homeward: false,
     loot: lootT,
-    boss: wave.some((id) => id === 'king' || id === 'warden'),
+    boss: wave.some((id) => MONSTERS[id].toughness >= 3),
+    arrive: clamp01(p / BEAT.arrive),
   }
 }
