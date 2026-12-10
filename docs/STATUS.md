@@ -394,3 +394,8 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon monsters: all 13 sculpted
 - Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
 - Next: keyframed attack/hit clips per monster, then panel environment fidelity.
+
+## 2026-12-10 — Dungeon panel: sculpted fight plane
+- New `src/render/dungeon/sculptEnv.ts`: uneven rounded flagstones (per-stone height, some sunk), brick back wall with deep dark arched doorways (res 32), sculpted pillars, barrels and crate (res 64-72), all via the shared `sculpt()` so lighting and cavity shading match the characters. Floor, wall and pillars replaced the old box stamps in `corridor.ts`; torches, beams, decor and chapel windows are still stamps.
+- Cost: geometry is built once per theme and cached; the first open of a theme builds a few hundred thousand voxels (about a second in headless). Watch this on a real phone.
+- Next: chapel/apse props (pews, stained glass, great bell) at the same density; keyframed attack/hit clips.
