@@ -4,6 +4,7 @@ import { ARCHETYPE_IDS, ARCHETYPES, type ArchetypeId } from '../data/personaliti
 import { SPECIES, SPECIES_IDS, type SpeciesId } from '../data/species'
 import { burrowName, corviName, goblinName, humanName, mireName, stoneName } from './names'
 import { intBetween, nextRand, pick } from './rng'
+import { textPick } from './textrng'
 import type { GameState, Hero } from './types'
 
 export function nextId(state: GameState, prefix: string): string {
@@ -54,7 +55,8 @@ export function makeHero(
   const archetype = opts?.archetype ?? pick(state, ARCHETYPE_IDS)
   const kit = CLASSES[classId]
   const arch = ARCHETYPES[archetype]
-  const intro = pick(state, INTRO[species]).replaceAll('{name}', named.name)
+  const seed = intBetween(state, 1, 999983)
+  const intro = textPick(INTRO[species], seed, 'intro').replaceAll('{name}', named.name)
   const hero: Hero = {
     id: nextId(state, 'h'),
     name: named.name,
@@ -80,8 +82,8 @@ export function makeHero(
     offhand: null,
     status: 'home',
     restUntil: 0,
-    record: { clears: 0, retreats: 0, firstDoor: 0 },
-    seed: intBetween(state, 1, 999983),
+    record: { clears: 0, retreats: 0, firstDoor: 0, shallow: 0, traps: 0, hungry: 0, kit: 0, kings: 0 },
+    seed,
   }
   return hero
 }

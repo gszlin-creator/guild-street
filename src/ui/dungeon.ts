@@ -7,6 +7,8 @@ import { el } from './dom'
 import './dungeon.css'
 
 const COLLAPSE_KEY = 'guild-street-dungeon-collapsed'
+/** How long a line stays over a hero's head. */
+const SPEECH_MS = 4500
 
 export interface DungeonDock {
   frame(state: GameState, nowMs: number): void
@@ -44,6 +46,35 @@ function listNames(ids: string[]): string {
   })
   if (parts.length <= 1) return parts.join('')
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+}
+
+/** A mark per kind of line. Kinds grow over time; unknown ones get the plain bark mark. */
+const CHATTER_ICON: Record<string, string> = {
+  flare: '!',
+  cope: '…',
+  retreat: '↩',
+  home: '⌂',
+  quirk: '✦',
+  injury: '✚',
+  death: '☠',
+  boss: '♛',
+  clear: '✓',
+  mourn: '☾',
+  story: '✎',
+  bond: '♥',
+  rivalry: '⚔',
+}
+
+export function chatterIcon(kind: string): string {
+  return CHATTER_ICON[kind] ?? '❝'
+}
+
+/** A few characters on a party's switch button: where it is, or that it needs you. */
+export function partyHint(party: Party): string {
+  if (party.flare) return 'Flare!'
+  if (party.phase === 'marching') return 'Stair'
+  if (party.phase === 'returning') return 'Home'
+  return `F${party.floor}`
 }
 
 /** What the caption under the window says. */
@@ -87,9 +118,15 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   const cap = el('div', 'dungeon-caption')
   const hp = el('div', 'dungeon-hp')
   const pick = el('div', 'dungeon-pick')
+  pick.dataset.testid = 'dungeon-pick'
+  pick.setAttribute('role', 'tablist')
+  pick.hidden = true
   const fade = el('div', 'dungeon-fade')
-  view.append(canvas, fade, cap, hp, pick)
-  panel.append(bar, view)
+  const bubble = el('div', 'dungeon-bubble')
+  bubble.dataset.testid = 'dungeon-bubble'
+  bubble.hidden = true
+  view.append(canvas, fade, bubble, cap, hp)
+  panel.append(bar, pick, view)
   dock.append(panel)
 
   let collapsed = readCollapsed()
@@ -97,6 +134,9 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   let stage: DungeonStage | null = null
   let failed = false
   let shown = ''
+  // Speech: the last line each hero said, and the line on screen now.
+  const heardChatter = new Map<string, number>()
+  let speech: { heroId: string; text: string; until: number } | null = null
   const hpRows = new Map<string, { row: HTMLElement; fill: HTMLElement }>()
 
   bar.addEventListener('click', () => {
@@ -115,22 +155,64 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   }
 
   function paintPick(parties: Party[], party: Party): void {
-    const key = parties.map((p) => `${p.id}:${p.flare ? 1 : 0}`).join(',') + `|${party.id}`
+    const key = parties.map((p) => `${p.id}:${p.name}:${partyHint(p)}`).join(',') + `|${party.id}`
     if (pick.dataset.key === key) return
     pick.dataset.key = key
     pick.replaceChildren()
     pick.hidden = parties.length < 2
+    panel.classList.toggle('multi', parties.length >= 2)
     for (const p of parties) {
-      const dot = el('button', `dungeon-dot${p.id === party.id ? ' on' : ''}${p.flare ? ' flare' : ''}`)
-      dot.type = 'button'
-      dot.setAttribute('aria-label', `Watch ${p.name}`)
-      dot.addEventListener('click', (event) => {
+      const on = p.id === party.id
+      const tab = el('button', `dungeon-tab${on ? ' on' : ''}${p.flare ? ' flare' : ''}`)
+      tab.type = 'button'
+      tab.dataset.testid = 'dungeon-tab'
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-selected', String(on))
+      tab.setAttribute('aria-label', `Watch ${p.name}: ${partyHint(p)}`)
+      tab.append(el('span', 'dungeon-tab-name', p.name), el('span', 'dungeon-tab-hint', partyHint(p)))
+      tab.addEventListener('click', (event) => {
         event.stopPropagation()
         chosen = p.id
         shown = ''
+        if (collapsed) {
+          collapsed = false
+          writeCollapsed(false)
+        }
       })
-      pick.append(dot)
+      pick.append(tab)
     }
+  }
+
+  /**
+   * The newest line in the party's chatter log becomes a bubble over the
+   * speaker for a few seconds. On first sight of a party, a line only shows
+   * if it is still fresh in sim time. A live flare shows its bark otherwise.
+   */
+  function listen(state: GameState, party: Party, nowMs: number): void {
+    const last = party.chatter?.[party.chatter.length - 1]
+    const seen = heardChatter.get(party.id)
+    heardChatter.set(party.id, last?.id ?? -1)
+    const fresh = last && (seen === undefined ? state.timeMs - last.at < SPEECH_MS : seen !== last.id)
+    if (last && fresh && last.text) {
+      speech = { heroId: last.heroId, text: `${chatterIcon(last.kind)} ${last.text}`, until: nowMs + SPEECH_MS }
+    }
+    if (party.flare && (!speech || speech.until < nowMs)) {
+      speech = { heroId: party.flare.heroId, text: `${chatterIcon('flare')} ${party.flare.bark}`, until: nowMs + SPEECH_MS }
+    }
+    if (speech && !party.heroIds.includes(speech.heroId)) speech = null
+  }
+
+  function paintBubble(nowMs: number): void {
+    const at = speech && speech.until > nowMs ? stage?.headAt(speech.heroId) : null
+    if (!speech || !at || !speech.text) {
+      bubble.hidden = true
+      return
+    }
+    bubble.hidden = false
+    if (bubble.textContent !== speech.text) bubble.textContent = speech.text
+    const x = Math.min(0.8, Math.max(0.2, at.x))
+    bubble.style.left = `${(x * 100).toFixed(1)}%`
+    bubble.style.top = `${(Math.max(0.05, at.y) * 100).toFixed(1)}%`
   }
 
   function paintHp(heroes: Hero[]): void {
@@ -182,8 +264,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         chevron.textContent = collapsed ? '▸' : '▾'
         bar.setAttribute('aria-expanded', String(!collapsed))
       }
-      if (collapsed || document.hidden) return
       paintPick(state.parties, party)
+      if (collapsed || document.hidden) return
       const heroes = party.heroIds
         .map((id) => state.heroes.find((h) => h.id === id))
         .filter((h): h is Hero => Boolean(h))
@@ -199,6 +281,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       if (stage && stage.frame(state, party, nowMs)) {
         canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       }
+      listen(state, party, nowMs)
+      paintBubble(nowMs)
       const now = stage?.beat() ?? null
       const text = caption(party, now)
       if (cap.textContent !== text) cap.textContent = text

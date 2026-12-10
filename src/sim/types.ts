@@ -36,8 +36,36 @@ export interface Hero {
   offhand: ItemId | null
   status: 'home' | 'away' | 'dead' | 'retired'
   restUntil: number
-  record: { clears: number; retreats: number; firstDoor: number }
+  record: HeroRecord
   seed: number
+}
+
+/** Counters that earn quirks and, later, story beats. */
+export interface HeroRecord {
+  clears: number
+  retreats: number
+  firstDoor: number
+  /** Floor 1 and 2 clears. */
+  shallow: number
+  /** Floor 3, 7 and 8 clears: traps and old locks. */
+  traps: number
+  /** Floors cleared with no food left. */
+  hungry: number
+  /** Kit pieces found by their party. */
+  kit: number
+  /** Boss floors cleared. */
+  kings: number
+}
+
+export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss'
+
+/** A line a hero said on this run, for the dungeon panel and other views. Newest last. */
+export interface Chatter {
+  id: number
+  at: number
+  heroId: string
+  text: string
+  kind: ChatterKind
 }
 
 export interface Flare {
@@ -93,6 +121,8 @@ export interface Party {
   bruises: { heroId: string; left: number; pct: number }[]
   /** Standing order: when everyone is home and rested, this party goes back down on its own. */
   repeat: boolean
+  /** What the party has said on this run, newest last, capped. Words only; the sim never reads it. */
+  chatter: Chatter[]
 }
 
 export type BountyClock = 'short' | 'daily' | 'season'

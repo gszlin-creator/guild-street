@@ -125,23 +125,48 @@
 .dungeon-hero.down { opacity: 0.45; }
 
 .dungeon-pick {
-  position: absolute;
-  top: 6px;
-  right: 6px;
   display: flex;
   gap: 4px;
+  padding: 0 6px 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .dungeon-pick[hidden] { display: none; }
-.dungeon-dot {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--brass, #c9a45e);
-  background: rgba(0, 0, 0, 0.55);
+.dungeon-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: var(--radius, 6px);
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--trim, none);
+  color: var(--parchment, #f2dfb4);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
 }
-.dungeon-dot.on { background: var(--amber, #e8a54b); }
-.dungeon-dot.flare { border-color: #e0583c; }
+.dungeon-tab.on {
+  background: linear-gradient(var(--brass-hi, #ffdc8e), var(--brass, #e2a94b));
+  color: var(--parchment-ink, #3a2212);
+  box-shadow: var(--bevel, none);
+}
+.dungeon-tab-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dungeon-tab-hint {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--parchment, #f2dfb4);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dungeon-tab.flare { border-color: #e0583c; }
+.dungeon-tab.flare .dungeon-tab-hint { background: #c8402c; color: #fff; }
+.dungeon-tab.flare:not(.on) { animation: dungeon-pulse 1.2s ease-in-out infinite; }
 
 .dungeon-fade {
   position: absolute;
@@ -155,3 +180,32 @@
   font-family: var(--font-title, serif);
   font-size: 14px;
 }
+
+.dungeon-bubble {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  max-width: 62%;
+  padding: 3px 8px;
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: 8px;
+  background: var(--parchment, #f2dfb4);
+  color: var(--parchment-ink, #3a2212);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+  animation: dungeon-pop 0.18s ease-out;
+}
+.dungeon-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--parchment, #f2dfb4);
+}
+.dungeon-bubble[hidden] { display: none; }
+@keyframes dungeon-pop { from { transform: translate(-50%, -90%) scale(0.8); opacity: 0; } }

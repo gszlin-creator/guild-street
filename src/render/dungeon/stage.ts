@@ -11,6 +11,7 @@ import {
   PointLight,
   Scene,
   SRGBColorSpace,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
@@ -122,6 +123,18 @@ export class DungeonStage {
   dispose(): void {
     this.clearCast()
     this.renderer.dispose()
+  }
+
+  private readonly probe = new Vector3()
+
+  /** Where a hero's head is on the canvas, 0 to 1 from the top left, for speech bubbles. Null if not in the party. */
+  headAt(heroId: string): { x: number; y: number } | null {
+    const slot = this.heroes.find((item) => item.id === heroId)
+    if (!slot) return null
+    this.probe.copy(slot.holder.position)
+    this.probe.y += L.bubbleLift
+    this.probe.project(this.camera)
+    return { x: (this.probe.x + 1) / 2, y: (1 - this.probe.y) / 2 }
   }
 
   /** The beat drawn last, for the panel's captions. */
@@ -275,7 +288,7 @@ export class DungeonStage {
         lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
-        if (i < 2 && strike > 0.5 && this.lastPeak[i] !== peakAt) {
+        if (i < 2 && strike >= L.swing.contact && this.lastPeak[i] !== peakAt) {
           this.lastPeak[i] = peakAt
           this.onHeroHit(i)
         }

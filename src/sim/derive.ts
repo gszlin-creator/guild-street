@@ -4,12 +4,12 @@ import { GUILD_TITLES } from '../data/classes'
 import { DUNGEON } from '../data/dungeon'
 import { ITEMS, RECIPES, type ItemId, type Recipe } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
-import { INJURIES } from '../data/traits'
 import { WEATHER_INFO, WEATHER_WEIGHTS, type WeatherId } from '../data/weather'
 import { qty } from './economy'
 import { kitReach, kitStats, setTier } from './gear'
 import { findHero } from './heroes'
 import { nextRand, type RngState } from './rng'
+import { ctxFor, partyMul, selfAdd, selfMul, type TraitCtx } from './traits'
 import { dayIndex, isNight, seasonOf } from './time'
 import type { GameState, GoalView, Hero, Party } from './types'
 import { living } from './types'
@@ -120,22 +120,16 @@ function hasArch(heroes: Hero[], id: Hero['archetype']): boolean {
   return heroes.some((h) => h.archetype === id)
 }
 
-function hasQuirk(heroes: Hero[], id: Hero['quirks'][number]): boolean {
-  return heroes.some((h) => h.quirks.includes(id))
-}
-
 export function heroPower(hero: Hero): number {
   const arch = ARCHETYPES[hero.archetype]
   let strike = hero.strike
   let guard = hero.guard
   const kit = kitStats(hero)
-  strike += kit.strike
+  strike += kit.strike * selfMul(hero, 'kitStrike')
   // Kit heart is toughness the hp bar does not track; it counts as half a point of guard.
   guard += kit.guard + kit.heart * 0.5
-  for (const id of hero.injuries) {
-    strike += INJURIES[id].strike
-    guard += Math.min(0, INJURIES[id].grit)
-  }
+  strike += selfAdd(hero, 'strike')
+  guard += selfAdd(hero, 'guard')
   const morale = 0.84 + (hero.morale / 100) * 0.26
   const set = setTier(hero) ? 1 + GEAR.setPower : 1
   return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08) * set)
@@ -174,7 +168,9 @@ export function partyReach(heroes: Hero[]): number {
 export function partyPower(state: GameState, party: Party): number {
   const heroes = livingParty(state, party)
   if (!heroes.length) return 0
-  let power = heroes.reduce((sum, h) => sum + heroPower(h), 0)
+  const ctx = ctxFor(state, party)
+  let power = heroes.reduce((sum, h) => sum + heroPower(h) * selfMul(h, 'power', ctx), 0)
+  power *= partyMul(heroes, 'power', ctx)
   power += party.mods.power
   if (hasArch(heroes, 'glory') && party.floor >= 5) power *= MOD.gloryBoss
   if (hasArch(heroes, 'sunny')) power *= 1.04
@@ -189,7 +185,8 @@ export function floorThreat(state: GameState, party: Party, floorN: number): num
   threat *= threatWeather(state.weather)
   if (seasonOf(state.timeMs) === 'winter') threat *= MOD.winterThreat
   const heroes = livingParty(state, party)
-  if (hasArch(heroes, 'tinkerer') || hasQuirk(heroes, 'lockear')) threat *= MOD.tinkererThreat
+  if (hasArch(heroes, 'tinkerer')) threat *= MOD.tinkererThreat
+  threat *= partyMul(heroes, 'threat', ctxFor(state, party, floorN))
   const behind = Math.max(0, floorN - partyReach(heroes))
   threat *= 1 + behind * MOD.reachGap
   return threat
@@ -204,16 +201,15 @@ export function floorDuration(state: GameState, party: Party): number {
     : 1
   ms /= Math.max(0.45, speed)
   if (state.weather === 'snow') ms *= MOD.snowDelve
-  if (heroes.some((h) => h.injuries.includes('limp'))) ms *= MOD.limpSpeed
-  if (hasQuirk(heroes, 'lockear')) ms *= MOD.lockearSpeed
+  ms *= partyMul(heroes, 'floorTime', ctxFor(state, party))
   return ms
 }
 
-export function tolerate(heroes: Hero[]): number {
+export function tolerate(heroes: Hero[], ctx: TraitCtx = {}): number {
   if (!heroes.length) return 0.5
   let sum = 0
   for (const hero of heroes) {
-    let t = ARCHETYPES[hero.archetype].retreat
+    let t = ARCHETYPES[hero.archetype].retreat + selfAdd(hero, 'tolerance', ctx)
     if (hero.archetype === 'loyal' && heroes.some((other) => other.id !== hero.id && other.hp < other.heart * 0.55)) {
       t += 0.18
     }
@@ -282,8 +278,9 @@ export function hasRope(state: GameState): boolean {
   return state.guild.level >= 3 && state.stats.extractions >= 2
 }
 
-export function courierMs(state: GameState, fast: boolean): number {
+export function courierMs(state: GameState, fast: boolean, heroes: Hero[] = []): number {
   let ms = fast ? RUN.courierFastMs : RUN.courierSlowMs
+  ms *= partyMul(heroes, 'courierTime')
   ms *= courierWeather(state.weather)
   if (fast && hasSwift(state)) ms *= MOD.swiftCourier
   return ms

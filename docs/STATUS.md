@@ -262,6 +262,43 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 
 - Fix: the "34% sheet while the dungeon panel shows" rule matched whenever the dock had children, even hidden, and also on desktop, where it cut the side panel to a third of the screen. It now needs a visible dock and the phone layout.
 
+### 2026-12-10 (dungeon panel: party switcher)
+
+- With two or more parties out, the dungeon panel shows a row of buttons under its title bar, one per party: the party's name and a hint (`F3`, `Stair`, `Home`, or a red `Flare!`). The watched party is the gold one. A party with a flare pulses red when you are watching another. The row stays visible when the panel is folded, and tapping a party opens it. A flared party is picked first only when nothing is chosen yet. `partyHint()` in `src/ui/dungeon.ts`.
+- Speech bubbles: a hero's new line shows over their head in the panel for 4.5 s (`SPEECH_MS`), placed with `DungeonStage.headAt()`. A live flare shows its bark. The panel reads `party.chatter` (the stories thread's log, unique `id`, newest last) when that field exists, with a mark per `kind` (`chatterIcon()`, unknown kinds get a plain quote mark), and falls back to changes in `hero.voice` until then.
+### 2026-12-10 (hero stories proposal)
+
+Branch `agent/claude-hero-stories`. Docs only, no code.
+
+- `docs/HERO-STORIES.md`: proposal for traits as data (effects on channels, rarity budgets, stacking caps, a headless trait harness), about 40 quirks and flaws, 14 injuries, scars, tag-selected lines (about 1,100), run records turned into story beats, bonds, and a four-phase plan. Found along the way: four quirks have no effect, `BARKS.supply`/`support` and `SPECIES_ASIDE` are unused, `hero.grit` is never read, and line picks use the sim RNG. George answered the open questions (see the doc's Decisions).
+
+### 2026-12-10 (hero traits, phase 1)
+
+Branch `agent/claude-hero-stories`.
+
+- Traits as data (`src/data/traits.ts`, `src/sim/traits.ts`, caps in `TRAITS` in `balance.ts`). The four flavour quirks now work; injuries match their text and cost grit; grit scales lasting-hurt chance and floors morale; a third quirk slot opens at level 6. Earn rules use new `hero.record` counters (shallow, traps, hungry, kit, kings), repaired on load.
+- Line picks moved off the sim RNG to `src/sim/textrng.ts`. Supply and support flares use archetype lines; species asides are used.
+- `party.chatter` for the dungeon panel (cap 8, `{ id, at, heroId, text, kind }`).
+- `npm run sim:traits` harness (`src/sim/harness.ts`), plus `src/sim/traits.test.ts`.
+- Open: phase 2 (tagged line library), phase 3 (records, beats, the big catalogue, shrine healing), phase 4 (bonds, light rivalries).
+
+### 2026-12-10 (jointed heroes, canal, stronghold street, Riteborn-style motion and shading)
+
+Branch `agent/claude-jointed-heroes`.
+
+- Heroes are built at runtime on a jointed rig (`src/render/rig.ts`, George's style B: 42 voxels per world unit): shoulder/elbow/wrist, hip/knee/ankle, waist and neck pivots. Kit mounts on the joints (`figures.ts`); helms are fitted from their own voxel size (`rig.helmWrap`). `?gallery&tier=N` shows all six.
+- Motion (`src/render/motion.ts`): keyframed walk (contact, down, passing, up, mirrored, with hip drop, roll and counter-twist) and an attack with anticipation, a two-frame strike, hit-stop, overshoot and recovery. `strikeTime()` fits it into the dungeon panel's 0..1 strike window; contact lands at t 0.4 to 0.52. Spring-driven tabards, cape and hair (`Trailer`), and a swing smear (`Smear`). `setStep/setPose/setCarry/setGlow` are unchanged.
+- Shading (`heroMaterial`, `outlineMaterial` in `toon.ts`, numbers in `RENDER.heroShade`): four-step ramp, cool shadows and warm lights, rim light, and a dark outline drawn as a back-face shell on smoothed normals. Painted detail per species (`detailPaint` in rig.ts) plus baked grain and darker undersides.
+- Reference: Riteborn (George's pick) draws on a 320x180 canvas with characters about 38 to 46 px tall; ours are 54 to 59 voxels, so density was not the gap. Study and videos in project files under art-mockups/riteborn-motion; mock page `mock/anim.html` (untracked).
+- Street: a canal runs along z under a humped bridge, with a mill and turning wheel beyond it (`canal.ts`, `mill-1.vox`, `mill-wheel.vox` from build_town.py; ready to become a plot). Greenery is gone: town walls with arched gates, portcullis, a round tower and torches at both ends, flagstones, gnarled trees in heaved cobbles (`edges.ts`); no ivy or window flowers. A dense, dimmed back row sits right behind the street buildings (`city.rows[0]`, `dim`, `litShare`) and the depth fade starts nearer (`post.fadeStart/fadeMid`).
+- Lamps: animated voxel flames in open lamp cages and gate torches (`flames.ts`); each lamp light wavers by up to 6% (`flames.lightSway`), out of step with its neighbours.
+- Open: kit models could be regenerated at the new density; tier-3 helms are still bulky; the mill is scenery until it becomes a plot.
+
+### 2026-12-10 (dungeon panel: chatter bubbles)
+
+- Bubbles now read `party.chatter` directly (hero traits phase 1). On first sight of a party a line shows only if it is under 4.5 s old in sim time.
+- Jointed heroes checked in the panel. The hit spark and the foe's flinch now fire at strike 0.42 (`DUNGEON_LOOK.swing.contact`), inside the rig's frozen contact (0.4 to 0.52). Icons for the coming chatter kinds `clear` (✓) and `mourn` (☾). Foe hit flash softened.
+
 ### 2026-12-10 (UI v2: foldables, collapse, themes, pixel lettering)
 
 George asked for more iterations: pixel text, more clarity, colour by function on a grey background, and collapse for every menu so cover screens work. Branch `agent/claude-ui-v2`.

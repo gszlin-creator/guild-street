@@ -42,10 +42,14 @@ export const DUNGEON_LOOK = {
     /** Seconds between one hero's strikes. */
     period: 1.15,
     lunge: 0.32,
+    /** Strike time when the blade lands (the rig freezes on contact from 0.4 to 0.52). */
+    contact: 0.42,
     foePeriod: 1.7,
     foeLunge: 0.22,
   },
   bar: { width: 0.62, height: 0.06, lift: 0.18 },
+  /** Height above a hero's feet where a speech bubble points. */
+  bubbleLift: 1.55,
   sparks: 18,
   coins: 10,
 }

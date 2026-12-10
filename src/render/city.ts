@@ -1,5 +1,6 @@
 import { hash } from './hash'
 import { RENDER } from './config'
+import { CANAL } from './buildings'
 import { toonMaterial } from './toon'
 import {
   BufferAttribute,
@@ -85,6 +86,16 @@ class Kit {
     ;(on ? this.lit : this.windows).push({ x, y, z, w, h, d: 0.06, color: RENDER.city.glass })
   }
 
+  /** Darken a back row so the street in front reads first: duller walls, fewer lit windows, no lanterns. */
+  dim(factor: number, litShare: number): void {
+    const c = new Color()
+    for (const piece of this.solid) piece.color = c.setHex(piece.color).multiplyScalar(factor).getHex()
+    const keep: Piece[] = []
+    this.lit.forEach((piece, n) => (hash(n, 501) < litShare ? keep : this.windows).push(piece))
+    this.lit = keep
+    if (factor < 0.7) this.lamps = []
+  }
+
   build(night: boolean, fog: boolean): Group {
     const group = new Group()
     const dark = night ? this.windows : [...this.windows, ...this.lit]
@@ -131,7 +142,7 @@ function tower(kit: Kit, cx: number, z: number, r: number, h: number, wall: numb
 
 /**
  * One row of tall houses. Each storey juts out over the one below and leans a little,
- * timber bands mark the floors, windows and flower boxes dot the fronts, and wooden
+ * timber bands mark the floors, windows and sills dot the fronts, and wooden
  * bridges hop between neighbours high up.
  */
 function houseRow(length: number, row: (typeof RENDER.city.rows)[number], night: boolean): Kit {
@@ -140,13 +151,22 @@ function houseRow(length: number, row: (typeof RENDER.city.rows)[number], night:
   const { z, seed } = row
   const from = -40
   const to = length + 40
-  kit.box((from + to) / 2, -0.1, z, to - from, 0.2, row.depth + 4, spec.paving)
+  // Rows that stand still with the street leave the canal and the mill's yard open.
+  const gap: [number, number] = row.lag === 0 ? [CANAL.x0 - 0.3, CANAL.gapEnd] : [0, 0]
+  const paving = row.lag === 0 ? [[from, CANAL.x0 - 0.05], [CANAL.x1 + 0.05, to]] : [[from, to]]
+  for (const [a, b] of paving) kit.box((a + b) / 2, -0.1, z, b - a, 0.2, row.depth + 4, spec.paving)
   let x = from
   let i = 0
   let lastTop = 0
   let lastEdge = from
   while (x < to) {
     const w = row.width[0] + hash(i, seed) * (row.width[1] - row.width[0])
+    if (x + w * 1.3 > gap[0] && x < gap[1]) {
+      x = gap[1]
+      lastTop = 0
+      i += 1
+      continue
+    }
     const isTower = hash(i, seed + 4) < row.towers
     if (isTower) {
       const r = w * 0.32
@@ -191,14 +211,9 @@ function houseRow(length: number, row: (typeof RENDER.city.rows)[number], night:
           kit.box(wx - 0.13, y + h * 0.55, front + 0.03, 0.06, h * 0.4, 0.04, shutter)
           kit.box(wx + 0.13, y + h * 0.55, front + 0.03, 0.06, h * 0.4, 0.04, shutter)
         }
-        if (s > 0 && hash(i * 17 + n + s, seed + 12) > 0.75) {
-          kit.box(wx, y + h * 0.28, front + 0.05, 0.26, 0.07, 0.09, spec.planter)
-          kit.box(wx, y + h * 0.33, front + 0.05, 0.24, 0.05, 0.08, tone(spec.flowers, hash(i, n + s), 0.5))
-        }
+        if (s > 0 && hash(i * 17 + n + s, seed + 12) > 0.75) kit.box(wx, y + h * 0.28, front + 0.05, 0.26, 0.07, 0.09, spec.planter)
       }
       if (s === 0 && hash(i, seed + 13) > 0.4) kit.box(cx, h * 0.32, front + 0.02, 0.32, h * 0.6, 0.05, spec.door)
-      // Vines climbing some walls.
-      if (hash(i * 11 + s, seed + 14) > 0.8) kit.box(cx - ww * 0.3, y + h * 0.5, front + 0.04, 0.24, h * 0.9, 0.05, tone(spec.vines, hash(i, s), 0.5))
       y += h
       ox += lean
     }
@@ -241,6 +256,7 @@ function houseRow(length: number, row: (typeof RENDER.city.rows)[number], night:
     x += ww + Math.max(0, ox) + row.gap * hash(i, seed + 27)
     i += 1
   }
+  kit.dim(row.dim, row.litShare)
   return kit
 }
 

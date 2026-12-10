@@ -98,6 +98,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
     why: '',
     notice: null,
     bruises: [],
+    chatter: [],
     repeat,
   }
   state.orders = state.orders.filter((order) => !order.heroIds.some((id) => party.heroIds.includes(id)))

@@ -1,12 +1,13 @@
 import { ITEMS, type ItemId } from '../data/items'
-import { BARKS } from '../data/lines'
+import { BARKS, SPECIES_ASIDE } from '../data/lines'
 import { addGold, addItem, qty, takeItem } from './economy'
 import { kitOut } from './gear'
 import { queueOrder } from './orders'
 import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
-import { pick } from './rng'
+import { textPick, textRand } from './textrng'
+import { loseMorale, partyAdd } from './traits'
 import { restDuration } from './derive'
 import type { GameState, Hero, Party, Recap } from './types'
 
@@ -86,13 +87,19 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
   const fed = qty(state, 'meal') > 0 && members.some((h) => h.status !== 'dead')
   if (fed) takeItem(state, 'meal', 1)
 
-  for (const hero of members) {
-    if (hero.status === 'dead' || hero.status === 'retired') continue
+  const alive = members.filter((h) => h.status !== 'dead' && h.status !== 'retired')
+  const warmth = partyAdd(alive, 'homeMorale')
+  for (const hero of alive) {
     hero.status = 'home'
     hero.restUntil = state.timeMs + restDuration(state, fed)
     if (fed) hero.morale = Math.min(100, hero.morale + 8)
-    else hero.morale = Math.max(0, hero.morale - 8)
-    hero.voice = pick(state, BARKS[hero.archetype].home)
+    else loseMorale(hero, 8, alive)
+    if (warmth) hero.morale = Math.min(100, hero.morale + warmth)
+    // Now and then a hero says something about their own kind instead of the usual.
+    hero.voice =
+      textRand(hero.seed, state.timeMs, 'aside') < 0.2
+        ? SPECIES_ASIDE[hero.species]
+        : textPick(BARKS[hero.archetype].home, hero.seed, state.timeMs, 'home')
     if (hero.record.clears >= 5) remember(hero, 'Knows the Cellars better than the street.')
     if (hero.record.firstDoor >= 3) remember(hero, 'Often first through the door.')
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')
