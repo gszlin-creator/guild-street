@@ -49,6 +49,13 @@ describe('dungeon beat', () => {
     expect(beatFor(delving(3, 0.5)).arrive).toBe(1)
   })
 
+  it('puts the Abbess at the bottom of the chapel', () => {
+    const beat = beatFor(delving(14, 0.8))
+    expect(beat.zone).toBe('chapel')
+    expect(beat.boss).toBe(true)
+    expect(beat.foes.map((f) => f.id)).toContain('abbess')
+  })
+
   it('names every monster on some floor', () => {
     const used = new Set(Object.values(FLOOR_WAVES).flat(2))
     for (const id of Object.keys(MONSTERS)) expect(used.has(id as keyof typeof MONSTERS)).toBe(true)

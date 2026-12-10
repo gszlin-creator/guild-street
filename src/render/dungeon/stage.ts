@@ -189,7 +189,9 @@ export class DungeonStage {
     this.syncHeroes(state, party)
     this.syncFoes(beat)
 
-    this.corridor.group.position.x = -(((beat.scroll % L.period) + L.period) % L.period)
+    // Offset so fights happen between torches; standing under one washes the foes out.
+    const along = beat.scroll + L.torchPhase
+    this.corridor.group.position.x = -(((along % L.period) + L.period) % L.period)
     ;(this.corridor.water.uniforms.uTime as { value: number }).value = t
     this.aimTorches(t)
 
@@ -315,14 +317,38 @@ export class DungeonStage {
     this.lantern.intensity = this.heroes.length ? L.lantern.power * (0.94 + Math.sin(t * 7) * 0.04) : 0
   }
 
-  private foeX(beat: Beat, index: number): number {
-    // Foes behind a fallen one close up.
-    let ahead = 0
-    for (let j = 0; j < index; j++) ahead += Math.min(1, beat.foes[j].fallen * 1.5)
+  /** Shrinks a crowded wave so the whole queue fits the corridor. 1 means no shrinking. */
+  private foeFit(beat: Beat): number {
     const F = L.foes
-    const reach = this.foes[index]?.monster.reach ?? 0.3
-    return F.engageX + Math.max(0, reach - 0.35) + (index - ahead) * F.spacing + beat.gap
+    let total = 0
+    beat.foes.forEach((foe, j) => {
+      const reach = this.foes[j]?.monster.reach ?? 0.3
+      const alive = 1 - Math.min(1, foe.fallen * 1.5)
+      total += (reach * 2 + F.pad) * alive
+    })
+    return total <= F.budget ? 1 : Math.max(F.minFit, F.budget / total)
   }
+
+  /**
+   * Foes queue up front to back, each one a full body length behind the last,
+   * so big ones never sink into each other. A falling foe gives up its place.
+   * A crowded queue is scaled down to fit (see foeFit).
+   */
+  private foeX(beat: Beat, index: number): number {
+    const F = L.foes
+    const fit = this.foeFit(beat)
+    let edge = F.engageX - F.front
+    let x = edge
+    for (let j = 0; j <= index; j++) {
+      const reach = (this.foes[j]?.monster.reach ?? 0.3) * fit
+      x = edge + reach
+      const alive = 1 - Math.min(1, beat.foes[j].fallen * 1.5)
+      edge += (reach * 2 + F.pad * fit) * alive
+    }
+    return x + beat.gap
+  }
+
+
 
   private poseFoes(beat: Beat, t: number, fighting: boolean): void {
     const F = L.foes
@@ -335,6 +361,7 @@ export class DungeonStage {
       const z = inWater ? (L.waterZ[0] + L.waterZ[1]) / 2 - 0.25 : (i % 2 ? -F.zigzag : F.zigzag * 0.3) + 0.15
       m.root.position.set(this.foeX(beat, i), inWater ? L.waterY - 0.05 : 0, z)
       m.root.rotation.y = -Math.PI / 2 + F.turn
+      m.root.scale.setScalar(this.foeFit(beat))
       const foeCycle = frac(t / L.swing.foePeriod + i * 0.37)
       const strike = fighting && foe.engaged && foeCycle > 0.3 && foeCycle < 0.6 ? (foeCycle - 0.3) / 0.3 : 0
       const hurtAge = foe.engaged ? t - this.hurtAt : 99

@@ -210,3 +210,46 @@
 }
 .dungeon-bubble[hidden] { display: none; }
 @keyframes dungeon-pop { from { transform: translate(-50%, -90%) scale(0.8); opacity: 0; } }
+
+/* Boss intro: letterbox bars and a name card. */
+.dungeon-view::before,
+.dungeon-view::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #000;
+  z-index: 1;
+  transition: height 0.35s ease;
+  pointer-events: none;
+}
+.dungeon-view::before { top: 0; }
+.dungeon-view::after { bottom: 0; }
+.dungeon-panel.intro .dungeon-view::before,
+.dungeon-panel.intro .dungeon-view::after { height: 14%; }
+.dungeon-intro {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  max-width: 55%;
+  padding: 5px 10px;
+  border-left: 3px solid var(--c-head, var(--brass, #e2a94b));
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.2));
+  color: var(--parchment, #f2dfb4);
+  opacity: 0;
+  transform: translate(12px, -50%);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+.dungeon-panel.intro .dungeon-intro { opacity: 1; transform: translate(0, -50%); }
+.dungeon-intro-name {
+  font-family: var(--font-title, serif);
+  font-size: 16px;
+  color: var(--c-head, var(--brass-hi, #ffdc8e));
+  line-height: 1.1;
+}
+.dungeon-intro-line { font-size: 11px; line-height: 1.2; }
+.dungeon-panel.intro .dungeon-hp { opacity: 0; }

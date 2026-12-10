@@ -78,7 +78,9 @@ export function makeMonster(id: MonsterId): Monster {
     body.add(rig.base)
     joints = rig.joints
     height = sy * voxel
-    reach = sz * voxel * 0.5
+    // Half its extent along the corridor, as turned toward the party: width and depth both count.
+    const turn = Math.abs(Math.sin(L.foes.turn))
+    reach = (sx * turn + sz * Math.sqrt(1 - turn * turn)) * voxel * 0.5
     mats = []
     rig.base.traverse((node: Object3D) => {
       const mat = (node as Mesh).material

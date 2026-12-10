@@ -1,4 +1,4 @@
-import { DUNGEON } from '../data/dungeon'
+import { floorDef } from '../data/dungeon'
 import { MONSTERS } from '../data/monsters'
 import { DungeonStage } from '../render/dungeon/stage'
 import type { Beat } from '../render/dungeon/script'
@@ -9,6 +9,8 @@ import './dungeon.css'
 const COLLAPSE_KEY = 'guild-street-dungeon-collapsed'
 /** How long a line stays over a hero's head. */
 const SPEECH_MS = 4500
+/** How close a boss is, in world units, when its name card shows. */
+const INTRO_GAP = 4.5
 
 export interface DungeonDock {
   frame(state: GameState, nowMs: number): void
@@ -33,8 +35,7 @@ function writeCollapsed(on: boolean): void {
 }
 
 function floorName(n: number): string {
-  const floor = DUNGEON.floors[Math.min(DUNGEON.floors.length, Math.max(1, n)) - 1]
-  return floor.name
+  return floorDef(n).name
 }
 
 function listNames(ids: string[]): string {
@@ -122,10 +123,15 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   pick.setAttribute('role', 'tablist')
   pick.hidden = true
   const fade = el('div', 'dungeon-fade')
+  const intro = el('div', 'dungeon-intro')
+  intro.dataset.testid = 'dungeon-intro'
+  const introName = el('strong', 'dungeon-intro-name')
+  const introLine = el('span', 'dungeon-intro-line')
+  intro.append(introName, introLine)
   const bubble = el('div', 'dungeon-bubble')
   bubble.dataset.testid = 'dungeon-bubble'
   bubble.hidden = true
-  view.append(canvas, fade, bubble, cap, hp)
+  view.append(canvas, fade, intro, bubble, cap, hp)
   panel.append(bar, pick, view)
   dock.append(panel)
 
@@ -200,6 +206,19 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       speech = { heroId: party.flare.heroId, text: `${chatterIcon('flare')} ${party.flare.bark}`, until: nowMs + SPEECH_MS }
     }
     if (speech && !party.heroIds.includes(speech.heroId)) speech = null
+  }
+
+  /** A boss walking into view gets a name card and letterbox bars. */
+  function paintIntro(beat: Beat | null): void {
+    const boss = beat?.boss ? beat.foes.find((f) => MONSTERS[f.id].toughness >= 3) : undefined
+    const on = Boolean(boss && beat && beat.mode === 'walk' && beat.gap < INTRO_GAP)
+    panel.classList.toggle('intro', on)
+    if (!on || !boss) return
+    const def = MONSTERS[boss.id]
+    if (introName.textContent !== def.name) {
+      introName.textContent = def.name
+      introLine.textContent = def.blurb
+    }
   }
 
   function paintBubble(nowMs: number): void {
@@ -290,6 +309,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       const opacity = dark.toFixed(2)
       if (fade.style.opacity !== opacity) fade.style.opacity = opacity
       panel.classList.toggle('boss', Boolean(now?.boss && now.mode !== 'loot'))
+      paintIntro(now)
     },
   }
 }

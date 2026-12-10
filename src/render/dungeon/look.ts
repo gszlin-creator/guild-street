@@ -17,6 +17,8 @@ export const DUNGEON_LOOK = {
   exposure: 1.1,
   /** Corridor repeats every `period` units. */
   period: 6,
+  /** Shifts the corridor so a torch sits behind the party and the next one beyond the foes. */
+  torchPhase: 2.2,
   /** Tiles built either side of the camera. */
   reach: 2,
   wallZ: -1.5,
@@ -34,7 +36,14 @@ export const DUNGEON_LOOK = {
   foes: {
     /** Where the front foe stands when it is close enough to fight. */
     engageX: 0.6,
-    spacing: 0.85,
+    /** The front foe's near edge stands this far short of engageX. */
+    front: 0.35,
+    /** Length of corridor the queue may fill, in world units. Longer queues shrink to fit. */
+    budget: 3.4,
+    /** Smallest the shrink goes. */
+    minFit: 0.6,
+    /** Gap between one foe's back and the next one's front. */
+    pad: 0.1,
     zigzag: 0.3,
     turn: 0.5,
   },
@@ -47,6 +56,10 @@ export const DUNGEON_LOOK = {
     foePeriod: 1.7,
     foeLunge: 0.22,
   },
+  /** Knee-deep water in the Sunken Chapel. */
+  flood: { y: 0.2, alpha: 0.55 },
+  /** Light falling from the chapel windows. */
+  shaft: { width: 0.9, length: 2.8, lean: 0.6, opacity: 0.13 },
   bar: { width: 0.62, height: 0.06, lift: 0.18 },
   /** Height above a hero's feet where a speech bubble points. */
   bubbleLift: 1.55,

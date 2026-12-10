@@ -1,4 +1,4 @@
-import { Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
+import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { put, stampGroup, type Stamp } from '../blocks'
 import { DUNGEON_LOOK as L } from './look'
 
@@ -15,7 +15,7 @@ function pickTone(tones: number[], r: number): number {
 
 const MOSS = [0x3f5a36, 0x4a6a3c, 0x36502e]
 
-export type ThemeId = 'cellar' | 'hall' | 'understreet' | 'gate'
+export type ThemeId = 'cellar' | 'hall' | 'understreet' | 'gate' | 'chapel' | 'apse'
 
 export interface CorridorTheme {
   id: ThemeId
@@ -32,6 +32,10 @@ export interface CorridorTheme {
   torchLight: number
   water: { deep: [number, number, number]; mid: [number, number, number]; foam: [number, number, number]; glow: [number, number, number] }
   clear: number
+  /** Knee-deep water over the walkway. */
+  flooded?: boolean
+  /** Coloured light falling from the windows, one colour per bay. */
+  shafts?: number[]
 }
 
 const WATER = { deep: [0.04, 0.12, 0.13], mid: [0.09, 0.24, 0.24], foam: [0.42, 0.62, 0.56], glow: [1.0, 0.55, 0.2] } as CorridorTheme['water']
@@ -93,10 +97,44 @@ export const THEMES: Record<ThemeId, CorridorTheme> = {
     water: { deep: [0.03, 0.1, 0.12], mid: [0.06, 0.22, 0.26], foam: [0.4, 0.8, 0.74], glow: [0.3, 1.0, 0.8] },
     clear: 0x081210,
   },
+  chapel: {
+    id: 'chapel',
+    floor: [0x3e4a46, 0x46524c, 0x36423e, 0x4c5852],
+    flag: 0.5,
+    wall: [0x46504e, 0x3e4846, 0x505a56, 0x424c4a, 0x4a5452],
+    block: [0.75, 0.375],
+    pillar: 0x56605a,
+    trim: 0x76807a,
+    mortar: 0x181e1e,
+    flame: [0xffb040, 0xffd480, 0xfff4d0],
+    torchLight: 0xffb860,
+    water: { deep: [0.05, 0.14, 0.1], mid: [0.1, 0.26, 0.18], foam: [0.46, 0.66, 0.5], glow: [1.0, 0.7, 0.35] },
+    clear: 0x070d0e,
+    flooded: true,
+    shafts: [0xffb050, 0xff7090],
+  },
+  apse: {
+    id: 'apse',
+    floor: [0x3e4a46, 0x46524c, 0x36423e, 0x4c5852],
+    flag: 0.5,
+    wall: [0x424a4e, 0x3a4246, 0x4c5458, 0x3e464a],
+    block: [0.75, 0.375],
+    pillar: 0x5a6266,
+    trim: 0xb08a40,
+    mortar: 0x161a1e,
+    flame: [0xffb040, 0xffd480, 0xfff4d0],
+    torchLight: 0xffb860,
+    water: { deep: [0.05, 0.14, 0.1], mid: [0.1, 0.26, 0.18], foam: [0.46, 0.66, 0.5], glow: [1.0, 0.7, 0.35] },
+    clear: 0x06090c,
+    flooded: true,
+    shafts: [0xff7090, 0xc090ff],
+  },
 }
 
-/** Which look each floor of the Drowned Cellars gets. */
+/** Which look each floor gets, from the street down. */
 export function themeForFloor(floor: number): ThemeId {
+  if (floor >= 14) return 'apse'
+  if (floor >= 9) return 'chapel'
   if (floor === 5) return 'hall'
   if (floor >= 8) return 'gate'
   if (floor >= 6) return 'understreet'
@@ -215,6 +253,8 @@ function bayDecor(out: Stamp[], theme: CorridorTheme, bay: number, first: boolea
       for (let i = 0; i < 6; i++) put(out, bay - 0.6 + i * 0.22, 0, wz + 0.2 + (i % 2) * 0.15, 0.3, 0.06, 0.07, 0xe8dcc0)
       put(out, bay - 0.2, 0.05, wz + 0.25, 0.18, 0.16, 0.16, 0xe8dcc0)
     }
+  } else if (theme.id === 'chapel' || theme.id === 'apse') {
+    chapelBay(out, theme, bay, first)
   } else if (theme.id === 'understreet') {
     // An old shopfront: door, shuttered window, a sign that still swings.
     put(out, bay - 0.35, 0, wz - 0.12, 0.7, 1.2, 0.06, first ? 0x4a2c1a : 0x2c3e4a)
@@ -233,6 +273,51 @@ function bayDecor(out: Stamp[], theme: CorridorTheme, bay: number, first: boolea
     put(out, bay - 0.9, 2.2, wz - 0.01, 0.12, 0.3, 0.02, 0x60f0c0, glow)
     put(out, bay + 0.78, 2.2, wz - 0.01, 0.12, 0.3, 0.02, 0x60f0c0, glow)
     put(out, bay - 0.05, 2.1, wz - 0.01, 0.1, 0.1, 0.02, 0x60f0c0, glow)
+  }
+}
+
+const GLASS = [0xffb040, 0xff6a80, 0x60c0b0, 0xffd070, 0xc070e0]
+
+/** A stained-glass window in the arch, candles on the sill, and a broken pew or the great bell in front. */
+function chapelBay(out: Stamp[], theme: CorridorTheme, bay: number, first: boolean): void {
+  const wz = L.wallZ
+  // Glass panes in lead, glowing.
+  for (let gx = 0; gx < 6; gx++) {
+    for (let gy = 0; gy < 7; gy++) {
+      const x = bay - 0.6 + gx * 0.2
+      const y = 0.55 + gy * 0.2
+      const r = h(gx + (first ? 0 : 11), gy, 7)
+      const color = pickTone(GLASS, r)
+      put(out, x + 0.02, y + 0.02, wz - 0.12, 0.16, 0.16, 0.03, color, { emissive: color, intensity: 0.9 })
+    }
+  }
+  put(out, bay - 0.62, 0.53, wz - 0.13, 1.24, 1.44, 0.02, 0x14100c)
+  // Candle cluster on the sill.
+  for (const [dx, hgt] of [[-0.5, 0.18], [-0.38, 0.12], [0.36, 0.16], [0.5, 0.1]] as const) {
+    put(out, bay + dx, 0.45, wz + 0.02, 0.06, hgt, 0.06, 0xe8dcc4)
+    put(out, bay + dx + 0.005, 0.45 + hgt, wz + 0.025, 0.05, 0.06, 0.05, 0xffc060, { emissive: 0xffb040, intensity: 2.2 })
+  }
+  put(out, bay - 0.7, 0.4, wz - 0.06, 1.4, 0.06, 0.2, theme.trim)
+  if (theme.id === 'apse' && !first) {
+    // The great cracked bell, fallen and half sunk, with its rope.
+    for (let i = 0; i < 9; i++) {
+      const w = 1.5 - i * 0.1
+      put(out, bay - w / 2, i * 0.13, wz + 0.25, w, 0.13, 0.9, i % 3 === 0 ? 0x5a8a78 : 0xa07a38)
+    }
+    put(out, bay - 0.04, 0.1, wz + 1.14, 0.06, 0.9, 0.02, 0x14100c)
+    put(out, bay + 0.25, 1.2, wz + 0.6, 0.05, 1.8, 0.05, 0x9a7a50)
+  } else {
+    // A broken pew, one end sunk.
+    put(out, bay - 0.7, 0.1, wz + 0.45, 1.3, 0.08, 0.35, 0x6e462c)
+    put(out, bay - 0.7, 0.18, wz + 0.45, 1.3, 0.5, 0.06, 0x5a3820)
+    put(out, bay - 0.72, 0, wz + 0.42, 0.08, 0.7, 0.42, 0x50301c)
+    put(out, bay + 0.55, -0.05, wz + 0.5, 0.3, 0.06, 0.3, 0x6e462c)
+  }
+  // Barnacles and kelp on the next pillar.
+  const px = bay + L.period / 4
+  for (let i = 0; i < 4; i++) {
+    put(out, px - 0.32, 0.1 + i * 0.35 + h(i, 3) * 0.1, wz + 0.3, 0.06, 0.06, 0.06, 0xd2c8aa)
+    put(out, px + 0.22, 0.05, wz + 0.42, 0.06, 0.4 + h(i, 5) * 0.5, 0.05, 0x3a6a4a)
   }
 }
 
@@ -259,6 +344,7 @@ uniform vec3 uDeep;
 uniform vec3 uMid;
 uniform vec3 uFoam;
 uniform vec3 uGlow;
+uniform float uAlpha;
 varying vec3 vPos;
 void main() {
   float x = vPos.x + uOffset;
@@ -270,7 +356,7 @@ void main() {
   float torch = cos(6.2831853 * x / uPeriod) * 0.5 + 0.5;
   float near = smoothstep(0.75, 1.0, torch) * step(0.6, w + 0.25 * sin(uTime * 3.0 + x * 9.0));
   col += uGlow * near * 0.55;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, uAlpha);
 }
 `
 
@@ -302,6 +388,7 @@ export function buildCorridor(theme: CorridorTheme = THEMES.cellar): Corridor {
       uMid: { value: new Vector3(...theme.water.mid) },
       uFoam: { value: new Vector3(...theme.water.foam) },
       uGlow: { value: new Vector3(...theme.water.glow) },
+      uAlpha: { value: 1 },
     },
     vertexShader: WATER_VERT,
     fragmentShader: WATER_FRAG,
@@ -312,6 +399,36 @@ export function buildCorridor(theme: CorridorTheme = THEMES.cellar): Corridor {
   plane.rotation.x = -Math.PI / 2
   plane.position.set(L.period / 2, L.waterY, (z0 + 0.16 + z1) / 2)
   group.add(plane)
+  if (theme.flooded) {
+    // Same ripples, see-through, over the walkway: heroes wade.
+    const flood = new ShaderMaterial({
+      uniforms: { ...water.uniforms, uAlpha: { value: L.flood.alpha } },
+      vertexShader: WATER_VERT,
+      fragmentShader: WATER_FRAG,
+      transparent: true,
+      depthWrite: false,
+    })
+    const depth = z0 - L.wallZ + 0.1
+    const sheet = new Mesh(new PlaneGeometry(span, depth + (z1 - z0), 1, 1), flood)
+    sheet.rotation.x = -Math.PI / 2
+    sheet.position.set(L.period / 2, L.flood.y, L.wallZ - 0.1 + (depth + z1 - z0) / 2)
+    sheet.renderOrder = 2
+    group.add(sheet)
+  }
+  if (theme.shafts) {
+    for (let i = -L.reach; i <= L.reach; i++) {
+      theme.shafts.forEach((color, b) => {
+        const mat = new MeshBasicMaterial({ color, transparent: true, opacity: L.shaft.opacity, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false })
+        const shaft = new Mesh(new PlaneGeometry(L.shaft.width, L.shaft.length), mat)
+        const bay = i * L.period + L.period / 4 + b * (L.period / 2)
+        // Kept against the back wall so it lights the floor behind the cast, not the cast itself.
+        shaft.position.set(bay + L.shaft.lean * 0.5, L.shaft.length * 0.42, L.wallZ + 0.35)
+        shaft.rotation.set(-0.35, 0, -0.32)
+        shaft.renderOrder = 3
+        group.add(shaft)
+      })
+    }
+  }
   const t = tile.torches[0]
   return { theme, group, water, torchX, torchY: t.y, torchZ: t.z }
 }

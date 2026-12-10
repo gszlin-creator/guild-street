@@ -62,9 +62,26 @@ PALETTE = {
     42: (120, 240, 210, 255),  # warden eye (glows)
     43: (44, 54, 50, 255),  # wisp cage
     44: (90, 72, 52, 255),  # halberd shaft
+    # Sunken Chapel
+    45: (70, 84, 96, 255),  # habit slate
+    46: (52, 62, 74, 255),  # habit dark
+    47: (226, 216, 196, 255),  # bone / wax
+    48: (255, 214, 120, 255),  # candle flame (glows)
+    49: (255, 246, 210, 255),  # flame core (glows)
+    50: (150, 110, 46, 255),  # bell bronze
+    51: (104, 80, 38, 255),  # bronze shade
+    52: (88, 140, 120, 255),  # verdigris
+    53: (200, 90, 60, 255),  # crab shell
+    54: (150, 60, 44, 255),  # crab shell dark
+    55: (110, 70, 44, 255),  # pew wood
+    56: (80, 50, 30, 255),  # pew wood dark
+    57: (140, 120, 170, 255),  # abbess veil lilac
+    58: (100, 84, 130, 255),  # veil shade
+    63: (180, 230, 255, 255),  # pale glow eye (glows)
+    64: (236, 228, 214, 255),  # wimple
 }
 
-EMISSIVE = [7, 21, 35, 36, 42]
+EMISSIVE = [7, 21, 35, 36, 42, 48, 49, 63]
 
 
 def write_vox(name: str, grid: "Grid", meta: dict) -> None:
@@ -522,6 +539,201 @@ def warden() -> None:
     write_vox("warden", g, meta)
 
 
+# ================================================================ the Sunken Chapel
+
+
+def acolyte() -> None:
+    """A drowned acolyte in a slate habit, crusted with barnacles, swinging a censer."""
+    g = Grid(20, 12, 32)
+
+    def habit(x, y, z):
+        if (x * 5 + y * 3 + z * 7) % 17 == 0:
+            return 40
+        return 46 if x in (5, 14) else 45
+
+    # A long habit to the floor, flared at the hem.
+    for z in range(0, 20):
+        w = 5 - min(z, 12) // 6
+        g.fill(10 - w, 6 - 3, z, 10 + w, 6 + 3, z + 1, habit)
+    g.fill(6, 2, 14, 14, 10, 20, habit)
+    g.fill(6, 2, 13, 14, 10, 14, 19)  # rope belt
+    g.fill(12, 9, 8, 13, 10, 13, 19)
+    # Sleeves and pale hands.
+    g.fill(2, 4, 12, 6, 9, 20, habit)
+    g.fill(14, 4, 12, 18, 9, 20, habit)
+    g.fill(3, 5, 10, 5, 8, 12, 15)
+    g.fill(15, 5, 10, 17, 8, 12, 15)
+    # Censer on a chain from the right hand.
+    g.line((4, 7, 10), (4, 9, 5), 37)
+    g.blob(4, 9, 3.5, 1.6, 1.6, 1.6, 50)
+    g.set(4, 10, 4, 48)
+    # Hood, deep, with two pale eyes in the dark.
+    g.fill(5, 2, 20, 15, 11, 30, habit)
+    g.fill(6, 3, 30, 14, 10, 31, 46)
+    g.carve(7, 8, 21, 13, 11, 28)
+    g.fill(7, 7, 21, 13, 8, 28, 8)
+    g.set(8, 8, 25, 63)
+    g.set(11, 8, 25, 63)
+    g.fill(8, 8, 22, 12, 9, 23, 47)  # a grin of teeth
+    for x, z in ((6, 26), (13, 22), (9, 29)):
+        g.set(x, 11 if z < 28 else 10, z, 40)
+    meta = {
+        "parts": {
+            "armR": part((0, 0, 1, 6, 12, 20), (4, 6, 19)),
+            "armL": part((14, 0, 9, 20, 12, 20), (16, 6, 19)),
+            "head": part((4, 0, 20, 16, 12, 32), (10, 6, 20)),
+        }
+    }
+    write_vox("acolyte", g, meta)
+
+
+def candlewisp() -> None:
+    """A lump of chapel candles fused together, walking on drips, flames for hair."""
+    g = Grid(16, 14, 24)
+    # A fused cluster of candles of different heights.
+    for (x, y, h, r) in ((8, 7, 16, 3.2), (4, 6, 11, 2.2), (12, 6, 13, 2.4), (6, 10, 9, 2.0), (11, 10, 10, 2.0)):
+        for z in range(2, h):
+            g.blob(x, y, z, r, r, 0.6, lambda xx, yy, zz, d: 47 if d < 0.8 else 4)
+        # Flames on top.
+        g.fill(x, y, h, x + 1, y + 1, h + 2, 48)
+        g.set(x, y, h + 2, 49)
+    # Wax drips running down and stubby feet.
+    for x, y, z in ((5, 9, 3), (10, 11, 5), (12, 9, 4), (7, 3, 6)):
+        g.fill(x, y, z - 3, x + 1, y + 1, z, 47)
+    g.fill(5, 5, 0, 8, 9, 2, 47)
+    g.fill(9, 5, 0, 12, 9, 2, 47)
+    # A face pressed into the wax.
+    g.fill(6, 10, 11, 8, 11, 13, 8)
+    g.fill(9, 10, 11, 11, 11, 13, 8)
+    g.fill(7, 10, 8, 10, 11, 9, 8)
+    write_vox("candlewisp", g, {"parts": {}})
+
+
+def bellmimic() -> None:
+    """A fallen chapel bell that learned to walk. The clapper is its tongue; it hops and rings."""
+    g = Grid(22, 22, 24)
+
+    def bronze(x, y, z, d=0):
+        if (x * 3 + z * 5) % 11 == 0:
+            return 52
+        return 51 if z < 4 else 50
+
+    # Bell: a hollow flared shell.
+    for z in range(2, 20):
+        t = z / 20
+        r = 9.5 - t * 4.5 + (1.2 if z < 4 else 0)
+        for y in range(22):
+            for x in range(22):
+                d = math.hypot(x + 0.5 - 11, y + 0.5 - 11)
+                if r - 1.6 <= d <= r:
+                    g.set(x, y, z, bronze(x, y, z))
+    g.blob(11, 11, 20, 5.2, 5.2, 2.2, bronze)
+    g.fill(9, 9, 21, 13, 13, 24, 51)  # crown loop
+    g.carve(10, 10, 22, 12, 12, 23)
+    # Clapper hanging out the front like a tongue, and teeth on the lip.
+    g.fill(9, 9, 2, 13, 13, 18, 8)
+    g.line((11, 11, 16), (11, 19, 3), 37, 0.6)
+    g.blob(11, 20, 2, 1.8, 1.8, 1.8, 26)
+    for a in range(0, 360, 30):
+        x = 11 + math.cos(math.radians(a)) * 9
+        y = 11 + math.sin(math.radians(a)) * 9
+        if y > 12:
+            g.set(x, y, 4, 47)
+            g.set(x, y, 5, 47)
+    # Eyes cast into the bronze.
+    g.fill(6, 18, 12, 9, 19, 15, 7)
+    g.fill(13, 18, 12, 16, 19, 15, 7)
+    # Stubby bronze feet.
+    for x in (5, 15):
+        g.fill(x, 9, 0, x + 3, 14, 2, 51)
+    write_vox("bellmimic", g, {"parts": {"head": part((0, 0, 12, 22, 22, 24), (11, 11, 12))}})
+
+
+def pewcrab() -> None:
+    """A hermit crab that wears a broken pew. Snaps its big claw."""
+    g = Grid(28, 18, 18)
+    # The pew it lives in: seat, back, carved end.
+    g.fill(2, 2, 6, 26, 14, 8, lambda x, y, z: 56 if x % 6 == 0 else 55)
+    g.fill(2, 2, 8, 26, 4, 17, lambda x, y, z: 56 if z % 3 == 0 else 55)
+    g.fill(1, 2, 6, 2, 14, 16, 56)
+    g.fill(26, 2, 6, 27, 14, 16, 56)
+    g.set(14, 3, 15, 50)
+    # The crab under it.
+    g.blob(14, 9, 5, 8, 5, 3, lambda x, y, z, d: 54 if d > 0.7 else 53)
+    for i, x in enumerate((7, 11, 17, 21)):
+        g.line((x, 6, 4), (x - 2 if x < 14 else x + 2, 3, 0), 54, 0.5)
+        g.line((x, 12, 4), (x - 2 if x < 14 else x + 2, 15, 0), 54, 0.5)
+    # Stalk eyes.
+    for x in (11, 17):
+        g.fill(x, 13, 6, x + 1, 14, 10, 53)
+        g.fill(x - 1, 13, 10, x + 2, 15, 12, 47)
+        g.set(x, 15, 11, 8)
+    # One huge claw out front, one small.
+    g.blob(20, 15, 5, 3, 2.5, 2.5, 53)
+    g.fill(18, 16, 4, 24, 18, 5, 53)
+    g.fill(19, 16, 7, 23, 18, 8, 53)
+    g.blob(8, 15, 4, 1.6, 1.6, 1.6, 53)
+    meta = {"parts": {"armR": part((16, 13, 0, 28, 18, 18), (19, 13, 5))}}
+    write_vox("pewcrab", g, meta)
+
+
+def abbess() -> None:
+    """The Drowned Abbess: tall, veiled, hauling the chapel's great bell on a chain."""
+    g = Grid(34, 20, 46)
+
+    def robe(x, y, z):
+        if (x * 3 + y * 7 + z * 5) % 19 == 0:
+            return 40
+        return 58 if x in (10, 23) or z % 7 == 0 else 57
+
+    # Long robe, wide at the hem, a few torn points.
+    for z in range(0, 30):
+        w = 7 - min(z, 20) // 8
+        g.fill(17 - w, 10 - 4, z, 17 + w, 10 + 4, z + 1, robe)
+    for x in range(10, 24, 3):
+        g.carve(x, 6, 0, x + 1, 14, 2)
+    g.fill(12, 13, 10, 22, 14, 28, 64)  # white scapular down the front
+    g.fill(16, 14, 18, 18, 15, 24, 50)  # bronze pendant
+    # Arms: the left holds a book, the right drags the bell chain.
+    g.fill(8, 7, 18, 12, 13, 29, robe)
+    g.fill(22, 7, 18, 26, 13, 29, robe)
+    g.fill(9, 9, 16, 11, 12, 18, 15)
+    g.fill(23, 9, 16, 25, 12, 18, 15)
+    g.fill(7, 11, 14, 12, 15, 18, 33)  # hymnal, red
+    # The bell, slung beside her on a chain.
+    g.line((24, 10, 17), (29, 10, 14), 37, 0.6)
+    for z in range(2, 13):
+        r = 5 - z * 0.25 + (1 if z < 3 else 0)
+        for y in range(20):
+            for x in range(34):
+                d = math.hypot(x + 0.5 - 29, y + 0.5 - 10)
+                if r - 1.4 <= d <= r:
+                    g.set(x, y, z, 52 if (x + z) % 5 == 0 else 50)
+    g.blob(29, 10, 13, 3, 3, 1.5, 50)
+    # Head: a wimple and a long veil, a pale face with glowing eyes.
+    g.fill(12, 5, 29, 22, 15, 40, 64)
+    g.fill(13, 13, 31, 21, 15, 38, 15)
+    g.fill(14, 14, 35, 16, 15, 36, 63)
+    g.fill(18, 14, 35, 20, 15, 36, 63)
+    g.fill(15, 14, 32, 19, 15, 33, 16)
+    g.fill(11, 3, 34, 23, 13, 44, robe)
+    g.fill(11, 3, 22, 23, 6, 34, robe)
+    g.carve(13, 13, 31, 21, 15, 41)
+    g.fill(12, 13, 40, 22, 15, 42, 58)
+    # Barnacles and weed along the hem and shoulders.
+    for x, y, z in ((10, 14, 2), (22, 13, 4), (14, 14, 1), (24, 8, 26), (9, 8, 27)):
+        g.set(x, y, z, 40)
+        g.set(x, y, z + 1, 41)
+    meta = {
+        "parts": {
+            "head": part((10, 0, 29, 24, 20, 46), (17, 10, 29)),
+            "armR": part((22, 0, 1, 34, 20, 29), (24, 10, 28)),
+            "armL": part((6, 0, 14, 12, 20, 29), (10, 10, 28)),
+        }
+    }
+    write_vox("abbess", g, meta)
+
+
 if __name__ == "__main__":
     rat()
     slime()
@@ -531,3 +743,8 @@ if __name__ == "__main__":
     king()
     wisp()
     warden()
+    acolyte()
+    candlewisp()
+    bellmimic()
+    pewcrab()
+    abbess()

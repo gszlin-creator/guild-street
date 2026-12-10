@@ -4,7 +4,9 @@
  * faces the panel puts on it. Models come from scripts/models/build_monsters.py.
  */
 
-export type MonsterId = 'rat' | 'slime' | 'smuggler' | 'mimic' | 'eel' | 'king' | 'wisp' | 'warden'
+export type MonsterId =
+  | 'rat' | 'slime' | 'smuggler' | 'mimic' | 'eel' | 'king' | 'wisp' | 'warden'
+  | 'acolyte' | 'candlewisp' | 'bellmimic' | 'pewcrab' | 'abbess'
 
 /** How a monster moves when it is not being hit. */
 export type MonsterGait = 'scurry' | 'hop' | 'stride' | 'lurk' | 'sway' | 'float' | 'loom'
@@ -32,6 +34,11 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   eel: { id: 'eel', name: 'Sump eel', file: 'monsters/eel.vox', gait: 'sway', scale: 1, toughness: 1.5, blurb: 'Comes up through the drains when the lamps go by.' },
   king: { id: 'king', name: 'The Cellar King', file: 'monsters/king.vox', gait: 'loom', scale: 1.1, toughness: 5, blurb: 'A bloated rat-thing in a rusted crown.' },
   wisp: { id: 'wisp', name: 'Lamp wisp', file: 'monsters/wisp.vox', gait: 'float', scale: 1, toughness: 1.2, hover: 0.35, blurb: 'A lantern that went down with its keeper.' },
+  acolyte: { id: 'acolyte', name: 'Barnacle acolyte', file: 'monsters/acolyte.vox', gait: 'stride', scale: 1, toughness: 1.5, blurb: 'Still swinging the censer for a service nobody attends.' },
+  candlewisp: { id: 'candlewisp', name: 'Candle wisp', file: 'monsters/candlewisp.vox', gait: 'hop', scale: 1.1, toughness: 1.1, blurb: 'Every candle the choir left burning, stuck together.' },
+  bellmimic: { id: 'bellmimic', name: 'Bell mimic', file: 'monsters/bellmimic.vox', gait: 'lurk', scale: 1, toughness: 2, blurb: 'It rings when it bites.' },
+  pewcrab: { id: 'pewcrab', name: 'Pew crab', file: 'monsters/pewcrab.vox', gait: 'scurry', scale: 1, toughness: 1.6, blurb: 'Moved into the back row and will not be moved.' },
+  abbess: { id: 'abbess', name: 'The Drowned Abbess', file: 'monsters/abbess.vox', gait: 'loom', scale: 1, toughness: 5, blurb: 'She still keeps the hours, and the great bell.' },
   warden: { id: 'warden', name: 'Gate warden', file: 'monsters/warden.vox', gait: 'loom', scale: 1.1, toughness: 3, blurb: 'Empty armour that still knows its post.' },
 }
 
@@ -51,9 +58,27 @@ export const FLOOR_WAVES: Record<number, Wave[]> = {
   6: [['eel', 'eel'], ['wisp', 'smuggler'], ['wisp', 'eel', 'wisp']],
   7: [['wisp', 'mimic'], ['eel', 'mimic'], ['wisp', 'wisp', 'smuggler']],
   8: [['wisp', 'warden'], ['eel', 'wisp'], ['warden']],
+  // The Sunken Chapel. Each floor's roster from the gameplay design, split into waves.
+  9: [['acolyte'], ['acolyte', 'candlewisp']],
+  10: [['pewcrab'], ['pewcrab', 'acolyte']],
+  11: [['candlewisp', 'candlewisp'], ['candlewisp', 'acolyte']],
+  12: [['pewcrab', 'acolyte'], ['bellmimic']],
+  13: [['acolyte', 'candlewisp'], ['candlewisp', 'acolyte'], ['bellmimic']],
+  14: [['acolyte', 'acolyte'], ['abbess', 'acolyte', 'acolyte']],
 }
 
+export type ZoneId = 'cellars' | 'chapel'
+
+/** The Sunken Chapel starts below the Cellars' last floor. Floors are counted from the street down. */
+export const CHAPEL_FIRST_FLOOR = 9
+
 export function wavesFor(floor: number): Wave[] {
-  const n = Math.min(8, Math.max(1, Math.round(floor)))
+  const top = Math.max(...Object.keys(FLOOR_WAVES).map(Number))
+  const n = Math.min(top, Math.max(1, Math.round(floor)))
   return FLOOR_WAVES[n] ?? FLOOR_WAVES[1]
+}
+
+/** Which zone a floor belongs to. */
+export function zoneOfFloor(floor: number): ZoneId {
+  return floor >= CHAPEL_FIRST_FLOOR ? 'chapel' : 'cellars'
 }

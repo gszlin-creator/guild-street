@@ -1,4 +1,4 @@
-import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
+import { MONSTERS, wavesFor, zoneOfFloor, type MonsterId, type ZoneId } from '../../data/monsters'
 import type { Party } from '../../sim/types'
 
 /**
@@ -39,6 +39,7 @@ export interface FoeBeat {
 
 export interface Beat {
   mode: BeatMode
+  zone: ZoneId
   floor: number
   waveIndex: number
   waveCount: number
@@ -66,11 +67,13 @@ function clamp01(v: number): number {
 }
 
 export function beatFor(party: PartyView): Beat {
+  const zone = zoneOfFloor(party.floor)
   if (party.phase === 'marching' || party.phase === 'returning') {
     const homeward = party.phase === 'returning'
     const t = clamp01(party.travelled)
     return {
       mode: homeward ? 'return' : 'march',
+      zone,
       floor: party.floor,
       waveIndex: 0,
       waveCount: 0,
@@ -112,6 +115,7 @@ export function beatFor(party: PartyView): Beat {
   const mode: BeatMode = local < BEAT.walk ? 'walk' : local < BEAT.fightEnd ? 'fight' : 'loot'
   return {
     mode,
+    zone,
     floor: party.floor,
     waveIndex,
     waveCount: waves.length,
