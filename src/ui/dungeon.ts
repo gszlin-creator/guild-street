@@ -44,6 +44,14 @@ function listNames(ids: string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
+/** A few characters on a party's switch button: where it is, or that it needs you. */
+export function partyHint(party: Party): string {
+  if (party.flare) return 'Flare!'
+  if (party.phase === 'marching') return 'Stair'
+  if (party.phase === 'returning') return 'Home'
+  return `F${party.floor}`
+}
+
 /** What the caption under the window says. */
 export function caption(party: Party, beat: Beat | null): string {
   if (party.flare) return `Flare up: ${party.flare.reason || 'they need you'}`
@@ -85,9 +93,12 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   const cap = el('div', 'dungeon-caption')
   const hp = el('div', 'dungeon-hp')
   const pick = el('div', 'dungeon-pick')
+  pick.dataset.testid = 'dungeon-pick'
+  pick.setAttribute('role', 'tablist')
+  pick.hidden = true
   const fade = el('div', 'dungeon-fade')
-  view.append(canvas, fade, cap, hp, pick)
-  panel.append(bar, view)
+  view.append(canvas, fade, cap, hp)
+  panel.append(bar, pick, view)
   dock.append(panel)
 
   let collapsed = readCollapsed()
@@ -113,21 +124,31 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   }
 
   function paintPick(parties: Party[], party: Party): void {
-    const key = parties.map((p) => `${p.id}:${p.flare ? 1 : 0}`).join(',') + `|${party.id}`
+    const key = parties.map((p) => `${p.id}:${p.name}:${partyHint(p)}`).join(',') + `|${party.id}`
     if (pick.dataset.key === key) return
     pick.dataset.key = key
     pick.replaceChildren()
     pick.hidden = parties.length < 2
+    panel.classList.toggle('multi', parties.length >= 2)
     for (const p of parties) {
-      const dot = el('button', `dungeon-dot${p.id === party.id ? ' on' : ''}${p.flare ? ' flare' : ''}`)
-      dot.type = 'button'
-      dot.setAttribute('aria-label', `Watch ${p.name}`)
-      dot.addEventListener('click', (event) => {
+      const on = p.id === party.id
+      const tab = el('button', `dungeon-tab${on ? ' on' : ''}${p.flare ? ' flare' : ''}`)
+      tab.type = 'button'
+      tab.dataset.testid = 'dungeon-tab'
+      tab.setAttribute('role', 'tab')
+      tab.setAttribute('aria-selected', String(on))
+      tab.setAttribute('aria-label', `Watch ${p.name}: ${partyHint(p)}`)
+      tab.append(el('span', 'dungeon-tab-name', p.name), el('span', 'dungeon-tab-hint', partyHint(p)))
+      tab.addEventListener('click', (event) => {
         event.stopPropagation()
         chosen = p.id
         shown = ''
+        if (collapsed) {
+          collapsed = false
+          writeCollapsed(false)
+        }
       })
-      pick.append(dot)
+      pick.append(tab)
     }
   }
 
@@ -180,8 +201,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         chevron.textContent = collapsed ? '▸' : '▾'
         bar.setAttribute('aria-expanded', String(!collapsed))
       }
-      if (collapsed || document.hidden) return
       paintPick(state.parties, party)
+      if (collapsed || document.hidden) return
       const heroes = party.heroIds
         .map((id) => state.heroes.find((h) => h.id === id))
         .filter((h): h is Hero => Boolean(h))
