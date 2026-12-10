@@ -373,3 +373,8 @@ Branch `agent/claude-hero-stories`.
 
 ### 2026-12-10 15:55 — character design language (claude)
 - George approved the sculpted goblin as the default character design language for heroes, villagers and monsters. Guide: docs/ART-STYLE.md; refs in docs/art/; shared kit src/render/sculpt.ts (rbox, capsule, ellipsoid, smin, limb, eyePaint, sculpt) with RENDER.sculpt. Not yet wired into figures; the six species get rebuilt with it next. Buildings/environment language comes next.
+
+### 2026-12-10 (street layout and style prototypes, branch agent/claude-layout-styles, not merged)
+
+- `src/render/activities.ts`: idle clips for the jointed rig (drink seated, hammer with hit-stop, stir, fish). Mock pages `mock/styles.html` (four style directions) and `mock/yard.html` (front yards, quay, cellar stair) are untracked; screenshots in project files under art-mockups/style-directions and art-mockups/street-layout.
+- Waiting on George to pick a style direction and approve the layout before any of it goes into the game.
