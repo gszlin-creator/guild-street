@@ -1,0 +1,59 @@
+/**
+ * What lives in the Drowned Cellars, for the live dungeon panel.
+ * Pure presentation: the sim resolves a floor as one roll, and these are the
+ * faces the panel puts on it. Models come from scripts/models/build_monsters.py.
+ */
+
+export type MonsterId = 'rat' | 'slime' | 'smuggler' | 'mimic' | 'eel' | 'king' | 'wisp' | 'warden'
+
+/** How a monster moves when it is not being hit. */
+export type MonsterGait = 'scurry' | 'hop' | 'stride' | 'lurk' | 'sway' | 'float' | 'loom'
+
+export interface MonsterDef {
+  id: MonsterId
+  name: string
+  /** Under public/models/. */
+  file: string
+  gait: MonsterGait
+  /** Multiplies the shared voxel size. 1 is hero density. */
+  scale: number
+  /** How many hits it takes, relative to a rat. Bosses soak more of the floor. */
+  toughness: number
+  /** Floats off the floor, in world units. */
+  hover?: number
+  blurb: string
+}
+
+export const MONSTERS: Record<MonsterId, MonsterDef> = {
+  rat: { id: 'rat', name: 'Bilge rat', file: 'monsters/rat.vox', gait: 'scurry', scale: 1, toughness: 1, blurb: 'Fat on what the city drops.' },
+  slime: { id: 'slime', name: 'Cask slime', file: 'monsters/slime.vox', gait: 'hop', scale: 1, toughness: 1.4, blurb: 'It ate the cask and kept the staves.' },
+  smuggler: { id: 'smuggler', name: 'Drowned smuggler', file: 'monsters/smuggler.vox', gait: 'stride', scale: 1, toughness: 1.6, blurb: 'Still guarding a cargo nobody came for.' },
+  mimic: { id: 'mimic', name: 'Crate mimic', file: 'monsters/mimic.vox', gait: 'lurk', scale: 1, toughness: 1.8, blurb: 'Stamped FRAGILE. It is not.' },
+  eel: { id: 'eel', name: 'Sump eel', file: 'monsters/eel.vox', gait: 'sway', scale: 1, toughness: 1.5, blurb: 'Comes up through the drains when the lamps go by.' },
+  king: { id: 'king', name: 'The Cellar King', file: 'monsters/king.vox', gait: 'loom', scale: 1.15, toughness: 5, blurb: 'A bloated rat-thing in a rusted crown.' },
+  wisp: { id: 'wisp', name: 'Lamp wisp', file: 'monsters/wisp.vox', gait: 'float', scale: 1, toughness: 1.2, hover: 0.35, blurb: 'A lantern that went down with its keeper.' },
+  warden: { id: 'warden', name: 'Gate warden', file: 'monsters/warden.vox', gait: 'loom', scale: 1.05, toughness: 3, blurb: 'Empty armour that still knows its post.' },
+}
+
+/** One fight on a floor: who stands in the corridor. */
+export type Wave = MonsterId[]
+
+/**
+ * The fights on each floor, in order. A floor is split evenly between them.
+ * Keep two to four waves; the last on a boss floor is the boss.
+ */
+export const FLOOR_WAVES: Record<number, Wave[]> = {
+  1: [['rat'], ['rat', 'rat'], ['rat', 'rat', 'rat']],
+  2: [['slime'], ['rat', 'slime'], ['slime', 'slime']],
+  3: [['rat', 'rat'], ['smuggler'], ['smuggler', 'rat']],
+  4: [['mimic'], ['eel', 'smuggler'], ['mimic', 'eel']],
+  5: [['rat', 'rat', 'rat'], ['king']],
+  6: [['eel', 'eel'], ['wisp', 'smuggler'], ['wisp', 'eel', 'wisp']],
+  7: [['wisp', 'mimic'], ['eel', 'mimic'], ['wisp', 'wisp', 'smuggler']],
+  8: [['wisp', 'warden'], ['eel', 'wisp'], ['warden']],
+}
+
+export function wavesFor(floor: number): Wave[] {
+  const n = Math.min(8, Math.max(1, Math.round(floor)))
+  return FLOOR_WAVES[n] ?? FLOOR_WAVES[1]
+}

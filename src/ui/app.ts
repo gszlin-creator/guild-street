@@ -17,6 +17,7 @@ import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/s
 import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
 import { btn, el } from './dom'
+import { mountDungeon } from './dungeon'
 import { hoursAway, pillWhen } from './format'
 import {
   fillSheet,
@@ -117,6 +118,11 @@ export function start(root: HTMLElement): void {
   panRight.textContent = '›'
   panRight.setAttribute('aria-label', 'Scroll the street right')
   pane.append(canvas, hud, goals, panLeft, panRight)
+  const dock = el('div', 'dungeon-dock')
+  dock.dataset.testid = 'dungeon-dock'
+  dock.hidden = true
+  pane.append(dock)
+  const dungeon = mountDungeon(dock)
   const sheetWrap = el('div', 'sheet')
   const sheet = el('div', 'sheet-scroll')
   sheetWrap.append(sheet)
@@ -428,6 +434,7 @@ export function start(root: HTMLElement): void {
     street.frame(session.state, nowMs)
     canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
+    dungeon.frame(session.state, nowMs)
     clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
     requestAnimationFrame(frame)
   }

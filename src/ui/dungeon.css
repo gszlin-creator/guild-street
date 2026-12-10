@@ -1,0 +1,145 @@
+/* Live dungeon window. Owned by src/ui/dungeon.ts. Frame colours follow the UI vars, with fallbacks. */
+
+.dungeon-dock {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: var(--dungeon-top, 116px);
+  z-index: 5;
+  pointer-events: none;
+}
+.dungeon-dock[hidden] { display: none; }
+
+.dungeon-panel {
+  pointer-events: auto;
+  max-width: 560px;
+  margin: 0 auto;
+  border: 2px solid var(--brass, var(--line, #c9a45e));
+  border-radius: 12px;
+  background: var(--panel, rgba(14, 22, 38, 0.9));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.dungeon-panel[hidden] { display: none; }
+.dungeon-panel.flare { border-color: #e0583c; animation: dungeon-pulse 1.2s ease-in-out infinite; }
+@keyframes dungeon-pulse {
+  50% { box-shadow: 0 0 0 3px rgba(224, 88, 60, 0.45), 0 6px 18px rgba(0, 0, 0, 0.45); }
+}
+
+.dungeon-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  background: linear-gradient(180deg, var(--wood, #4a3324), #2e2016);
+  color: var(--parchment, var(--amber-2, #f3d7a4));
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+}
+.dungeon-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dungeon-wave {
+  font-variant-numeric: tabular-nums;
+  color: var(--amber, #e8a54b);
+}
+.dungeon-chevron { width: 12px; text-align: center; }
+
+.dungeon-view {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  max-height: 30vh;
+  width: 100%;
+  background: #0a1416;
+}
+.dungeon-panel.collapsed .dungeon-view { display: none; }
+.street-pane .dungeon-view canvas.dungeon-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: auto;
+}
+.dungeon-view.no-gl::after {
+  content: 'The lamp light will not reach this far.';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted, #d2c6b4);
+  font-size: 13px;
+}
+
+.dungeon-caption {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  color: var(--text, #f7f1e6);
+  font-size: 12px;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.dungeon-panel.flare .dungeon-caption { color: #ffb4a0; }
+
+.dungeon-hp {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  display: grid;
+  gap: 3px;
+  pointer-events: none;
+}
+.dungeon-hero {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text, #f7f1e6);
+  text-shadow: 0 1px 2px #000;
+}
+.dungeon-name { min-width: 0; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dungeon-track {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.dungeon-fill { display: block; height: 100%; background: #8ad46a; transition: width 0.4s ease; }
+.dungeon-hero.low .dungeon-fill { background: #e0583c; }
+.dungeon-hero.down { opacity: 0.45; }
+
+.dungeon-pick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+.dungeon-pick[hidden] { display: none; }
+.dungeon-dot {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--brass, #c9a45e);
+  background: rgba(0, 0, 0, 0.55);
+}
+.dungeon-dot.on { background: var(--amber, #e8a54b); }
+.dungeon-dot.flare { border-color: #e0583c; }
