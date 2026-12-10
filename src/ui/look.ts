@@ -13,7 +13,7 @@ const KEY = 'guild-street-look'
 const THEMES: Theme[] = ['tavern', 'slate']
 const FONTS: Lettering[] = ['book', 'pixel', 'pixel-all']
 
-let prefs: LookPrefs = { theme: 'tavern', font: 'book' }
+let prefs: LookPrefs = { theme: 'tavern', font: 'pixel' }
 
 function pick<T extends string>(value: unknown, allowed: T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback
@@ -29,7 +29,7 @@ export function loadLook(): LookPrefs {
   const params = new URLSearchParams(location.search)
   prefs = {
     theme: pick(params.get('theme') ?? stored.theme, THEMES, 'tavern'),
-    font: pick(params.get('font') ?? stored.font, FONTS, 'book'),
+    font: pick(params.get('font') ?? stored.font, FONTS, 'pixel'),
   }
   apply()
   return prefs
