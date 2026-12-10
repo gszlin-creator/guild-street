@@ -10,7 +10,8 @@ import {
   Object3D,
   Vector3,
 } from 'three'
-import { rigSizes, type RigFigure } from './rig'
+import { rigSizes, segment, type RigFigure } from './rig'
+import type { SpeciesId } from '../data/species'
 
 /**
  * Keyframed motion for the jointed heroes, in the spirit of hand-animated pixel sprites:
@@ -371,15 +372,17 @@ export class Trailer {
 
 // --- Weapon smear -------------------------------------------------------------------------------
 
-/** The far tip and the grip end of whatever kit hangs off a joint, in that joint's frame. */
+/** The far tip and the grip end of the kit held at a joint (its `kit-` pivot), in that joint's frame. Null until the kit loads. */
 export function bladeLine(joint: Object3D): { base: Vector3; tip: Vector3 } | null {
   const point = new Vector3()
   let far: Vector3 | null = null
   let best = 0
+  const kit = joint.children.find((child) => child.name.startsWith('kit-'))
+  if (!kit) return null
   joint.updateWorldMatrix(true, true)
   const inv = joint.matrixWorld.clone().invert()
-  joint.traverse((node) => {
-    if (!(node instanceof Mesh) || node.parent === joint) return
+  kit.traverse((node) => {
+    if (!(node instanceof Mesh) || node.name === 'outline') return
     const pos = node.geometry.getAttribute('position')
     if (!pos) return
     for (let i = 0; i < pos.count; i += 3) {
@@ -441,4 +444,48 @@ export class Smear {
     col.needsUpdate = true
     this.mesh.visible = n >= 2
   }
+}
+
+// --- Dressing a figure ------------------------------------------------------------------------
+
+function clothPiece(name: string, w: number, h: number, color: number, color2: number): Mesh {
+  return segment(`trail|${name}|${color}`, w, h, 0.03, (u, v) => ((u * 7 + v * 3) % 1 > 0.85 || v < 0.12 ? color2 : color), 0.5, 1, 0.5, 0.2)
+}
+
+function darker(hex: number, k: number): number {
+  const r = ((hex >> 16) & 255) * k
+  const g = ((hex >> 8) & 255) * k
+  const b = (hex & 255) * k
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
+}
+
+/** Tabard flaps front and back, a short cape, and a hair lock for humans: the pieces that trail on springs. */
+export function dressTrailers(rig: RigFigure, species: SpeciesId): Trailer[] {
+  const j = rig.joints
+  const look = rig.look
+  const tab = look.tunic2
+  const dark = darker(tab, 0.7)
+  const trunk = 0.32 * look.trunk
+  const out = [
+    new Trailer(j.pelvis, [0, -0.08, 0.1 * look.trunk + 0.01], [clothPiece('tabF1', 0.14, 0.09, tab, dark), clothPiece('tabF2', 0.12, 0.08, tab, dark)], 0.09, 160, 10, 0.05, [-0.05, 0]),
+    new Trailer(j.pelvis, [0, -0.06, -0.1 * look.trunk - 0.01], [clothPiece('tabB1', 0.16, 0.1, tab, dark), clothPiece('tabB2', 0.14, 0.09, tab, dark)], 0.1, 140, 9, 0.06, [0.08, 0]),
+  ]
+  const cape = species === 'goblin' ? 0x4a3a2e : species === 'stonebound' ? 0x4a5a3a : 0x3a3448
+  const capeD = darker(cape, 0.7)
+  out.push(new Trailer(j.waist, [0, trunk * 0.92, -0.11 * look.trunk], [clothPiece('cape1', 0.3 * look.trunk, 0.13, cape, capeD), clothPiece('cape2', 0.28 * look.trunk, 0.12, cape, capeD), clothPiece('cape3', 0.26 * look.trunk, 0.1, cape, capeD)], 0.12, 110, 8, 0.07, [0.12, 0]))
+  if (species === 'human') out.push(new Trailer(j.head, [0, look.head[1] * 0.85, -look.head[2] / 2], [clothPiece('hair1', 0.06, 0.07, look.hair, look.hair), clothPiece('hair2', 0.05, 0.06, look.hair, look.hair)], 0.07, 120, 7, 0.08, [0.3, 0]))
+  return out
+}
+
+/**
+ * The dungeon panel and the street play a strike as t 0..1 over about half a second.
+ * This maps that onto the attack clip with the hit-stop inside it: wind-up to 0.4,
+ * frozen on contact until 0.52, then follow-through and recovery.
+ */
+export function strikeTime(t: number): { t: number; frozen: boolean } {
+  const hit = ATTACK.hitAt ?? 0.42
+  const u = Math.min(1, Math.max(0, t))
+  if (u < 0.4) return { t: (u / 0.4) * hit, frozen: false }
+  if (u < 0.52) return { t: hit, frozen: true }
+  return { t: hit + ((u - 0.52) / 0.48) * (1 - hit), frozen: false }
 }

@@ -1,9 +1,10 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import type { ClassId } from '../data/classes'
 import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
+import { ATTACK, WALK, Smear, applyPose, bladeLine, dressTrailers, sample, strikeTime } from './motion'
 import { gearFor, instantiate, modelState, requestModel, type Socket } from './modelFiles'
 import { addOutline, buildRig, heroBody, lookFor, markGlow, poseRig, rigSizes, stepRig, type RigFigure } from './rig'
 
@@ -86,18 +87,56 @@ export function makeFigure(spec: FigureSpec): Figure {
   chest.visible = false
   rig.joints.waist.add(chest)
   if (!spec.town) mountKit(spec, rig)
+  // Heroes get trailing cloth and a swing smear; townsfolk stay cheap.
+  const trailers = spec.town ? [] : dressTrailers(rig, spec.species)
+  const smear = spec.town ? null : new Smear(6)
+  if (smear) root.add(smear.mesh)
+  let blade: { base: Vector3; tip: Vector3 } | null = null
+  let last = 0
+  let frozen = false
+  const a = new Vector3()
+  const b = new Vector3()
   return {
     root,
     rig,
     setStep(phase, moving) {
-      stepRig(rig, phase, moving)
+      if (moving) {
+        const s = sample(WALK, (((phase / (Math.PI * 2)) % 1) + 1) % 1)
+        applyPose(rig, s.pose, s.hips)
+      } else stepRig(rig, phase, false)
+      const now = performance.now() / 1000
+      const dt = last ? Math.min(0.05, now - last) : 1 / 60
+      last = now
+      if (!trailers.length || frozen) return
+      root.updateMatrixWorld(true)
+      for (const trailer of trailers) trailer.step(dt)
     },
     setCarry(on) {
       chest.visible = on
     },
     setPose(kind, t) {
-      if (kind === 'none') return
-      poseRig(rig, poseAngles(kind, t))
+      frozen = false
+      if (kind !== 'attack') {
+        smear?.push(a, b, false)
+        if (kind === 'none') return
+        poseRig(rig, poseAngles(kind, t))
+        return
+      }
+      const at = strikeTime(t)
+      frozen = at.frozen
+      const s = sample(ATTACK, at.t)
+      applyPose(rig, s.pose, s.hips)
+      if (!smear) return
+      root.updateMatrixWorld(true)
+      const wrist = rig.joints.wristR
+      blade ??= bladeLine(wrist)
+      if (!blade) return
+      a.copy(blade.base).applyMatrix4(wrist.matrixWorld)
+      b.copy(blade.tip).applyMatrix4(wrist.matrixWorld)
+      root.worldToLocal(a)
+      root.worldToLocal(b)
+      const window = ATTACK.smear ?? [0, 0]
+      if (!at.frozen) smear.push(a, b, at.t >= window[0] && at.t <= window[1])
     },
     setGlow(seconds) {
       const glow = 1 + Math.sin(seconds * 2.4) * 0.35
