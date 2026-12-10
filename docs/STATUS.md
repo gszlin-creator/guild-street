@@ -205,3 +205,7 @@ Next: funkier, less generic buildings; moving water in the street gutter.
 ### 2026-12-10 (fonts restored)
 
 - `9eff385` replaced `src/main.ts` and dropped the `@fontsource` imports, so the UI fell back to Times. Restored them, and the playtest's Loaded step now fails if Alegreya Sans or Alegreya SC is not loaded. Keep those imports at the top of `main.ts` when editing it.
+
+### 2026-12-10 (class affinity)
+
+- Strikers get 30% more strike from weapons, wardens 50% more guard from shields, scouts extra reach from helm and armour (`GEAR` in `balance.ts`). Kit out hands each slot to the class that favours it first. The kit panel says which.

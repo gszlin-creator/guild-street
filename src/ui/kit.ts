@@ -14,6 +14,12 @@ export interface KitHost {
 const SLOT_LABEL: Record<GearSlot, string> = { weapon: 'Weapon', armour: 'Armour', helm: 'Helm', offhand: 'Off-hand' }
 const SLOT_EMPTY: Record<GearSlot, string> = { weapon: 'Bare fists', armour: 'Just a tunic', helm: 'Bare head', offhand: 'Free hand' }
 
+const AFFINITY: Record<Hero['classId'], string> = {
+  striker: 'Striker: weapons hit 30% harder.',
+  warden: 'Warden: shields guard 50% better.',
+  scout: 'Scout: helm and armour carry them deeper.',
+}
+
 let open: { heroId: string; slot: GearSlot } | null = null
 
 function statLine(id: ItemId): string {
@@ -42,6 +48,7 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
   top.append(el('strong', '', `Power ${Math.round(heroPower(hero))}`))
   top.append(el('span', 'dim', `Strike ${hero.strike + kit.strike} · Guard ${hero.guard + kit.guard} · Heart ${hero.heart + kit.heart}`))
   panel.append(top)
+  panel.append(el('p', 'dim', AFFINITY[hero.classId]))
   if (set) panel.append(el('p', 'kit-set', `Full ${TIER_NAMES[set as Tier].toLowerCase()} set: +8% power.`))
 
   const grid = el('div', 'kit-slots')

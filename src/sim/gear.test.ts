@@ -179,3 +179,16 @@ describe('reforging and odds', () => {
     expect(kitted).toBeGreaterThan(bare)
   })
 })
+
+describe('class affinity', () => {
+  it('strikers get more from weapons, wardens from shields, scouts more reach', () => {
+    const state = createGame(50)
+    const base = { ...state.heroes[0], weapon: 'blade' as const, armour: 'mail' as const, helm: 'visor' as const, offhand: 'kite' as const }
+    const striker = kitStats({ ...base, classId: 'striker' })
+    const warden = kitStats({ ...base, classId: 'warden' })
+    const scout = kitStats({ ...base, classId: 'scout' })
+    expect(striker.strike).toBeGreaterThan(scout.strike)
+    expect(warden.guard).toBeGreaterThan(scout.guard)
+    expect(partyReach([{ ...base, classId: 'scout' }])).toBeGreaterThan(partyReach([{ ...base, classId: 'warden' }]))
+  })
+})
