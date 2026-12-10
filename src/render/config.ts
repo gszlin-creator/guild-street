@@ -85,7 +85,17 @@ export const RENDER = {
    * Character design language (docs/ART-STYLE.md): sculpted parts in src/render/sculpt.ts.
    * res is voxels per local unit (100, ~2.5x the old rig); no outlines; cavity shading baked in.
    */
-  sculpt: { res: 100, outline: false, cavity: 0.4, cavityMin: 0.86, cavityMax: 1.06, grain: 0.03 },
+  sculpt: {
+    res: 100, outline: false, cavity: 0.4, cavityMin: 0.86, cavityMax: 1.06, grain: 0.03,
+    /** Standing height of each sculpted species, world units (feet to the top of the head). */
+    height: { goblin: 1.0, human: 1.25, burrowkin: 0.9, mirefolk: 1.15, corvi: 1.4, stonebound: 1.8 },
+  },
+  /**
+   * Which bodies heroes and villagers use: 'rig' (the jointed voxel rig, rig.ts, with .vox kit) or
+   * 'sculpt' (the sculpted species in src/render/species, the new character design language).
+   * `?figures=sculpt` or `?figures=rig` overrides it for one page load.
+   */
+  figures: 'rig' as 'rig' | 'sculpt',
   rig: {
     res: 42,
     trunk: 0.32,

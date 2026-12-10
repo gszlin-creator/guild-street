@@ -4,8 +4,9 @@ import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
-import { ATTACK, WALK, Smear, applyPose, bladeLine, dressTrailers, sample, strikeTime } from './motion'
+import { ATTACK, WALK, Smear, applyPose, bladeLine, dressTrailers, poseAngles, sample, strikeTime } from './motion'
 import { gearFor, instantiate, modelState, requestModel, type Socket } from './modelFiles'
+import { makeSculptedFigure } from './sculpted'
 import { addOutline, buildRig, heroBody, lookFor, markGlow, poseRig, rigSizes, stepRig, type RigFigure } from './rig'
 
 export interface FigureSpec {
@@ -34,49 +35,23 @@ export interface Figure {
   setGlow(seconds: number): void
 }
 
-function ease(t: number): number {
-  return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
-}
-
-/** Arm angles (radians about x; negative is forward and up) for each pose at time t. */
-export function poseAngles(kind: PoseKind, t: number): { armR: number; armL: number; lean: number; lift: number; twist: number } {
-  const u = Math.min(1, Math.max(0, t))
-  if (kind === 'attack') {
-    // Wind up overhead, a fast chop, then settle back.
-    if (u < 0.4) {
-      const k = ease(u / 0.4)
-      return { armR: -2.7 * k, armL: -0.4 * k, lean: -0.12 * k, lift: 0, twist: 0.25 * k }
-    }
-    if (u < 0.55) {
-      const k = ease((u - 0.4) / 0.15)
-      return { armR: -2.7 + 2.2 * k, armL: -0.4 + 0.2 * k, lean: -0.12 + 0.34 * k, lift: 0, twist: 0.25 - 0.45 * k }
-    }
-    const k = ease((u - 0.55) / 0.45)
-    return { armR: -0.5 * (1 - k), armL: -0.2 * (1 - k), lean: 0.22 * (1 - k), lift: 0, twist: -0.2 * (1 - k) }
-  }
-  if (kind === 'hit') {
-    const k = Math.sin(u * Math.PI)
-    return { armR: 0.5 * k, armL: 0.5 * k, lean: -0.35 * k, lift: 0, twist: Math.sin(u * Math.PI * 3) * 0.12 * k }
-  }
-  if (kind === 'block') {
-    const k = Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5)
-    return { armR: -0.3 * k, armL: -1.45 * k, lean: 0.08 * k, lift: 0, twist: -0.2 * k }
-  }
-  if (kind === 'cheer') {
-    const wave = Math.sin(u * Math.PI * 4)
-    const k = Math.sin(u * Math.PI)
-    return { armR: (-2.6 + wave * 0.3) * k, armL: (-2.6 - wave * 0.3) * k, lean: -0.05 * k, lift: Math.abs(Math.sin(u * Math.PI * 2)) * 0.12, twist: 0 }
-  }
-  return { armR: 0, armL: 0, lean: 0, lift: 0, twist: 0 }
-}
+export { poseAngles }
 
 const BOX = new BoxGeometry(1, 1, 1)
+
+/** Which bodies to build: RENDER.figures, or `?figures=sculpt|rig` for this page load. */
+export function figureStyle(): 'rig' | 'sculpt' {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('figures')
+  return asked === 'sculpt' || asked === 'rig' ? asked : RENDER.figures
+}
 
 /**
  * A hero, hireling or villager: the jointed voxel rig from rig.ts, with kit
  * from public/models/gear/<species>/ mounted on its joints once the files load.
+ * With `figureStyle()` 'sculpt' it is a sculpted species instead (sculpted.ts).
  */
 export function makeFigure(spec: FigureSpec): Figure {
+  if (figureStyle() === 'sculpt') return makeSculptedFigure(spec)
   const root = new Group()
   const look = lookFor(spec.species, spec.seed, spec.classId, spec.town === true)
   const rig = buildRig(spec.species, look)
