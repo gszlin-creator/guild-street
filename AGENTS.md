@@ -1,6 +1,6 @@
 # Guild Street — notes for agents
 
-Read this first. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. The picture lives in `docs/RENDERER.md` and `MODELS.md`.
+Read this first. If you are taking over the project, read `docs/HANDOFF.md` next. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. The picture lives in `docs/RENDERER.md` and `MODELS.md`.
 
 ## What this is
 
