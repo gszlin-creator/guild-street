@@ -39,6 +39,13 @@ function floorName(n: number): string {
 }
 
 function listNames(ids: string[]): string {
+  const distinct = new Set(ids)
+  if (distinct.size > 2 || (distinct.size === 2 && ids.length > 2)) {
+    const lead = [...ids].sort((a, b) => MONSTERS[b as keyof typeof MONSTERS].toughness - MONSTERS[a as keyof typeof MONSTERS].toughness)[0]
+    const name = MONSTERS[lead as keyof typeof MONSTERS].name
+    return `${name.startsWith('The ') ? name : `the ${name.toLowerCase()}`} and ${ids.length - 1} more`
+  }
+  if (ids.length > 3) return `${ids.length} ${MONSTERS[ids[0] as keyof typeof MONSTERS].name.toLowerCase()}s`
   const counts = new Map<string, number>()
   for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
   const parts = [...counts].map(([id, n]) => {

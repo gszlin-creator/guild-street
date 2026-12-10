@@ -359,3 +359,9 @@ Branch `agent/claude-hero-stories`.
 - Third party slot at guild hall level 3 (`RUN.partyCapByGuild`). The refusal and the Street tab's "Parties at once" line name the level that adds a slot.
 - Monster ids for the panel: acolyte, candlewisp, bellmimic, pewcrab, abbess.
 - sim:progress now marks the third slot and Chapel milestones. Chapel threat numbers are first-pass; pacing comes in the time-stretch step.
+
+### 2026-12-10 (dungeon panel: Sunken Chapel, overlap fix)
+
+- Chapel in the panel (floors 9 to 14): five monsters from `build_monsters.py` (barnacle acolyte, candle wisp, bell mimic, pew crab, the Drowned Abbess with her bell), waves per floor in `FLOOR_WAVES` (the boss floor is Abbess plus two acolytes), and two corridor looks in `corridor.ts`: the flooded nave (see-through water over the walkway, stained-glass bays, candles, broken pews, kelp on the columns, coloured light shafts) and the Apse (the great cracked bell, rose and violet light). `themeForFloor` picks the look; `dungeonOfFloor` (from `src/data/dungeon.ts`) gives the zone on the beat.
+- Boss intro: any boss walking into view gets a name card with its blurb and letterbox bars (`.dungeon-intro`).
+- Overlap fix: foes queue front to back, each one its real body length (width and depth as turned toward the party) behind the last, so none sink into each other along the corridor. A crowded queue is scaled down to fit `DUNGEON_LOOK.foes.budget` (min 0.6). The captions name the lead monster and "N more" for big mixed waves. Corridor tiles shift (`torchPhase`) so torches no longer wash out the foes at the fight spot.

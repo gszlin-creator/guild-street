@@ -67,18 +67,10 @@ export const FLOOR_WAVES: Record<number, Wave[]> = {
   14: [['acolyte', 'acolyte'], ['abbess', 'acolyte', 'acolyte']],
 }
 
-export type ZoneId = 'cellars' | 'chapel'
-
-/** The Sunken Chapel starts below the Cellars' last floor. Floors are counted from the street down. */
-export const CHAPEL_FIRST_FLOOR = 9
+/** Floors are counted from the street down; the Sunken Chapel is floors 9 to 14 (see `dungeonOfFloor`). */
 
 export function wavesFor(floor: number): Wave[] {
   const top = Math.max(...Object.keys(FLOOR_WAVES).map(Number))
   const n = Math.min(top, Math.max(1, Math.round(floor)))
   return FLOOR_WAVES[n] ?? FLOOR_WAVES[1]
-}
-
-/** Which zone a floor belongs to. */
-export function zoneOfFloor(floor: number): ZoneId {
-  return floor >= CHAPEL_FIRST_FLOOR ? 'chapel' : 'cellars'
 }
