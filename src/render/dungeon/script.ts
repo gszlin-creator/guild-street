@@ -1,0 +1,121 @@
+import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
+import type { Party } from '../../sim/types'
+
+/**
+ * Turns a party's sim state into what the dungeon panel shows. Pure and
+ * deterministic: the same party state always gives the same picture, so the
+ * panel can be opened, closed, or skipped ahead without keeping any history.
+ *
+ * A floor is split evenly between its waves. Each wave is a walk up to the
+ * monsters, a fight, then a moment to pick up the loot.
+ */
+
+export const BEAT = {
+  /** Share of a wave spent walking up to it. */
+  walk: 0.34,
+  /** Share of a wave where the last foe falls. The rest is the loot moment. */
+  fightEnd: 0.9,
+  /** Corridor length of one wave, in world units. */
+  waveLength: 6,
+  /** Walking units covered by the march from the street to the stair. */
+  marchLength: 10,
+} as const
+
+export type BeatMode = 'march' | 'walk' | 'fight' | 'loot' | 'return'
+
+export interface FoeBeat {
+  id: MonsterId
+  /** Slot in the wave, front first. */
+  slot: number
+  /** 1 is unhurt, 0 is down. */
+  hp: number
+  /** 0 to 1 once it is down, for the fall. */
+  fallen: number
+  /** True while this foe is the one being fought. */
+  engaged: boolean
+}
+
+export interface Beat {
+  mode: BeatMode
+  floor: number
+  waveIndex: number
+  waveCount: number
+  foes: FoeBeat[]
+  /** How far ahead of the party the front foe stands, in world units. 0 is close enough to strike. */
+  gap: number
+  /** Distance walked on this leg, for scrolling the corridor. */
+  scroll: number
+  /** Heroes are walking (legs moving). */
+  walking: boolean
+  /** Heroes face back toward the street. */
+  homeward: boolean
+  /** Time since the loot moment began, 0 to 1. */
+  loot: number
+  /** A boss is in the corridor. */
+  boss: boolean
+}
+
+type PartyView = Pick<Party, 'phase' | 'floor' | 'progress' | 'travelled'>
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v
+}
+
+export function beatFor(party: PartyView): Beat {
+  if (party.phase === 'marching' || party.phase === 'returning') {
+    const homeward = party.phase === 'returning'
+    const t = clamp01(party.travelled)
+    return {
+      mode: homeward ? 'return' : 'march',
+      floor: party.floor,
+      waveIndex: 0,
+      waveCount: 0,
+      foes: [],
+      gap: Number.POSITIVE_INFINITY,
+      scroll: (homeward ? -t : t) * BEAT.marchLength,
+      walking: true,
+      homeward,
+      loot: 0,
+      boss: false,
+    }
+  }
+
+  const waves = wavesFor(party.floor)
+  const p = clamp01(party.progress)
+  const waveIndex = Math.min(waves.length - 1, Math.floor(p * waves.length))
+  const local = clamp01(p * waves.length - waveIndex)
+  const wave = waves[waveIndex]
+  const walkT = clamp01(local / BEAT.walk)
+  const fightT = clamp01((local - BEAT.walk) / (BEAT.fightEnd - BEAT.walk))
+  const lootT = clamp01((local - BEAT.fightEnd) / (1 - BEAT.fightEnd))
+
+  const total = wave.reduce((sum, id) => sum + MONSTERS[id].toughness, 0)
+  let before = 0
+  let engagedSet = false
+  const foes: FoeBeat[] = wave.map((id, slot) => {
+    const tough = MONSTERS[id].toughness
+    const dealt = fightT * total - before
+    before += tough
+    const hp = clamp01(1 - dealt / tough)
+    // The fall plays over the next quarter-toughness of damage, or the loot moment for the last one.
+    const fallen = hp > 0 ? 0 : clamp01((dealt - tough) / Math.max(0.25, total * 0.08)) || (lootT > 0 ? 1 : 0.0001)
+    const engaged = hp > 0 && !engagedSet && fightT > 0
+    if (engaged) engagedSet = true
+    return { id, slot, hp, fallen, engaged }
+  })
+
+  const mode: BeatMode = local < BEAT.walk ? 'walk' : local < BEAT.fightEnd ? 'fight' : 'loot'
+  return {
+    mode,
+    floor: party.floor,
+    waveIndex,
+    waveCount: waves.length,
+    foes,
+    gap: (1 - walkT) * BEAT.waveLength,
+    scroll: (waveIndex + walkT) * BEAT.waveLength,
+    walking: mode === 'walk' || (mode === 'loot' && lootT > 0.6),
+    homeward: false,
+    loot: lootT,
+    boss: wave.some((id) => id === 'king' || id === 'warden'),
+  }
+}

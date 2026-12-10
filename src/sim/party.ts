@@ -2,6 +2,7 @@ import { ITEMS, type ItemId } from '../data/items'
 import { BARKS } from '../data/lines'
 import { addGold, addItem, qty, takeItem } from './economy'
 import { kitOut } from './gear'
+import { queueOrder } from './orders'
 import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
@@ -114,6 +115,7 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
   recap.homes.push(line)
   say(state, recap, line, 'loot', { offlineToo: true })
   state.parties = state.parties.filter((p) => p.id !== party.id)
+  queueOrder(state, party, recap)
   syncOnboard(state)
   state.rev++
 }

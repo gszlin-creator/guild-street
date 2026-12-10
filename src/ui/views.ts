@@ -17,6 +17,8 @@ import {
   retire,
   sell,
   salvage,
+  setRepeat,
+  cancelOrder,
   sendParty,
   setStanding,
   upgradeBuilding,
@@ -39,7 +41,7 @@ import {
   sellPrice,
   upgradeQuote,
 } from '../sim/derive'
-import type { GameState, Hero, Party } from '../sim/types'
+import type { GameState, Hero, Order, Party } from '../sim/types'
 import { btn, el } from './dom'
 import { coins } from './format'
 import { kitPanel } from './kit'
@@ -474,6 +476,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
 function expeditionSheet(host: HTMLElement, ui: Ui): void {
   if (!ui.state.parties.length) host.append(el('p', 'muted', 'The board is empty. The Cellars are not.'))
   for (const party of ui.state.parties) host.append(partyCard(ui, party))
+  for (const order of ui.state.orders) host.append(orderCard(ui, order))
   sendForm(host, ui)
 }
 
@@ -505,6 +508,28 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
     body.append(el('p', 'dim', 'The choice is pinned at the top of this panel.'))
   }
   if (party.notice) body.append(resultCard(ui, party))
+  const repeat = el('label', 'check')
+  const box = el('input')
+  box.type = 'checkbox'
+  box.checked = party.repeat
+  box.addEventListener('change', () => ui.act(setRepeat(ui.state, party.id, box.checked)))
+  repeat.append(box, document.createTextNode('Keep delving'))
+  body.append(repeat)
+  card.append(faces, body)
+  return card
+}
+
+function orderCard(ui: Ui, order: Order): HTMLElement {
+  const card = el('div', 'card party')
+  card.dataset.testid = 'order-card'
+  const heroes = order.heroIds.map((id) => ui.state.heroes.find((h) => h.id === id)).filter((h): h is Hero => Boolean(h))
+  const faces = el('div', 'portraits')
+  for (const hero of heroes) faces.append(stamp(hero, false, 48))
+  const body = el('div')
+  body.append(el('h3', '', order.name))
+  const resting = heroes.filter((h) => h.restUntil > ui.state.timeMs)
+  body.append(el('p', 'muted', resting.length ? 'Resting. They go back down when everyone is fed and rested.' : 'Heading back down as soon as there is room on the board.'))
+  body.append(btn('Stop the standing order', 'small ghost', () => ui.act(cancelOrder(ui.state, order.name))))
   card.append(faces, body)
   return card
 }
@@ -673,9 +698,16 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const boldLabel = el('label', 'check')
   boldLabel.append(bold, document.createTextNode(ui.state.safeMode ? 'Bold runs wait until the forge is lit.' : 'Bold run: while you are away, they will not turn back from a lethal floor.'))
   card.append(boldLabel)
+  const again = el('input')
+  again.type = 'checkbox'
+  again.dataset.testid = 'party-repeat'
+  again.checked = ui.state.flags.returnedOnce
+  const againLabel = el('label', 'check')
+  againLabel.append(again, document.createTextNode('Keep delving: when they are home and rested, they go back down on their own.'))
+  card.append(againLabel)
   card.append(el('p', 'dim', 'One may go. Two to four is a proper party.'))
   const send = btn('Send them', '', () => {
-    const result = sendParty(ui.state, [...picked], bold.checked)
+    const result = sendParty(ui.state, [...picked], bold.checked, again.checked)
     ui.act(result)
   }, ui.state.parties.length >= partyCap(ui.state))
   send.dataset.testid = 'send-party'

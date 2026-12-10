@@ -42,7 +42,9 @@ function repair(state: GameState): GameState {
   state.ledger ??= []
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  state.orders ??= []
   for (const party of state.parties) {
+    party.repeat ??= false
     party.notice ??= null
     party.bruises ??= []
     if (party.flare && !party.flare.ask) party.flare.ask = 'a barley meal'

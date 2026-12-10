@@ -19,6 +19,7 @@ import { ITEMS, type ItemId } from '../data/items'
 import { isNight } from '../sim/time'
 import { debugDress } from '../sim/gear'
 import { btn, el } from './dom'
+import { mountDungeon } from './dungeon'
 import { svg, weatherIcon } from './icons'
 import { hoursAway, pillWhen } from './format'
 import {
@@ -139,6 +140,7 @@ export function start(root: HTMLElement): void {
   panRight.textContent = '›'
   panRight.setAttribute('aria-label', 'Scroll the street right')
   pane.append(canvas, hud, dock, panLeft, panRight)
+  const dungeon = mountDungeon(dock)
   const sheetWrap = el('div', 'sheet')
   const grip = el('button', 'sheet-grip')
   grip.type = 'button'
@@ -464,6 +466,7 @@ export function start(root: HTMLElement): void {
     street.frame(session.state, nowMs)
     canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
+    dungeon.frame(session.state, nowMs)
     paintClock()
     requestAnimationFrame(frame)
   }

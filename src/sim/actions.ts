@@ -16,6 +16,7 @@ import { emptyRecap, type GameState, type Hero, type Party } from './types'
 
 export type { ActionResult, FlareChoice }
 export { equip, unequip, kitOut, salvage } from './gear'
+export { setRepeat, cancelOrder } from './orders'
 export { answerFlare }
 
 export function nameInn(state: GameState, raw: string): ActionResult {
@@ -50,7 +51,7 @@ export function dismissBell(state: GameState, notify: boolean): void {
   state.rev++
 }
 
-export function sendParty(state: GameState, heroIds: string[], bold: boolean): ActionResult {
+export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false): ActionResult {
   if (state.onboard === 'name') return { ok: false, error: 'Hang the sign first.' }
   const unique = [...new Set(heroIds)]
   if (unique.length < 1 || unique.length > 4) return { ok: false, error: 'A party is one to four heroes.' }
@@ -96,7 +97,9 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean): A
     why: '',
     notice: null,
     bruises: [],
+    repeat,
   }
+  state.orders = state.orders.filter((order) => !order.heroIds.some((id) => party.heroIds.includes(id)))
   state.parties.push(party)
   if (state.onboard === 'meet' || state.onboard === 'send') state.onboard = 'flare'
   say(state, null, `${party.name} left for the Drowned Cellars: ${who(heroes)}.`, 'moment')
