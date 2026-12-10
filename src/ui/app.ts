@@ -67,6 +67,7 @@ interface Session {
   toast: string
   drawn: number
   sheetOpen: boolean
+  sheetFull: boolean
 }
 
 export function start(root: HTMLElement): void {
@@ -86,6 +87,7 @@ export function start(root: HTMLElement): void {
     toast: '',
     drawn: -1,
     sheetOpen: true,
+    sheetFull: false,
   }
   if (saved) {
     const plan = offlinePlan(saved.gapMs)
@@ -156,17 +158,28 @@ export function start(root: HTMLElement): void {
   pane.append(canvas, hud, dock, panLeft, panRight)
   const dungeon = mountDungeon(dock)
   const sheetWrap = el('div', 'sheet')
+  const gripRow = el('div', 'sheet-bar')
   const grip = el('button', 'sheet-grip')
   grip.type = 'button'
   grip.dataset.testid = 'sheet-grip'
   grip.append(el('span', 'grip-bar'))
   grip.addEventListener('click', () => {
-    session.sheetOpen = !session.sheetOpen
+    if (session.sheetFull) session.sheetFull = false
+    else session.sheetOpen = !session.sheetOpen
     render()
   })
+  const sizeBtn = el('button', 'sheet-size')
+  sizeBtn.type = 'button'
+  sizeBtn.dataset.testid = 'sheet-size'
+  sizeBtn.addEventListener('click', () => {
+    session.sheetFull = !session.sheetFull
+    session.sheetOpen = true
+    render()
+  })
+  gripRow.append(grip, sizeBtn)
   const sheet = el('div', 'sheet-scroll')
   const flareHost = el('div', 'flare-host')
-  sheetWrap.append(flareHost, grip, sheet)
+  sheetWrap.append(flareHost, gripRow, sheet)
   const tabs = el('nav', 'tabs')
   const toast = el('div', 'toast')
   app.append(pane, sheetWrap, tabs)
@@ -310,6 +323,9 @@ export function start(root: HTMLElement): void {
     paintLive(session.state)
     paintClock()
     sheetWrap.classList.toggle('collapsed', !session.sheetOpen)
+    sheetWrap.classList.toggle('full', session.sheetOpen && session.sheetFull)
+    sizeBtn.replaceChildren(svg(session.sheetFull ? 'shrink' : 'grow', 'mark'))
+    sizeBtn.setAttribute('aria-label', session.sheetFull ? 'Make the panel smaller' : 'Make the panel full height')
     grip.setAttribute('aria-label', session.sheetOpen ? 'Lower the panel' : 'Raise the panel')
     grip.setAttribute('aria-expanded', String(session.sheetOpen))
     toast.textContent = session.toast
@@ -485,9 +501,10 @@ export function start(root: HTMLElement): void {
     const w = window.innerWidth
     const h = window.innerHeight
     const wide = w >= 700 && w / h >= 0.78
-    const fold = wide && w / h < 1.45 && Math.min(w, h) >= 640
     app.classList.toggle('wide', wide)
-    app.classList.toggle('fold', fold && wide)
+    // Cover screens and phones held sideways: less height than the menus want.
+    app.classList.toggle('short', h < 760)
+    app.classList.toggle('narrow', w < 360)
     street.resize()
   }
 

@@ -14,7 +14,9 @@ export interface DungeonDock {
 
 function readCollapsed(): boolean {
   try {
-    return localStorage.getItem(COLLAPSE_KEY) === '1'
+    const stored = localStorage.getItem(COLLAPSE_KEY)
+    // Short cover screens start with the panel folded to its bar.
+    return stored === null ? window.innerHeight < 760 : stored === '1'
   } catch {
     return false
   }

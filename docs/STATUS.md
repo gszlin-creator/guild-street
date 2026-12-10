@@ -261,3 +261,13 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 - No horizontal overflow found in the HUD, sheet or tab bar at 375px, including with a 29-character inn name and the ×60 clock.
 
 - Fix: the "34% sheet while the dungeon panel shows" rule matched whenever the dock had children, even hidden, and also on desktop, where it cut the side panel to a third of the screen. It now needs a visible dock and the phone layout.
+
+### 2026-12-10 (UI v2: foldables, collapse, themes, pixel lettering)
+
+George asked for more iterations: pixel text, more clarity, colour by function on a grey background, and collapse for every menu so cover screens work. Branch `agent/claude-ui-v2`.
+
+- `scripts/viewports.mjs` and `docs/VIEWPORTS.md`: 12 target screens (bar phones, iPhone Duo and Z Fold 8 / 8 Ultra inner and outer, browsers) with an off-screen check and the visible street height for each.
+- Collapse everywhere: the sheet has a full-height toggle next to its grip (lowered / normal / full); any card that starts with a heading folds to it; coach hints shrink to a one-line "Hint" chip. The goal chip and dungeon panel already fold.
+- `.short` layout under 760px tall (iPhone Duo cover, phones sideways): tighter HUD and tab bar, sheet up to 46%, dungeon panel starts folded unless the player chose otherwise (`dungeon.ts` default only).
+- `.wide` layout simplified: menus in a fixed 320–460px column, tab bar the full width of that column (it was squeezed to icons on the Fold 8 Ultra inner screen). The separate `.fold` gutter layout is gone.
+- Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is still tavern + book.

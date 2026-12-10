@@ -51,6 +51,7 @@ import { kitPanel } from './kit'
 import { REFORGE_COUNT, reforgeInto } from '../sim/gear'
 import { bountyBoard } from './bounties'
 import { svg } from './icons'
+import { look, setLook as setLookPrefs } from './look'
 
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
 
@@ -134,10 +135,39 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   else if (ui.tab === 'expeditions') expeditionSheet(host, ui)
   else if (ui.tab === 'stock') stockSheet(host, ui)
   else ledgerSheet(host, ui)
+  foldable(host, ui.tab)
   host.scrollTop = scroll
   const strip = host.querySelector<HTMLElement>('.plot-strip')
   const picked = strip?.querySelector<HTMLElement>('.plot.on')
   if (strip && picked) strip.scrollLeft = picked.offsetLeft - (strip.clientWidth - picked.offsetWidth) / 2
+}
+
+/* Every card that starts with a heading can be folded to that heading, so
+   short cover screens can get a long menu down to what matters. The choice
+   lasts for the session. */
+const folded = new Set<string>()
+
+function foldable(host: HTMLElement, tab: Tab): void {
+  for (const head of host.querySelectorAll<HTMLElement>('.card > h3:first-child')) {
+    const card = head.parentElement
+    if (!card || card.classList.contains('note') || card.classList.contains('flare-live')) continue
+    const key = `${tab}:${head.textContent ?? ''}`
+    const button = el('button', 'fold-head')
+    button.type = 'button'
+    button.append(...head.childNodes)
+    head.append(button)
+    const paint = (): void => {
+      const shut = folded.has(key)
+      card.classList.toggle('folded', shut)
+      button.setAttribute('aria-expanded', String(!shut))
+    }
+    button.addEventListener('click', () => {
+      if (folded.has(key)) folded.delete(key)
+      else folded.add(key)
+      paint()
+    })
+    paint()
+  }
 }
 
 const SHEET_TITLES: Record<Tab, string> = {
@@ -153,6 +183,8 @@ function head(_state: GameState, title: string): HTMLElement {
   row.append(el('h1', '', title))
   return row
 }
+
+const hiddenHints = new Set<string>()
 
 function coachCard(ui: Ui): HTMLElement | null {
   const state = ui.state
@@ -193,7 +225,23 @@ function coachCard(ui: Ui): HTMLElement | null {
   }
   if (!text) return null
   const card = el('div', 'card note')
-  card.append(el('p', '', text))
+  const key = state.onboard
+  const hide = el('button', 'note-hide')
+  hide.type = 'button'
+  hide.dataset.testid = 'hint-toggle'
+  if (hiddenHints.has(key)) {
+    card.classList.add('mini')
+    hide.append(el('span', 'note-mini-label', 'Hint'), el('span', 'note-mini-text', text))
+    hide.setAttribute('aria-label', 'Show the hint')
+    hide.addEventListener('click', () => { hiddenHints.delete(key); ui.act() })
+    card.append(hide)
+    if (label && run) card.append(btn(label, 'small', () => run?.()))
+    return card
+  }
+  hide.textContent = '–'
+  hide.setAttribute('aria-label', 'Shrink the hint')
+  hide.addEventListener('click', () => { hiddenHints.add(key); ui.act() })
+  card.append(hide, el('p', '', text))
   if (label && run) card.append(btn(label, '', () => run?.()))
   return card
 }
@@ -820,6 +868,17 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
     seg.append(option)
   }
   settings.append(seg)
+  settings.append(el('h3', 'gap-top', 'Colours'))
+  settings.append(choiceRow([
+    ['tavern', 'Tavern', 'Wood and brass'],
+    ['slate', 'Slate', 'Grey, colour by job'],
+  ], look().theme, (id) => { setLookPrefs({ theme: id }); ui.act() }, 'theme'))
+  settings.append(el('h3', 'gap-top', 'Lettering'))
+  settings.append(choiceRow([
+    ['book', 'Book', 'Serif titles'],
+    ['pixel', 'Pixel titles', 'Pixel heads, book body'],
+    ['pixel-all', 'All pixel', 'Pixel everywhere'],
+  ], look().font, (id) => { setLookPrefs({ font: id }); ui.act() }, 'font'))
   settings.append(el('h3', 'gap-top', 'Save'))
   const row = el('div', 'actions')
   row.append(btn('Export save', 'ghost small', () => ui.exportSave()))
@@ -844,6 +903,21 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
   }
   card.append(list)
   host.append(card, settings)
+}
+
+function choiceRow<T extends string>(options: [T, string, string][], current: T, choose: (id: T) => void, testid: string): HTMLElement {
+  const seg = el('div', options.length > 2 ? 'segmented three' : 'segmented')
+  seg.setAttribute('role', 'group')
+  for (const [id, label, note] of options) {
+    const option = el('button', current === id ? 'seg on' : 'seg')
+    option.type = 'button'
+    option.dataset.testid = `${testid}-${id}`
+    option.setAttribute('aria-pressed', String(current === id))
+    option.append(el('span', 'btn-main', label), el('span', 'btn-sub', note))
+    option.addEventListener('click', () => choose(id))
+    seg.append(option)
+  }
+  return seg
 }
 
 function stamp(hero: Hero, full: boolean, width: number): HTMLCanvasElement {
