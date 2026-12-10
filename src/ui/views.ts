@@ -170,8 +170,12 @@ function coachCard(ui: Ui): HTMLElement | null {
     }
   } else if (state.onboard === 'send') {
     text = `The Drowned Cellars sit under the street. Send ${hero.shortName} out. One hero is enough for a first look. A full party is two to four.`
-    label = 'Open the board'
-    run = () => ui.go('expeditions')
+    if (ui.tab === 'expeditions') {
+      text = `Tick ${hero.shortName} below and press Send them. One hero is enough for a first look.`
+    } else {
+      label = 'Open the board'
+      run = () => ui.go('expeditions')
+    }
   } else if (state.onboard === 'flare') {
     text = state.parties.some((p) => p.flare)
       ? 'A red flare is a choice with a cost. Answer it, or leave it. They cope, and the win is just smaller.'
