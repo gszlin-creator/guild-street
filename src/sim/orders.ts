@@ -1,7 +1,7 @@
 import { findHero } from './heroes'
 import { say } from './journal'
 import type { ActionResult } from './flares'
-import type { GameState, Party, Recap } from './types'
+import type { GameState, Order, Party, Recap } from './types'
 
 /**
  * Standing orders: a party marked to keep going walks back into the Cellars
@@ -21,11 +21,11 @@ export function queueOrder(state: GameState, party: Party, recap: Recap | null):
     return
   }
   state.orders = state.orders.filter((order) => order.name !== party.name)
-  state.orders.push({ heroIds: [...party.heroIds], bold: party.bold, name: party.name })
+  state.orders.push({ heroIds: [...party.heroIds], bold: party.bold, name: party.name, dungeon: party.dungeon })
 }
 
 /** Send every order whose heroes are home and rested, while there is room on the board. */
-export function tickOrders(state: GameState, send: (heroIds: string[], bold: boolean) => ActionResult, recap: Recap | null): void {
+export function tickOrders(state: GameState, send: (order: Order) => ActionResult, recap: Recap | null): void {
   if (!state.orders.length) return
   for (const order of [...state.orders]) {
     const heroes = order.heroIds.map((id) => findHero(state, id))
@@ -35,7 +35,7 @@ export function tickOrders(state: GameState, send: (heroIds: string[], bold: boo
     }
     if (heroes.some((h) => !h || h.status !== 'home' || h.restUntil > 0)) continue
     if (heroes.some((h) => h && h.hp < h.heart * 0.5)) continue
-    const result = send(order.heroIds, order.bold)
+    const result = send(order)
     if (!result.ok) continue
     const party = state.parties[state.parties.length - 1]
     if (party) party.repeat = true

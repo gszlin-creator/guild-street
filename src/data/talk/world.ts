@@ -16,6 +16,17 @@ export const WORLD_LINES: TalkLine[] = [
   ...lines('clear', 'floor:8', 'The Old Gate. The warden is still standing. Empty, and still standing.', 'We are as deep as Kesh goes. I think. I hope.'),
   ...lines('extraction', 'floor:8', 'The armour is moving and there is nobody in it. I would like to leave now.'),
   ...lines('retreat', 'band:under', 'Below the King, the dark is older. We are not old enough yet.'),
+  ...lines('clear', 'floor:9', 'The doors were open. The acolytes were waiting. They are not waiting now.', 'Water to the knee, and the candles still lit under it.'),
+  ...lines('clear', 'floor:10', 'One of the pews had legs. Pews should not have legs.', 'Kneel, said the chapel. We did not.'),
+  ...lines('clear', 'floor:11', 'The choir has stopped singing. I liked it better when they were singing, honestly.'),
+  ...lines('clear', 'floor:12', 'Every reliquary bit somebody. The bones inside were very small.'),
+  ...lines('clear', 'floor:13', 'The bell rope moved on its own the whole way up.', 'Up the tower, under the river. My ears hurt.'),
+  ...lines('extraction', 'band:chapel', 'The water is rising with the hymn. We need to go.'),
+  ...lines('supply', 'band:chapel', 'Everything here smells of wax and river. Send {ask}, and something dry.'),
+  ...lines('retreat', 'band:chapel', 'The chapel wants us to kneel. Not today.', 'Too many candles, not enough of us.'),
+  ...lines('boss', 'band:abbess', 'The Abbess is down. The bell rang once more on its own, then stopped.', 'She tolled for the drowned city. Nobody tolls for her.', 'Somebody take the bell. No, leave the bell. Leave the bell.'),
+  ...lines('boss', 'band:abbess arch:glory', 'Ring it for me! Somebody ring it for me!'),
+  ...lines('boss', 'band:abbess arch:cautious', 'Do not touch the bell. Do not look at the bell. Walk.'),
   ...lines('retreat', 'band:shallow', 'Turned back on the shallow stairs. Do not tell anyone.'),
 
   // The boss floor.

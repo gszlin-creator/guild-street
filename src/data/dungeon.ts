@@ -18,7 +18,17 @@ export interface FloorDef {
   note: string
 }
 
-export const DUNGEON = {
+export type DungeonId = 'cellars' | 'chapel'
+
+export interface DungeonDef {
+  id: DungeonId
+  name: string
+  blurb: string
+  /** Floor n is a global depth: the Cellars are 1 to 8, the Chapel 9 to 14. */
+  floors: FloorDef[]
+}
+
+const CELLARS: DungeonDef = {
   id: 'cellars',
   name: 'The Drowned Cellars',
   blurb:
@@ -125,9 +135,118 @@ export const DUNGEON = {
         { id: 'pearl', qty: 1, p: 0.075 },
       ],
     },
-  ] satisfies FloorDef[],
+  ],
 }
 
+/**
+ * Zone two, opened by the Cellar King's crown. A flooded chapel under the
+ * old quarter: knee-deep water, stained glass, candles that never go out.
+ * Monster ids for the dungeon panel: acolyte, candlewisp, bellmimic, pewcrab, abbess.
+ */
+const CHAPEL: DungeonDef = {
+  id: 'chapel',
+  name: 'The Sunken Chapel',
+  blurb:
+    'Below the King’s stair, a chapel the river took. The candles still burn under the water, and something still rings the bell.',
+  floors: [
+    {
+      n: 9,
+      name: 'The Flooded Narthex',
+      threat: 250,
+      gold: [14, 20],
+      note: 'Barnacled acolytes, still waiting at the door.',
+      drops: [
+        { id: 'wax', qty: 1, p: 0.4 },
+        { id: 'ore', qty: 2, p: 0.3 },
+        { id: 'pearl', qty: 1, p: 0.12 },
+      ],
+    },
+    {
+      n: 10,
+      name: 'The Pew Rows',
+      threat: 285,
+      gold: [15, 22],
+      note: 'Some of the pews walk sideways.',
+      drops: [
+        { id: 'glass', qty: 1, p: 0.3 },
+        { id: 'gloom', qty: 1, p: 0.3 },
+        { id: 'pearl', qty: 1, p: 0.14 },
+      ],
+    },
+    {
+      n: 11,
+      name: 'The Candle Choir',
+      threat: 320,
+      gold: [16, 24],
+      note: 'Wisps that sing in a key nobody likes.',
+      drops: [
+        { id: 'wax', qty: 2, p: 0.4 },
+        { id: 'glass', qty: 1, p: 0.25 },
+        { id: 'pearl', qty: 1, p: 0.16 },
+      ],
+    },
+    {
+      n: 12,
+      name: 'The Reliquary',
+      threat: 360,
+      gold: [18, 27],
+      note: 'Every box is a gift. Some of them bite.',
+      drops: [
+        { id: 'glass', qty: 1, p: 0.35 },
+        { id: 'gloom', qty: 2, p: 0.3 },
+        { id: 'pearl', qty: 1, p: 0.18 },
+      ],
+    },
+    {
+      n: 13,
+      name: 'The Bell Stair',
+      threat: 400,
+      gold: [20, 30],
+      note: 'A spiral up into the flooded tower. The rope still moves.',
+      drops: [
+        { id: 'wax', qty: 2, p: 0.35 },
+        { id: 'glass', qty: 2, p: 0.25 },
+        { id: 'pearl', qty: 1, p: 0.2 },
+      ],
+    },
+    {
+      n: 14,
+      name: 'The Drowned Abbess',
+      threat: 470,
+      gold: [30, 45],
+      boss: true,
+      note: 'She tolls the great bell, and the water answers.',
+      drops: [
+        { id: 'pearl', qty: 2, p: 0.6 },
+        { id: 'glass', qty: 2, p: 0.5 },
+        { id: 'gloom', qty: 2, p: 0.4 },
+      ],
+    },
+  ],
+}
+
+export const DUNGEONS: Record<DungeonId, DungeonDef> = { cellars: CELLARS, chapel: CHAPEL }
+export const DUNGEON_IDS: DungeonId[] = ['cellars', 'chapel']
+/** The first zone. Kept for code that only knows the Cellars. */
+export const DUNGEON = CELLARS
+export const ALL_FLOORS: FloorDef[] = [...CELLARS.floors, ...CHAPEL.floors]
+/** Global depth of the Cellar King and the Drowned Abbess. */
+export const KING_FLOOR = 5
+export const ABBESS_FLOOR = 14
+
 export function floorDef(n: number): FloorDef {
-  return DUNGEON.floors[Math.min(Math.max(n, 1), DUNGEON.floors.length) - 1]
+  return ALL_FLOORS[Math.min(Math.max(n, 1), ALL_FLOORS.length) - 1]
+}
+
+export function dungeonOfFloor(n: number): DungeonId {
+  return n > CELLARS.floors.length ? 'chapel' : 'cellars'
+}
+
+export function firstFloor(id: DungeonId): number {
+  return DUNGEONS[id].floors[0].n
+}
+
+export function lastFloor(id: DungeonId): number {
+  const floors = DUNGEONS[id].floors
+  return floors[floors.length - 1].n
 }

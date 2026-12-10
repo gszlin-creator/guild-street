@@ -1,7 +1,7 @@
 import { BONDS, MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { CLASSES, GUILD_TITLES } from '../data/classes'
-import { DUNGEON, floorDef } from '../data/dungeon'
+import { ABBESS_FLOOR, DUNGEONS, KING_FLOOR, firstFloor, floorDef, lastFloor } from '../data/dungeon'
 import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, INJURY_IDS } from '../data/traits'
@@ -68,7 +68,7 @@ function tickBuildings(state: GameState, recap: Recap): void {
 
 function tickStreet(state: GameState, step: number, recap: Recap): void {
   addGold(state, tavernPerMs(state) * step, recap, 'tavern')
-  tickOrders(state, (ids, bold) => sendParty(state, ids, bold, true), recap)
+  tickOrders(state, (order) => sendParty(state, order.heroIds, order.bold, true, order.dungeon), recap)
   tickBounties(state)
   state.foodAcc += step
   const every = foodInterval(state)
@@ -102,10 +102,10 @@ function tickParty(state: GameState, party: Party, step: number, recap: Recap): 
     party.travelled += step / RUN.marchMs
     if (party.travelled >= 1) {
       party.phase = 'delving'
-      party.floor = 1
+      party.floor = firstFloor(party.dungeon)
       party.progress = 0
       party.travelled = 0
-      state.stats.deepest = Math.max(state.stats.deepest, 1)
+      state.stats.deepest = Math.max(state.stats.deepest, party.floor)
       scheduleFlare(state, party)
       state.rev++
     }
@@ -180,7 +180,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     grant(state, party, heroes, floor, recap)
     if (party.shield > 0) party.shield -= 1
     fadeBruises(party, heroes)
-    if (floor.n === 5 && !state.stats.king) {
+    if (floor.n === KING_FLOOR && !state.stats.king) {
       state.stats.king = true
       const line = `${who(heroes)} brought down the Cellar King.`
       const speaker = textPick(heroes, state.timeMs, 'boss')
@@ -189,9 +189,18 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
       beginReturn(state, party, 'The Cellar King is quiet.')
       return
     }
-    if (floor.n >= DUNGEON.floors.length) {
-      say(state, recap, `${who(heroes)} turned back at the bottom of the understreet.`, 'loot', { offlineToo: true })
-      beginReturn(state, party, 'The understreet has an end.')
+    if (floor.n === ABBESS_FLOOR && !state.stats.abbess) {
+      state.stats.abbess = true
+      const speaker = textPick(heroes, state.timeMs, 'boss')
+      chatter(state, party, speaker.id, talk(state, speaker, 'boss', { party: heroes, floor: floor.n }), 'boss')
+      say(state, recap, `${who(heroes)} silenced the Drowned Abbess. The great bell is still.`, 'moment', { offlineToo: true, moment: true })
+      beginReturn(state, party, 'The bell has stopped.')
+      return
+    }
+    if (floor.n >= lastFloor(party.dungeon)) {
+      const end = party.dungeon === 'chapel' ? 'the drowned apse' : 'the bottom of the understreet'
+      say(state, recap, `${who(heroes)} turned back at ${end}.`, 'loot', { offlineToo: true })
+      beginReturn(state, party, party.dungeon === 'chapel' ? 'The chapel ends at the bell.' : 'The understreet has an end.')
       return
     }
     party.floor += 1
@@ -391,7 +400,7 @@ function bruise(
   if (lethal) {
     victim.hp = 0
     victim.status = 'dead'
-    state.legacy.plaques.push({ name: victim.name, note: `Lost in the Drowned Cellars, on ${floorName}.${victim.pinned ? ` ${victim.pinned}` : ''}` })
+    state.legacy.plaques.push({ name: victim.name, note: `Lost in ${DUNGEONS[party.dungeon].name.replace(/^The /, 'the ')}, on ${floorName}.${victim.pinned ? ` ${victim.pinned}` : ''}` })
     party.story.deaths.push({ id: victim.id, name: victim.shortName, floor: party.floor })
     const text = `The Cellars kept ${victim.name}. The guild lantern burns for them tonight.`
     chatter(state, party, victim.id, `${victim.shortName} is down, and not getting up.`, 'death')

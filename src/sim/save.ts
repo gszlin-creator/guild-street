@@ -43,9 +43,11 @@ function repair(state: GameState): GameState {
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
   state.orders ??= []
+  for (const order of state.orders) order.dungeon ??= 'cellars'
   state.bounties ??= []
   for (const party of state.parties) {
     party.repeat ??= false
+    party.dungeon ??= 'cellars'
     party.notice ??= null
     party.bruises ??= []
     party.chatter ??= []
@@ -69,6 +71,7 @@ function repair(state: GameState): GameState {
     autoKit: true,
   }
   state.flags.autoKit ??= true
+  state.stats.abbess ??= false
   for (const hero of [...state.heroes, ...state.recruits]) {
     hero.helm ??= null
     hero.offhand ??= null

@@ -67,6 +67,7 @@ export function createGame(seed: number): GameState {
       runs: 0,
       deepest: 0,
       king: false,
+      abbess: false,
       flaresAnswered: 0,
       flaresCoped: 0,
       extractions: 0,

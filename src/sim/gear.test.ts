@@ -93,6 +93,7 @@ describe('kit', () => {
     const state = createGame(9)
     state.buildings.forge.level = 3
     state.stock.pearl = 9
+    state.stock.glass = 9
     state.stock.gloom = 9
     state.stock.hinge = 9
     const recipe = RECIPES.find((r) => r.item === 'tidecutter')
@@ -106,7 +107,7 @@ describe('kit', () => {
   it('drops deeper tiers on deeper floors', () => {
     const state = createGame(10)
     const found: Record<number, number[]> = {}
-    for (let floor = 1; floor <= 8; floor++) {
+    for (const floor of [1, 2, 3, 4, 5, 6, 7, 8, 13]) {
       found[floor] = []
       for (let i = 0; i < 400; i++) {
         const id = rollKitDrop(state, floor, false)
@@ -116,7 +117,8 @@ describe('kit', () => {
     expect(found[1].length).toBeGreaterThan(5)
     expect(Math.max(...found[1])).toBe(1)
     expect(Math.min(...found[8])).toBe(4)
-    expect(found[8]).toContain(5)
+    expect(found[8]).not.toContain(5)
+    expect(found[13]).toContain(5)
     expect(found[8].length).toBeGreaterThan(found[1].length)
   })
 
@@ -160,10 +162,10 @@ describe('reforging and odds', () => {
     expect(reforge(state, 'kettle').ok).toBe(true)
     expect(state.stock.visor).toBe(1)
     state.buildings.forge.level = 3
-    state.stock.crest = 3
-    expect(reforge(state, 'crest').ok).toBe(false)
     state.loreCrown = true
-    expect(reforge(state, 'crest').ok).toBe(true)
+    state.stock.crest = 3
+    // Drowned kit is Chapel-only: crown kit will not melt up into it.
+    expect(reforge(state, 'crest').ok).toBe(false)
     state.stock.tidehelm = 3
     expect(reforge(state, 'tidehelm').ok).toBe(false)
   })

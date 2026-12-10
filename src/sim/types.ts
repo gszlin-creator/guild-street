@@ -1,5 +1,6 @@
 import type { BuildingId } from '../data/buildings'
 import type { ClassId } from '../data/classes'
+import type { DungeonId } from '../data/dungeon'
 import type { ItemId } from '../data/items'
 import type { ArchetypeId } from '../data/personalities'
 import type { SpeciesId } from '../data/species'
@@ -173,6 +174,8 @@ export interface Party {
   bruises: { heroId: string; left: number; pct: number }[]
   /** Standing order: when everyone is home and rested, this party goes back down on its own. */
   repeat: boolean
+  /** Which zone the party went to. party.floor is a global depth inside it. */
+  dungeon: DungeonId
   /** What the party has said on this run, newest last, capped. Words only; the sim never reads it. */
   chatter: Chatter[]
   story: RunStory
@@ -202,6 +205,7 @@ export interface Order {
   heroIds: string[]
   bold: boolean
   name: string
+  dungeon: DungeonId
 }
 
 export interface BuildingState {
@@ -259,6 +263,8 @@ export interface GameState {
     runs: number
     deepest: number
     king: boolean
+    /** The Drowned Abbess, boss of the Sunken Chapel, has fallen. */
+    abbess: boolean
     flaresAnswered: number
     flaresCoped: number
     extractions: number

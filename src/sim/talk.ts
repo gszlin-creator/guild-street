@@ -1,4 +1,4 @@
-import { floorDef } from '../data/dungeon'
+import { ABBESS_FLOOR, floorDef } from '../data/dungeon'
 import { BARKS } from '../data/lines'
 import { PHRASES, TALK, type Situation, type TalkLine } from '../data/talk'
 import { WEATHER_INFO } from '../data/weather'
@@ -85,7 +85,8 @@ export function tagsFor(state: GameState, hero: Hero, ctx: TalkCtx = {}): Set<st
   if (state.stats.king) tags.add('kingdead')
   if (ctx.floor) {
     tags.add(`floor:${ctx.floor}`)
-    tags.add(ctx.floor <= 2 ? 'band:shallow' : ctx.floor <= 4 ? 'band:mid' : ctx.floor === 5 ? 'band:boss' : 'band:under')
+    tags.add(ctx.floor <= 2 ? 'band:shallow' : ctx.floor <= 4 ? 'band:mid' : ctx.floor === 5 ? 'band:boss' : ctx.floor <= 8 ? 'band:under' : 'band:chapel')
+    if (ctx.floor === ABBESS_FLOOR) tags.add('band:abbess')
   }
   const others = (ctx.party ?? []).filter((h) => h.id !== hero.id && h.status !== 'dead')
   tags.add(others.length ? 'company' : 'solo')
@@ -126,9 +127,12 @@ export function talk(state: GameState, hero: Hero, at: Situation, ctx: TalkCtx =
   const tags = tagsFor(state, hero, ctx)
   const hasFriend = tags.has('company')
   const recent = hero.recentLines ?? []
+  // The King's boss lines would be wrong at the Abbess, so her floor only takes her own.
+  const abbess = at === 'boss' && tags.has('band:abbess')
   const fits = library().filter(
     (line) =>
       line.at === at &&
+      (!abbess || line.need.includes('band:abbess')) &&
       line.need.every((t) => tags.has(t)) &&
       !line.not.some((t) => tags.has(t)) &&
       (hasFriend || !line.text.includes('{friend}')),

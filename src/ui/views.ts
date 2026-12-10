@@ -1,6 +1,6 @@
 import { BUILDINGS, STREET_ORDER, type BuildingId } from '../data/buildings'
 import { CLASSES } from '../data/classes'
-import { DUNGEON } from '../data/dungeon'
+import { DUNGEONS, DUNGEON_IDS, floorDef, type DungeonId } from '../data/dungeon'
 import { ITEMS, RECIPES, TIER_NAMES, isGear, type ItemId, type Tier } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { SPECIES } from '../data/species'
@@ -36,10 +36,12 @@ import {
   activeSynergies,
   buyPrice,
   canCraft,
+  dungeonOpen,
   heroPower,
   steadyFloor,
   goalStrip,
   guildTitle,
+  nextPartySlotLevel,
   partyCap,
   partyHeroes,
   recruitCost,
@@ -348,7 +350,8 @@ function guildBody(card: HTMLElement, ui: Ui): void {
   card.append(el('p', '', `${guildTitle(state)}. Guild level ${state.guild.level}.`))
   if (state.guild.skills.includes('swift')) card.append(el('p', 'dim', 'Swift Errand: paid runners are a little faster.'))
   if (state.guild.skills.includes('rope')) card.append(el('p', 'dim', 'Rope and Lantern: rescues cost less.'))
-  card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.`))
+  const nextSlot = nextPartySlotLevel(state)
+  card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.${nextSlot ? ` Guild hall level ${nextSlot} adds another.` : ''}`))
   bountyBoard(card, ui)
   if (state.standing.unlocked) {
     card.append(el('h3', '', 'Standing orders'))
@@ -454,10 +457,18 @@ function marketBody(card: HTMLElement, ui: Ui): void {
 }
 
 function gateBody(card: HTMLElement, ui: Ui): void {
-  card.append(el('p', '', DUNGEON.blurb))
-  for (const floor of DUNGEON.floors) {
-    const reached = ui.state.stats.deepest >= floor.n
-    card.append(el('p', reached ? '' : 'dim', `${floor.n}. ${floor.name}. ${floor.note}`))
+  for (const id of DUNGEON_IDS) {
+    const zone = DUNGEONS[id]
+    if (!dungeonOpen(ui.state, id)) {
+      card.append(el('p', 'dim', `${zone.name}: shut until the Cellar King falls.`))
+      continue
+    }
+    card.append(el('h3', '', zone.name))
+    card.append(el('p', '', zone.blurb))
+    for (const floor of zone.floors) {
+      const reached = ui.state.stats.deepest >= floor.n
+      card.append(el('p', reached ? '' : 'dim', `${floor.n}. ${floor.name}. ${floor.note}`))
+    }
   }
   if (ui.state.loreCrown) {
     card.append(el('p', 'quote', 'The rusted crown shows a street that is not on any map of Kesh.'))
@@ -596,7 +607,7 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
   for (const hero of heroes) faces.append(stamp(hero, false, 48))
   const body = el('div')
   body.append(el('h3', '', party.name))
-  const floor = DUNGEON.floors[Math.min(DUNGEON.floors.length, Math.max(1, party.floor)) - 1]
+  const floor = floorDef(party.floor)
   const where = party.phase === 'marching' ? 'On the street' : party.phase === 'returning' ? 'Coming home' : `${floor.name} · floor ${party.floor}`
   body.append(el('p', 'muted', where))
   const bar = el('div', 'bar')
@@ -775,6 +786,9 @@ function twoLine(node: HTMLButtonElement): void {
   node.replaceChildren(el('span', 'btn-main', text.slice(0, cut)), el('span', 'btn-sub', text.slice(cut + 3)))
 }
 
+/** The zone last picked on the send form, kept across re-renders. */
+let sendZone: DungeonId = 'cellars'
+
 function sendForm(host: HTMLElement, ui: Ui): void {
   const home = ui.state.heroes.filter((h) => h.status === 'home')
   const card = el('div', 'card')
@@ -785,6 +799,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     return
   }
   const picked = new Set<string>()
+  let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
   const odds = el('p', 'odds')
   odds.dataset.testid = 'party-odds'
   const showOdds = () => {
@@ -794,10 +809,27 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       return
     }
     const power = Math.round(heroes.reduce((sum, h) => sum + heroPower(h), 0))
-    const floor = steadyFloor(ui.state, heroes)
+    const floor = steadyFloor(ui.state, heroes, zone)
+    const first = DUNGEONS[zone].floors[0]
     odds.textContent = floor
-      ? `Power ${power}. Steady down to floor ${floor}, ${DUNGEON.floors[floor - 1].name}.`
-      : `Power ${power}. Even the Wet Stairs will be a fight.`
+      ? `Power ${power}. Steady down to floor ${floor}, ${floorDef(floor).name}.`
+      : `Power ${power}. Even ${first.name.replace(/^The /, 'the ')} will be a fight.`
+  }
+  if (dungeonOpen(ui.state, 'chapel')) {
+    const pickZone = el('div', 'row zone-pick')
+    pickZone.dataset.testid = 'party-zone'
+    const buttons = DUNGEON_IDS.map((id) => {
+      const node = btn(DUNGEONS[id].name.replace(/^The /, ''), id === zone ? 'small' : 'small ghost', () => {
+        zone = id
+        sendZone = id
+        for (const [i, other] of buttons.entries()) other.className = `btn small${DUNGEON_IDS[i] === zone ? '' : ' ghost'}`
+        showOdds()
+      })
+      node.dataset.zone = id
+      return node
+    })
+    pickZone.append(...buttons)
+    card.append(pickZone)
   }
   const list = el('div', 'pick-list')
   for (const hero of home) {
@@ -835,7 +867,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   card.append(againLabel)
   card.append(el('p', 'dim small-print', 'One may go. Two to four is a proper party.'))
   const send = btn('Send them', '', () => {
-    const result = sendParty(ui.state, [...picked], bold.checked, again.checked)
+    const result = sendParty(ui.state, [...picked], bold.checked, again.checked, zone)
     ui.act(result)
   }, ui.state.parties.length >= partyCap(ui.state))
   send.dataset.testid = 'send-party'
