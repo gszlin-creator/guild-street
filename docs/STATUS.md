@@ -281,3 +281,4 @@ Branch `agent/claude-hero-stories`.
 - `party.chatter` for the dungeon panel (cap 8, `{ id, at, heroId, text, kind }`).
 - `npm run sim:traits` harness (`src/sim/harness.ts`), plus `src/sim/traits.test.ts`.
 - Open: phase 2 (tagged line library), phase 3 (records, beats, the big catalogue, shrine healing), phase 4 (bonds, light rivalries).
+- Bubbles now read `party.chatter` directly (hero traits phase 1). On first sight of a party a line shows only if it is under 4.5 s old in sim time.

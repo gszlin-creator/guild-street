@@ -46,14 +46,7 @@ function listNames(ids: string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
-/** One line from the stories log (`party.chatter`). Kinds grow over time; unknown ones get the plain bark mark. */
-interface ChatterLine {
-  id: number
-  heroId: string
-  text: string
-  kind: string
-}
-
+/** A mark per kind of line. Kinds grow over time; unknown ones get the plain bark mark. */
 const CHATTER_ICON: Record<string, string> = {
   flare: '!',
   cope: '…',
@@ -138,7 +131,6 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   let failed = false
   let shown = ''
   // Speech: the last line each hero said, and the line on screen now.
-  const heard = new Map<string, string>()
   const heardChatter = new Map<string, number>()
   let speech: { heroId: string; text: string; until: number } | null = null
   const hpRows = new Map<string, { row: HTMLElement; fill: HTMLElement }>()
@@ -188,27 +180,17 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   }
 
   /**
-   * New lines become a bubble over the speaker for a few seconds. Reads
-   * `party.chatter` (the stories log, newest last, unique ids) when the sim
-   * has it, and otherwise a change in a hero's `voice`.
+   * The newest line in the party's chatter log becomes a bubble over the
+   * speaker for a few seconds. On first sight of a party, a line only shows
+   * if it is still fresh in sim time. A live flare shows its bark otherwise.
    */
-  function listen(party: Party, heroes: Hero[], nowMs: number): void {
-    const log = (party as Party & { chatter?: ChatterLine[] }).chatter
-    if (Array.isArray(log)) {
-      const last = log[log.length - 1]
-      const seen = heardChatter.get(party.id)
-      heardChatter.set(party.id, last?.id ?? -1)
-      if (last && seen !== undefined && seen !== last.id && last.text) {
-        speech = { heroId: last.heroId, text: `${chatterIcon(last.kind)} ${last.text}`, until: nowMs + SPEECH_MS }
-      }
-    } else {
-      for (const hero of heroes) {
-        const before = heard.get(hero.id)
-        heard.set(hero.id, hero.voice)
-        if (before !== undefined && before !== hero.voice && hero.voice) {
-          speech = { heroId: hero.id, text: hero.voice, until: nowMs + SPEECH_MS }
-        }
-      }
+  function listen(state: GameState, party: Party, nowMs: number): void {
+    const last = party.chatter?.[party.chatter.length - 1]
+    const seen = heardChatter.get(party.id)
+    heardChatter.set(party.id, last?.id ?? -1)
+    const fresh = last && (seen === undefined ? state.timeMs - last.at < SPEECH_MS : seen !== last.id)
+    if (last && fresh && last.text) {
+      speech = { heroId: last.heroId, text: `${chatterIcon(last.kind)} ${last.text}`, until: nowMs + SPEECH_MS }
     }
     if (party.flare && (!speech || speech.until < nowMs)) {
       speech = { heroId: party.flare.heroId, text: `${chatterIcon('flare')} ${party.flare.bark}`, until: nowMs + SPEECH_MS }
@@ -295,7 +277,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       if (stage && stage.frame(state, party, nowMs)) {
         canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       }
-      listen(party, heroes, nowMs)
+      listen(state, party, nowMs)
       paintBubble(nowMs)
       const now = stage?.beat() ?? null
       const text = caption(party, now)

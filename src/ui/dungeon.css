@@ -183,6 +183,7 @@
 
 .dungeon-bubble {
   position: absolute;
+  z-index: 2;
   transform: translate(-50%, -100%);
   max-width: 62%;
   padding: 3px 8px;
