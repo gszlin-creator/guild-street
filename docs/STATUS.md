@@ -432,3 +432,5 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.
 ## 2026-12-10 — World sheet proposal (claude)
 - Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
+
+- 2026-12-10 22:45 (claude): HANDOFF refreshed before a usage pause: PRs 2-4 merged, street-arch branch state and next steps.
