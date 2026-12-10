@@ -8,7 +8,7 @@
   margin: 0 auto;
   border: 2px solid var(--edge, #0f0805);
   border-radius: var(--radius, 6px);
-  background: var(--grain, none), linear-gradient(#3a2416, #2c1b10);
+  background: var(--grain, none), var(--card-bg, linear-gradient(#3a2416, #2c1b10));
   box-shadow: var(--bevel, none), var(--trim, none), var(--drop, none);
   overflow: hidden;
 }
@@ -26,7 +26,7 @@
   min-height: 30px;
   padding: 3px 10px;
   border: 0;
-  background: transparent;
+  background: var(--bar-bg, transparent);
   color: var(--parchment, #f2dfb4);
   font-family: var(--font-title, serif);
   font-size: 14px;
@@ -43,7 +43,7 @@
 }
 .dungeon-wave {
   font-variant-numeric: tabular-nums;
-  color: var(--brass, #e2a94b);
+  color: var(--c-head, var(--brass, #e2a94b));
 }
 .dungeon-chevron { width: 12px; text-align: center; }
 
@@ -88,7 +88,7 @@
   text-overflow: ellipsis;
   pointer-events: none;
 }
-.dungeon-panel.flare .dungeon-caption { color: #ffb4a0; }
+.dungeon-panel.flare .dungeon-caption { color: var(--c-warn, #ffb4a0); }
 
 .dungeon-hp {
   position: absolute;
@@ -176,7 +176,7 @@
   pointer-events: none;
 }
 .dungeon-panel.boss .dungeon-caption {
-  color: var(--brass-hi, #ffdc8e);
+  color: var(--c-head, var(--brass-hi, #ffdc8e));
   font-family: var(--font-title, serif);
   font-size: 14px;
 }
@@ -191,6 +191,7 @@
   border-radius: 8px;
   background: var(--parchment, #f2dfb4);
   color: var(--parchment-ink, #3a2212);
+  font-family: var(--font-body, sans-serif);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.2;
