@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { TIME } from '../data/balance'
+import { MOD, TIME } from '../data/balance'
 import { BUILDINGS } from '../data/buildings'
 import { answerFlare } from '../sim/flares'
 import { wanted } from '../sim/flares'
 import { nameInn, nudgePrice, sell, sendParty, upgradeBuilding, craft, equip, hire } from './actions'
 import { advance } from './advance'
 import { createGame } from './create'
-import { partyReach, sellPrice } from './derive'
+import { masteryLootMul, partyReach, sellPrice } from './derive'
 import { dayIndex } from './time'
 import type { GameState, Party } from './types'
 
@@ -39,14 +39,14 @@ function tendStreet(state: GameState): void {
     .filter((hero) => hero.status === 'home')
     .sort((a, b) => b.level - a.level)[0]
   if (bearer && state.stock.knife > 0 && bearer.weapon !== 'knife') equip(state, bearer.id, 'knife')
-  if (state.buildings.forge.level === 0 && !state.buildings.forge.upgradingTo && state.gold >= 32 && state.stock.ore >= 2) {
+  if (state.buildings.forge.level === 0 && !state.buildings.forge.upgradingTo && state.gold >= BUILDINGS.forge.gold[1] && state.stock.ore >= 2) {
     upgradeBuilding(state, 'forge')
   }
-  if (state.buildings.market.level === 1 && !state.buildings.market.upgradingTo && state.gold >= 70 && state.buildings.forge.level >= 1) {
+  if (state.buildings.market.level === 1 && !state.buildings.market.upgradingTo && state.gold >= BUILDINGS.market.gold[2] && state.buildings.forge.level >= 1) {
     upgradeBuilding(state, 'market')
   }
   const livingNow = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away').length
-  if (state.buildings.guild.level < 2 && !state.buildings.guild.upgradingTo && livingNow >= 2 && state.gold >= 60) {
+  if (state.buildings.guild.level < 2 && !state.buildings.guild.upgradingTo && livingNow >= 2 && state.gold >= BUILDINGS.guild.gold[2]) {
     upgradeBuilding(state, 'guild')
   }
   const living = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away').length
@@ -95,11 +95,21 @@ describe('pacing', () => {
     expect(state.stats.deepest).toBeLessThan(5)
   })
 
-  it('a reasonable player meets the Cellar King between day 3 and day 5', () => {
-    const state = playReasonable(11, 5)
+  it('an attentive player meets the Cellar King between game day 5 and day 9', () => {
+    // Building gold rose x4 and the deep floors got harder (economy pass), so a
+    // player who tends the street every few seconds lands the King on day 5-7.
+    const state = playReasonable(11, 9)
     expect(state.stats.king).toBe(true)
-    expect(dayOf(state)).toBeGreaterThanOrEqual(3)
-    expect(dayOf(state)).toBeLessThanOrEqual(5)
+    expect(dayOf(state)).toBeGreaterThanOrEqual(5)
+    expect(dayOf(state)).toBeLessThanOrEqual(9)
+  })
+})
+
+describe('floor mastery loot', () => {
+  it('grows with floors cleared but stops at the cap', () => {
+    expect(masteryLootMul(0)).toBe(1)
+    expect(masteryLootMul(MOD.masteryLootEvery)).toBeCloseTo(1 + MOD.masteryLoot)
+    expect(masteryLootMul(100_000)).toBeCloseTo(1 + MOD.masteryLootCap)
   })
 })
 
@@ -136,9 +146,9 @@ describe('market', () => {
   it('spends gold and raises the market when the upgrade finishes', () => {
     const state = createGame(3)
     nameInn(state, 'Market')
-    state.gold = 80
-    const before = state.gold
     const quoted = BUILDINGS.market.gold[2]
+    state.gold = quoted
+    const before = state.gold
     expect(upgradeBuilding(state, 'market').ok).toBe(true)
     expect(state.gold).toBe(before - quoted)
     expect(state.buildings.market.upgradingTo).toBe(2)

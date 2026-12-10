@@ -86,6 +86,9 @@ export const MOD = {
   hungryMorale: 6,
   masteryEvery: 5,
   masteryLoot: 0.05,
+  /** Loot bonus from floors cleared: +masteryLoot every this many floors, up to the cap. It had no cap and ran to x20. */
+  masteryLootEvery: 40,
+  masteryLootCap: 0.25,
   craftMasteryOre: 1,
   rainCourier: 1.45,
   snowCourier: 1.7,
@@ -138,9 +141,9 @@ export const GEAR = {
   /** All four slots at the same tier. */
   setPower: 0.08,
   /** Chance per cleared floor that a piece of kit is in the haul. */
-  dropBase: 0.05,
-  dropPerFloor: 0.012,
-  dropBoss: 0.35,
+  dropBase: 0.03,
+  dropPerFloor: 0.006,
+  dropBoss: 0.25,
   /** Tier found on each floor (index 0 is floor 1). */
   dropTier: [1, 1, 2, 2, 3, 3, 4, 4] as const,
   /** Chance the find is one tier better, from floor 6 down. */

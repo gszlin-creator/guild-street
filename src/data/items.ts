@@ -122,10 +122,10 @@ export const RECIPES: Recipe[] = [
   { id: 'crest', item: 'crest', forge: 3, cost: { gloom: 1, ore: 3, hinge: 1 } },
   { id: 'crownshield', item: 'crownshield', forge: 3, cost: { gloom: 2, ore: 2, hinge: 1 } },
   // Tier 5: drowned. Pearls from the vault and the gate, and the crown in the hall.
-  { id: 'tidecutter', item: 'tidecutter', forge: 3, crown: true, cost: { pearl: 2, gloom: 3, hinge: 2 } },
-  { id: 'tidemail', item: 'tidemail', forge: 3, crown: true, cost: { pearl: 2, gloom: 3, leather: 3 } },
-  { id: 'tidehelm', item: 'tidehelm', forge: 3, crown: true, cost: { pearl: 1, gloom: 2, ore: 2 } },
-  { id: 'tideward', item: 'tideward', forge: 3, crown: true, cost: { pearl: 2, gloom: 2, hinge: 1 } },
+  { id: 'tidecutter', item: 'tidecutter', forge: 3, crown: true, cost: { pearl: 4, gloom: 3, hinge: 2 } },
+  { id: 'tidemail', item: 'tidemail', forge: 3, crown: true, cost: { pearl: 4, gloom: 3, leather: 3 } },
+  { id: 'tidehelm', item: 'tidehelm', forge: 3, crown: true, cost: { pearl: 3, gloom: 2, ore: 2 } },
+  { id: 'tideward', item: 'tideward', forge: 3, crown: true, cost: { pearl: 4, gloom: 2, hinge: 1 } },
 ]
 
 export function emptyStock(): Record<ItemId, number> {

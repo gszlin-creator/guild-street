@@ -430,3 +430,8 @@ export function homeHeroes(state: GameState): Hero[] {
 export function activeHeroes(state: GameState): Hero[] {
   return state.heroes.filter(living)
 }
+
+/** Loot multiplier from total floors cleared: +MOD.masteryLoot per MOD.masteryLootEvery floors, capped. */
+export function masteryLootMul(floors: number): number {
+  return 1 + Math.min(MOD.masteryLootCap, MOD.masteryLoot * Math.floor(floors / MOD.masteryLootEvery))
+}

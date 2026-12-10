@@ -332,3 +332,15 @@ Branch `agent/claude-hero-stories`.
 - 25 quirks and 9 flaws (most turn into virtues), 8 injuries, 8 scars, earn events beyond floor clears, a 35-clear gap between virtues.
 - Shrine tending (`tendHero`), epithets (`src/sim/epithet.ts`), hero card shows epithet, flaws, turning countdown, scars, pinned story, tend button.
 - Open: phase 4 (bonds, light rivalries). The harness is noisy at 40 seeds; use 100+ for fine tuning.
+
+### 2026-12-10 (balance: economy pass, stage 1a)
+
+Branch `agent/claude-equipment`. George asked for content over timers: this pass fixes the economy only; floor, rest and XP timings are unchanged.
+
+- Floor-count loot bonus is capped: +5% per 40 floors, at most +25% (`MOD.masteryLootEvery`, `MOD.masteryLootCap`, `masteryLootMul` in derive.ts). It used to reach ×20.
+- Building gold costs ×4 from level 2 up (level 1 unchanged, so the first forge and market still come early).
+- Material drop chances halved, pearls included; tier 5 recipes need 2 more pearls each.
+- Kit drops rarer: base 0.03, +0.006 per floor, boss 0.25.
+- Deep floors 5–8 threat 70/120/170/240.
+- pacing.test.ts bot now reads building costs from BUILDINGS; the attentive-player King window moved to game day 5–9 (it lands on 5–7 across seeds).
+- sim:progress (6 seeds, idle): King day 2.1, tier 5 worn day 2.6, full tier 5 day 3.6, buildings maxed day 3.1, 34.6k gold in 7 days. Next: a second dungeon zone after the Cellars, then a time stretch toward 1–1.5 weeks.

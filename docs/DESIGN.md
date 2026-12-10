@@ -100,6 +100,8 @@ The street order is guild, tavern, alchemist, forge, market, shrine, cellar gate
 
 The alchemist is locked until the crown is in the hall and the market has been raised. The shrine is locked until three living heroes are in the book and one has reached level 4. Upgrades take 45 seconds and can ask for ore, mushrooms, slime, or hinges.
 
+Level 1 is cheap; from level 2 up the gold cost is the main sink for delving income (about 2.4k gold to max the street), so building takes a few days rather than one. Floor-count loot mastery tops out at +25%.
+
 Two synergies exist. Guild beside tavern shortens rest. Forge beside market pays a little more.
 
 **Planned:** painted art for the alchemist, shrine, and the empty-plot states. Today the 2.5D street has paintings for the guild, inn, forge, market, and cellar gate. An empty plot with no painting gets a for-sale stake.

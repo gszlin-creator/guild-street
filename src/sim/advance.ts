@@ -6,7 +6,7 @@ import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, QUIRKS, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
-import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
+import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, masteryLootMul, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { rollKitDrop } from './gear'
@@ -253,7 +253,7 @@ function grant(
   if (heroes.some((h) => h.archetype === 'greedy')) mul *= MOD.greedyLoot
   if (heroes.some((h) => h.archetype === 'glory') && !floor.boss) mul *= MOD.glorySkip
   if (isNight(state.timeMs)) mul *= MOD.nightLoot
-  mul *= 1 + MOD.masteryLoot * Math.floor(state.stats.floors / MOD.masteryEvery)
+  mul *= masteryLootMul(state.stats.floors)
   mul *= 1 + party.mods.loot
   mul *= Math.max(MOD.copeFloor, 1 - party.cope)
   const ctx = ctxFor(state, party, floor.n)

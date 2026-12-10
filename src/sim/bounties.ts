@@ -50,8 +50,8 @@ function makeBounty(state: GameState, clock: BountyClock): Bounty {
   const options: BountyKind[] = ['floors', 'gold', 'runs', 'flares']
   if (forge) options.push('crafts')
   const kind = pick(state, options)
-  // Targets follow measured rates with one hero on Keep delving: about 10 floors,
-  // 6 runs and 15 + 8 x depth gold an hour. A notice asks for a bit over half of
+  // Targets follow measured rates with one party on Keep delving (sim:progress,
+  // after the 2026-12-10 slow-down): about 10 floors, 6 runs and 15 + 8 x depth gold an hour. A notice asks for a bit over half of
   // what its clock allows, so it is reachable without living in the game.
   const hours = BOUNTY.hours[clock]
   const parties = Math.max(1, state.parties.length + state.orders.length)
