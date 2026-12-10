@@ -36,7 +36,7 @@ What makes it urban fantasy rather than plain medieval: a city with infrastructu
 
 **Now.** A walled port of jettied houses, empty shopfronts, a dry harbour crane, one working bridge and a lot of damp. Goblins hold the gutters and the night shifts. The harbour master still files reports nobody reads. The bell in the drowned chapel still rings under the water on some nights, and everyone pretends not to hear it.
 
-**The hook.** The Ways are not dead, only asleep, and the hub is under Kesh. The guild does not know this at first. Each zone it clears gets closer to the old hall, and every gate relit brings one region's people back through.
+**The hook.** The Ways are not dead, only asleep, and the hub is under Kesh. The guild does not know this at first. Each zone it clears gets closer to the old hall. Every gate relit is a trade route reopened: a step to a far region instead of a month on the road. That is what turns Kesh back into a market, and it is the only thing in the world the Brass Line cannot compete with. (George, 2026-12-10: keep the Ways; the gates bring trade, and levels draw merchants and envoys.)
 
 ## The six peoples of the street
 
@@ -93,7 +93,7 @@ Fantasy-first rule (from ART-STYLE.md): don't over-humanise the non-human races 
 
 ## How progress revives the city
 
-The idea is one loop: **delving makes the city safe and reopens the old roads, and the city rewards it with visitors, districts and events.** The table maps today's milestones and plausible next ones. Numbers and gates are suggestions for the gameplay thread, not specs.
+The idea is one loop: **delving relights gates, gates bring trade, and the street's levels decide who stays.** A relit Way opens a region's route. Its merchants and envoys come through to look, and they settle only on a street that can host them, so raising buildings is what turns passing interest into a district. The table maps today's milestones and plausible next ones. Numbers and gates are suggestions for the gameplay thread, not specs.
 
 | Milestone (today or planned) | What changes in Kesh | New visitors | Unlocks |
 | --- | --- | --- | --- |
@@ -107,6 +107,11 @@ The idea is one loop: **delving makes the city safe and reopens the old roads, a
 | More Ways | The Brass Line builds a spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
 
 **Districts** *(all working names)* along the canal, which is the planned z-axis expansion: the Quay, Bridge Square, Lantern Row (Isles), the Caravanserai (Sunvault), Chapter Hill (Vigil), the Night Market (fae and Velvet Courts, open after dark), and in the far future the Brass Line station on a viaduct over the old ruins.
+
+**Merchants and envoys.** Two kinds of arrival per region, both drawn by levels:
+- **Merchants** come when a gate opens and the street can trade: a market of a given level hosts a regional stall (Isles lacquer and tea, Sunvault glass and golem parts, Vigil relics and candles), buying that region's favourite loot at a premium and selling a few regional goods or kit looks. Each further level of market or tavern can host another.
+- **Envoys** come when the guild's level and deepest floor make it worth courting. An envoy is a named character on the street (a Vigil archivist, an Isles trade-consul, a Sunvault artificer, later a Velvet Court banker) who brings regional bounties, asks for a building or plot in their style, and opens that region's district when their asks are met. Envoys are the hook for events and future zones.
+- Interest is earned, not given: a region's merchants and envoys can be shown arriving at the gate, looking around, and leaving if the street is not ready yet, which tells the player what to raise next.
 
 **Visitors on the street.** Villager passers-by (the planned pool of about 30) can carry this: each region adds a few villager looks to the pool when its milestone is hit, so the street fills up and changes accent without new systems. Some visitors could be recruits: rare new species much later (an elf, a fox-spirit, a small golem) without breaking the six-species core.
 
@@ -132,7 +137,6 @@ Each new zone is a step toward the Ways' hall, and most of them open a region. F
 ## Open questions for George
 
 - Names: are the working names close, or should the regions sound more like a specific mood? Does the world need a name?
-- Is the Ways-under-Kesh hook the right spine, or should the revival be purely economic (river, rail, trade)?
 - How far should tech go on the street itself? This sheet keeps it retrofitted and humble until late.
 - Should new species ever join the hero book, or should visitors stay villagers and event characters?
 - Which region first after the Chapel? This sheet assumes the Way Hall (ancient magic) and then the player's choice of gate.
