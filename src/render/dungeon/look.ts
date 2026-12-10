@@ -18,7 +18,7 @@ export const DUNGEON_LOOK = {
   /** Corridor repeats every `period` units. */
   period: 6,
   /** Tiles built either side of the camera. */
-  reach: 3,
+  reach: 2,
   wallZ: -1.5,
   waterZ: [0.95, 2.6] as [number, number],
   waterY: -0.28,
