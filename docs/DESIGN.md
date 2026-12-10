@@ -56,6 +56,8 @@ The dungeon is one place: the Drowned Cellars, eight floors in `src/data/dungeon
 
 Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The king drops the crown. Deeper floors are a goal after the crown is in the hall, not a second dungeon.
 
+**Keep delving (standing orders).** A party sent with Keep delving goes back down on its own once everyone is home, fed, and rested (and at half health or better), whenever there is room on the board. This runs offline too, so a long absence is several runs, not one. The switch is on each party card; a party waiting at home shows as a card with a Stop button. Losing a hero cancels the order. Logic in `src/sim/orders.ts`.
+
 Bold runs can kill heroes while you are away. A shielded run, including the tutorial extraction, refuses death and lasting injury for a few floors.
 
 ## Flares

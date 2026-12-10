@@ -137,6 +137,14 @@ Open: art polish per species (badger face, frog helms), attack and cheer poses, 
 - On the street, heroes cheer for two seconds when they get home, and practise a swing every nine seconds or so while at home (`RENDER.hero.cheerMs`, `RENDER.hero.spar`).
 - `?gallery&pose=attack` (or `hit`, `block`, `cheer`) loops a pose; `GALLERY_POSE=attack node scripts/gallery.mjs`.
 
+### 2026-12-10 (keep delving)
+
+Genre research (idle RPGs: AFK Arena/Journey, Legend of Mushroom, Gold & Goblins; Eric Guan's idle design notes) points at three things this game lacked: progress that keeps running without input, less screen-hopping around gear, and rewards on staggered clocks. The first two are in.
+
+- Standing orders (`src/sim/orders.ts`, tests in `orders.test.ts`): Keep delving on the send form (on by default after the first return) and on each party card. A party that comes home whole goes back down when rested. Offline catch-up runs them too.
+- Auto-kit (earlier today) covers the gear friction.
+
+Next: a bounty board on staggered clocks (short, daily, seasonal) paying out kit chests.
 ### 2026-12-10 (UI pass 2: flares, choices, HUD row)
 
 Branch `agent/claude-ui-flares`.
