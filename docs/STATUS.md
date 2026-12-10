@@ -427,3 +427,8 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-10 — Dungeon monsters: all 13 sculpted
 - Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
 - Next: keyframed attack/hit clips per monster, then panel environment fidelity.
+
+## 2026-12-10 22:10 — baked street buildings (agent/claude-street-arch, not merged)
+- New offline pipeline `scripts/arch/` (kit, building, pipeline, build): SDF building at res 80, baked sky occlusion + cavity + warm bounce into an atlas (RGB), the building's own lamps into atlas alpha, greedy-merged quads. `npm run arch:build` writes `public/models/arch/<id>-<level>.bin.gz`.
+- `src/render/arch.ts` loads them (gzip sniffed, works with or without Content-Encoding) into a toon material: sun/moon/hemisphere stay live, baked lamp light scales with night. `?arch=0` falls back to the old models.
+- Tavern levels 1-3 done (98-138k tris, ~1-1.2 MB each). Tavern plot widened to 28 blocks so it isn't scaled down. Next: shrine (ruin) and alchemist (stack), wider stair and quay.

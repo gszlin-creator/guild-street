@@ -11,7 +11,8 @@
     "lint": "eslint src",
     "playtest": "npm run build && node scripts/playtest.mjs",
     "sim:traits": "vite-node scripts/sim-traits.ts",
-    "sim:progress": "vite-node scripts/sim-progress.ts"
+    "sim:progress": "vite-node scripts/sim-progress.ts",
+    "arch:build": "vite-node scripts/arch/build.ts"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",

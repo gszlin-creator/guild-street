@@ -101,6 +101,13 @@ export const RENDER = {
    * `?figures=sculpt` or `?figures=rig` overrides it for one page load.
    */
   figures: 'sculpt' as 'rig' | 'sculpt',
+  /**
+   * Street buildings baked by scripts/arch/build.ts (src/render/arch.ts). `?arch=0` turns them off.
+   * glow: brightness of unlit glow voxels; lampColor: tint of the baked lamp light; lampNight: its
+   * strength at night (scaled by the street's lamp gain and flicker). decodeGamma/gain: how the
+   * baked sRGB-times-occlusion texels become linear albedo; lampGain: baked lamp pool strength.
+   */
+  arch: { on: true, glow: 1.6, decodeGamma: 1.75, gain: 1.1, lampGain: 3.2, lampColor: [1.0, 0.62, 0.32], lampNight: 1.0, lampDay: 0.0 },
   rig: {
     res: 42,
     trunk: 0.32,

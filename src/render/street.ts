@@ -4,6 +4,7 @@ import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { stampGroup } from './blocks'
+import { archEpoch, archUniforms } from './arch'
 import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
@@ -165,7 +166,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
+    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}|${archEpoch()}`
     if (key === this.builtKey) {
       raisePlots(this.roots, state)
       return
@@ -187,6 +188,7 @@ export class Street {
     this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]
     this.flames.set([...posts.flames, ...torchFlames()])
     this.lampNight = night
+    archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
     this.lampCam = Number.NaN
     raisePlots(this.roots, state)
   }
