@@ -1,4 +1,4 @@
-// Reference only (not compiled): the mock that produced docs/art/arch-studies.png, arch-phone.png and arch-ruin.png (run from mock/ as arch.ts next to goblin-lib.ts and human-species.ts, ?view=street|phone|ruin&res=64).
+// Reference only (not compiled): the mock that produced docs/art/arch-*.png (run from mock/ as arch.ts next to goblin-lib.ts and human-species.ts, ?view=street|phone|ruin&res=80; &detail=0 and &bake=0 turn off the clutter and the bake).
 import * as THREE from 'three'
 import { toonMaterial } from '../src/render/toon'
 import { buildGoblin, pose, IDLE, rbox, capsule, ellipsoid, smin, hash, type V3 } from './goblin-lib'
@@ -17,6 +17,7 @@ const view = q.get('view') ?? 'street'
 const W = Number(q.get('w') ?? 1400)
 const H = Number(q.get('h') ?? 800)
 const RES = Number(q.get('res') ?? 80)
+const DETAIL = q.get('detail') !== '0'
 const GLOW = 0x1000000
 type Hit = [number, number]
 const MISS: Hit = [9, 0]
@@ -134,7 +135,13 @@ function vox(field: F, min: V3, max: V3, res = RES, fade = 0): THREE.Group {
     const glow = (c & GLOW) !== 0
     let k = 0
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) if (filled(x + a, y + b, z + e)) k++
-    const cav = glow ? 1 : THREE.MathUtils.clamp(1.16 - (k / 27) * 0.44, 0.8, 1.08)
+    let cav = glow ? 1 : THREE.MathUtils.clamp(1.16 - (k / 27) * 0.44, 0.8, 1.08)
+    if (DETAIL && !glow && !fade) {
+      // Wider occlusion (5^3): crevices, under eaves and behind clutter go darker, like the references' GI.
+      let k5 = 0
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) if (filled(x + a, y + b, z + e)) k5++
+      cav *= THREE.MathUtils.clamp(1.3 - (k5 / 125) * 0.75, 0.6, 1.05)
+    }
     tmp.setHex(c & 0xffffff).multiplyScalar(cav * (1 + (hash(x, y, z) - 0.5) * 0.05))
     if (fade) tmp.lerp(hazeC, glow ? fade * 0.3 : fade)
     colours[at(x, y, z)] = (glow ? 1 << 24 : 0) | (Math.min(255, Math.round(tmp.r * 255)) << 16) | (Math.min(255, Math.round(tmp.g * 255)) << 8) | Math.min(255, Math.round(tmp.b * 255))
@@ -202,7 +209,10 @@ function add(o: THREE.Object3D, x: number, y: number, z: number, ry = 0, into: T
   into.add(o)
   return o
 }
+const BAKE = q.get('bake') !== '0'
+const bakeLights: { p: THREE.Vector3; c: THREE.Color; power: number; dist: number }[] = []
 function light(color: number, power: number, dist: number, x: number, y: number, z: number, shadow = false): void {
+  bakeLights.push({ p: new THREE.Vector3(x, y, z), c: new THREE.Color(color), power, dist })
   const l = new THREE.PointLight(color, power, dist, 1.7)
   l.position.set(x, y, z)
   if (shadow) {
@@ -732,7 +742,7 @@ function ruin(): THREE.Group {
     for (const [c, r] of blobs) can = smin(can, ellipsoid(p, c, r), 0.25)
     can += (fbm(x * 3.5, y * 3.5, z * 3.5) - 0.5) * 0.22
     if (can < h[0]) {
-      const perf = can > -0.05 && hash(Math.floor(x * 60), Math.floor(y * 60), Math.floor(z * 60)) > 0.72
+      const perf = can > -0.03 && noise(x * 22, y * 22, z * 22) > 0.68
       if (!perf) {
         const up = clamp01((y - base[1] - 1.2) / 1.3)
         const n = fbm(x * 4, y * 4, z * 4)
@@ -804,8 +814,14 @@ function stack(): THREE.Group {
     const surf = Y1 + 0.75 - Math.max(0, run) * 0.0 - (z + 0.4) * 0.55
     const shed = Math.max(y - surf, surf - 0.08 - y, X0 - 0.1 - x, x - 1.45, z - J - 0.35, -0.6 - z) * 0.8
     if (shed < h[0]) {
-      const row = Math.floor(z / 0.1)
-      h = [shed, shade(pick(C.wood, hash(row, Math.floor(x / 0.09), 4)), 0.75 + ((z % 0.1) + 0.1) % 0.1 * 4)]
+      const row = Math.floor((z + 1) / 0.09)
+      const sx = (x + (row % 2) * 0.045) / 0.09
+      const fz = ((z + 1) % 0.09) / 0.09
+      const gap = sx % 1 < 0.12
+      const lost = hash(row, Math.floor(sx), 4) > 0.96
+      const mossy = noise(x * 3, z * 3, 7) > 0.66
+      const base = mossy ? mix(pick(C.wood, 0.4), C.leaf[1], 0.5) : mix(pick(C.wood, hash(row, Math.floor(sx), 4)), 0x8a7a64, 0.25)
+      h = [shed - fz * 0.012, lost ? 0x1e140e : shade(base, (gap ? 0.6 : 0.85) + fz * 0.35)]
     }
     return h
   }, [X0 - 0.2, Y0 - 0.8, -0.65], [X1 + 0.2, Y1 + 0.9, J + 0.45]))
@@ -837,7 +853,7 @@ function stack(): THREE.Group {
     const surf = ridgeY - rz * 0.95 + lift + ((rz % 0.11) / 0.11) * 0.025
     const roof = Math.max(y - surf, surf - 0.1 - y, Math.abs(x - xc) - hx, rz - 0.92) * 0.7
     if (roof < h[0]) {
-      const c = rz < 0.06 ? 0x2a3a36 : shade(pick(C.glaze, hash(tileRow, Math.floor(x / 0.1), 5)), 0.8 + ((rz % 0.11) / 0.11) * 0.35)
+      const c = rz < 0.06 ? 0x2a3a36 : shade(pick(C.glaze, hash(tileRow, Math.floor(x / 0.1), 5)), 0.9 + ((rz % 0.11) / 0.11) * 0.18)
       h = [roof, c]
     }
     for (const sx of [-1, 1]) {
@@ -968,8 +984,431 @@ function backRow(z: number, res: number, fade: number, seed: number): void {
   }
 }
 
+
+// --- Detail pass: clutter and trim (George 21:09: the references pack far more into each building) ---
+const FLOWERS = [0xc84a3a, 0xe0a040, 0x9a5ab0, 0xe8d8b0, 0xd86a6a]
+/** Planter box (timber, iron corners) spilling leaves and flowers. Origin at the box's front-bottom centre. */
+function windowBox(p: V3, hw: number, seed: number): Hit {
+  const [x, y, z] = p
+  let h: Hit = MISS
+  const box = rbox(p, [0, 0.06, -0.08], [hw, 0.06, 0.08], 0.01)
+  if (box < h[0]) h = [box, Math.abs(Math.abs(x) - hw) < 0.02 ? C.iron : shade(C.wood[2], 0.8 + hash(Math.floor(y * 40), seed, 1) * 0.2)]
+  const leafy = ellipsoid(p, [0, 0.16, -0.06], [hw * 1.05, 0.12, 0.13]) + (fbm(x * 14, y * 14, z * 14 + seed) - 0.5) * 0.08
+  const trail = Math.max(Math.abs(z + 0.0) - 0.04, Math.abs(((x * 9 + seed) % 1 + 1) % 1 - 0.5) - 0.18, y - 0.1, -0.18 - y + noise(x * 9, seed, 0) * 0.12, Math.abs(x) - hw)
+  const lf = Math.min(leafy, trail)
+  if (lf < h[0] && hash(Math.floor(x * 70), Math.floor(y * 70), Math.floor(z * 70)) < 0.86) {
+    const flower = hash(Math.floor(x * 22), Math.floor(y * 22), Math.floor(z * 22) + seed) > 0.72 && y > 0.12
+    h = [lf, flower ? pick(FLOWERS, hash(Math.floor(x * 22), seed, 3)) : pick(C.leaf, fbm(x * 6, y * 6, seed) + 0.1)]
+  }
+  return h
+}
+/** Railing from x0 to x1 at height hgt, top rail and square balusters every 0.11. Base at y = 0. */
+function railing(p: V3, x0: number, x1: number, hgt: number, seed: number): Hit {
+  const [x, y, z] = p
+  if (x < x0 - 0.05 || x > x1 + 0.05 || y < -0.02 || y > hgt + 0.05 || Math.abs(z) > 0.06) return MISS
+  const top = rbox(p, [(x0 + x1) / 2, hgt, 0], [(x1 - x0) / 2 + 0.03, 0.025, 0.035], 0.008)
+  const bot = rbox(p, [(x0 + x1) / 2, 0.05, 0], [(x1 - x0) / 2, 0.02, 0.025], 0.005)
+  const bx = x0 + Math.round((x - x0) / 0.11) * 0.11
+  const bal = rbox(p, [bx, hgt / 2, 0], [0.014, hgt / 2, 0.014], 0.004)
+  const d = Math.min(top, bot, bal)
+  return [d, d === top ? shade(C.wood[4], 1.05) : shade(pick(C.wood, hash(Math.round(bx * 9), seed, 1)), 0.9)]
+}
+/** Clothes line between a and b, sagging, with shirts and cloths pegged on it. */
+function laundry(p: V3, a: V3, b: V3, seed: number): Hit {
+  const [x, y, z] = p
+  const t = (x - a[0]) / (b[0] - a[0])
+  if (t < -0.02 || t > 1.02) return MISS
+  const ly = a[1] + (b[1] - a[1]) * t - 0.28 * Math.sin(Math.PI * clamp01(t))
+  const lz = a[2] + (b[2] - a[2]) * t
+  let h: Hit = [Math.hypot(y - ly, z - lz) - 0.01, 0xb8a88a]
+  const n = 6
+  const i = Math.floor(t * n)
+  const ct = (i + 0.5) / n
+  const cw = 0.07 + hash(i, seed, 1) * 0.06, chh = 0.14 + hash(i, seed, 2) * 0.14
+  const cx = a[0] + (b[0] - a[0]) * ct
+  const cly = a[1] + (b[1] - a[1]) * ct - 0.28 * Math.sin(Math.PI * ct)
+  const sway = 0.02 * Math.sin((y - cly) * 8 + i)
+  const cloth = rbox([x, y, z - sway], [cx, cly - chh / 2, lz], [cw, chh / 2, 0.012], 0.006)
+  if (cloth < h[0] && hash(i, seed, 4) > 0.15) h = [cloth, shade(pick([0xb8ae98, 0x8a5a4a, 0x5a6a7a, 0xa89068, 0x6a4a5a], hash(i, seed, 3)), 0.85 + (cly - y) * 0.5)]
+  return h
+}
+function sack(p: V3, seed: number): Hit {
+  const d = ellipsoid(p, [0, 0.13, 0], [0.13, 0.14, 0.11]) + (noise(p[0] * 20, p[1] * 20, seed) - 0.5) * 0.02
+  const tie = capsule(p, [0, 0.24, 0], [0, 0.32, 0], 0.03, 0.04)[0]
+  const dd = Math.min(d, tie)
+  return [dd, dd === tie ? 0x8a6a3a : shade(0xa08a64, 0.8 + noise(p[0] * 30, p[1] * 30, seed) * 0.3)]
+}
+function ropeCoil(p: V3): Hit {
+  const [x, y, z] = p
+  const r = Math.hypot(x, z)
+  const layer = Math.floor(y / 0.035)
+  if (layer < 0 || layer > 3) return [Math.max(-y, y - 0.14), 0]
+  const rr = 0.13 - layer * 0.015
+  const d = Math.hypot(r - rr, ((y % 0.035) - 0.0175)) - 0.018
+  return [Math.max(d, -y), Math.abs(((Math.atan2(z, x) * 6 + y * 80) % 1 + 1) % 1 - 0.5) > 0.35 ? 0x6a4e2a : 0x9a7a4a]
+}
+function pot(p: V3, seed: number, big = false): Hit {
+  const s = big ? 1.5 : 1
+  const [x, y, z] = p
+  const r = Math.hypot(x, z)
+  const pd = Math.max(r - (0.06 + y * 0.12) * s, -y, y - 0.12 * s)
+  let h: Hit = pd < 0 ? [pd, shade(C.clay[2], 0.85 + (y / 0.12) * 0.2)] : [pd, 0]
+  const pl = ellipsoid(p, [0, 0.17 * s, 0], [0.09 * s, 0.1 * s, 0.09 * s]) + (fbm(x * 18, y * 18, z * 18 + seed) - 0.5) * 0.05
+  if (pl < h[0]) h = [pl, hash(Math.floor(x * 40), Math.floor(y * 40), seed) > 0.85 ? pick(FLOWERS, hash(seed, 1, 1)) : pick(C.leaf, fbm(x * 8, y * 8, seed))]
+  return h
+}
+/** Iron bracket lantern: arm from the wall (-z) and a glowing cage. Origin at the lantern centre. */
+function wallLantern(p: V3): Hit {
+  const arm = Math.min(capsule(p, [0, 0.14, -0.22], [0, 0.14, 0], 0.012, 0.012)[0], capsule(p, [0, 0.14, 0], [0, 0.08, 0], 0.01, 0.01)[0])
+  const cage = rbox(p, [0, 0, 0], [0.05, 0.075, 0.05], 0.012)
+  const cap = rbox(p, [0, 0.085, 0], [0.065, 0.015, 0.065], 0.008)
+  let h: Hit = [arm, C.iron]
+  if (cap < h[0]) h = [cap, C.iron]
+  if (cage < h[0]) {
+    const frame = Math.abs(Math.abs(p[0]) - 0.045) < 0.012 || Math.abs(Math.abs(p[2]) - 0.045) < 0.012 && Math.abs(p[0]) > 0.035
+    h = [cage, frame ? C.iron : C.fire]
+  }
+  return h
+}
+/** Hanging shop sign: brass bracket from the wall, two chains, a board with a painted emblem. */
+function hangSign(p: V3, emblem: number, board: number): Hit {
+  const [x, y, z] = p
+  let h: Hit = [capsule(p, [0, 0.42, -0.02], [0, 0.42, 0.5], 0.018, 0.018)[0], C.brass]
+  for (const cz of [0.12, 0.42]) {
+    const ch = capsule(p, [0, 0.42, cz], [0, 0.28, cz], 0.007, 0.007)[0]
+    if (ch < h[0]) h = [ch, C.iron]
+  }
+  const b = rbox(p, [0, 0.14, 0.27], [0.02, 0.15, 0.2], 0.015)
+  if (b < h[0]) {
+    const em = Math.hypot((y - 0.14) / 0.08, (z - 0.27) / 0.1) < 1
+    const rim = Math.abs(Math.abs(z - 0.27) - 0.18) < 0.02 || Math.abs(Math.abs(y - 0.14) - 0.13) < 0.02
+    h = [b, rim ? C.wood[3] : em ? emblem : board]
+  }
+  void x
+  return h
+}
+
+function detailPass(): void {
+  // Port house (origin -6.6, 0, -0.35): sills and lintels, window boxes, bench, door lantern, sign,
+  // gutter and downpipe, dormer balcony with pots, a second chimney and a weathervane.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h: Hit = MISS
+    const sill = rbox(p, [0.875, 0.68, 0.05], [0.47, 0.035, 0.07], 0.012)
+    const lintel = rbox(p, [0.875, 1.6, 0.03], [0.48, 0.06, 0.05], 0.01)
+    if (sill < h[0]) h = [sill, shade(C.stone[5], 1.05)]
+    if (lintel < h[0]) h = [lintel, shade(C.stone[2], 1.0 + (Math.floor((x - 0.4) / 0.19) % 2) * 0.1)]
+    h = U(h, windowBox([x - 0.875, y - 0.7, z - 0.2], 0.4, 1))
+    h = U(h, windowBox([x - 3.22, y - 2.32, z - (0.26 + 0.2)], 0.26, 2))
+    // Bench under the window.
+    const seat = rbox(p, [0.85, 0.36, 0.32], [0.5, 0.025, 0.12], 0.008)
+    if (seat < h[0]) h = [seat, shade(C.wood[4], 0.95)]
+    for (const lx of [0.45, 1.25]) { const leg = rbox(p, [lx, 0.17, 0.32], [0.03, 0.17, 0.09], 0.005); if (leg < h[0]) h = [leg, C.wood[1]] }
+    h = U(h, wallLantern([x - 2.38, y - 1.45, z - 0.25]))
+    h = U(h, hangSign([x - 1.95, y - 1.4, z - 0.02], C.brassHi, 0x5a2a24))
+    // Dormer balcony: plank floor on brackets, railing, pots.
+    const floor = rbox(p, [2.75, 3.79, 0.38], [0.66, 0.03, 0.2], 0.008)
+    if (floor < h[0]) h = [floor, shade(pick(C.wood, hash(Math.floor(x * 9), 4, 4)), 0.9)]
+    for (const bx of [2.2, 3.3]) h = U(h, beam(p, [bx, 3.5, 0.2], [bx, 3.76, 0.55], 0.025, 90 + bx))
+    h = U(h, railing([x, y - 3.82, z - 0.56], 2.1, 3.4, 0.3, 5))
+    h = U(h, pot([x - 2.3, y - 3.82, z - 0.4], 6))
+    h = U(h, pot([x - 3.2, y - 3.82, z - 0.42], 7, true))
+    // Second chimney and weathervane.
+    const ch2 = Math.max(Math.abs(x - 3.55) - 0.16, Math.abs(z + 0.5) - 0.15, y - 5.35, 4.2 - y)
+    if (ch2 < h[0]) h = [ch2, y > 5.25 ? C.stone[5] : pick(C.clay, hash(Math.floor(y / 0.09), Math.floor(x / 0.12), 2))]
+    const vane = Math.min(capsule(p, [1.6, 5.3, -1.25], [1.6, 5.9, -1.25], 0.012, 0.01)[0], capsule(p, [1.42, 5.82, -1.25], [1.8, 5.82, -1.25], 0.012, 0.01)[0])
+    if (vane < h[0]) h = [vane, C.iron]
+    const cock = ellipsoid(p, [1.62, 5.93, -1.25], [0.1, 0.06, 0.012])
+    if (cock < h[0]) h = [cock, C.brass]
+    return h
+  }, [-0.3, 0.0, -1.4], [3.9, 6.1, 0.8]), -6.6, 0, -0.35)
+  add(vox((p) => laundry(p, [0, 0.0, 0], [1.25, -0.15, 0.0], 3), [-0.05, -0.7, -0.08], [1.3, 0.05, 0.08]), -3.2, 4.15, 0.12)
+  light(0xffa050, 1.1, 1.8, -4.2, 1.6, 0.4)
+
+  // Ruin (origin -2.4, 0, -0.45): rooftop terrace with posts, railing, pergola beams and vines; a grille
+  // in the arch; a wall lantern; a notice board on the plinth; corbels; a broken column drum.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h: Hit = MISS
+    const deck = rbox(p, [0.55, 3.62, -0.12], [0.62, 0.03, 0.42], 0.006)
+    if (deck < h[0]) h = [deck, shade(pick(C.wood, hash(Math.floor(z * 9), 6, 6)), 0.9)]
+    for (const px of [0.0, 1.12]) h = U(h, beam(p, [px, 3.6, 0.26], [px, 4.55, 0.26], 0.035, 100 + px))
+    h = U(h, beam(p, [-0.08, 4.52, 0.26], [1.2, 4.55, 0.26], 0.035, 103))
+    for (let i = 0; i < 5; i++) h = U(h, beam(p, [0.05 + i * 0.26, 4.6, 0.32], [0.05 + i * 0.26, 4.58, -0.5], 0.022, 110 + i))
+    h = U(h, railing([x, y - 3.65, z - 0.28], 0.0, 1.12, 0.32, 7))
+    h = U(h, ivy(p, -0.05, 1.2, 4.66, 0.55, 0.3, 31))
+    h = U(h, pot([x - 0.3, y - 3.65, z + 0.05], 8, true))
+    const lamp = wallLantern([x - 0.85, y - 4.1, z - 0.34])
+    if (lamp[0] < h[0]) h = lamp
+    // Arch grille (top half), iron bars with a scroll band.
+    const ar = opening(x, y, 1.1, 2.5, 1.75, 2.55, true)
+    if (ar < 0 && Math.abs(z + 0.3) < 0.015) {
+      const bar = Math.abs(((x * 7) % 1 + 1) % 1 - 0.5) > 0.42 || Math.abs(y - 1.8) < 0.02 || Math.abs(Math.hypot(x - 1.8, y - 1.85) - 0.45) < 0.015
+      if (bar) h = [-0.005, C.iron]
+    }
+    h = U(h, wallLantern([x - 0.88, y - 1.9, z - 0.22]))
+    // Notice board on the right megalith, papers pinned.
+    const nb = rbox(p, [2.98, 0.62, 0.07], [0.3, 0.26, 0.02], 0.008)
+    if (nb < h[0]) h = [nb, C.wood[1]]
+    for (let i = 0; i < 6; i++) {
+      const px = 2.78 + hash(i, 1, 2) * 0.4, py = 0.48 + hash(i, 2, 2) * 0.28
+      const pa = rbox(p, [px, py, 0.095], [0.05 + hash(i, 3, 2) * 0.03, 0.065, 0.006], 0.002)
+      if (pa < h[0]) h = [pa, shade(0xd8c8a0, 0.85 + hash(i, 4, 2) * 0.2)]
+    }
+    // Corbels under the broken top, left section.
+    for (let i = 0; i < 4; i++) {
+      const cb = rbox(p, [0.12 + i * 0.26, 3.12, 0.06], [0.06, 0.08 - Math.max(0, z - 0.04) * 0.5, 0.07], 0.015)
+      if (cb < h[0]) h = [cb, shade(C.stone[5], 0.95)]
+    }
+    // Broken column drum lying at the foot.
+    const drum = Math.max(Math.hypot(y - 0.17, z - 0.45) - 0.17, Math.abs(x + 0.15) - 0.22)
+    if (drum < h[0]) h = [drum, Math.abs(((Math.atan2(y - 0.17, z - 0.45) * 4) % 1 + 1) % 1 - 0.5) > 0.42 ? C.stone[3] : C.stone[5]]
+    return h
+  }, [-0.45, 0, -0.65], [3.4, 4.75, 0.7]), -2.4, 0, -0.45)
+  light(0xffa050, 0.9, 1.8, -3.25, 1.9, 0.1)
+  light(0xffa050, 0.9, 2.2, -3.25, 4.1, 0.2)
+
+  // Stack (origin 2.6, 0, -0.5): terrace on the plank floor with railing, pots, bird cage and lanterns;
+  // a pulley beam with a hanging crate; window box; water butt; gutter.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h: Hit = MISS
+    const deck = rbox(p, [2.65, 3.08, 0.72], [1.2, 0.03, 0.2], 0.006)
+    if (deck < h[0]) h = [deck, shade(pick(C.wood, hash(Math.floor(x * 9), 7, 7)), 0.92)]
+    for (const bx of [1.6, 2.6, 3.7]) h = U(h, beam(p, [bx, 2.7, 0.47], [bx, 3.05, 0.88], 0.025, 120 + bx))
+    h = U(h, railing([x, y - 3.1, z - 0.9], 1.5, 3.85, 0.3, 9))
+    h = U(h, pot([x - 1.75, y - 3.11, z - 0.72], 11, true))
+    h = U(h, pot([x - 3.55, y - 3.11, z - 0.7], 12))
+    // Bird cage hanging under the eave.
+    const cy = 3.62
+    const cr = Math.hypot(x - 2.0, z - 0.95)
+    const cage = Math.max(Math.abs(cr - 0.08) - 0.008, Math.abs(y - cy) - 0.1)
+    const ribs = Math.floor((Math.atan2(z - 0.95, x - 2.0) + 4) * 3.2) % 2 === 0 || Math.abs(y - cy - 0.09) < 0.012 || Math.abs(y - cy + 0.09) < 0.012
+    if (cage < h[0] && ribs) h = [cage, C.brass]
+    const dome = Math.max(ellipsoid(p, [2.0, cy + 0.1, 0.95], [0.085, 0.06, 0.085]), cy + 0.1 - y)
+    if (dome < h[0]) h = [dome, C.brass]
+    const bird = ellipsoid(p, [2.0, cy - 0.02, 0.95], [0.035, 0.03, 0.025])
+    if (bird < h[0]) h = [bird, 0xe0c040]
+    const hook = capsule(p, [2.0, cy + 0.16, 0.95], [2.0, 4.1, 0.95], 0.006, 0.006)[0]
+    if (hook < h[0]) h = [hook, C.iron]
+    // Pulley beam out of the top room, rope down to a hanging crate.
+    h = U(h, beam(p, [3.6, 4.25, 0.1], [4.25, 4.25, 0.1], 0.045, 130))
+    const wheel = Math.max(Math.abs(Math.hypot(x - 4.15, y - 4.13) - 0.05) - 0.015, Math.abs(z - 0.1) - 0.015)
+    if (wheel < h[0]) h = [wheel, C.iron]
+    const rope = capsule(p, [4.2, 4.1, 0.1], [4.2, 2.55, 0.1], 0.01, 0.01)[0]
+    if (rope < h[0]) h = [rope, 0x9a7a4a]
+    h = U(h, crate([x - 4.2, y - 2.25, z - 0.1], 0.16, 0.14, 0.14, 13))
+    // Window box under the floor-2 window, a gutter and a water butt.
+    h = U(h, windowBox([x - 0.68, y - 1.88, z - 0.62], 0.36, 14))
+    h = U(h, barrel([x - 3.55, y, z - 0.25], 0.2, 0.55, 15))
+    return h
+  }, [-0.5, 0, -0.1], [4.45, 4.35, 1.1]), 2.6, 0, -0.5)
+  light(0xffa050, 0.8, 1.8, 4.6, 3.4, 0.6)
+
+  // Street clutter: sacks by the port house, rope coils and fish baskets on the quay, a handcart.
+  add(vox((p) => {
+    let h: Hit = MISS
+    const sacks: [number, number, number][] = [[-3.05, 0, 0.45], [-2.85, 0, 0.62], [-2.95, 0.22, 0.52]]
+    for (const [i, [sx, sy, sz]] of sacks.entries()) h = U(h, sack([p[0] - sx, p[1] - sy, p[2] - sz], i))
+    h = U(h, ropeCoil([p[0] + 1.6, p[1], p[2] - 2.42]))
+    h = U(h, ropeCoil([p[0] - 4.7, p[1], p[2] - 2.38]))
+    for (const [i, bx] of [0.35, 0.62].entries()) {
+      const r = Math.hypot(p[0] - bx, p[2] - 2.35)
+      const bk = Math.max(r - 0.13 - p[1] * 0.1, -p[1], p[1] - 0.16, -(r - 0.11 - p[1] * 0.1) + (p[1] < 0.02 ? 9 : 0))
+      if (bk < h[0]) h = [bk, Math.abs(((Math.atan2(p[2] - 2.35, p[0] - bx) * 5 + p[1] * 30) % 1 + 1) % 1 - 0.5) > 0.3 ? 0x8a6a3a : 0x6a4e2a]
+      const fish = ellipsoid(p, [bx, 0.13, 2.35], [0.1, 0.03, 0.04 + i * 0.02])
+      if (fish < h[0]) h = [fish, i ? 0x8a9aa0 : 0xa0a8a8]
+    }
+    // Handcart: plank bed, two spoked wheels, handles.
+    const bed = rbox(p, [-6.05, 0.42, 1.35], [0.4, 0.04, 0.26], 0.01)
+    if (bed < h[0]) h = [bed, shade(C.wood[2], 0.9)]
+    const sides = Math.max(rbox(p, [-6.05, 0.53, 1.35], [0.4, 0.09, 0.26], 0.01), -rbox(p, [-6.05, 0.56, 1.35], [0.37, 0.1, 0.23], 0.01))
+    if (sides < h[0]) h = [sides, shade(C.wood[0], 0.95)]
+    for (const wz of [1.06, 1.64]) {
+      const wr = Math.hypot(p[0] + 6.05, p[1] - 0.26)
+      const wheel = Math.max(Math.abs(wr - 0.24) - 0.025, Math.abs(p[2] - wz) - 0.025)
+      const spoke = Math.max(wr - 0.24, Math.abs(p[2] - wz) - 0.015, Math.abs(((Math.atan2(p[1] - 0.26, p[0] + 6.05) * 6 / Math.PI) % 1 + 1) % 1 - 0.5) * wr - 0.015)
+      const dw = Math.min(wheel, spoke)
+      if (dw < h[0]) h = [dw, dw === wheel ? C.iron : C.wood[3]]
+    }
+    h = U(h, beam(p, [-5.65, 0.45, 1.2], [-5.05, 0.3, 1.2], 0.025, 140))
+    h = U(h, beam(p, [-5.65, 0.45, 1.5], [-5.05, 0.3, 1.5], 0.025, 141))
+    h = U(h, sack([p[0] + 6.1, p[1] - 0.46, p[2] - 1.35], 9))
+    return h
+  }, [-6.5, 0, 0.3], [0.8, 0.7, 2.6]), 0, 0, 0)
+}
+
+/** Striped cloth awning on two iron arms, scalloped edge. Origin: wall top-centre, sloping out along +z. */
+function awning(p: V3, hw: number, out: number, drop: number, stripes: [number, number]): Hit {
+  const [x, y, z] = p
+  if (z < -0.02 || z > out + 0.05 || Math.abs(x) > hw + 0.04) return MISS
+  const t = clamp01(z / out)
+  const sy = -drop * t - 0.02 * Math.sin(Math.PI * t)
+  const scallop = z > out - 0.06 ? 0.03 * Math.abs(Math.sin(x * 22)) : 0
+  const d = Math.max(Math.abs(y - sy) - 0.012, Math.abs(x) - hw, z - out - scallop, -z) * 0.8
+  let h: Hit = d < 0 ? [d, shade(Math.floor((x + hw) / 0.12) % 2 ? stripes[0] : stripes[1], 0.85 + (1 - t) * 0.2)] : [d, 0]
+  for (const sx of [-hw + 0.03, hw - 0.03]) {
+    const arm = capsule(p, [sx, -0.02, 0], [sx, -drop, out], 0.01, 0.01)[0]
+    if (arm < h[0]) h = [arm, C.iron]
+  }
+  return h
+}
+function cat(p: V3): Hit {
+  let d = ellipsoid(p, [0, 0.07, 0], [0.1, 0.06, 0.06])
+  d = smin(d, ellipsoid(p, [0.09, 0.13, 0.0], [0.045, 0.045, 0.045]), 0.03)
+  const ears = Math.min(capsule(p, [0.08, 0.16, 0.025], [0.085, 0.2, 0.025], 0.015, 0.004)[0], capsule(p, [0.08, 0.16, -0.025], [0.085, 0.2, -0.025], 0.015, 0.004)[0])
+  const tail = capsule(p, [-0.09, 0.06, 0], [-0.16, 0.0, 0.08], 0.015, 0.012)[0]
+  const dd = Math.min(d, ears, tail)
+  const eye = Math.hypot(p[0] - 0.125, p[1] - 0.14, Math.abs(p[2]) - 0.02) < 0.012
+  return [dd, eye ? 0xe8d040 | GLOW : 0x3a3230]
+}
+/** Iron ladder down the quay wall into the water. Origin at its top. */
+function ladder(p: V3, len: number): Hit {
+  const [x, y, z] = p
+  if (y > 0.05 || y < -len) return MISS
+  const rails = Math.min(Math.hypot(Math.abs(x) - 0.16, z) - 0.015, 9)
+  const rungY = Math.round(y / 0.2) * 0.2
+  const rung = Math.max(Math.hypot(y - rungY, z) - 0.012, Math.abs(x) - 0.16)
+  const d = Math.min(rails, rung)
+  return [d, y < -len + 0.3 ? C.rust : C.ironHi]
+}
+function bucket(p: V3): Hit {
+  const r = Math.hypot(p[0], p[2])
+  const d = Math.max(r - 0.075 - p[1] * 0.12, -p[1], p[1] - 0.16)
+  const handle = Math.abs(Math.hypot(p[0], p[1] - 0.16) - 0.08) - 0.008
+  if (Math.max(handle, Math.abs(p[2]) - 0.008, 0.16 - p[1]) < Math.min(d, 0)) return [Math.max(handle, Math.abs(p[2]) - 0.008), C.iron]
+  const band = Math.abs(p[1] - 0.03) < 0.012 || Math.abs(p[1] - 0.13) < 0.012
+  return [d, band ? C.iron : shade(C.wood[2], 0.9)]
+}
+
+function detailPass2(): void {
+  // Port house: door hood, stone steps, potted plants either side, a hanging basket, a cat on the sill,
+  // shutters for the ground window, herbs drying under the jetty.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h: Hit = tileRoof(p, 2.35, 3.55, -0.05, 1.98, 0.45, 0.55, 17, C.clay, 0)
+    if (z < 0.0 || y < 1.7) h = MISS
+    for (const bx of [2.45, 3.45]) h = U(h, beam(p, [bx, 1.62, 0.0], [bx, 1.86, 0.35], 0.022, 150 + bx))
+    for (let i = 0; i < 2; i++) {
+      const st = rbox(p, [2.95, 0.04 + i * 0.08, 0.16 - i * 0.12], [0.5 - i * 0.06, 0.04, 0.12], 0.012)
+      if (st < h[0]) h = [st, shade(C.stone[i ? 2 : 5], 0.95 + hash(Math.floor(x * 7), i, 1) * 0.1)]
+    }
+    h = U(h, pot([x - 2.3, y, z - 0.25], 21, true))
+    h = U(h, pot([x - 3.62, y, z - 0.22], 22, true))
+    h = U(h, pot([x - 3.75, y, z - 0.42], 23))
+    // Hanging basket under the jetty, on three chains.
+    const bk = Math.max(ellipsoid(p, [2.05, 1.62, 0.35], [0.12, 0.08, 0.12]), y - 1.64)
+    if (bk < h[0]) h = [bk, 0x6a4e2a]
+    const bl = ellipsoid(p, [2.05, 1.62, 0.35], [0.15, 0.1, 0.15]) + (fbm(x * 16, y * 16, z * 16) - 0.5) * 0.07
+    if (bl < h[0] && y > 1.6) h = [bl, hash(Math.floor(x * 30), Math.floor(y * 30), Math.floor(z * 30)) > 0.75 ? pick(FLOWERS, hash(Math.floor(x * 30), 2, 2)) : pick(C.leaf, fbm(x * 7, y * 7, 3))]
+    const chn = capsule(p, [2.05, 1.66, 0.35], [2.05, 1.85, 0.3], 0.006, 0.006)[0]
+    if (chn < h[0]) h = [chn, C.iron]
+    h = U(h, cat([x - 1.15, y - 0.8, z - 0.2]))
+    // Shutters folded open beside the ground window.
+    for (const [sx, a] of [[0.3, 1], [1.45, -1]] as [number, number][]) {
+      const sh = rbox(p, [sx, 1.12, 0.05], [0.13, 0.38, 0.015], 0.005)
+      if (sh < h[0]) h = [sh, Math.abs(y - 0.9) < 0.025 || Math.abs(y - 1.35) < 0.025 ? C.iron : shade(0x3e5a52, 0.85 + hash(Math.floor((x - sx * a) * 25), 3, 3) * 0.2)]
+    }
+    // Herbs drying on a rod under the jetty.
+    const rod = capsule(p, [0.15, 1.83, 0.3], [0.75, 1.83, 0.3], 0.01, 0.01)[0]
+    if (rod < h[0]) h = [rod, C.wood[3]]
+    for (let i = 0; i < 5; i++) {
+      const hx = 0.2 + i * 0.13
+      const bunch = Math.max(capsule(p, [hx, 1.82, 0.3], [hx + (hash(i, 1, 1) - 0.5) * 0.04, 1.62, 0.3], 0.01, 0.045)[0], 0) + (noise(x * 40, y * 40, i) - 0.5) * 0.015
+      if (bunch < h[0]) h = [bunch, i % 2 ? 0x6a7a3a : 0x8a7a4a]
+    }
+    return h
+  }, [0.0, 0, -0.1], [3.95, 2.05, 0.65]), -6.6, 0, -0.35)
+
+  // Ruin: a candle shrine in a niche, a banner from the terrace, birds on the wall head, moss rubble.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h: Hit = MISS
+    const niche = Math.max(opening(x, y, 2.75, 3.15, 1.25, 1.75, true), -z - 0.02, z - 0.12)
+    const sill = rbox(p, [2.95, 1.22, 0.05], [0.24, 0.03, 0.08], 0.01)
+    if (sill < h[0]) h = [sill, shade(C.stone[5], 1.05)]
+    if (niche < 0 && z > -0.04 && z < 0.0) h = [Math.max(niche, z), 0x3a3028]
+    for (let i = 0; i < 4; i++) {
+      const cx = 2.82 + i * 0.09, ch = 0.06 + hash(i, 5, 5) * 0.08
+      const cnd = Math.max(Math.hypot(x - cx, z - 0.04) - 0.018, 1.25 - y, y - 1.25 - ch)
+      if (cnd < h[0]) h = [cnd, 0xe8dcc0]
+      const fl = ellipsoid(p, [cx, 1.27 + ch, 0.04], [0.012, 0.025, 0.012])
+      if (fl < h[0]) h = [fl, C.fireHi]
+    }
+    const icon = rbox(p, [2.95, 1.5, -0.01], [0.07, 0.11, 0.01], 0.01)
+    if (icon < h[0]) h = [icon, C.brass]
+    // Banner hanging from the terrace railing.
+    const bn = Math.max(Math.abs(x - 0.55) - 0.2 + (y < 3.0 ? Math.abs(x - 0.55) * 0 : 0), Math.abs(z - 0.32 - 0.02 * Math.sin(y * 9)) - 0.012, y - 3.6, 2.7 + Math.abs(x - 0.55) * 0.6 - y)
+    if (bn < h[0]) h = [bn, Math.abs(x - 0.55) > 0.15 ? 0x6a2a20 : Math.abs(y - 3.2) < 0.07 && Math.abs(x - 0.55) < 0.07 ? C.brassHi : 0x8a3a2a]
+    // Birds on the broken wall head.
+    for (const [bx, by] of [[1.6, 3.35], [1.78, 3.38]] as [number, number][]) {
+      const bd = Math.min(ellipsoid(p, [bx, by + 0.04, -0.1], [0.05, 0.035, 0.03]), ellipsoid(p, [bx + 0.045, by + 0.075, -0.1], [0.022, 0.022, 0.022]))
+      if (bd < h[0]) h = [bd, 0xd8d4c8]
+    }
+    // Moss-capped rubble at the right foot.
+    const rb = rbox(p, [3.25, 0.1, 0.3], [0.14, 0.1, 0.12], 0.04)
+    if (rb < h[0]) h = [rb, y > 0.16 && noise(x * 20, z * 20, 2) > 0.45 ? C.leaf[2] : C.stone[3]]
+    return h
+  }, [0.3, 0, -0.1], [3.45, 3.65, 0.4]), -2.4, 0, -0.45)
+
+  // Stack: striped awning over the door with a stall of jars, drying fish on a rack, wind chimes,
+  // a steam puff from the brass flue.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h = awning([x - 1.85, y - 1.42, z - 0.02], 0.55, 0.55, 0.25, [0x8a3a2a, 0xc8b08a])
+    const tb = rbox(p, [1.1, 0.5, 0.32], [0.28, 0.03, 0.16], 0.008)
+    if (tb < h[0]) h = [tb, C.wood[4]]
+    for (const lx of [0.86, 1.34]) { const lg = rbox(p, [lx, 0.24, 0.32], [0.025, 0.24, 0.12], 0.004); if (lg < h[0]) h = [lg, C.wood[1]] }
+    for (let i = 0; i < 6; i++) {
+      const jx = 0.9 + (i % 3) * 0.17, jz = 0.24 + Math.floor(i / 3) * 0.14
+      const jr = Math.hypot(x - jx, z - jz)
+      const jh = 0.1 + hash(i, 7, 7) * 0.06
+      const jar = Math.max(jr - 0.045, 0.53 - y, y - 0.53 - jh)
+      if (jar < h[0]) h = [jar, y > 0.53 + jh - 0.02 ? 0x8a6a3a : pick([0x4a7a6a, 0x9a6a3a, 0x6a4a7a, 0xb89a5a], hash(i, 8, 8))]
+    }
+    // Fish drying rack against the base.
+    h = U(h, beam(p, [2.5, 1.25, 0.12], [3.2, 1.25, 0.12], 0.018, 160))
+    for (let i = 0; i < 5; i++) {
+      const fx = 2.58 + i * 0.14
+      const fish = Math.min(ellipsoid(p, [fx, 1.06, 0.12], [0.03, 0.12, 0.018]), capsule(p, [fx, 0.92, 0.12], [fx + 0.03, 0.86, 0.12], 0.025, 0.002)[0])
+      if (fish < h[0]) h = [fish, shade(0x9aa0a0, 0.8 + hash(i, 9, 9) * 0.3)]
+    }
+    // Wind chimes on the terrace eave.
+    for (let i = 0; i < 4; i++) {
+      const cx = 3.15 + i * 0.05
+      const ch = capsule(p, [cx, 3.95, 0.86], [cx, 3.75 - i * 0.03, 0.86], 0.008, 0.008)[0]
+      if (ch < h[0]) h = [ch, C.brassHi]
+    }
+    // Steam from the flue.
+    const steam = Math.min(ellipsoid(p, [3.35, 5.95, -0.25], [0.12, 0.1, 0.1]), ellipsoid(p, [3.5, 6.12, -0.25], [0.16, 0.12, 0.12]), ellipsoid(p, [3.7, 6.3, -0.25], [0.2, 0.13, 0.14])) + (noise(x * 10, y * 10, z * 10) - 0.5) * 0.06
+    if (steam < h[0]) h = [steam, shade(0xb8bcc8, 0.75 + (y - 5.9) * 0.6)]
+    return h
+  }, [0.7, 0, -0.45], [4.0, 6.5, 0.95]), 2.6, 0, -0.5)
+
+  // Quay: ladder into the water, buckets, an oar, a lobster pot, mooring ring, leaves under the tree.
+  add(vox((p) => {
+    const [x, y, z] = p
+    let h = ladder([x + 2.0, y - 0.02, z - QUAY_Z - 0.02], 0.8)
+    h = U(h, bucket([x - 2.3, y, z - 2.3]))
+    h = U(h, bucket([x - 2.48, y, z - 2.42]))
+    h = U(h, beam(p, [-0.8, 0.02, 2.0], [0.3, 0.35, 1.7], 0.02, 170))
+    const blade = rbox(p, [0.36, 0.37, 1.69], [0.12, 0.012, 0.05], 0.008)
+    if (blade < h[0]) h = [blade, C.wood[4]]
+    const lp = Math.max(Math.hypot(y - 0.15, z - 2.35) - 0.15, Math.abs(x - 5.0) - 0.25, -y)
+    if (lp < h[0] && (Math.abs(((x * 12) % 1 + 1) % 1 - 0.5) > 0.38 || Math.abs(Math.hypot(y - 0.15, z - 2.35) - 0.14) < 0.012)) h = [lp, 0x7a5a3a]
+    const ring = Math.max(Math.abs(Math.hypot(x - 3.0, y + 0.18) - 0.07) - 0.012, Math.abs(z - QUAY_Z - 0.02) - 0.012)
+    if (ring < h[0]) h = [ring, C.rust]
+    // Fallen leaves on the setts under the tree.
+    if (x > -1.6 && x < 1.0 && z > 0.0 && z < 1.4 && y < 0.07) {
+      const lf = hash(Math.floor(x * 30), Math.floor(z * 30), 9)
+      if (lf > 0.93 && noise(x * 2, z * 2, 4) > 0.45) h = U(h, [Math.max(y - 0.055 - hash(Math.floor(x * 30), 1, 1) * 0.02, 0.02 - y), pick([...C.leafWarm, C.leaf[3]], lf * 7 % 1)])
+    }
+    return h
+  }, [-2.3, -0.85, 0.0], [5.4, 0.45, QUAY_Z + 0.12]), 0, 0, 0)
+}
+
 // --- Assemble -----------------------------------------------------------------------------------
-scene.add(new THREE.HemisphereLight(0x7a88a8, 0x3a2a1c, 0.95))
+scene.add(new THREE.HemisphereLight(0x7a88a8, 0x5a4028, 1.25))
 const moon = new THREE.DirectionalLight(0x8a9cc8, 0.8)
 moon.position.set(-6, 8, 7)
 moon.castShadow = true
@@ -1104,6 +1543,8 @@ light(0xff8a40, 2.2, 2.4, -0.4, 1.5, -1.0)
 light(0xffa050, 1.6, 3.2, -1.2, 2.0, 1.2)
 light(0xffb060, 1.2, 3.5, 0.2, 5.6, 1.0)
 
+if (DETAIL) { detailPass(); detailPass2() }
+
 // Heroes for scale: the goblin by the port house, a human by the stack.
 const gob = buildGoblin()
 pose(gob, IDLE, -0.01)
@@ -1111,6 +1552,150 @@ add(gob.root, -2.95, 0.02, 1.25, 0.35)
 const hum = buildHuman()
 for (const [k, r] of Object.entries(HUMAN_IDLE)) if (r && hum.j[k]) hum.j[k].rotation.set(r[0], r[1], r[2])
 add(hum.root, 1.5, 0.02, 1.45, -0.3)
+
+
+// --- Baked lighting ---------------------------------------------------------------------------------
+// The buildings never move, so light them once: sky visibility (soft occlusion), one bounce of
+// coloured light off nearby surfaces, the moon with ray-traced shadow, and every lamp and window light
+// with its own shadow ray, all stored in vertex colours (HDR) on an unlit material. Characters stay
+// live-lit; a shadow catcher on the street keeps their moon shadows. In the game this would run per
+// building look at build time (or in a worker) and be cached.
+function bake(): void {
+  const t0 = performance.now()
+  scene.updateMatrixWorld(true)
+  const R = 20
+  const X0 = -9, Y0 = -1.2, Z0 = -2.5, NX = 18 * R, NY = 9 * R, NZ = 7.5 * R
+  const occ = new Uint8Array(NX * NY * NZ)
+  const alb = new Float32Array(NX * NY * NZ * 3)
+  const cell = (x: number, y: number, z: number): number => {
+    const i = Math.floor((x - X0) * R), j = Math.floor((y - Y0) * R), k = Math.floor((z - Z0) * R)
+    if (i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ) return -1
+    return i + NX * (j + NY * k)
+  }
+  const meshes: THREE.Mesh[] = []
+  scene.traverse((o) => { if (o instanceof THREE.Mesh && (o.material === solidMat) && o.geometry.getAttribute('color')) meshes.push(o) })
+  const v = new THREE.Vector3()
+  // Occupancy from quad centres (shells are enough: steps are shorter than a cell).
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute
+    const col = m.geometry.getAttribute('color') as THREE.BufferAttribute
+    for (let q4 = 0; q4 < pos.count; q4 += 4) {
+      v.set((pos.getX(q4) + pos.getX(q4 + 2)) / 2, (pos.getY(q4) + pos.getY(q4 + 2)) / 2, (pos.getZ(q4) + pos.getZ(q4 + 2)) / 2).applyMatrix4(m.matrixWorld)
+      const c = cell(v.x, v.y, v.z)
+      if (c < 0) continue
+      occ[c] = 1
+      alb[c * 3] = col.getX(q4); alb[c * 3 + 1] = col.getY(q4); alb[c * 3 + 2] = col.getZ(q4)
+    }
+  }
+  const blocked = (o: THREE.Vector3, d: THREE.Vector3, len: number, step = 0.045): number => {
+    for (let t = step; t < len; t += step) {
+      const c = cell(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)
+      if (c >= 0 && occ[c]) return c
+    }
+    return -1
+  }
+  // Fixed cosine-ish hemisphere directions around +y; rotated onto each face normal.
+  const DIRS: THREE.Vector3[] = []
+  const N_RAYS = 20
+  for (let i = 0; i < N_RAYS; i++) {
+    const u = (i + 0.5) / N_RAYS, phi = i * 2.399963
+    const r = Math.sqrt(u)
+    DIRS.push(new THREE.Vector3(Math.cos(phi) * r, Math.sqrt(1 - u), Math.sin(phi) * r))
+  }
+  const q = new THREE.Quaternion()
+  const up = new THREE.Vector3(0, 1, 0)
+  const sky = new THREE.Color(0x5c6c96).multiplyScalar(0.4)
+  const groundBounce = new THREE.Color(0x3a2a1c).multiplyScalar(0.35)
+  const moonDir = new THREE.Vector3(-6, 8, 7).normalize()
+  const moonC = new THREE.Color(0x8a9cc8).multiplyScalar(0.48)
+  const cache = new Map<number, [number, number, number]>()
+  const o = new THREE.Vector3(), n = new THREE.Vector3(), d = new THREE.Vector3(), l = new THREE.Vector3()
+  const rot = new THREE.Quaternion()
+  function lightAt(o: THREE.Vector3, n: THREE.Vector3, jitter: number): [number, number, number] {
+    let lr = 0, lg = 0, lb = 0
+    q.setFromUnitVectors(up, n)
+    rot.setFromAxisAngle(n, jitter * Math.PI * 2)
+    let open = 0
+    let br = 0, bg = 0, bb = 0
+    const o2 = new THREE.Vector3()
+    for (const dir of DIRS) {
+      d.copy(dir).applyQuaternion(q).applyQuaternion(rot)
+      o2.copy(o).addScaledVector(d, jitter * 0.03)
+      const hit = blocked(o2, d, 1.8)
+      if (hit < 0) open += d.y > -0.1 ? 1 : 0.4
+      else { br += alb[hit * 3]; bg += alb[hit * 3 + 1]; bb += alb[hit * 3 + 2] }
+    }
+    const vis = open / N_RAYS
+    const skyK = vis * (0.55 + 0.45 * Math.max(0, n.y))
+    const gk = vis * Math.max(0, -n.y + 0.3)
+    lr += sky.r * skyK + groundBounce.r * gk
+    lg += sky.g * skyK + groundBounce.g * gk
+    lb += sky.b * skyK + groundBounce.b * gk
+    let direct = 0
+    const ndm = n.dot(moonDir)
+    if (ndm > 0 && blocked(o, moonDir, 9, 0.06) < 0) { lr += moonC.r * ndm; lg += moonC.g * ndm; lb += moonC.b * ndm; direct += ndm * 0.6 }
+    for (const lt of bakeLights) {
+      l.subVectors(lt.p, o)
+      const dist = l.length()
+      if (dist > lt.dist * 1.3) continue
+      l.divideScalar(dist)
+      const ndl = n.dot(l)
+      if (ndl <= 0) continue
+      if (blocked(o, l, dist - 0.12, 0.05) >= 0) continue
+      const fall = Math.pow(Math.max(0, 1 - dist / (lt.dist * 1.3)), 1.6) * lt.power * 1.05
+      lr += lt.c.r * fall * ndl; lg += lt.c.g * fall * ndl; lb += lt.c.b * fall * ndl
+      direct += fall * ndl * 0.5
+    }
+    if (open < N_RAYS) {
+      const k = Math.min(1.2, 0.25 + direct) * 0.3 / N_RAYS
+      lr += br * k * 1.1; lg += bg * k; lb += bb * k * 0.85
+    }
+    return [lr, lg, lb]
+  }
+  let quads = 0
+  for (const m of meshes) {
+    const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute
+    const nor = m.geometry.getAttribute('normal') as THREE.BufferAttribute
+    const col = m.geometry.getAttribute('color') as THREE.BufferAttribute
+    const out = new Float32Array(pos.count * 3)
+    const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld)
+    for (let q4 = 0; q4 < pos.count; q4 += 4) {
+      n.set(nor.getX(q4), nor.getY(q4), nor.getZ(q4)).applyMatrix3(nm).normalize()
+      const face = n.x > 0.5 ? 1 : n.x < -0.5 ? 2 : n.y > 0.5 ? 3 : n.y < -0.5 ? 4 : n.z > 0.5 ? 5 : 6
+      for (let vi = 0; vi < 4; vi++) {
+        // Light at each corner (shared by neighbouring quads), so it interpolates smoothly.
+        o.set(pos.getX(q4 + vi), pos.getY(q4 + vi), pos.getZ(q4 + vi)).applyMatrix4(m.matrixWorld)
+        const gx = Math.round((o.x - X0) * R * 2), gy = Math.round((o.y - Y0) * R * 2), gz = Math.round((o.z - Z0) * R * 2)
+        const key = (gx + 1000 * (gy + 1000 * gz)) * 8 + face
+        let L = cache.get(key)
+        if (!L) {
+          o.set(gx / (R * 2) + X0, gy / (R * 2) + Y0, gz / (R * 2) + Z0).addScaledVector(n, 0.06)
+          L = lightAt(o, n, hash(gx, gy, gz))
+          cache.set(key, L)
+        }
+        const i = (q4 + vi) * 3
+        out[i] = col.getX(q4 + vi) * L[0] * 2.4
+        out[i + 1] = col.getY(q4 + vi) * L[1] * 2.4
+        out[i + 2] = col.getZ(q4 + vi) * L[2] * 2.4
+      }
+      quads++
+    }
+    m.geometry.setAttribute('color', new THREE.BufferAttribute(out, 3))
+    m.material = bakedMat
+    m.castShadow = false
+    m.receiveShadow = false
+  }
+  // Characters keep their moon shadows on a catcher over the street.
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(15, 3.4), new THREE.ShadowMaterial({ opacity: 0.45 }))
+  catcher.rotation.x = -Math.PI / 2
+  catcher.position.set(0.2, 0.035, 1.1)
+  catcher.receiveShadow = true
+  scene.add(catcher)
+  console.log(`bake: ${quads} quads, ${cache.size} light samples, ${((performance.now() - t0) / 1000).toFixed(1)} s`)
+}
+const bakedMat = new THREE.MeshBasicMaterial({ vertexColors: true })
+
+if (BAKE) bake()
 
 // --- Camera --------------------------------------------------------------------------------------
 const pitch = (24 * Math.PI) / 180

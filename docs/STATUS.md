@@ -391,7 +391,7 @@ Branch `agent/claude-hero-stories`.
 
 ### 2026-12-10 21:50 — architecture guide v2 (claude)
 - docs/ART-STYLE.md "Buildings and environment" rewritten from George's 19:40-20:05 notes and five voxel references: rugged unevenness from age, damage and accretion instead of a uniform lean; trees and vines only out of stonework (no grass); water and quay; bigger, wider buildings; urban-fantasy accents (golem stone and rune light, brass steam, visitors' architecture) layered in by building upgrades; foreground at character density (64 to 80 per unit); depth-blurred far layers; what a phone can't do.
-- Studies: docs/art/arch-studies.png, arch-phone.png, arch-ruin.png from docs/art/arch-studies.ts (mock, ~2.7M triangles at res 64 before greedy merging). Awaiting George's reaction before the street layout uses it.
+- Studies: docs/art/arch-*.png from docs/art/arch-studies.ts. v2 (21:09-22:30, George asked for more detail and okayed baking): res 80, clutter kit per building, baked sky occlusion + one bounce + shadowed lamp and moon light in vertex colours (~8 s bake, ~4.4M triangles before greedy merging). Awaiting George's reaction before the street layout uses it.
 ## 2026-12-10 — Dungeon monsters: sculpted chapel set
 - Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
 - Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.

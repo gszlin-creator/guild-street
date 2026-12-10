@@ -113,8 +113,8 @@ vines out of stonework, never grass; buildings get bigger and wider; and the cit
 medieval.
 
 **References.** Our studies: `docs/art/arch-studies.png` (three buildings, barge and quay at character
-density, with a goblin and a human), `docs/art/arch-phone.png` (the same at phone framing),
-`docs/art/arch-ruin.png` (close-up). The mock is `docs/art/arch-studies.ts` (`?view=street|phone|ruin`,
+density with clutter and baked light, a goblin and a human for scale), `docs/art/arch-phone.png` (phone
+framing), and close-ups `arch-port.png`, `arch-ruin.png`, `arch-stack.png`. The mock is `docs/art/arch-studies.ts` (`?view=street|phone|ruin`,
 `&res=`). Older street, dungeon and gate studies are `env-*.png` from `town-sculpt.ts`; their lean is
 superseded. George's five voxel references live in project files, not the repo (they are other artists'
 work), and stand for:
@@ -224,10 +224,45 @@ Each upgrade adds at most one accent. At levels 2 and 3, repairs and brass (a pi
 arrive. Levels 4 and 5 bring add-ons in a visitor's style, and later a whole storey. Accents stay at most
 about a fifth of a facade. Regional variants (desert, eastern, cathedral city) come later, with the world sheet.
 
+### Clutter: dense, but each piece earns its place
+
+George likes clutter (21:10): "as much as you can without being overpowering". It is also where regional
+styles will show later, so build it as a kit per style, not as one-offs.
+
+- **Every building carries 8 to 15 small things** on its face: window boxes with trailing plants and a few
+  flowers, shutters (one hanging askew), sills and lintels, a door hood, steps, potted plants, a hanging basket,
+  a wall lantern, a hanging sign, herbs drying, a balcony or terrace with railing and pots, laundry, a pulley
+  with a crate, a bird cage, chimes, a cat. Roofs get a second chimney, a weathervane, steam from a flue.
+- **The street and quay** get sacks, barrels and crates in clusters by doors, rope coils, buckets, baskets of
+  fish, an oar, a lobster pot, a handcart, a ladder into the water, mooring rings, fallen leaves under trees.
+- **Keep it readable.** Clutter hugs walls, doorways and the quay edge, and leaves the walking line and the
+  heroes' stations clear. Windows stay visible; at most one big item (cart, stall) per building front.
+- **Style kits.** The western-port kit is the default (clay pots, iron lanterns, painted boards). A visitor's
+  kit swaps the same slots: an eastern room brings paper lanterns, glazed pots, a striped awning stall, chimes.
+  Later regions (desert, cathedral city) fill the same slots with their own pieces.
+
+### Baked lighting
+
+The references are path-traced. Live path tracing is not practical on a phone, but the buildings never move,
+so their light can be computed once and stored (George approved baking at 21:12; aesthetics and believability
+first, within phone limits).
+
+- **Baked into each building's vertex colours (HDR):** sky visibility from 20 hemisphere rays per corner
+  (soft occlusion in every crevice), one bounce of coloured light from what those rays hit (warm wood and clay
+  bleed onto stone), the moon with a ray-traced shadow, and every lamp and window light with its own shadow ray.
+  Light is computed per corner, so it interpolates smoothly across faces.
+- **Live on top:** characters (toon-lit by the same lamps and moon, with moon shadows on a catcher over the
+  street), glow voxels, flicker, bloom and depth blur. Flicker modulates the baked lamp term per lamp.
+- **Cost:** the study street (2M faces) bakes in about 8 s on one desktop core. In the game, bake per
+  building look when the look first appears (in a worker), cache it, and re-bake neighbours only when a
+  building upgrades.
+- **Limits:** a moving light does not bounce; heroes don't pick up bounced colour from walls (a light probe can
+  fake that); fine shadow detail is limited by the bake grid (20 cells per unit).
+
 ### Voxel density by depth
 
-- **Front row (street-front buildings, props, street floor, boats)**: 64 to 80 voxels per unit, the same as
-  the characters (about 82). The studies use 64. Below about 50 the setts and vines turn to mush next to a hero.
+- **Front row (street-front buildings, props, street floor, boats)**: 80 voxels per unit, the same as
+  the characters (about 82). 64 is the floor. Below about 50 the setts and vines turn to mush next to a hero.
 - **Mid row (directly behind the street)**: 24 to 32, haze 0.4.
 - **Far rows**: 14 to 18, haze 0.6. **Massive distant building**: 4, haze 0.72.
 - **Depth blur.** Far layers render into a quarter-size target and are blurred up behind the street (the game's
@@ -242,13 +277,14 @@ The references are path-traced offline. In real time on a phone:
 
 - **We keep**: the shapes, materials, layering, warm and cool light, emissive windows and runes, soft shadows
   from one moon light, a few flickering point lights, depth blur and bloom.
-- **We fake**: bounce light (baked cavity darkening and a warm hemisphere), reflections (glow streaks on the
+- **We bake**: sky occlusion, one bounce and shadowed lamp light (see Baked lighting)
+- **We fake**, reflections (glow streaks on the
   water, not mirrors), atmospheric scattering (haze and fog colour), and foliage translucency (lighter tops).
 - **We lose**: true global illumination, soft contact shadows everywhere, glossy reflections, and per-leaf
   detail at a distance.
-- **Cost.** At 64 per unit the studies are about 2.7M triangles for a full street plate, because every exposed
-  voxel face is its own quad with its own colour. The street camera never sees faces pointing down or away,
-  so those are skipped (already a third fewer). For the game the plan is: greedy-merge faces with a colour
+- **Cost.** At 80 per unit with clutter the study plate is about 4.4M triangles, because every exposed voxel
+  face is its own quad with its own colour (and the bake gives every corner its own light). The street camera
+  never sees faces pointing down or away, so those are skipped (already a third fewer). For the game the plan is: greedy-merge faces with a colour
   texture per part (expected 5 to 10 times fewer triangles), build each building once per look and cache it,
   and voxelise off the main thread. That needs measuring on a phone before the street switches over.
 
