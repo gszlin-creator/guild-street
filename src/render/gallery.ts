@@ -16,7 +16,7 @@ import { GEAR_SLOTS, gearForSlot, tierOf, type ItemId } from '../data/items'
 import { SPECIES_IDS } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
-import { makeFigure, type Figure } from './figures'
+import { makeFigure, type Figure, type PoseKind } from './figures'
 
 /**
  * A line-up of every species in one tier of kit, for checking the models.
@@ -120,6 +120,8 @@ export function startGallery(root: HTMLElement): void {
     phase += dt * 1000 * RENDER.hero.walkRate
     for (const [i, figure] of figures.entries()) {
       figure.setStep(phase + i, pose === 'walk')
+      if (pose !== 'walk') figure.setPose(pose as PoseKind, ((now / 1000 + i * 0.15) % 1.6) / 1.6)
+      figure.setGlow(now / 1000)
       if (spin) figure.root.rotation.y = Math.sin(now / 1600 + i) * 0.9
       else figure.root.rotation.y = 0.45
     }

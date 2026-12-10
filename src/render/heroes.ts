@@ -2,12 +2,16 @@ import type { Group } from 'three'
 import type { GameState, Hero } from '../sim/types'
 import { PLOTS } from './buildings'
 import { RENDER } from './config'
-import { makeFigure, type Figure } from './figures'
+import { makeFigure, type Figure, type PoseKind } from './figures'
 
 export interface HeroActor {
   figure: Figure
   key: string
   phase: number
+  /** Milliseconds since this actor was made; drives poses and glow. */
+  clock: number
+  wasAway: boolean
+  cheerUntil: number
 }
 
 export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: GameState, dt: number): void {
@@ -31,7 +35,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
         classId: hero.classId,
       })
       host.add(figure.root)
-      actor = { figure, key, phase: hero.seed }
+      actor = { figure, key, phase: hero.seed, clock: 0, wasAway: hero.status === 'away', cheerUntil: 0 }
       actors.set(hero.id, actor)
     }
     const spot = placeHero(hero, state, tavern, gate)
@@ -41,12 +45,28 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
     actor.phase += dt * (spot.moving ? RENDER.hero.walkRate : RENDER.hero.idleRate)
     actor.figure.setStep(actor.phase, spot.moving)
     actor.figure.setCarry(spot.carry)
+    actor.clock += dt
+    const away = hero.status === 'away'
+    if (actor.wasAway && !away) actor.cheerUntil = actor.clock + RENDER.hero.cheerMs
+    actor.wasAway = away
+    actor.figure.setPose(...homePose(actor, hero.seed, spot.moving))
+    actor.figure.setGlow(actor.clock / 1000)
   }
   for (const [id, actor] of actors) {
     if (seen.has(id)) continue
     host.remove(actor.figure.root)
     actors.delete(id)
   }
+}
+
+/** At home, heroes cheer when they get back and now and then practise a swing. */
+function homePose(actor: HeroActor, seed: number, moving: boolean): [PoseKind, number] {
+  if (moving) return ['none', 0]
+  const spec = RENDER.hero
+  if (actor.clock < actor.cheerUntil) return ['cheer', 1 - (actor.cheerUntil - actor.clock) / spec.cheerMs]
+  const cycle = (actor.clock + (seed % 997) * 13) % spec.spar.everyMs
+  if (cycle < spec.spar.swingMs) return ['attack', cycle / spec.spar.swingMs]
+  return ['none', 0]
 }
 
 function placeHero(

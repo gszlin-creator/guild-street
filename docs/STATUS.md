@@ -129,3 +129,10 @@ Overnight UI work, branch `agent/claude-ui-theme`.
 - `?gallery` shows all six species in a tier of kit (`&tier=0..5`, `&spin=0`). `scripts/gallery.mjs` screenshots it.
 
 Open: art polish per species (badger face, frog helms), attack and cheer poses, glow pulse on tier 5.
+
+### 2026-12-10 (poses)
+
+- `Figure.setPose(kind, t)` in `src/render/figures.ts`: `attack` (overhead wind-up and chop), `hit` (recoil), `block` (shield up), `cheer` (arms up, a hop). Call it after `setStep`; `t` runs 0 to 1. `poseAngles` is exported for anyone who wants the raw angles.
+- `Figure.setGlow(seconds)` pulses the glowing kit (tier 4 ruby, tier 5 pearl).
+- On the street, heroes cheer for two seconds when they get home, and practise a swing every nine seconds or so while at home (`RENDER.hero.cheerMs`, `RENDER.hero.spar`).
+- `?gallery&pose=attack` (or `hit`, `block`, `cheer`) loops a pose; `GALLERY_POSE=attack node scripts/gallery.mjs`.
