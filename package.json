@@ -10,7 +10,8 @@
     "test": "vitest run",
     "lint": "eslint src",
     "playtest": "npm run build && node scripts/playtest.mjs",
-    "sim:traits": "vite-node scripts/sim-traits.ts"
+    "sim:traits": "vite-node scripts/sim-traits.ts",
+    "sim:progress": "vite-node scripts/sim-progress.ts"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",
