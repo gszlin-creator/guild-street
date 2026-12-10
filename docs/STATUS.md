@@ -315,6 +315,9 @@ George asked for more iterations: pixel text, more clarity, colour by function o
 - `.short` layout under 760px tall (iPhone Duo cover, phones sideways): tighter HUD and tab bar, sheet up to 46%, dungeon panel starts folded unless the player chose otherwise (`dungeon.ts` default only).
 - `.wide` layout simplified: menus in a fixed 320–460px column, tab bar the full width of that column (it was squeezed to icons on the Fold 8 Ultra inner screen). The separate `.fold` gutter layout is gone.
 - Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is still tavern + book.
+- Panel frame, title bar, headings and warnings use the theme tokens (`--card-bg`, `--bar-bg`, `--c-head`, `--c-warn`) and the font vars, so the Slate theme and Pixelify font reach it. `scripts/viewports.mjs` passes.
+- Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is tavern + pixel titles (George chose it 2026-12-10).
+
 
 ### 2026-12-10 (hero stories, phase 3)
 
