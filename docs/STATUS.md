@@ -100,3 +100,24 @@ Next: buildings, using George's references (warm golden-hour voxel town, clay ti
 - Goblin made uglier (hooked nose, tusks, uneven yellow eyes, warts, notched ears) and lankier (head about a third of the height), per George.
 
 Open: the forge fire is dimmed by day along with the windows (one glow mesh per model); the empty-plot stake is still procedural; the procedural `buildings.ts` models are now only a fallback.
+
+### 2026-12-10 (kit system, overnight thread)
+
+George asked for equipment, five tiers for every race with models and animations, and gameplay improvements, iterated overnight and merged in small steps.
+
+- Kit system: four slots (weapon, armour, helm, off-hand) and five tiers (scrap, iron, cellar-steel, crown, drowned). New materials gloomsteel and drowned pearl on floors 6 to 8. Floor drops, salvage at the forge, a set bonus, and auto-kit on return. Logic in `src/sim/gear.ts` with tests in `gear.test.ts`; the kit panel is `src/ui/kit.ts`. `Dress the goblin` now steps the first hero through full sets of tiers 1 to 5.
+- Save stays version 1: `repair` gives old heroes empty `helm` and `offhand` and turns `autoKit` on.
+- `scripts/playtest.mjs` takes `PLAYTEST_CHROME` (a local Chromium path) and has a new Kit panel step.
+
+Next on this thread: voxel heroes for the other five species, race-styled gear per tier, attack and cheer poses, then auto-delve.
+
+### 2026-12-10 (UI pass 1: theme and HUD)
+
+Overnight UI work, branch `agent/claude-ui-theme`.
+
+- `styles.css` rewritten in a warm tavern style to match the lit voxels: dark wood panels with brass trim, parchment for notes, goals and modals, hard 2–3px bevels and small radii instead of soft glass. Old CSS variable names kept; new ones are `--wood*`, `--brass*`, `--parchment*`, `--edge`.
+- Fonts bundled with Vite (no external requests): Alegreya SC for titles and buttons, Alegreya Sans for body. `@fontsource/*` latin subsets only.
+- HUD is one row: clock with weather icon, one goal chip (the first unfinished goal, tap to open all three), gold with a coin. Graphics and Debug are 44px icon buttons under the gold.
+- `.dungeon-dock` (`data-testid="dungeon-dock"`) sits under the HUD for the live dungeon panel; the dungeon thread owns its contents and `src/ui/dungeon.css`.
+- The bottom sheet is a solid panel with a grip. Tapping the grip, or the active tab again, lowers it to show the whole street. The sheet title is drawn once by `fillSheet`, above coach and flare cards.
+- Playtest drags the street at 45% height (was 55%), because the sheet is now opaque.

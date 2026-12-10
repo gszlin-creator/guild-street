@@ -1,23 +1,15 @@
 /* Live dungeon window. Owned by src/ui/dungeon.ts. Frame colours follow the UI vars, with fallbacks. */
 
-.dungeon-dock {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: var(--dungeon-top, 116px);
-  z-index: 5;
-  pointer-events: none;
-}
 .dungeon-dock[hidden] { display: none; }
 
 .dungeon-panel {
   pointer-events: auto;
   max-width: 560px;
   margin: 0 auto;
-  border: 2px solid var(--brass, var(--line, #c9a45e));
-  border-radius: 12px;
-  background: var(--panel, rgba(14, 22, 38, 0.9));
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--edge, #0f0805);
+  border-radius: var(--radius, 6px);
+  background: var(--grain, none), linear-gradient(#3a2416, #2c1b10);
+  box-shadow: var(--bevel, none), var(--trim, none), var(--drop, none);
   overflow: hidden;
 }
 .dungeon-panel[hidden] { display: none; }
@@ -31,12 +23,13 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
-  padding: 4px 10px;
+  min-height: 30px;
+  padding: 3px 10px;
   border: 0;
-  background: linear-gradient(180deg, var(--wood, #4a3324), #2e2016);
-  color: var(--parchment, var(--amber-2, #f3d7a4));
-  font-size: 13px;
+  background: transparent;
+  color: var(--parchment, #f2dfb4);
+  font-family: var(--font-title, serif);
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: left;
@@ -50,16 +43,18 @@
 }
 .dungeon-wave {
   font-variant-numeric: tabular-nums;
-  color: var(--amber, #e8a54b);
+  color: var(--brass, #e2a94b);
 }
 .dungeon-chevron { width: 12px; text-align: center; }
 
 .dungeon-view {
   position: relative;
-  aspect-ratio: 2 / 1;
-  max-height: 30vh;
+  aspect-ratio: 2.4 / 1;
+  max-height: 24vh;
   width: 100%;
   background: #0a1416;
+  border-top: 2px solid var(--edge, #0f0805);
+  box-shadow: inset 0 0 0 1px var(--brass-lo, #8f5722);
 }
 .dungeon-panel.collapsed .dungeon-view { display: none; }
 .street-pane .dungeon-view canvas.dungeon-canvas {

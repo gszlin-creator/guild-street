@@ -1,7 +1,7 @@
 import { BUILDINGS, STREET_ORDER, type BuildingId } from '../data/buildings'
 import { CLASSES } from '../data/classes'
 import { DUNGEON } from '../data/dungeon'
-import { ITEMS, RECIPES, type ItemId } from '../data/items'
+import { ITEMS, RECIPES, TIER_NAMES, isGear, type ItemId, type Tier } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { SPECIES } from '../data/species'
 import { INJURIES, QUIRKS } from '../data/traits'
@@ -12,11 +12,11 @@ import {
   dismissBell,
   craft,
   dismissLevels,
-  equip,
   hire,
   nudgePrice,
   retire,
   sell,
+  salvage,
   sendParty,
   setStanding,
   upgradeBuilding,
@@ -28,6 +28,7 @@ import { RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
+  canCraft,
   goalStrip,
   guildTitle,
   partyCap,
@@ -38,11 +39,11 @@ import {
   sellPrice,
   upgradeQuote,
 } from '../sim/derive'
-import { isNight } from '../sim/time'
 import type { GameState, Hero, Party } from '../sim/types'
 import { btn, el } from './dom'
 import { coins } from './format'
-import { svg, weatherIcon } from './icons'
+import { kitPanel } from './kit'
+import { svg } from './icons'
 
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
 
@@ -66,24 +67,50 @@ export interface Ui {
 export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) => void, pick: (id: BuildingId) => void): void {
   host.replaceChildren()
   const goals = goalStrip(state)
-  for (const goal of [goals.today, goals.season, goals.dungeon]) {
-    const button = el('button', 'goal')
+  const all = [goals.today, goals.season, goals.dungeon]
+  const lead = all.find((goal) => goal.progress < goal.target) ?? all[0]
+  const open = host.classList.contains('open')
+  const chip = el('button', 'goal-chip')
+  chip.type = 'button'
+  chip.dataset.testid = 'goal-chip'
+  chip.setAttribute('aria-expanded', String(open))
+  chip.append(el('span', 'kicker', lead.kicker), el('span', 'label', lead.label), goalBar(lead), svg('chevron', 'chev'))
+  chip.addEventListener('click', () => {
+    host.classList.toggle('open')
+    paintGoals(host, state, go, pick)
+  })
+  host.append(chip)
+  if (!open) return
+  const list = el('div', 'goal-list')
+  for (const goal of all) {
+    const button = el('button', goal.progress >= goal.target ? 'goal done' : 'goal')
     button.type = 'button'
-    button.append(el('span', 'kicker', goal.kicker), el('span', 'label', goal.label), el('span', 'count', `${goal.progress}/${goal.target}`))
+    button.append(el('span', 'kicker', goal.kicker), el('span', 'label', goal.label), el('span', 'count', `${goal.progress}/${goal.target}`), goalBar(goal))
     button.addEventListener('click', () => {
+      host.classList.remove('open')
       if (goal.kicker === 'Today' && goal.label.includes('forge')) {
         pick('forge')
         go('street')
       } else if (goal.kicker === 'Season') go('heroes')
       else go('expeditions')
     })
-    host.append(button)
+    list.append(button)
   }
+  host.append(list)
+}
+
+function goalBar(goal: { progress: number; target: number }): HTMLElement {
+  const bar = el('span', 'goal-bar')
+  const fill = el('span')
+  fill.style.width = `${Math.min(100, (goal.progress / Math.max(1, goal.target)) * 100)}%`
+  bar.append(fill)
+  return bar
 }
 
 export function fillSheet(host: HTMLElement, ui: Ui): void {
   const scroll = host.scrollTop
   host.replaceChildren()
+  host.append(head(ui.state, SHEET_TITLES[ui.tab]))
   if (ui.error) host.append(el('p', 'error', ui.error))
   const pin = pinnedFlares(ui)
   if (pin) host.append(pin)
@@ -101,13 +128,17 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   host.scrollTop = scroll
 }
 
-function head(state: GameState, title: string): HTMLElement {
+const SHEET_TITLES: Record<Tab, string> = {
+  street: 'Street',
+  heroes: 'Heroes',
+  expeditions: 'Expeditions',
+  stock: 'Stockroom',
+  ledger: 'Ledger',
+}
+
+function head(_state: GameState, title: string): HTMLElement {
   const row = el('div', 'sheet-head')
-  row.append(weatherIcon(state.weather, isNight(state.timeMs)))
   row.append(el('h1', '', title))
-  row.append(el('div', 'gold-inline', coins(state.gold)))
-  const gold = row.querySelector('.gold-inline')
-  gold?.setAttribute('data-gold', '')
   return row
 }
 
@@ -145,14 +176,13 @@ function coachCard(ui: Ui): HTMLElement | null {
     run = () => { ui.pickBuilding('forge'); ui.go('street') }
   }
   if (!text) return null
-  const card = el('div', 'card')
+  const card = el('div', 'card note')
   card.append(el('p', '', text))
   if (label && run) card.append(btn(label, '', () => run?.()))
   return card
 }
 
 function streetSheet(host: HTMLElement, ui: Ui): void {
-  host.append(head(ui.state, 'STREET'))
   const def = BUILDINGS[ui.building]
   const card = el('div', 'card')
   card.append(el('h2', '', ui.building === 'guild' && ui.state.innName ? ui.state.innName : def.name))
@@ -188,7 +218,7 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
     const text = el('span')
     text.append(el('strong', '', name), el('span', 'dim', note))
     row.append(text)
-    if (id === ui.building) row.style.boxShadow = 'inset 0 0 0 1px #e4a54b'
+    if (id === ui.building) row.classList.add('on')
     row.addEventListener('click', () => ui.pickBuilding(id))
     list.append(row)
   }
@@ -252,15 +282,26 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
   if (state.buildings.forge.upgradingTo && state.buildings.forge.level < 1) {
     card.append(el('p', '', 'Scaffolding is up. The first fire is on its way.'))
   }
-  for (const recipe of RECIPES) {
-    const cost = recipeCost(state, recipe)
-    const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
-    const locked = state.buildings.forge.level < recipe.forge
-    const row = el('div', 'row')
-    row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
-    row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), locked))
-    card.append(row)
-    if (locked) card.append(el('p', 'dim', `Needs forge level ${recipe.forge}.`))
+  // Recipes come in tiers. Show every tier the forge can make, and name the next one.
+  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort()
+  for (const tier of tiers) {
+    const group = RECIPES.filter((r) => (ITEMS[r.item].tier ?? 1) === tier)
+    const forgeOk = group.every((r) => state.buildings.forge.level >= r.forge)
+    const crownOk = group.every((r) => !r.crown || state.loreCrown)
+    card.append(el('div', 'kit-tier', `${TIER_NAMES[tier as Tier]} kit`))
+    if (!forgeOk || !crownOk) {
+      const need = !forgeOk ? `Needs forge level ${Math.max(...group.map((r) => r.forge))}.` : 'Needs the rusted crown in the hall.'
+      card.append(el('p', 'dim', need))
+      break
+    }
+    for (const recipe of group) {
+      const cost = recipeCost(state, recipe)
+      const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
+      const row = el('div', 'row')
+      row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
+      row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), !canCraft(state, recipe)))
+      card.append(row)
+    }
   }
   if (state.stats.crafts >= 5) card.append(el('p', 'dim', 'The smith wastes less ore now.'))
 }
@@ -306,7 +347,6 @@ function gateBody(card: HTMLElement, ui: Ui): void {
 }
 
 function heroSheet(host: HTMLElement, ui: Ui): void {
-  host.append(head(ui.state, 'HEROES'))
   const hero = ui.state.heroes.find((h) => h.id === ui.heroId && h.status !== 'retired')
   if (hero) {
     profile(host, ui, hero)
@@ -317,6 +357,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
   for (const one of alive) {
     const row = el('button', 'list-btn')
     row.type = 'button'
+    row.dataset.testid = 'hero-row'
     row.append(stamp(one, false, 48))
     const text = el('span')
     const where = one.status === 'away' ? 'In the Cellars' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
@@ -350,18 +391,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(el('p', 'dim', `${SPECIES[hero.species].name}. ${SPECIES[hero.species].about}`))
   card.append(el('p', 'dim', ARCHETYPES[hero.archetype].dungeon))
 
-  const grid = el('div', 'statgrid')
-  const stats = el('div')
-  stats.append(stat('sword', hero.strike + (hero.weapon ? ITEMS[hero.weapon].strike : 0)))
-  stats.append(stat('shield', hero.guard + (hero.armour ? ITEMS[hero.armour].guard : 0)))
-  stats.append(stat('heart', hero.heart))
-  stats.append(stat('boot', hero.grit))
-  const slots = el('div', 'slots')
-  slots.append(slot(hero.weapon ? ITEMS[hero.weapon].name : 'No blade'))
-  slots.append(slot(hero.armour ? ITEMS[hero.armour].name : 'No coat'))
-  slots.append(slot(ui.state.stock.tonic > 0 ? 'Bitter tonic' : 'No tonic'))
-  grid.append(stats, slots)
-  card.append(grid)
+  kitPanel(card, ui, hero)
 
   const pills = el('div', 'pills')
   for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill', name.toUpperCase()))
@@ -376,10 +406,6 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     card.append(ul)
   } else card.append(el('p', 'dim', 'No stories yet. The Cellars will write some.'))
 
-  const gear = (Object.keys(ITEMS) as ItemId[]).filter((id) => (ITEMS[id].kind === 'weapon' || ITEMS[id].kind === 'armour') && ui.state.stock[id] > 0)
-  for (const id of gear) {
-    card.append(btn(`Equip ${ITEMS[id].name}`, 'ghost small', () => ui.act(equip(ui.state, hero.id, id)), hero.status !== 'home'))
-  }
   if (hero.status === 'home' && (hero.level >= 4 || hero.injuries.length >= 2)) {
     card.append(btn('Retire to the hall', 'ghost', () => ui.act(retire(ui.state, hero.id))))
   }
@@ -388,18 +414,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   host.append(card)
 }
 
-function stat(icon: string, value: number): HTMLElement {
-  const row = el('div', 'stat')
-  row.append(svg(icon, 'mark'), el('span', '', String(value)))
-  return row
-}
-
-function slot(text: string): HTMLElement {
-  return el('div', 'slot', text)
-}
-
 function expeditionSheet(host: HTMLElement, ui: Ui): void {
-  host.append(head(ui.state, 'EXPEDITIONS'))
   if (!ui.state.parties.length) host.append(el('p', 'muted', 'The board is empty. The Cellars are not.'))
   for (const party of ui.state.parties) host.append(partyCard(ui, party))
   sendForm(host, ui)
@@ -576,7 +591,6 @@ function sendForm(host: HTMLElement, ui: Ui): void {
 }
 
 function stockSheet(host: HTMLElement, ui: Ui): void {
-  host.append(head(ui.state, 'STOCKROOM'))
   const card = el('div', 'card')
   let any = false
   for (const id of Object.keys(ITEMS) as ItemId[]) {
@@ -586,6 +600,7 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
     const row = el('div', 'row')
     row.append(el('span', '', `${item.name} × ${ui.state.stock[id]}`))
     if (item.sell) row.append(btn(`Sell ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
+    if (isGear(id) && ui.state.buildings.forge.level >= 1) row.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
     card.append(row)
     card.append(el('p', 'dim', item.blurb))
   }
@@ -594,7 +609,6 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
 }
 
 function ledgerSheet(host: HTMLElement, ui: Ui): void {
-  host.append(head(ui.state, 'LEDGER'))
   const card = el('div', 'card')
   if (!ui.state.ledger.length) card.append(el('p', 'muted', 'Nothing written yet.'))
   for (const entry of ui.state.ledger.slice(0, 40)) {

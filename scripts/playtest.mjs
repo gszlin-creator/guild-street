@@ -40,6 +40,7 @@ const STEPS = [
   ['night', 'Night'],
   ['noon', 'Noon'],
   ['dress', 'Dressed'],
+  ['kit', 'Kit panel'],
 ]
 
 function allowed(url) {
@@ -144,7 +145,7 @@ async function drag(page, direction) {
   const canvas = page.locator('[data-testid="street-canvas"]')
   const box = await canvas.boundingBox()
   if (!box) throw new Error('street canvas has no box')
-  const y = box.y + box.height * 0.55
+  const y = box.y + box.height * 0.45
   const from = direction === 'left' ? box.x + box.width * 0.78 : box.x + box.width * 0.22
   const to = direction === 'left' ? box.x + box.width * 0.22 : box.x + box.width * 0.78
   await page.mouse.move(from, y)
@@ -260,6 +261,14 @@ async function runMode(browser, origin, mode, results) {
         return Number(canvas?.getAttribute('data-frames') || '0') > 0
       })
       return shot(page, `${mode}-07-dress.png`)
+    })
+
+    await record('kit', 'Kit panel', async () => {
+      await page.locator('[data-testid="tab-heroes"]').click()
+      await page.locator('[data-testid="hero-row"]').first().click()
+      await page.locator('[data-testid="kit-weapon"]').waitFor()
+      await page.locator('[data-testid="kit-weapon"]').scrollIntoViewIfNeeded()
+      return shot(page, `${mode}-08-kit.png`)
     })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
@@ -378,6 +387,8 @@ async function main() {
   try {
     await waitForServer(origin, preview)
     browser = await chromium.launch({
+      // PLAYTEST_CHROME points at a local Chromium when Playwright's own download is not reachable.
+      executablePath: process.env.PLAYTEST_CHROME || undefined,
       args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
     })
     for (const mode of ['2d', '3d']) {

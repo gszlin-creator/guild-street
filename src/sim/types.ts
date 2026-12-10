@@ -32,6 +32,8 @@ export interface Hero {
   voice: string
   weapon: ItemId | null
   armour: ItemId | null
+  helm: ItemId | null
+  offhand: ItemId | null
   status: 'home' | 'away' | 'dead' | 'retired'
   restUntil: number
   record: { clears: number; retreats: number; firstDoor: number }
@@ -161,6 +163,8 @@ export interface GameState {
     forgeStarted: boolean
     returnedOnce: boolean
     notifyFlares: boolean
+    /** Heroes coming home pick up better kit from the stockroom on their own. */
+    autoKit: boolean
   }
 }
 

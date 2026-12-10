@@ -30,9 +30,9 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   smuggler: { id: 'smuggler', name: 'Drowned smuggler', file: 'monsters/smuggler.vox', gait: 'stride', scale: 1, toughness: 1.6, blurb: 'Still guarding a cargo nobody came for.' },
   mimic: { id: 'mimic', name: 'Crate mimic', file: 'monsters/mimic.vox', gait: 'lurk', scale: 1, toughness: 1.8, blurb: 'Stamped FRAGILE. It is not.' },
   eel: { id: 'eel', name: 'Sump eel', file: 'monsters/eel.vox', gait: 'sway', scale: 1, toughness: 1.5, blurb: 'Comes up through the drains when the lamps go by.' },
-  king: { id: 'king', name: 'The Cellar King', file: 'monsters/king.vox', gait: 'loom', scale: 1.15, toughness: 5, blurb: 'A bloated rat-thing in a rusted crown.' },
+  king: { id: 'king', name: 'The Cellar King', file: 'monsters/king.vox', gait: 'loom', scale: 1.5, toughness: 5, blurb: 'A bloated rat-thing in a rusted crown.' },
   wisp: { id: 'wisp', name: 'Lamp wisp', file: 'monsters/wisp.vox', gait: 'float', scale: 1, toughness: 1.2, hover: 0.35, blurb: 'A lantern that went down with its keeper.' },
-  warden: { id: 'warden', name: 'Gate warden', file: 'monsters/warden.vox', gait: 'loom', scale: 1.05, toughness: 3, blurb: 'Empty armour that still knows its post.' },
+  warden: { id: 'warden', name: 'Gate warden', file: 'monsters/warden.vox', gait: 'loom', scale: 1.25, toughness: 3, blurb: 'Empty armour that still knows its post.' },
 }
 
 /** One fight on a floor: who stands in the corridor. */

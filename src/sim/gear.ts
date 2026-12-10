@@ -1,0 +1,145 @@
+import { GEAR } from '../data/balance'
+import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, isGear, slotOf, tierOf, type GearSlot, type ItemId } from '../data/items'
+import { addItem, qty, takeItem } from './economy'
+import { chance, nextRand, pick } from './rng'
+import type { ActionResult } from './flares'
+import type { GameState, Hero } from './types'
+
+export function worn(hero: Hero, slot: GearSlot): ItemId | null {
+  return hero[slot] ?? null
+}
+
+/** Everything the hero has on, in slot order. */
+export function kitOf(hero: Hero): ItemId[] {
+  return GEAR_SLOTS.map((slot) => worn(hero, slot)).filter((id): id is ItemId => id !== null)
+}
+
+/** The tier every slot shares, or 0 when the kit is mixed or has a gap. */
+export function setTier(hero: Hero): number {
+  const tiers = GEAR_SLOTS.map((slot) => tierOf(worn(hero, slot)))
+  return tiers.every((t) => t > 0 && t === tiers[0]) ? tiers[0] : 0
+}
+
+export function kitStats(hero: Hero): { strike: number; guard: number; heart: number } {
+  let strike = 0
+  let guard = 0
+  let heart = 0
+  for (const id of kitOf(hero)) {
+    strike += ITEMS[id].strike
+    guard += ITEMS[id].guard
+    heart += ITEMS[id].heart ?? 0
+  }
+  return { strike, guard, heart }
+}
+
+/** How much deeper the kit lets a hero go, in floors. */
+export function kitReach(hero: Hero): number {
+  let reach = 0
+  for (const slot of GEAR_SLOTS) {
+    const tier = tierOf(worn(hero, slot))
+    if (!tier) continue
+    const [base, per] = slot === 'weapon' || slot === 'armour' ? GEAR.reachMain : GEAR.reachSide
+    reach += base + per * tier
+  }
+  return reach
+}
+
+function wear(state: GameState, hero: Hero, slot: GearSlot, id: ItemId | null): void {
+  const old = worn(hero, slot)
+  if (old) addItem(state, old, 1)
+  hero[slot] = id
+}
+
+export function equip(state: GameState, heroId: string, itemId: ItemId): ActionResult {
+  const hero = state.heroes.find((h) => h.id === heroId)
+  if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home to change kit.' }
+  const slot = slotOf(itemId)
+  if (!slot) return { ok: false, error: 'That is not something to wear.' }
+  if (!takeItem(state, itemId, 1)) return { ok: false, error: 'It is not in the stockroom.' }
+  wear(state, hero, slot, itemId)
+  state.rev++
+  return { ok: true }
+}
+
+export function unequip(state: GameState, heroId: string, slot: GearSlot): ActionResult {
+  const hero = state.heroes.find((h) => h.id === heroId)
+  if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home to change kit.' }
+  if (!worn(hero, slot)) return { ok: false, error: 'Nothing to take off.' }
+  wear(state, hero, slot, null)
+  state.rev++
+  return { ok: true }
+}
+
+/** The best piece in the stockroom for a slot, or null. */
+export function bestInStock(state: GameState, slot: GearSlot): ItemId | null {
+  const options = gearForSlot(slot).filter((id) => qty(state, id) > 0)
+  return options.length ? options[options.length - 1] : null
+}
+
+/**
+ * Hand the best kit in the stockroom to the heroes at home, strongest first.
+ * Only ever an upgrade; the old piece goes back on the shelf.
+ * Returns how many pieces changed hands.
+ */
+export function kitOut(state: GameState, heroIds?: string[]): number {
+  const heroes = state.heroes
+    .filter((h) => h.status === 'home' && (!heroIds || heroIds.includes(h.id)))
+    .sort((a, b) => b.level - a.level || b.xp - a.xp)
+  let changed = 0
+  for (const slot of GEAR_SLOTS) {
+    for (const hero of heroes) {
+      const best = bestInStock(state, slot)
+      if (!best || tierOf(best) <= tierOf(worn(hero, slot))) continue
+      takeItem(state, best, 1)
+      wear(state, hero, slot, best)
+      changed += 1
+    }
+  }
+  if (changed) state.rev++
+  return changed
+}
+
+/** What breaking a piece down returns: half its recipe, at least one ore. */
+export function salvageYield(id: ItemId): Partial<Record<ItemId, number>> {
+  const recipe = RECIPES.find((r) => r.item === id)
+  const out: Partial<Record<ItemId, number>> = {}
+  if (recipe) {
+    for (const [mat, n] of Object.entries(recipe.cost) as [ItemId, number][]) {
+      const back = Math.floor(n * GEAR.salvageKeep)
+      if (back > 0) out[mat] = back
+    }
+  }
+  if (!Object.keys(out).length) out.ore = 1
+  return out
+}
+
+export function salvage(state: GameState, id: ItemId): ActionResult {
+  if (!isGear(id)) return { ok: false, error: 'Only kit can be broken down.' }
+  if (state.buildings.forge.level < 1) return { ok: false, error: 'Light the forge first.' }
+  if (!takeItem(state, id, 1)) return { ok: false, error: 'It is not in the stockroom.' }
+  for (const [mat, n] of Object.entries(salvageYield(id)) as [ItemId, number][]) addItem(state, mat, n)
+  state.rev++
+  return { ok: true }
+}
+
+/** Debug: put the first living hero in the next tier's full set (1 to 5, then round again). */
+export function debugDress(state: GameState): void {
+  const hero = state.heroes.find((h) => h.status !== 'dead' && h.status !== 'retired')
+  if (!hero) return
+  const next = (setTier(hero) % 5) + 1
+  for (const slot of GEAR_SLOTS) hero[slot] = gearForSlot(slot).find((id) => tierOf(id) === next) ?? null
+  state.rev++
+}
+
+/** Maybe a piece of kit turns up on a cleared floor. */
+export function rollKitDrop(state: GameState, floor: number, boss: boolean): ItemId | null {
+  const p = boss ? GEAR.dropBoss : GEAR.dropBase + GEAR.dropPerFloor * floor
+  if (!chance(state, p)) return null
+  const index = Math.min(GEAR.dropTier.length, Math.max(1, floor)) - 1
+  let tier: number = GEAR.dropTier[index]
+  if (floor >= 6 && nextRand(state) < GEAR.dropLucky) tier += 1
+  tier = Math.min(5, tier)
+  const slot = pick(state, GEAR_SLOTS)
+  const options = gearForSlot(slot).filter((id) => tierOf(id) === tier)
+  return options.length ? options[0] : null
+}

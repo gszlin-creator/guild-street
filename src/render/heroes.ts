@@ -17,7 +17,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
   for (const hero of state.heroes) {
     if (hero.status === 'dead' || hero.status === 'retired') continue
     seen.add(hero.id)
-    const key = `${hero.species}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}`
+    const key = `${hero.species}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
     let actor = actors.get(hero.id)
     if (!actor || actor.key !== key) {
       if (actor) host.remove(actor.figure.root)
@@ -26,6 +26,8 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
         seed: hero.seed,
         weapon: hero.weapon,
         armour: hero.armour,
+        helm: hero.helm,
+        offhand: hero.offhand,
         classId: hero.classId,
       })
       host.add(figure.root)

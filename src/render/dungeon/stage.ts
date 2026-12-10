@@ -251,7 +251,7 @@ export class DungeonStage {
         lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
-        if (strike > 0.5 && this.lastPeak[i] !== peakAt) {
+        if (i < 2 && strike > 0.5 && this.lastPeak[i] !== peakAt) {
           this.lastPeak[i] = peakAt
           this.onHeroHit(i)
         }
@@ -300,7 +300,7 @@ export class DungeonStage {
         hp: foe.hp,
         fallen: foe.fallen,
         strike,
-        hurt: hurtAge < 0.18 ? 1 - hurtAge / 0.18 : 0,
+        hurt: hurtAge < 0.1 ? 1 - hurtAge / 0.1 : 0,
         showBar: beat.mode !== 'walk' || beat.gap < 2.5,
       })
     })

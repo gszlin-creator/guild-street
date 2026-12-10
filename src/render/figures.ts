@@ -15,6 +15,8 @@ export interface FigureSpec {
   seed: number
   weapon: ItemId | null
   armour: ItemId | null
+  helm?: ItemId | null
+  offhand?: ItemId | null
   classId: ClassId
   town?: boolean
 }

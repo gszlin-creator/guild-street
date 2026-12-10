@@ -8,7 +8,7 @@ export const DUNGEON_LOOK = {
   fps: 30,
   clear: 0x0a1416,
   fog: { color: 0x0a1416, near: 7, far: 15 },
-  camera: { fov: 30, x: 0.15, y: 1.55, z: 7.2, lookX: 0.15, lookY: 0.75, lookZ: 0 },
+  camera: { fov: 28, x: 0.1, y: 1.5, z: 7.6, lookX: 0.1, lookY: 0.85, lookZ: 0 },
   hemi: { sky: 0x4a7a88, ground: 0x221812, power: 0.75 },
   key: { color: 0xc8dcff, power: 0.55, x: -2, y: 5, z: 6 },
   lantern: { color: 0xffb060, power: 3, distance: 6, decay: 1.6, y: 1.6 },
@@ -24,7 +24,7 @@ export const DUNGEON_LOOK = {
   waterY: -0.28,
   party: {
     /** Leader's x when the party stands still. */
-    frontX: -0.55,
+    frontX: -0.45,
     spacing: 0.62,
     /** Alternate heroes step forward or back so they do not stand in one file. */
     zigzag: 0.32,
@@ -33,7 +33,7 @@ export const DUNGEON_LOOK = {
   },
   foes: {
     /** Where the front foe stands when it is close enough to fight. */
-    engageX: 0.55,
+    engageX: 0.6,
     spacing: 0.85,
     zigzag: 0.3,
     turn: 0.5,

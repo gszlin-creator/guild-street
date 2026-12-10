@@ -7,7 +7,7 @@ const BAR_GEO = new BoxGeometry(1, 1, 1)
 const BAR_BACK = new MeshBasicMaterial({ color: 0x1a0e0c, toneMapped: false })
 const BAR_FILL = new MeshBasicMaterial({ color: 0xe04a38, toneMapped: false })
 const BAR_BOSS = new MeshBasicMaterial({ color: 0xf0b040, toneMapped: false })
-const WHITE = new Color(0xffffff)
+const FLASH = new Color(0xffd8b0)
 const BLACK = new Color(0x000000)
 
 export interface MonsterPose {
@@ -143,7 +143,7 @@ export function makeMonster(id: MonsterId): Monster {
       }
       // Knocked back a little when hit, and a white flash.
       body.position.z -= p.hurt * 0.12
-      for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? WHITE : BLACK).multiplyScalar(p.hurt * 0.55)
+      for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? FLASH : BLACK).multiplyScalar(p.hurt * 0.3)
       // The fall: tip away from the party, sink, and shrink out.
       const f = p.fallen
       fall.rotation.x = -f * 1.25
