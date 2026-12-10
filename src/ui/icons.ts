@@ -12,6 +12,10 @@ const PATHS: Record<string, string> = {
   sword: '<path d="M6 26 L14 18 L22 8 L24 6 L26 8 L16 18 L8 26z" fill="currentColor"/>',
   shield: '<path d="M16 4l8 3v8c0 6-4 10-8 13-4-3-8-7-8-13V7z" fill="currentColor"/>',
   heart: '<path d="M16 26s-8-5-8-12a5 5 0 0 1 8-3 5 5 0 0 1 8 3c0 7-8 12-8 12z" fill="currentColor"/>',
+  coin: '<circle cx="16" cy="16" r="11" fill="#8a5420"/><circle cx="16" cy="15" r="10" fill="#f2c060"/><circle cx="16" cy="15" r="6.5" fill="none" stroke="#b87a2c" stroke-width="2"/><rect x="14" y="10" width="4" height="10" fill="#b87a2c"/>',
+  eye: '<path d="M3 16c4-6 8-9 13-9s9 3 13 9c-4 6-8 9-13 9S7 22 3 16z" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="12" y="12" width="8" height="8" fill="currentColor"/>',
+  bug: '<rect x="10" y="9" width="12" height="16" fill="currentColor"/><path d="M6 12h4M22 12h4M5 18h5M22 18h5M6 24h4M22 24h4M12 5l2 4M20 5l-2 4" stroke="currentColor" stroke-width="2"/>',
+  chevron: '<path d="M8 12l8 8 8-8" fill="none" stroke="currentColor" stroke-width="3"/>',
   boot: '<path d="M10 6h6v10h6v4H8v-4h2z" fill="currentColor"/>',
 }
 

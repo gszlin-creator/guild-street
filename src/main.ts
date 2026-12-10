@@ -1,3 +1,8 @@
+import '@fontsource/alegreya-sans/latin-500.css'
+import '@fontsource/alegreya-sans/latin-700.css'
+import '@fontsource/alegreya-sans/latin-500-italic.css'
+import '@fontsource/alegreya-sc/latin-700.css'
+import '@fontsource/alegreya-sc/latin-800.css'
 import { start } from './ui/app'
 import './styles.css'
 
