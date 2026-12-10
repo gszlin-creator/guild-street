@@ -266,3 +266,18 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 
 - With two or more parties out, the dungeon panel shows a row of buttons under its title bar, one per party: the party's name and a hint (`F3`, `Stair`, `Home`, or a red `Flare!`). The watched party is the gold one. A party with a flare pulses red when you are watching another. The row stays visible when the panel is folded, and tapping a party opens it. A flared party is picked first only when nothing is chosen yet. `partyHint()` in `src/ui/dungeon.ts`.
 - Speech bubbles: a hero's new line shows over their head in the panel for 4.5 s (`SPEECH_MS`), placed with `DungeonStage.headAt()`. A live flare shows its bark. The panel reads `party.chatter` (the stories thread's log, unique `id`, newest last) when that field exists, with a mark per `kind` (`chatterIcon()`, unknown kinds get a plain quote mark), and falls back to changes in `hero.voice` until then.
+### 2026-12-10 (hero stories proposal)
+
+Branch `agent/claude-hero-stories`. Docs only, no code.
+
+- `docs/HERO-STORIES.md`: proposal for traits as data (effects on channels, rarity budgets, stacking caps, a headless trait harness), about 40 quirks and flaws, 14 injuries, scars, tag-selected lines (about 1,100), run records turned into story beats, bonds, and a four-phase plan. Found along the way: four quirks have no effect, `BARKS.supply`/`support` and `SPECIES_ASIDE` are unused, `hero.grit` is never read, and line picks use the sim RNG. George answered the open questions (see the doc's Decisions).
+
+### 2026-12-10 (hero traits, phase 1)
+
+Branch `agent/claude-hero-stories`.
+
+- Traits as data (`src/data/traits.ts`, `src/sim/traits.ts`, caps in `TRAITS` in `balance.ts`). The four flavour quirks now work; injuries match their text and cost grit; grit scales lasting-hurt chance and floors morale; a third quirk slot opens at level 6. Earn rules use new `hero.record` counters (shallow, traps, hungry, kit, kings), repaired on load.
+- Line picks moved off the sim RNG to `src/sim/textrng.ts`. Supply and support flares use archetype lines; species asides are used.
+- `party.chatter` for the dungeon panel (cap 8, `{ id, at, heroId, text, kind }`).
+- `npm run sim:traits` harness (`src/sim/harness.ts`), plus `src/sim/traits.test.ts`.
+- Open: phase 2 (tagged line library), phase 3 (records, beats, the big catalogue, shrine healing), phase 4 (bonds, light rivalries).

@@ -166,8 +166,9 @@ export function debugDress(state: GameState): void {
 }
 
 /** Maybe a piece of kit turns up on a cleared floor. */
-export function rollKitDrop(state: GameState, floor: number, boss: boolean): ItemId | null {
-  const p = boss ? GEAR.dropBoss : GEAR.dropBase + GEAR.dropPerFloor * floor
+/** mul scales the drop chance (Shiny-eye and the like). */
+export function rollKitDrop(state: GameState, floor: number, boss: boolean, mul = 1): ItemId | null {
+  const p = Math.min(0.95, (boss ? GEAR.dropBoss : GEAR.dropBase + GEAR.dropPerFloor * floor) * mul)
   if (!chance(state, p)) return null
   const index = Math.min(GEAR.dropTier.length, Math.max(1, floor)) - 1
   let tier: number = GEAR.dropTier[index]
