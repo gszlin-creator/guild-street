@@ -45,6 +45,7 @@ import type { GameState, Hero, Order, Party } from '../sim/types'
 import { btn, el } from './dom'
 import { coins } from './format'
 import { kitPanel } from './kit'
+import { bountyBoard } from './bounties'
 import { svg } from './icons'
 
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
@@ -235,6 +236,7 @@ function guildBody(card: HTMLElement, ui: Ui): void {
   if (state.guild.skills.includes('swift')) card.append(el('p', 'dim', 'Swift Errand: paid runners are a little faster.'))
   if (state.guild.skills.includes('rope')) card.append(el('p', 'dim', 'Rope and Lantern: rescues cost less.'))
   card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.`))
+  bountyBoard(card, ui)
   if (state.standing.unlocked) {
     card.append(el('h3', '', 'Standing orders'))
     card.append(el('p', 'dim', 'Routine supply flares can leave on a cart. Extractions still come to you.'))

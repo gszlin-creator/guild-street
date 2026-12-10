@@ -17,6 +17,7 @@ import { emptyRecap, type GameState, type Hero, type Party } from './types'
 export type { ActionResult, FlareChoice }
 export { equip, unequip, kitOut, salvage } from './gear'
 export { setRepeat, cancelOrder } from './orders'
+export { claimBounty } from './bounties'
 export { answerFlare }
 
 export function nameInn(state: GameState, raw: string): ActionResult {

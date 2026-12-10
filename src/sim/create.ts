@@ -49,6 +49,7 @@ export function createGame(seed: number): GameState {
     foodAcc: 0,
     parties: [],
     orders: [],
+    bounties: [],
     ledger: [],
     weather: 'clear',
     standing: { unlocked: false, food: false, potion: false, gear: false },

@@ -114,6 +114,10 @@ Three cards sit on the street.
 
 The guild itself levels from xp (thresholds 24, 60, 120, cap 4). Guild level 2 plus three supply runs unlocks Swift Errand (runners are faster). Guild level 3 plus two extractions unlocks Rope and Lantern (rescues cost less).
 
+## Bounty board
+
+Once the first party is home, the guild card shows three notices on staggered clocks: a quick job (half an hour, real time), one for today (until dawn), and one for the season. Each asks for floors cleared, gold earned, parties home, flares answered, or kit forged, counted from when it was posted. A quick job pays gold. Today's pays gold and one piece of kit; the season's pays more gold and two pieces a tier higher. Kit tier follows the deepest floor reached. Targets are sized from measured rates (about 10 floors and 6 runs an hour per party on Keep delving) in `BOUNTY` in `src/data/balance.ts`. Logic in `src/sim/bounties.ts`.
+
 ## Clock and presentation
 
 The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock, and Ledger. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.

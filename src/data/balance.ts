@@ -150,3 +150,19 @@ export const GEAR = {
   /** Share of the recipe returned when kit is broken down. */
   salvageKeep: 0.5,
 }
+
+/** The bounty board: three notices on staggered clocks, each paying out on claim. */
+export const BOUNTY = {
+  /** A short notice lasts this long, real time. */
+  shortMs: 30 * 60 * 1000,
+  /** Gold for a short notice, before the depth bonus. */
+  shortGold: 10,
+  /** Each floor of depth reached adds this much to every gold reward. */
+  goldPerDepth: 3,
+  dailyGold: 20,
+  seasonGold: 60,
+  /** Real hours of play each clock's target is sized for. */
+  hours: { short: 0.5, daily: 2, season: 10 },
+  /** Share of a clock's measured output a notice asks for. */
+  share: 0.6,
+}

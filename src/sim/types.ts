@@ -95,6 +95,25 @@ export interface Party {
   repeat: boolean
 }
 
+export type BountyClock = 'short' | 'daily' | 'season'
+export type BountyKind = 'floors' | 'flares' | 'gold' | 'runs' | 'crafts'
+
+/** A notice on the guild's bounty board. Progress is the stat now minus `base`. */
+export interface Bounty {
+  id: string
+  clock: BountyClock
+  kind: BountyKind
+  target: number
+  base: number
+  gold: number
+  /** Pieces of kit paid out, at `tier`. */
+  kit: number
+  tier: number
+  expiresAt: number
+  day: number
+  claimed?: boolean
+}
+
 /** A party waiting at home to go back down on its own. */
 export interface Order {
   heroIds: string[]
@@ -138,6 +157,7 @@ export interface GameState {
   foodAcc: number
   parties: Party[]
   orders: Order[]
+  bounties: Bounty[]
   ledger: LedgerEntry[]
   weather: WeatherId
   standing: { unlocked: boolean; food: boolean; potion: boolean; gear: boolean }
