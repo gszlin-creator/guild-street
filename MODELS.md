@@ -22,3 +22,11 @@ python3 scripts/models/build_vox.py
 ```
 
 That writes both the `.vox` and the `.json`. After that, MagicaVoxel is the easier way to nudge a shape.
+
+## Heroes and kit for every species
+
+`python3 scripts/models/build_heroes.py` writes the human, burrowkin, corvi, mirefolk and stonebound heroes into `public/models/heroes/`, and five tiers of race-styled kit for all six species into `public/models/gear/<species>/`: `weapon-<t>`, `shield-<t>`, `helm-<t>`, `chest-<t>`, and `pauldron-<t>` (tier 2 and up). Every hero shares the goblin's skeleton and part boxes, so the walk and the kit line up.
+
+Sockets: `handR` (weapon), `handL` (shield), `head` (the brow, where the helm's lowest voxel sits), `chest` (front of the tunic at belt height), and `shoulderL`/`shoulderR` (pauldrons, they ride the arms). `src/render/modelFiles.ts` `gearFor` picks the files from the hero's species and the tier of each worn item.
+
+To look at them: `npm run build`, then `node scripts/gallery.mjs` (shots in `playtest/gallery/`), or open the site with `?gallery&tier=3`.

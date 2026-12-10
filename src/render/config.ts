@@ -90,6 +90,10 @@ export const RENDER = {
     returnDrop: 0.22,
     dropDepth: 1.3,
     walkRate: 0.01,
+    /** How long a hero cheers on getting home, in ms. */
+    cheerMs: 2200,
+    /** Heroes at home practise a swing now and then. */
+    spar: { everyMs: 9000, swingMs: 1300 },
     idleRate: 0.0025,
     lineGap: 0.18,
     faceIdle: 0.2,
