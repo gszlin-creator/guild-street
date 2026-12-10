@@ -170,7 +170,9 @@ Branch `agent/claude-dungeon-panel`.
 - Monsters: `scripts/models/build_monsters.py` writes `public/models/monsters/*.vox` at hero density with `parts` for animation: bilge rat, cask slime, drowned smuggler, crate mimic, sump eel (stands in the water channel), the Cellar King (floor 5 boss), lamp wisp, gate warden. Each has a gait in `MONSTERS` (scurry, hop, stride, lurk, sway, float, loom).
 - Playtest: the Party step now waits for the dungeon canvas to draw three frames.
 
-Open: monsters do not yet hit back with damage numbers; floor change has no stair transition; the panel could show a boss intro card.
+- Then: each floor fades in from black off the stair with a "Floor N: name" caption; the boss (Cellar King, gate warden) gets a gold "blocks the way" caption, and its blows shake the camera; a foe's strike throws red sparks off the front hero. Monster lighting softened so their colours read.
+
+Open: damage numbers; a stair model for the fade; more variety in the corridor per floor (the Understreet and Old Gate still use the cellar brick).
 
 ### 2026-12-10 (UI pass 3: street and heroes menus)
 

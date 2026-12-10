@@ -142,3 +142,16 @@
 }
 .dungeon-dot.on { background: var(--amber, #e8a54b); }
 .dungeon-dot.flare { border-color: #e0583c; }
+
+.dungeon-fade {
+  position: absolute;
+  inset: 0;
+  background: #050302;
+  opacity: 0;
+  pointer-events: none;
+}
+.dungeon-panel.boss .dungeon-caption {
+  color: var(--brass-hi, #ffdc8e);
+  font-family: var(--font-title, serif);
+  font-size: 14px;
+}
