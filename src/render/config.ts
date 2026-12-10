@@ -135,6 +135,8 @@ export const RENDER = {
   hero: {
     homeX: 0.8,
     homeSpread: 0.48,
+    /** The sculpted species are bulkier (a stonebound is 1.8 tall), so they stand further apart. */
+    homeSpreadSculpt: 0.66,
     homeZ: 5.1,
     homeZStep: 0.45,
     gateZ: 5.3,

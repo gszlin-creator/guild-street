@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import type { GameState, Hero } from '../sim/types'
 import { PLOTS } from './buildings'
 import { RENDER } from './config'
-import { makeFigure, type Figure, type PoseKind } from './figures'
+import { figureStyle, makeFigure, type Figure, type PoseKind } from './figures'
 
 export interface HeroActor {
   figure: Figure
@@ -78,8 +78,12 @@ function placeHero(
   const party = state.parties.find((item) => item.heroIds.includes(hero.id))
   const index = party ? Math.max(0, party.heroIds.indexOf(hero.id)) : state.heroes.indexOf(hero)
   const spec = RENDER.hero
-  const homeX = tavern.x + spec.homeX + (index % 4) * spec.homeSpread
-  const homeZ = spec.homeZ + (index % 2) * spec.homeZStep
+  // Four to a row, zigzagging front and back; each further row starts the zigzag the other way
+  // and half a place along, so a fifth hero does not stand inside the first.
+  const row = Math.floor(index / 4)
+  const spread = figureStyle() === 'sculpt' ? spec.homeSpreadSculpt : spec.homeSpread
+  const homeX = tavern.x + spec.homeX + ((index % 4) + (row % 2) * 0.5) * spread
+  const homeZ = spec.homeZ + ((index + row) % 2) * spec.homeZStep
   const gateX = gate.x + gate.w * 0.5
   if (!party || hero.status !== 'away') {
     return { x: homeX, y: 0, z: homeZ, face: spec.faceIdle, moving: false, carry: false, hidden: false }

@@ -39,10 +39,14 @@ export { poseAngles }
 
 const BOX = new BoxGeometry(1, 1, 1)
 
-/** Which bodies to build: RENDER.figures, or `?figures=sculpt|rig` for this page load. */
+let style: 'rig' | 'sculpt' | null = null
+
+/** Which bodies to build: RENDER.figures, or `?figures=sculpt|rig` for this page load (read once). */
 export function figureStyle(): 'rig' | 'sculpt' {
+  if (style) return style
   const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('figures')
-  return asked === 'sculpt' || asked === 'rig' ? asked : RENDER.figures
+  style = asked === 'sculpt' || asked === 'rig' ? asked : RENDER.figures
+  return style
 }
 
 /**
