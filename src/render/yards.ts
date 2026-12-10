@@ -34,7 +34,7 @@ function make(out: Stamp[]) {
 }
 
 /** Props that belong to a building stand only while it does. `built` holds the ids with a level and no works. */
-export function yardStamps(built: ReadonlySet<BuildingId>): { stamps: Stamp[]; lamps: YardLamp[] } {
+export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false): { stamps: Stamp[]; lamps: YardLamp[] } {
   const out: Stamp[] = []
   const lamps: YardLamp[] = []
   const box = make(out)
@@ -44,7 +44,7 @@ export function yardStamps(built: ReadonlySet<BuildingId>): { stamps: Stamp[]; l
   if (built.has('tavern')) tavernYard(box)
   if (built.has('forge')) forgeYard(box, lamps)
   if (built.has('alchemist')) alchemistYard(box, lamps)
-  quay(box)
+  quay(box, bakedBarge)
   cellarStairStamps(box, lamps)
   return { stamps: out, lamps }
 }
@@ -111,7 +111,7 @@ function alchemistYard(box: Box, lamps: YardLamp[]): void {
 }
 
 /** The quay on the near bank: flagstones, bollards, crates, a net, a barrel, and a barge moored in the canal. */
-function quay(box: Box): void {
+function quay(box: Box, bakedBarge: boolean): void {
   const q = RENDER.quay
   const x1 = CANAL.x0 - 0.3
   const x0 = x1 - q.width
@@ -124,7 +124,8 @@ function quay(box: Box): void {
   box(x0 + 0.5, q.height, q.z0 + 0.1, x0 + 0.8, q.height + 0.26, q.z0 + 0.4, 0x8a6a40)
   box(x0 + 0.1, q.height, q.z1 - 0.7, x0 + 0.4, q.height + 0.34, q.z1 - 0.4, 0x6a4a30)
   for (let k = 0; k < 5; k++) box(x0 + 0.1 + k * 0.03, q.height, q.z1 - 1.3 + k * 0.04, x0 + 0.5 + k * 0.03, q.height + 0.03, q.z1 - 0.95 + k * 0.04, k % 2 ? 0x8a7a5a : 0x7a6a4a)
-  // The barge, low in the water.
+  // The barge, low in the water (the baked one from scripts/arch/barge.ts replaces these boxes).
+  if (bakedBarge) return
   const b = q.barge
   const bx0 = CANAL.x0 + 0.1
   const bx1 = CANAL.x1 - 0.1
@@ -133,6 +134,12 @@ function quay(box: Box): void {
   box(bx0 + 0.1, wy + 0.22, b.z0 + 0.1, bx1 - 0.1, wy + 0.4, b.z1 - 0.1, 0x6a4a30)
   box(bx0 + 0.25, wy + 0.4, b.z0 + 0.5, bx1 - 0.25, wy + 0.76, b.z1 - 0.7, 0x9a7a4c)
   box(bx0 + 0.4, wy + 0.76, b.z0 + 0.6, bx1 - 0.4, wy + 0.94, b.z1 - 0.8, 0x7a5a38)
+}
+
+/** Where the baked barge sits: mid-canal, along the barge span, its waterline on the water. */
+export function bargeSpot(): { x: number; y: number; z: number } {
+  const b = RENDER.quay.barge
+  return { x: (CANAL.x0 + CANAL.x1) / 2, y: RENDER.canal.waterY + 0.24, z: (b.z0 + b.z1) / 2 }
 }
 
 /** The stair trench: walls, treads running down toward the gate house, a dark doorway at the foot, a lantern at the head. */

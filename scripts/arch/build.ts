@@ -10,6 +10,7 @@ import { forge } from './forge'
 import { guild } from './guild'
 import { market } from './market'
 import { tree } from './tree'
+import { barge } from './barge'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
@@ -21,6 +22,7 @@ const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Buil
   market: { levels: [1, 2, 3], make: market },
   // Foliage barely greedy-merges, so trees bake at the guide's minimum front-row density.
   tree: { levels: [1, 2, 3], make: tree, res: 64 },
+  barge: { levels: [1], make: barge },
 }
 
 const only = process.argv.slice(2)

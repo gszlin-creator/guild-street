@@ -27,6 +27,7 @@ export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   guild: [1, 2, 3],
   market: [1, 2, 3],
   tree: [1, 2, 3],
+  barge: [1],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */
