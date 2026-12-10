@@ -4,29 +4,20 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D street is what loads.
+Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D lit-voxel street is the default; the restyle merged on 2026-12-10. `?r=2d` is legacy. For the current picture (art direction, open PRs, next steps, deferred queue) read `docs/HANDOFF.md`, which is kept up to date.
 
-**Direction changed on 2026-12-10.** George chose lit, chunky voxels rendered in real time over the painted 2.5D street. References: Shadows of Doubt for the night lighting, Octopath Traveler (HD-2D) for the tilt-shift, bloom and warm lights, with chibi heroes. The restyle is on branch `agent/claude-lit-voxels` and not yet merged. `?r=2d` stays as it is until someone decides to retire it.
-
-The sim is playable: one street, eight cellar floors, flares, the larder, the forge, the market nudge, offline catch-up, and a version-1 save. The 2.5D view shows the guild, the inn, the forge, the market, and the cellar gate, with a squat goblin rig and pixel gear on the sockets.
+The sim is playable: one street, the Drowned Cellars and the Sunken Chapel, flares, parties, equipment tiers, offline catch-up, and a version-1 save. The dungeon panel shows the watched party with all 13 monsters sculpted.
 
 ## Known issues
 
-- Cobbles read as horizontal stripes with repeating orange streaks, like rails. They need a real cobble texture, not the current ground painting stretched into rows.
-- Goblins are small and muddy on screen. They need more size and more contrast.
-- The 3D post pass had ghosting from a wide nine-tap blur and skipped tone mapping. Rewritten on `agent/claude-lit-voxels` (HDR target, real blur); verify on a real phone.
-- Night facades get hot spots where a lantern light sits against a wall. Tune `lampGain` and the lantern positions.
+- Heroes' feet sink into the cobbles.
+- Environment is lower fidelity than the sculpted characters; architecture is being redone (see HANDOFF).
+- Night facades can get hot spots where a lantern sits against a wall (`lampGain`, lantern positions).
+- Verify the post pass on a real phone.
 
 ## Next
 
-1. Make 2.5D the default (`?r=2d` without the query).
-2. A cobble texture.
-3. A bigger, clearer goblin.
-4. Painted art for every plot type, then the plots that are still a stake (alchemist, shrine).
-
-## Open decisions
-
-- Retire the 3D renderer, or keep it behind a debug switch once 2.5D is the default?
+See `docs/HANDOFF.md`.
 
 ## Log
 
@@ -392,6 +383,27 @@ Branch `agent/claude-hero-stories`.
 ### 2026-12-10 21:50 — architecture guide v2 (claude)
 - docs/ART-STYLE.md "Buildings and environment" rewritten from George's 19:40-20:05 notes and five voxel references: rugged unevenness from age, damage and accretion instead of a uniform lean; trees and vines only out of stonework (no grass); water and quay; bigger, wider buildings; urban-fantasy accents (golem stone and rune light, brass steam, visitors' architecture) layered in by building upgrades; foreground at character density (64 to 80 per unit); depth-blurred far layers; what a phone can't do.
 - Studies: docs/art/arch-*.png from docs/art/arch-studies.ts. v2 (21:09-22:30, George asked for more detail and okayed baking): res 80, clutter kit per building, baked sky occlusion + one bounce + shadowed lamp and moon light in vertex colours (~8 s bake, ~4.4M triangles before greedy merging). Awaiting George's reaction before the street layout uses it.
+
+### 2026-12-10 (sculpted heroes and villagers behind a flag)
+
+Branch `agent/claude-sculpted-heroes`, for review (not merged).
+
+- `?figures=sculpt` (or `RENDER.figures = 'sculpt'`, default `'rig'`) builds heroes, hirelings and villagers from the six sculpted species in `src/render/species/` (`kit.ts` shared roles, tier paint and class accents; `shield.ts` the shared buckler) through `src/render/sculpted.ts`. `makeFigure` keeps the same `Figure` contract, so the street, gallery and dungeon panel need no change. The body is handed to motion.ts as a `RigFigure` with the game's joint names; the species weapon sits on `wristR`, the buckler on `wristL`, and `heldLines` tells `bladeLine` where the blade is for the swing smear.
+- Sizes (`RENDER.sculpt.height`): goblin 1.0, human 1.25, burrowkin 0.9, mirefolk 1.15, corvi 1.4, stonebound 1.8. Feet are put back on y = 0 after every pose from each species' sole points.
+- Kit tiers are interim: each species keeps its signature weapon, and tier shows only as paint on the weapon, buckler and armour roles (scrap rust/brown, iron grey, cellar-steel blue with brass, crown steel with gold, drowned sea-green with pearl). Helm tier is not shown. The old `.vox` kit is not mounted in sculpt mode; `setGlow` does nothing yet (no glowing tier 5 kit). Per-tier sculpted kit is the next step.
+- Polish from George's review, in both `src/render/species/` and `mock/`: corvi base feather lighter, sheen only on a thin band of some feather edges, no per-voxel crest speckle; stonebound moss only as small patches near top edges. Renders: `art-mockups/species/corvi-lineup-v2.png`, `stonebound-lineup-v2.png`.
+- Dungeon panel spaces heroes by width (`DUNGEON_LOOK.party.footprint`; rig spacing unchanged). Street: the fifth and sixth heroes at home no longer stand inside the first and second; sculpted figures use `RENDER.hero.homeSpreadSculpt`. `PLAYTEST_QUERY=figures=sculpt npm run playtest` runs the playtest with the flag (passes, as does the default run).
+- Cost (node, one desktop core, first build of body + weapon; repaints share geometry): goblin 25k triangles / 0.17 s, human 29k / 0.09 s, burrowkin 49k / 0.41 s, corvi 50k / 0.48 s, mirefolk 44k / 0.18 s, stonebound 174k / 1.44 s. The old rig is 22–25k triangles and about 0.04 s. Villagers include all six species, so the first sculpt-mode street load voxelises everything (about 2.8 s on desktop, likely 3–5x that on a phone, on the main thread).
+- Open (proposal, not done): stonebound is too heavy for phones at `RENDER.sculpt.res` 100. Options: a per-species res (stonebound at 70 would be roughly half the triangles), build the villagers a few frames apart or in a worker, and cache voxelised parts. Burrowkin can still be hidden behind a stonebound in the home cluster.
+- Shots: `art-mockups/sculpted-ingame/`.
+
+### 2026-12-10 20:40 — sculpted figures on by default (claude)
+- George approved the six-species lineup and rigging (19:54). `RENDER.figures` is now `'sculpt'`; `?figures=rig` brings back the old rig for one load.
+- `RENDER.sculpt.resBy` sets a per-species res; stonebound builds at 72 (89k triangles / 0.79 s, was 174k / 1.44 s). `withRes()` in sculpt.ts scopes it.
+- Townsfolk join one per frame (`stepTownsfolk` builds them), so their bodies no longer stall the first street frame.
+- Dungeon panel: a hero's swing lunge is capped (`slack`) so it no longer steps inside the hero ahead.
+- Still open: home cluster can hide a burrowkin behind a stonebound (layout work moves idle heroes to stations), per-tier sculpted kit, `setGlow`, main bundle >500 kB warning.
+
 ## 2026-12-10 — Dungeon monsters: sculpted chapel set
 - Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
 - Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.
@@ -402,3 +414,19 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon monsters: all 13 sculpted
 - Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
 - Next: keyframed attack/hit clips per monster, then panel environment fidelity.
+
+## 2026-12-10 — Dungeon panel: sculpted fight plane
+- New `src/render/dungeon/sculptEnv.ts`: uneven rounded flagstones (per-stone height, some sunk), brick back wall with deep dark arched doorways (res 32), sculpted pillars, barrels and crate (res 64-72), all via the shared `sculpt()` so lighting and cavity shading match the characters. Floor, wall and pillars replaced the old box stamps in `corridor.ts`; torches, beams, decor and chapel windows are still stamps.
+- Cost: geometry is built once per theme and cached; the first open of a theme builds a few hundred thousand voxels (about a second in headless). Watch this on a real phone.
+- Next: chapel/apse props (pews, stained glass, great bell) at the same density; keyframed attack/hit clips.
+
+## 2026-12-10 — Dungeon panel: clutter, chapel props, baked occlusion
+- `sculptEnv.ts` gains rubble, bones, leaning planks, hanging chains, vines, a broken pew and the cracked great bell, placed per theme (`props`). Wall, floor and pillars have baked occlusion (darker at the foot, under beams, and by the back wall).
+- Chapel stained glass is a finer pane grid with an arched head; the old coarse pew and bell stamps are gone.
+
+## 2026-12-10 — Dungeon monsters: keyframed strike and hit
+- `strikeEnvelope` in `src/render/dungeon/monsters.ts`: wind-up and squash to 0.38, snap to contact at 0.5 (matches the foe's hit on the front hero), recoil with a small overshoot. Every gait uses it (arm slams, claws, lid snaps, lunges). Hit reaction is longer (0.22 s): knock back, tip and squash, then spring back. Unit tests added.
+### 2026-12-10 (balance check, stage 5)
+
+- `npm run sim:traits -- 120 8`: no quirk outside its band. Highest are scavenger +9.2% gold (veteran trio), packrat +7.4%, doorfirst +2.9% gold and +2.4% floors, jumpy +2.1% floors; lampkeeper is the weakest at −2.4% floors. No numbers changed.
+- Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.

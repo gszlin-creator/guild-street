@@ -1,6 +1,6 @@
 # Guild Street — notes for agents
 
-Read this first. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. The picture lives in `docs/RENDERER.md` and `MODELS.md`.
+Read this first. If you are taking over the project, read `docs/HANDOFF.md` next. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. The picture lives in `docs/RENDERER.md` and `MODELS.md`.
 
 ## What this is
 
@@ -78,4 +78,5 @@ That keys the border colour, crops, quantizes, writes normal maps, and commits t
 - Read `docs/STATUS.md` before starting.
 - One agent on `main` at a time. If someone else is on `main`, branch `agent/<tool>-<topic>` and merge when tests, lint, and build are green.
 - Small commits. The message says what changed and why.
+- Update `docs/HANDOFF.md` whenever you finish a step or merge, when you are near the end of your usage, and before going idle with nothing outstanding. This applies to every agent, Claude or not.
 - Append to `docs/STATUS.md` at the end of every session: date, what you did, commit hashes, what is still open.

@@ -11,6 +11,21 @@ const BAR_BOSS = new MeshBasicMaterial({ color: 0xf0b040, toneMapped: false })
 const FLASH = new Color(0xffd8b0)
 const BLACK = new Color(0x000000)
 
+/** Strike clip: wind-up (w) to 0.38, snap forward to contact at 0.5 (l), then recoil with a small overshoot. */
+export function strikeEnvelope(t: number): { w: number; l: number } {
+  if (t <= 0) return { w: 0, l: 0 }
+  if (t < 0.38) {
+    const u = t / 0.38
+    return { w: 1 - (1 - u) ** 3, l: 0 }
+  }
+  if (t < 0.5) {
+    const u = (t - 0.38) / 0.12
+    return { w: 1 - u * u, l: u * u }
+  }
+  const u = (t - 0.5) / 0.5
+  return { w: -0.2 * Math.sin(u * Math.PI), l: (1 - u) ** 2 }
+}
+
 export interface MonsterPose {
   /** Seconds, for idle motion. */
   time: number
@@ -63,7 +78,6 @@ export function makeMonster(id: MonsterId): Monster {
   let height = 0.8
   let reach = 0.3
   let built = false
-  const sculpted0 = hasSculpt(id)
   const voxel = L.voxel * def.scale
 
   const tryBuild = (): void => {
@@ -119,58 +133,67 @@ export function makeMonster(id: MonsterId): Monster {
     pose(p) {
       tryBuild()
       const t = p.time
-      const s = p.strike > 0 ? Math.sin(p.strike * Math.PI) : 0
+      const { w, l } = strikeEnvelope(p.strike)
+      const wp = Math.max(0, w)
       body.position.set(0, def.hover ?? 0, 0)
       body.rotation.set(0, 0, 0)
       body.scale.set(1, 1, 1)
+      // Shared strike shape: wind back and squash (anticipation), snap forward to contact at 0.5, recoil.
+      body.position.z += l * 0.5 - wp * 0.14
       switch (def.gait) {
         case 'scurry':
-          body.position.y += Math.abs(Math.sin(t * 9)) * 0.03
-          body.position.z += s * 0.35
-          if (joints.tail) joints.tail.rotation.y = Math.sin(t * 5) * 0.5
-          if (joints.head) joints.head.rotation.x = -s * 0.5 + Math.sin(t * 7) * 0.05
+          body.position.y += Math.abs(Math.sin(t * 9)) * 0.03 * (1 - wp) + l * 0.05
+          body.rotation.x = -wp * 0.15 + l * 0.22
+          body.scale.set(1 + wp * 0.05, 1 - wp * 0.1, 1 - wp * 0.05 + l * 0.08)
+          if (joints.tail) joints.tail.rotation.y = Math.sin(t * 5) * 0.5 + (wp - l) * 0.7
+          if (joints.head) joints.head.rotation.x = -wp * 0.5 + l * 0.7 + Math.sin(t * 7) * 0.05 * (1 - wp)
           break
         case 'hop': {
-          const squash = Math.sin(t * 3.2) * 0.07 - s * 0.18
-          body.scale.set(1 - squash * 0.6, 1 + squash, 1 - squash * 0.6)
-          body.position.y += s * 0.25
-          body.position.z += s * 0.3
+          const idle = Math.sin(t * 3.2) * 0.07
+          const squash = idle * (1 - wp) + wp * 0.3 - l * 0.22
+          body.scale.set(1 - squash * 0.55, 1 - squash, 1 - squash * 0.55)
+          body.position.y += l * 0.22
           break
         }
         case 'stride':
-          if (joints.armR) joints.armR.rotation.x = -s * 2.1 + Math.sin(t * 1.6) * 0.08
-          if (joints.armL) joints.armL.rotation.x = Math.sin(t * 1.6 + 1) * 0.12
-          if (joints.head) joints.head.rotation.z = Math.sin(t * 0.9) * 0.08
-          body.rotation.x = s * 0.15
-          body.position.z += s * 0.18
+          if (joints.armR) joints.armR.rotation.x = -wp * 2.7 - l * 1.5 + Math.sin(t * 1.6) * 0.08 * (1 - wp)
+          if (joints.armL) joints.armL.rotation.x = Math.sin(t * 1.6 + 1) * 0.12 - wp * 0.5 + l * 0.4
+          if (joints.head) joints.head.rotation.x = -wp * 0.3 + l * 0.4
+          if (joints.head) joints.head.rotation.z = Math.sin(t * 0.9) * 0.08 * (1 - wp)
+          body.rotation.x = -wp * 0.14 + l * 0.2
+          body.scale.y = 1 - wp * 0.05
           break
-        case 'lurk':
-          if (joints.lid) joints.lid.rotation.x = -(0.25 + Math.max(0, Math.sin(t * 2.4)) * 0.25 + s * 0.6)
-          body.position.y += Math.abs(Math.sin(t * 2.4)) * 0.02 + s * 0.12
-          body.position.z += s * 0.25
+        case 'lurk': {
+          if (joints.lid) joints.lid.rotation.x = -(0.3 + Math.max(0, Math.sin(t * 2.4)) * 0.22 + wp * 0.95) * (1 - l * 0.9)
+          body.position.y += Math.abs(Math.sin(t * 2.4)) * 0.02 * (1 - wp) + l * 0.14
+          body.scale.set(1 + wp * 0.06, 1 - wp * 0.12, 1 + wp * 0.06)
           break
+        }
         case 'sway':
-          body.rotation.z = Math.sin(t * 1.4) * 0.08
-          body.rotation.x = Math.sin(t * 1.1) * 0.06 + s * 0.35
-          if (joints.head) joints.head.rotation.x = s * 0.5 + Math.sin(t * 2.2) * 0.06
+          body.rotation.z = Math.sin(t * 1.4) * 0.08 * (1 - wp)
+          body.rotation.x = Math.sin(t * 1.1) * 0.06 - wp * 0.4 + l * 0.45
+          if (joints.head) joints.head.rotation.x = -wp * 0.5 + l * 0.9 + Math.sin(t * 2.2) * 0.06
           break
         case 'float':
-          body.position.y += Math.sin(t * 2) * 0.08
-          body.rotation.y = Math.sin(t * 0.8) * 0.3
-          body.position.z += s * 0.35
-          body.scale.setScalar(1 + Math.sin(t * 6) * 0.03)
+          body.position.y += Math.sin(t * 2) * 0.08 + l * 0.05
+          body.rotation.y = Math.sin(t * 0.8) * 0.3 + l * 0.3
+          body.rotation.z = -l * 0.25
+          body.scale.setScalar(1 + Math.sin(t * 6) * 0.03 - wp * 0.14 + l * 0.12)
           break
         case 'loom':
-          body.scale.set(1 + Math.sin(t * 1.3) * 0.02, 1 + Math.sin(t * 1.3 + 1) * 0.025, 1)
-          if (joints.armR) joints.armR.rotation.x = -s * 1.6
-          if (joints.head) joints.head.rotation.x = Math.sin(t * 0.7) * 0.06 - s * 0.15
-          body.rotation.x = s * 0.12
-          body.position.z += s * 0.15
+          body.scale.set(1 + Math.sin(t * 1.3) * 0.02, 1 + Math.sin(t * 1.3 + 1) * 0.025 - wp * 0.04, 1)
+          if (joints.armR) joints.armR.rotation.x = -wp * 2.7 - l * 1.4
+          if (joints.head) joints.head.rotation.x = Math.sin(t * 0.7) * 0.06 * (1 - wp) - wp * 0.3 + l * 0.4
+          body.rotation.x = -wp * 0.18 + l * 0.22
           break
       }
-      // Knocked back a little when hit, and a white flash.
-      body.position.z -= p.hurt * 0.12
-      if (sculpted0) body.scale.multiplyScalar(1 + p.hurt * 0.06)
+      // Hit reaction: knocked back and tipped, squashed flat for a beat, then springing back.
+      const hh = p.hurt
+      body.position.z -= hh * 0.2
+      body.rotation.x -= hh * 0.14
+      body.scale.x *= 1 + hh * 0.1
+      body.scale.y *= 1 - hh * 0.15
+      body.scale.z *= 1 + hh * 0.1
       for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? FLASH : BLACK).multiplyScalar(p.hurt * 0.2)
       // The fall: tip away from the party, sink, and shrink out.
       const f = p.fallen

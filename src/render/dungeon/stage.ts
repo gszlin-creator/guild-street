@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  Box3,
   BoxGeometry,
   DirectionalLight,
   Fog,
@@ -27,6 +28,10 @@ interface HeroSlot {
   key: string
   figure: Figure
   holder: Group
+  /** Distance behind the leader along the corridor (see line()). */
+  back: number
+  /** Furthest forward this hero may lunge (stays out of the hero ahead). */
+  slack: number
 }
 
 interface FoeSlot {
@@ -237,9 +242,33 @@ export class DungeonStage {
       const holder = new Group()
       holder.add(figure.root)
       this.cast.add(holder)
-      return { id: hero.id, key: figureKey(hero), figure, holder }
+      return { id: hero.id, key: figureKey(hero), figure, holder, back: 0, slack: Infinity }
     })
+    this.line()
     this.lastPeak = this.heroes.map(() => -1)
+  }
+
+  /**
+   * Space the party along the corridor: P.spacing apart, or more when two neighbours are wide
+   * enough to stand in each other (a sculpted stonebound is twice a goblin's width).
+   */
+  private line(): void {
+    const P = L.party
+    const box = new Box3()
+    const size = new Vector3()
+    const reach = this.heroes.map((slot) => {
+      slot.figure.setStep(0, false)
+      box.setFromObject(slot.figure.root).getSize(size)
+      return (Math.max(size.x, size.z) / 2) * P.footprint
+    })
+    let back = 0
+    this.heroes.forEach((slot, i) => {
+      const gap = i > 0 ? Math.max(P.spacing, reach[i - 1] + reach[i]) : 0
+      back += gap
+      slot.back = back
+      // How far this hero can step forward before it stands inside the one ahead.
+      slot.slack = i > 0 ? Math.max(0.05, gap - (reach[i - 1] + reach[i]) * 0.75) : Infinity
+    })
   }
 
   private syncFoes(beat: Beat): void {
@@ -280,14 +309,14 @@ export class DungeonStage {
     const walking = beat.walking && !flaring
     const carry = beat.homeward && (party.gold > 0 || party.loot.length > 0)
     this.heroes.forEach((slot, i) => {
-      const x = (P.frontX - i * P.spacing) * dir
+      const x = (P.frontX - slot.back) * dir
       const z = (i % 2 ? -P.zigzag : P.zigzag * 0.3) + 0.15
       let lunge = 0
       let strike = 0
       if (fighting) {
         const cycle = frac(t / L.swing.period + i / Math.max(1, n))
         strike = cycle < 0.45 ? cycle / 0.45 : 0
-        lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
+        lunge = Math.min(slot.slack, Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4))
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
         if (i < 2 && strike >= L.swing.contact && this.lastPeak[i] !== peakAt) {
@@ -370,7 +399,7 @@ export class DungeonStage {
         hp: foe.hp,
         fallen: foe.fallen,
         strike,
-        hurt: hurtAge < 0.1 ? 1 - hurtAge / 0.1 : 0,
+        hurt: hurtAge < 0.22 ? 1 - hurtAge / 0.22 : 0,
         showBar: beat.mode !== 'walk' || beat.gap < 2.5,
       })
     })
