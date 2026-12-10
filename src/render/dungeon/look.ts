@@ -1,0 +1,51 @@
+/** Tuning for the live dungeon panel. World units match the street: a hero is about 1.45 tall. */
+export const DUNGEON_LOOK = {
+  /** One monster voxel, the same as one goblin voxel (goblin is 28 voxels tall at 1.45). */
+  voxel: 1.45 / 28,
+  /** Render scale cap. The panel is small, so it never needs full phone density. */
+  pixelRatioCap: 2,
+  /** Frames per second the panel aims for. Half the street, to stay cheap. */
+  fps: 30,
+  clear: 0x0a1416,
+  fog: { color: 0x0a1416, near: 7, far: 15 },
+  camera: { fov: 28, x: 0.1, y: 1.5, z: 7.6, lookX: 0.1, lookY: 0.85, lookZ: 0 },
+  hemi: { sky: 0x4a7a88, ground: 0x221812, power: 0.75 },
+  key: { color: 0xc8dcff, power: 0.55, x: -2, y: 5, z: 6 },
+  lantern: { color: 0xffb060, power: 3, distance: 6, decay: 1.6, y: 1.6 },
+  torch: { color: 0xff8a3c, power: 5, distance: 5.5, decay: 1.5 },
+  flare: { color: 0xff4a3a, power: 7, distance: 7 },
+  exposure: 1.2,
+  /** Corridor repeats every `period` units. */
+  period: 6,
+  /** Tiles built either side of the camera. */
+  reach: 3,
+  wallZ: -1.5,
+  waterZ: [0.95, 2.6] as [number, number],
+  waterY: -0.28,
+  party: {
+    /** Leader's x when the party stands still. */
+    frontX: -0.45,
+    spacing: 0.62,
+    /** Alternate heroes step forward or back so they do not stand in one file. */
+    zigzag: 0.32,
+    /** Turn toward the camera so faces read. */
+    turn: 0.5,
+  },
+  foes: {
+    /** Where the front foe stands when it is close enough to fight. */
+    engageX: 0.6,
+    spacing: 0.85,
+    zigzag: 0.3,
+    turn: 0.5,
+  },
+  swing: {
+    /** Seconds between one hero's strikes. */
+    period: 1.15,
+    lunge: 0.32,
+    foePeriod: 1.7,
+    foeLunge: 0.22,
+  },
+  bar: { width: 0.62, height: 0.06, lift: 0.18 },
+  sparks: 18,
+  coins: 10,
+}

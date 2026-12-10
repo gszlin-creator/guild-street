@@ -160,3 +160,22 @@ Branch `agent/claude-ui-flares`.
 
 - Bounty board on the guild card (`src/sim/bounties.ts`, `src/ui/bounties.ts`, tests in `bounties.test.ts`): a half-hour notice, a daily one, and a seasonal one, each paying gold, and the longer two paying kit. This is the staggered-clock reward loop from the idle-design research: a reason to look in now, tonight, and later in the week.
 - Measured with one goblin on Keep delving, offline: about 10 floors, 6 runs and 40 gold an hour early on, level 5 and floor 5 after eight hours. Bounty targets use those rates.
+### 2026-12-10 (live dungeon panel, Cellars monsters)
+
+Branch `agent/claude-dungeon-panel`.
+
+- `src/ui/dungeon.ts` + `src/ui/dungeon.css`: a live window into the Cellars in the street's `.dungeon-dock`. Shows the watched party walking, fighting and looting, with hero HP from the sim, the floor name and wave (`2/3`), and a caption. Tap the bar to fold it to one line (remembered in `guild-street-dungeon-collapsed`). With several parties out, dots switch between them; a party with a flare is picked first and the frame pulses red. Hidden when nobody is out.
+- `src/render/dungeon/`: its own small WebGL canvas (no post pass, no shadows, 30 fps cap, pixel ratio ≤ 2), made only the first time the window opens. `corridor.ts` is a looping cellar corridor (brick wall, arches, grate, barrels, torches) over an animated toon-water channel shader. `stage.ts` places heroes (`makeFigure`, using the equipment thread's `setPose` attack/hit/cheer/block and `setGlow`) and monsters, with hit sparks, flash, coins on the loot, and a rising red flare. Tuning is in `look.ts`.
+- `script.ts` (tested) turns a party's `phase/floor/progress/travelled` into a beat. Each floor is split into waves from `FLOOR_WAVES` in `src/data/monsters.ts`; each wave is walk-up, fight (foes drop one by one by toughness), loot. Pure presentation: the sim still resolves a floor as one roll, and nothing in `src/sim` changed.
+- Monsters: `scripts/models/build_monsters.py` writes `public/models/monsters/*.vox` at hero density with `parts` for animation: bilge rat, cask slime, drowned smuggler, crate mimic, sump eel (stands in the water channel), the Cellar King (floor 5 boss), lamp wisp, gate warden. Each has a gait in `MONSTERS` (scurry, hop, stride, lurk, sway, float, loom).
+- Playtest: the Party step now waits for the dungeon canvas to draw three frames.
+
+Open: monsters do not yet hit back with damage numbers; floor change has no stair transition; the panel could show a boss intro card.
+
+### 2026-12-10 (UI pass 3: street and heroes menus)
+
+Branch `agent/claude-ui-street`.
+
+- Street tab: the tall building list at the bottom is now a horizontal plot strip under the title. Each chip shows the name and level pips; empty plots are dashed, a green corner marks an upgrade you can afford, scaffolding shows hatched pips. The selected chip is centred after each render.
+- Building card: name with a level badge, synergies in green, then an upgrade box (“Raise to level N”) with cost chips that turn red when short (gold, and have/need for materials), then the building's own body.
+- Heroes list: class and level on one line, plus a coloured status tag (At home, Resting, In the Cellars, Remembered).
