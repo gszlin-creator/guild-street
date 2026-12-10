@@ -185,3 +185,14 @@ Branch `agent/claude-ui-street`.
 - Reforge in the stockroom: three of a piece become one of the next tier (`reforge` in `src/sim/gear.ts`). Spare drops now have a use besides selling.
 - The send form shows party power and "steady down to floor N" (`steadyFloor` in `derive.ts`), updated as heroes are ticked.
 - Kit colours: cellar-steel is bluer, drowned kit glows only at its pearls. `?gallery&species=goblin,human` filters the line-up.
+### 2026-12-10 (town life: background, street ends, depth fade)
+
+Branch `agent/claude-town-life`.
+
+- Villagers (`townsfolk.ts`) are any of the six species, using the kit thread's hero models with no kit. `RENDER.outfits.clothSlots` names each species' tunic and breeches slots; `outfit()` in `figures.ts` repaints them from `RENDER.outfits.town` by seed. Heroes are no longer recoloured.
+- `build_vox.py` no longer draws the other species (that is `build_heroes.py` now); it keeps the goblin and the first gear.
+- Background (`city.ts`): each row is gabled, jettied houses with stepped voxel roofs, towers, chimneys and trees on a grass strip, coloured per instance (`RENDER.city.walls/roofs/leaves`). A fourth, slowest layer has rolling hills and a hilltop keep.
+- Street ends (`edges.ts`, new): cobbles thin out raggedly at `streetBounds()`, a dirt track with ruts carries on into grass, with dry-stone walls, fences, voxel trees (`voxTree`), flowering bushes, barrels and a signpost. Back gardens get hedges and a few trees between plots. Leaves follow the season. The dark hole in front of the gate is packed earth.
+- Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
+
+Next: funkier, less generic buildings; moving water in the street gutter.
