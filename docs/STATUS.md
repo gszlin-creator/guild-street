@@ -370,3 +370,6 @@ Branch `agent/claude-hero-stories`.
 - `RUN.floorMs` 300k, `bossFloorMs` 400k, `understreetMs` 360k, `restMs` 200k; `xpToNext` = 80·1.45^(level−1); `TRAITS.quirkGapDays` 3→7. `loop.test.ts` extraction guard raised to 2000 ticks.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: Cellar King d2.1 / 23 h / 16 h; Chapel entered d8.6 / d5.0 / d3.2; level 12 d7.6 / d6.8 / d6.0; Tier 5 worn d8.6 / d5.5 / d3.6; Abbess down d9.6 / d7.2 / d6.1; full tier 5 d10.1 / d7.5 / d5.8; buildings maxed d4.1 / d4.0 / d3.1.
 - Open: Cellars still end by day 2 for idle players; keen players finish in about 6 days; a hero's quirk slots still fill in about 4 h for active players because flaws ignore the virtue gap.
+
+### 2026-12-10 15:55 — character design language (claude)
+- George approved the sculpted goblin as the default character design language for heroes, villagers and monsters. Guide: docs/ART-STYLE.md; refs in docs/art/; shared kit src/render/sculpt.ts (rbox, capsule, ellipsoid, smin, limb, eyePaint, sculpt) with RENDER.sculpt. Not yet wired into figures; the six species get rebuilt with it next. Buildings/environment language comes next.
