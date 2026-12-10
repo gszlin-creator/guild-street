@@ -383,3 +383,7 @@ Branch `agent/claude-hero-stories`.
 - Deep Cellars (floors 5–8) threat ×1.3 (91/156/221/312), floor 4 ×1.15, Chapel ×1.07. Flaws now wait half of `TRAITS.quirkGapDays` between quirks (a hero's slots fill in about 13 h, was 4). Building gold from level 3 up ×3 on top of the earlier ×4. The Cellar King pacing test window is game day 5–18.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
+
+## 2026-12-10 — Dungeon monsters: sculpted chapel set
+- Acolyte, candle wisp, pew crab, bell mimic and the Drowned Abbess rebuilt in `creatures.ts` (slit eyes glowing in hoods, bead eyes on crab stalks, no human faces). Scales set in `MONSTERS`.
+- Next: smuggler, eel, lamp wisp, crate mimic, Cellar King, Gate warden; then keyframed attack/hit.

@@ -1,6 +1,6 @@
 import { Group, type Mesh } from 'three'
 import type { MonsterId } from '../../data/monsters'
-import { capsule, eyeBead, ellipsoid, hash3, rbox, sculpt, smin, type Field, type V3 } from '../sculpt'
+import { capsule, eyeBead, eyeSlit, ellipsoid, hash3, rbox, sculpt, smin, type Field, type V3 } from '../sculpt'
 
 /**
  * Cellars and Chapel monsters in the character design language (docs/ART-STYLE.md):
@@ -165,7 +165,235 @@ function slime(): Creature {
   return { body, joints: {}, size: [0.94, 0.94, 0.85] }
 }
 
-const BUILDERS: Partial<Record<MonsterId, () => Creature>> = { rat, slime }
+// --------------------------------------------------------------------------- shared helpers for the chapel set
+
+/** Paint a pair of eyes onto a surface voxel: `fn` is one of the kit's eye functions, centred at (±spread, cy). */
+function eyesAt(p: V3, d: number, c: number, cy: number, spread: number, zMin: number, fn: (ex: number, ey: number, side: number) => number | null): number {
+  if (d > 0.014 || p[2] < zMin) return c
+  for (const side of [-1, 1]) {
+    const e = fn(p[0] - side * spread, p[1] - cy, side)
+    if (e !== null) return e
+  }
+  return c
+}
+
+const speckle = (p: V3, scale = 36): number => hash3(Math.round(p[0] * scale), Math.round(p[1] * scale), Math.round(p[2] * scale))
+
+// --------------------------------------------------------------------------- barnacle acolyte
+
+const ACO = { robe: 0x4e7474, hem: 0x3a5858, trim: 0x86b0a8, barn: 0xe6dcc0, hood: 0x3a5c5c, dark: 0x101c1c, brass: 0xd0a040, brassDark: 0x8a6a28, skin: 0x9cb8a8, glow: 0xffc050 }
+
+function acolyte(): Creature {
+  const body = new Group()
+  const joints: Record<string, Group> = {}
+  const trunk: Field = (p) => {
+    const robe = ellipsoid(p, [0, 0.5, -0.02], [0.27, 0.5, 0.24])
+    const hem = ellipsoid(p, [0, 0.1, 0], [0.35, 0.12, 0.3])
+    const hump = ellipsoid(p, [0, 0.8, -0.14], [0.2, 0.2, 0.16])
+    const barns = [[-0.14, 0.9, -0.2], [0.1, 0.84, -0.26], [0.2, 0.2, 0.1], [-0.25, 0.14, -0.1], [0.0, 0.18, -0.3]]
+    const bumps: Shape[] = barns.map((b) => sh(ellipsoid(p, [b[0], b[1], b[2]], [0.05, 0.045, 0.05]), ACO.barn))
+    const [d, c] = union(0.06, sh(robe, p[2] > 0.1 && Math.abs(p[0]) < 0.07 ? ACO.trim : ACO.robe), sh(hem, ACO.hem), sh(hump, ACO.robe), ...bumps)
+    return [d, speckle(p) > 0.86 && (p[1] < 0.2 || p[1] > 0.7) ? ACO.barn : c]
+  }
+  body.add(sculpt('acolyte:trunk', trunk, [-0.5, 0, -0.45], [0.5, 1.0, 0.45]))
+
+  const head: Field = (p) => {
+    const hood = ellipsoid(p, [0, 0.98, 0.0], [0.18, 0.2, 0.18])
+    const tip = ellipsoid(p, [0, 1.14, -0.07], [0.07, 0.11, 0.07])
+    const [d, c0] = union(0.05, sh(hood, ACO.hood), sh(tip, ACO.hood))
+    // The hood's opening: a dark hollow with two glowing slit eyes.
+    const hollow = ellipsoid(p, [0, 0.97, 0.12], [0.12, 0.11, 0.08])
+    let c = hollow < 0.01 && p[2] > 0.08 ? ACO.dark : c0
+    c = eyesAt(p, d, c, 0.99, 0.055, 0.11, (ex, ey, side) => eyeSlit(ex, ey, side, ACO.glow, ACO.dark, 1.5))
+    return [d, c]
+  }
+  joints.head = hang(body, sculpt('acolyte:head', head, [-0.3, 0.7, -0.3], [0.3, 1.3, 0.3]), [0, 0.9, 0])
+
+  const armR: Field = (p) => {
+    const arm = capsule(p, [0.27, 0.8, 0], [0.3, 0.52, 0.2], 0.065, 0.05)[0]
+    const hand = ellipsoid(p, [0.3, 0.5, 0.22], [0.055, 0.05, 0.055])
+    const chain = capsule(p, [0.3, 0.5, 0.22], [0.32, 0.26, 0.28], 0.012, 0.012)[0]
+    const censer = ellipsoid(p, [0.32, 0.2, 0.28], [0.08, 0.075, 0.08])
+    const [d, c] = union(0.03, sh(arm, ACO.robe), sh(hand, ACO.skin), sh(chain, ACO.brassDark), sh(censer, p[1] > 0.22 ? ACO.brass : ACO.brassDark))
+    return [d, c]
+  }
+  joints.armR = hang(body, sculpt('acolyte:armR', armR, [0.1, 0.05, -0.1], [0.5, 0.95, 0.5]), [0.27, 0.8, 0])
+  const armL: Field = (p) => {
+    const arm = capsule(p, [-0.27, 0.8, 0], [-0.3, 0.45, 0.1], 0.065, 0.05)[0]
+    const hand = ellipsoid(p, [-0.3, 0.42, 0.11], [0.055, 0.05, 0.055])
+    const [d, c] = union(0.03, sh(arm, ACO.robe), sh(hand, ACO.skin))
+    return [d, c]
+  }
+  joints.armL = hang(body, sculpt('acolyte:armL', armL, [-0.5, 0.25, -0.1], [-0.1, 0.95, 0.3]), [-0.27, 0.8, 0])
+  body.position.z = 0
+  return { body, joints, size: [0.7, 0.65, 1.15] }
+}
+
+// --------------------------------------------------------------------------- candle wisp
+
+const CAN = { wax: 0xf0e4c4, waxDark: 0xc8b890, drip: 0xe4d6b0, flame: 0xffd860, flameCore: 0xfff2b0, wick: 0x3a2a20, glow: 0xffa030, lid: 0x8a6a3c }
+
+function candlewisp(): Creature {
+  const body = new Group()
+  const field: Field = (p) => {
+    const cols = [
+      { c: [0, 0.3, 0] as V3, h: [0.1, 0.3, 0.1] as V3 },
+      { c: [-0.16, 0.22, 0.08] as V3, h: [0.08, 0.22, 0.08] as V3 },
+      { c: [0.15, 0.18, -0.06] as V3, h: [0.08, 0.18, 0.08] as V3 },
+    ]
+    const shapes: Shape[] = cols.map((q) => sh(rbox(p, q.c, q.h, 0.045), speckle(p, 28) > 0.82 ? CAN.waxDark : CAN.wax))
+    shapes.push(sh(ellipsoid(p, [0, 0.05, 0], [0.32, 0.07, 0.3]), CAN.drip))
+    shapes.push(sh(capsule(p, [-0.1, 0.55, 0.09], [-0.12, 0.2, 0.12], 0.025, 0.03)[0], CAN.drip))
+    shapes.push(sh(capsule(p, [0.08, 0.5, 0.0], [0.1, 0.15, 0.1], 0.02, 0.03)[0], CAN.drip))
+    for (const q of cols) {
+      const top = q.c[1] + q.h[1]
+      shapes.push(sh(capsule(p, [q.c[0], top, q.c[2]], [q.c[0], top + 0.05, q.c[2]], 0.01, 0.008)[0], CAN.wick))
+      shapes.push(sh(ellipsoid(p, [q.c[0], top + 0.1, q.c[2]], [0.045, 0.09, 0.045]), p[1] > top + 0.1 ? CAN.flameCore : CAN.flame))
+    }
+    const [d, c0] = union(0.05, ...shapes)
+    const c = eyesAt(p, d, c0, 0.38, 0.045, 0.08, (ex, ey, side) => eyeSlit(ex, ey, side, CAN.glow, CAN.lid, 1.6))
+    return [d, c]
+  }
+  body.add(sculpt('candlewisp:all', field, [-0.4, 0, -0.38], [0.4, 0.85, 0.4]))
+  return { body, joints: {}, size: [0.7, 0.7, 0.8] }
+}
+
+// --------------------------------------------------------------------------- pew crab
+
+const CRAB = { shell: 0xd8643c, shellDark: 0xa8442c, belly: 0xf0b890, wood: 0x946238, woodDark: 0x6a4228, barn: 0xe6dcc0, claw: 0xe87848 }
+
+function pewcrab(): Creature {
+  const body = new Group()
+  const joints: Record<string, Group> = {}
+  const main: Field = (p) => {
+    const shapes: Shape[] = []
+    shapes.push(sh(ellipsoid(p, [0, 0.14, 0.02], [0.25, 0.1, 0.19]), p[1] < 0.1 ? CRAB.belly : CRAB.shell))
+    // A pew plank and its backrest, grown onto its back.
+    shapes.push(sh(rbox(p, [0, 0.26, -0.02], [0.33, 0.05, 0.2], 0.025), speckle(p, 30) > 0.8 ? CRAB.woodDark : CRAB.wood))
+    shapes.push(sh(rbox(p, [0, 0.4, -0.17], [0.31, 0.15, 0.035], 0.02), speckle(p, 30) > 0.78 ? CRAB.woodDark : CRAB.wood))
+    shapes.push(sh(ellipsoid(p, [0.2, 0.43, -0.17], [0.05, 0.04, 0.04]), CRAB.barn))
+    shapes.push(sh(ellipsoid(p, [-0.12, 0.34, -0.12], [0.04, 0.035, 0.04]), CRAB.barn))
+    for (const side of [-1, 1]) {
+      for (const z of [-0.1, 0.02, 0.12]) {
+        const a = capsule(p, [side * 0.2, 0.14, z], [side * 0.38, 0.22, z + 0.02], 0.028, 0.024)[0]
+        const b = capsule(p, [side * 0.38, 0.22, z + 0.02], [side * 0.46, 0.01, z + 0.04], 0.024, 0.016)[0]
+        shapes.push(sh(Math.min(a, b), CRAB.shellDark))
+      }
+      // Eye stalks with bead eyes on the tips.
+      shapes.push(sh(capsule(p, [side * 0.07, 0.2, 0.15], [side * 0.08, 0.34, 0.2], 0.02, 0.018)[0], CRAB.shell))
+      shapes.push(sh(ellipsoid(p, [side * 0.08, 0.36, 0.21], [0.045, 0.045, 0.045]), CRAB.shell))
+    }
+    const [d, c0] = union(0.03, ...shapes)
+    let c = c0
+    if (d < 0.014 && p[2] > 0.22 && p[1] > 0.3) {
+      for (const side of [-1, 1]) {
+        const e = eyeBead(p[0] - side * 0.08, p[1] - 0.365, side, 2.2)
+        if (e !== null) c = e
+      }
+    }
+    return [d, c]
+  }
+  body.add(sculpt('pewcrab:main', main, [-0.55, -0.02, -0.35], [0.55, 0.62, 0.38]))
+  const claws: Field = (p) => {
+    const shapes: Shape[] = []
+    for (const side of [-1, 1]) {
+      shapes.push(sh(capsule(p, [side * 0.2, 0.15, 0.14], [side * 0.22, 0.16, 0.34], 0.04, 0.035)[0], CRAB.shellDark))
+      shapes.push(sh(ellipsoid(p, [side * 0.22, 0.17, 0.42], [0.1, 0.07, 0.11]), CRAB.claw))
+      shapes.push(sh(rbox(p, [side * 0.18, 0.17, 0.53], [0.03, 0.035, 0.06], 0.015), CRAB.belly))
+    }
+    const [d, c] = union(0.025, ...shapes)
+    return [d, c]
+  }
+  joints.head = hang(body, sculpt('pewcrab:claws', claws, [-0.4, 0.05, 0.05], [0.4, 0.3, 0.65]), [0, 0.14, 0.14])
+  body.position.z = -0.06
+  return { body, joints, size: [0.95, 0.85, 0.5] }
+}
+
+// --------------------------------------------------------------------------- bell mimic
+
+const BELL = { bronze: 0xc8923c, dark: 0x8a5e28, rim: 0xe0b058, tongue: 0xd8606a, tooth: 0xf0e4c0, glow: 0xb8e060, lid: 0x6a4a20 }
+
+function bellmimic(): Creature {
+  const body = new Group()
+  const joints: Record<string, Group> = {}
+  const base: Field = (p) => {
+    const shapes: Shape[] = []
+    const ring = Math.hypot(Math.hypot(p[0], p[2]) - 0.36, p[1] - 0.12) - 0.075
+    shapes.push(sh(ring, BELL.rim))
+    for (const [x, z] of [[-0.26, 0.24], [0.26, 0.24], [-0.26, -0.24], [0.26, -0.24]]) shapes.push(sh(rbox(p, [x, 0.04, z], [0.06, 0.05, 0.06], 0.03), BELL.dark))
+    // Teeth around the rim, and the clapper out as a tongue.
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2
+      shapes.push(sh(ellipsoid(p, [Math.cos(a) * 0.3, 0.2, Math.sin(a) * 0.3], [0.03, 0.06, 0.03]), BELL.tooth))
+    }
+    shapes.push(sh(capsule(p, [0, 0.3, 0.08], [0, 0.16, 0.34], 0.05, 0.045)[0], BELL.tongue))
+    const [d, c] = union(0.02, ...shapes)
+    return [d, c]
+  }
+  body.add(sculpt('bellmimic:base', base, [-0.5, -0.02, -0.5], [0.5, 0.5, 0.55]))
+  const dome: Field = (p) => {
+    const bell = ellipsoid(p, [0, 0.34, 0], [0.34, 0.3, 0.34])
+    const d0 = Math.max(bell, 0.14 - p[1])
+    const crown = capsule(p, [0, 0.62, 0], [0, 0.7, 0], 0.07, 0.05)[0]
+    const [d, c0] = union(0.04, sh(d0, p[1] < 0.2 ? BELL.rim : speckle(p, 26) > 0.82 ? BELL.dark : BELL.bronze), sh(crown, BELL.dark))
+    const c = eyesAt(p, d, c0, 0.4, 0.1, 0.2, (ex, ey, side) => eyeSlit(ex, ey, side, BELL.glow, BELL.lid, 2))
+    return [d, c]
+  }
+  joints.lid = hang(body, sculpt('bellmimic:dome', dome, [-0.45, 0.1, -0.45], [0.45, 0.8, 0.45]), [0, 0.12, -0.34])
+  body.position.z = 0
+  return { body, joints, size: [0.85, 0.8, 0.75] }
+}
+
+// --------------------------------------------------------------------------- the drowned abbess
+
+const ABB = { robe: 0x3e6272, hem: 0x2c4858, stripe: 0x6c9aa4, wimple: 0xdadfca, veil: 0x4a7482, dark: 0x0c181c, kelp: 0x4e8040, kelpDark: 0x35602e, coral: 0xe4907a, brass: 0xd8a844, skin: 0xa8c4b8, glow: 0xa8f0e0, barn: 0xe6dcc0 }
+
+function abbess(): Creature {
+  const body = new Group()
+  const joints: Record<string, Group> = {}
+  const trunk: Field = (p) => {
+    const shapes: Shape[] = []
+    shapes.push(sh(ellipsoid(p, [0, 0.95, 0], [0.4, 0.95, 0.32]), p[2] > 0.15 && Math.abs(p[0]) < 0.1 ? ABB.stripe : ABB.robe))
+    shapes.push(sh(ellipsoid(p, [0, 0.14, 0], [0.62, 0.16, 0.55]), ABB.hem))
+    shapes.push(sh(ellipsoid(p, [0, 1.5, 0], [0.38, 0.14, 0.27]), ABB.robe))
+    // Folded left arm across the chest.
+    shapes.push(sh(capsule(p, [-0.36, 1.5, 0], [-0.14, 1.2, 0.27], 0.09, 0.07)[0], ABB.robe))
+    shapes.push(sh(ellipsoid(p, [-0.1, 1.17, 0.3], [0.07, 0.06, 0.07]), ABB.skin))
+    // Kelp trailing from the shoulders and the hem.
+    for (const [x, z] of [[-0.3, -0.2], [0.25, -0.24], [-0.5, 0.2], [0.52, 0.15], [0.0, -0.4]]) {
+      shapes.push(sh(capsule(p, [x, 1.4, z], [x * 1.1, 0.35, z], 0.04, 0.025)[0], speckle(p, 20) > 0.5 ? ABB.kelp : ABB.kelpDark))
+    }
+    for (const b of [[0.3, 0.3, 0.4], [-0.45, 0.2, 0.3], [0.1, 1.6, -0.22], [-0.25, 0.28, -0.45]]) shapes.push(sh(ellipsoid(p, [b[0], b[1], b[2]], [0.07, 0.06, 0.07]), ABB.barn))
+    const [d, c] = union(0.08, ...shapes)
+    return [d, c]
+  }
+  body.add(sculpt('abbess:trunk', trunk, [-0.75, 0, -0.65], [0.75, 1.75, 0.65]))
+  const head: Field = (p) => {
+    const wimple = ellipsoid(p, [0, 1.8, 0.02], [0.2, 0.25, 0.2])
+    const veil = ellipsoid(p, [0, 1.98, -0.02], [0.23, 0.08, 0.22])
+    const back = ellipsoid(p, [0, 1.7, -0.1], [0.22, 0.3, 0.16])
+    const spikes: Shape[] = [-0.1, 0, 0.1].map((x, i) => sh(capsule(p, [x, 2.0, 0], [x * 1.4, 2.12 + (i === 1 ? 0.05 : 0), -0.02], 0.025, 0.01)[0], ABB.coral))
+    const [d, c0] = union(0.05, sh(wimple, ABB.wimple), sh(veil, ABB.veil), sh(back, ABB.veil), ...spikes)
+    const hollow = ellipsoid(p, [0, 1.79, 0.15], [0.13, 0.14, 0.09])
+    let c = hollow < 0.01 && p[2] > 0.1 ? ABB.dark : c0
+    c = eyesAt(p, d, c, 1.81, 0.06, 0.13, (ex, ey, side) => eyeSlit(ex, ey, side, ABB.glow, ABB.dark, 1.8))
+    return [d, c]
+  }
+  joints.head = hang(body, sculpt('abbess:head', head, [-0.4, 1.4, -0.4], [0.4, 2.3, 0.4]), [0, 1.62, 0])
+  const armR: Field = (p) => {
+    const arm = capsule(p, [0.38, 1.5, 0], [0.5, 1.16, 0.25], 0.09, 0.065)[0]
+    const hand = ellipsoid(p, [0.52, 1.12, 0.28], [0.07, 0.06, 0.07])
+    const handle = capsule(p, [0.52, 1.12, 0.28], [0.52, 1.0, 0.3], 0.015, 0.015)[0]
+    const bell = Math.max(ellipsoid(p, [0.52, 0.95, 0.3], [0.11, 0.1, 0.11]), 0.88 - p[1])
+    const [d, c] = union(0.03, sh(arm, ABB.robe), sh(hand, ABB.skin), sh(handle, ABB.brass), sh(bell, ABB.brass))
+    return [d, c]
+  }
+  joints.armR = hang(body, sculpt('abbess:armR', armR, [0.2, 0.8, -0.1], [0.8, 1.65, 0.6]), [0.38, 1.5, 0])
+  body.position.z = 0
+  return { body, joints, size: [1.3, 1.1, 2.15] }
+}
+
+const BUILDERS: Partial<Record<MonsterId, () => Creature>> = { rat, slime, acolyte, candlewisp, pewcrab, bellmimic, abbess }
 
 /** Monsters rebuilt in the new design language. Others still load their old voxel model. */
 export function hasSculpt(id: MonsterId): boolean {
