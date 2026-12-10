@@ -121,3 +121,18 @@ Overnight UI work, branch `agent/claude-ui-theme`.
 - `.dungeon-dock` (`data-testid="dungeon-dock"`) sits under the HUD for the live dungeon panel; the dungeon thread owns its contents and `src/ui/dungeon.css`.
 - The bottom sheet is a solid panel with a grip. Tapping the grip, or the active tab again, lowers it to show the whole street. The sheet title is drawn once by `fillSheet`, above coach and flare cards.
 - Playtest drags the street at 45% height (was 55%), because the sheet is now opaque.
+
+### 2026-12-10 (heroes for every species, race kit)
+
+- `scripts/models/build_heroes.py`: voxel heroes for human, burrowkin (badger), corvi (crow), mirefolk (frog) and stonebound, on the goblin's skeleton; and kit for all six species in five tiers (weapon, shield, helm, chest plate, pauldrons). Each species has its own weapon: goblin cleaver, human sword, burrowkin war-pick, corvi sickle, mirefolk spear to trident, stonebound maul. 144 small `.vox` files.
+- New sockets `chest`, `shoulderL`, `shoulderR`; the head socket is now the brow, per species. The goblin's `.json` is patched by `build_heroes.py`.
+- `?gallery` shows all six species in a tier of kit (`&tier=0..5`, `&spin=0`). `scripts/gallery.mjs` screenshots it.
+
+Open: art polish per species (badger face, frog helms), attack and cheer poses, glow pulse on tier 5.
+
+### 2026-12-10 (poses)
+
+- `Figure.setPose(kind, t)` in `src/render/figures.ts`: `attack` (overhead wind-up and chop), `hit` (recoil), `block` (shield up), `cheer` (arms up, a hop). Call it after `setStep`; `t` runs 0 to 1. `poseAngles` is exported for anyone who wants the raw angles.
+- `Figure.setGlow(seconds)` pulses the glowing kit (tier 4 ruby, tier 5 pearl).
+- On the street, heroes cheer for two seconds when they get home, and practise a swing every nine seconds or so while at home (`RENDER.hero.cheerMs`, `RENDER.hero.spar`).
+- `?gallery&pose=attack` (or `hit`, `block`, `cheer`) loops a pose; `GALLERY_POSE=attack node scripts/gallery.mjs`.

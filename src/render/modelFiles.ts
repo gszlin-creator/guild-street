@@ -1,5 +1,5 @@
 import type { BuildingId } from '../data/buildings'
-import type { ItemId } from '../data/items'
+import { ITEMS, type ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import type { Hero } from '../sim/types'
 import { cropVox, parseVox, voxObject, type VoxMeta, type VoxModel } from './vox'
@@ -22,32 +22,46 @@ function levels(id: BuildingId, top: number): Record<number, string> {
   return out
 }
 
+/** Written by scripts/models/build_vox.py (goblin) and build_heroes.py (everyone else). */
 export const HERO_VOX: Partial<Record<SpeciesId, string>> = {
   goblin: 'heroes/goblin.vox',
+  human: 'heroes/human.vox',
+  burrowkin: 'heroes/burrowkin.vox',
+  corvi: 'heroes/corvi.vox',
+  mirefolk: 'heroes/mirefolk.vox',
+  stonebound: 'heroes/stonebound.vox',
 }
+
+export type Socket = 'handR' | 'handL' | 'head' | 'chest' | 'shoulderL' | 'shoulderR'
 
 export interface GearPiece {
   file: string
-  socket: 'handR' | 'handL' | 'head'
+  socket: Socket
 }
 
-/** Which authored parts an item snaps on. Missing files fall back to the procedural piece. */
-export const ITEM_GEAR: Partial<Record<ItemId, GearPiece[]>> = {
-  chipped: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  knife: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  blade: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  crownblade: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  tidecutter: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  cap: [{ file: 'gear/helmet.vox', socket: 'head' }],
-  kettle: [{ file: 'gear/helmet.vox', socket: 'head' }],
-  visor: [{ file: 'gear/helmet.vox', socket: 'head' }],
-  crest: [{ file: 'gear/helmet.vox', socket: 'head' }],
-  tidehelm: [{ file: 'gear/helmet.vox', socket: 'head' }],
-  lid: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  buckler: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  kite: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  crownshield: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  tideward: [{ file: 'gear/shield.vox', socket: 'handL' }],
+/**
+ * The authored parts a hero's kit snaps on. Each species has its own look for
+ * every tier, in public/models/gear/<species>/ (build_heroes.py).
+ */
+export function gearFor(hero: Pick<Hero, 'species' | 'weapon' | 'armour'> & Partial<Pick<Hero, 'helm' | 'offhand'>>): GearPiece[] {
+  const dir = `gear/${hero.species}`
+  const pieces: GearPiece[] = []
+  const tier = (id: ItemId | null | undefined) => (id ? ITEMS[id].tier ?? 0 : 0)
+  const w = tier(hero.weapon)
+  const a = tier(hero.armour)
+  const h = tier(hero.helm)
+  const o = tier(hero.offhand)
+  if (w) pieces.push({ file: `${dir}/weapon-${w}.vox`, socket: 'handR' })
+  if (o) pieces.push({ file: `${dir}/shield-${o}.vox`, socket: 'handL' })
+  if (h) pieces.push({ file: `${dir}/helm-${h}.vox`, socket: 'head' })
+  if (a) {
+    pieces.push({ file: `${dir}/chest-${a}.vox`, socket: 'chest' })
+    if (a >= 2) {
+      pieces.push({ file: `${dir}/pauldron-${a}.vox`, socket: 'shoulderL' })
+      pieces.push({ file: `${dir}/pauldron-${a}.vox`, socket: 'shoulderR' })
+    }
+  }
+  return pieces
 }
 
 interface Loaded {
@@ -129,15 +143,6 @@ export function instantiateRig(file: string): Rig | null {
     joints[name] = joint
   }
   return { base, joints, meta: hit.meta, size: hit.size }
-}
-
-export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'> & Partial<Pick<Hero, 'helm' | 'offhand'>>): GearPiece[] {
-  const pieces: GearPiece[] = []
-  for (const id of [hero.weapon, hero.armour, hero.helm ?? null, hero.offhand ?? null]) {
-    const found = id ? ITEM_GEAR[id] : undefined
-    if (found) pieces.push(...found)
-  }
-  return pieces
 }
 
 async function fetchModel(file: string): Promise<Loaded | null> {
