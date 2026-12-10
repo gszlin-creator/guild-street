@@ -18,7 +18,7 @@ The era is the **lamp age** *(working)*: medieval bones with an industrial revol
 - **Steam and brass** is new money: rail, pumps, clocks, barges, lift cages, pipes bolted onto old timber.
 - **Magitech** runs on **glim** *(working)*, light drawn from saint-glass and drowned pearls and stored in glass cells. It powers street lamps, signs, telegraph crystals and constructs. Glim is the bridge between the old magic and the new machines, and it is already in our loot table in spirit (saint-glass "lets light out slowly").
 - **Ancient magic** is what built the Ways and Old Kesh. Nobody alive understands it. The stonebound remember pieces of it.
-- **Constructs** are made things: brass and clay golems from the desert, paper and lacquer automata from the east, rune-iron wardens from Old Kesh (the Gate warden on floor 8 is one).
+- **Constructs** are made things: brass and clay golems from the desert (made one at a time, with a will of their own), dwarven engines and frames from the Holds (mass-made, mindless, very good at lifting), paper and lacquer automata from the east, rune-iron wardens from Old Kesh (the Gate warden on floor 8 is one).
 
 What makes it urban fantasy rather than plain medieval: a city with infrastructure and institutions (trams, posters, a newspaper, guild ledgers, a harbour authority, rent), where the magical is mundane and bureaucratic. A vampire can be a landlord. A golem can be on strike. This leaves room to push the look later (glim signage, rail viaducts, night markets) without breaking the base.
 
@@ -32,7 +32,7 @@ What makes it urban fantasy rather than plain medieval: a city with infrastructu
 
 **Why it is fading.** Two things, one old and one new:
 1. **The river moved.** A flood about forty years ago swung the main channel east. The quays silted, the lower warehouses flooded, and the Drowned Cellars got their name. The old channel is now the Mire, where many mirefolk live. (A mirefolk intro already remembers "Kesh before the river moved".)
-2. **The rail went round.** The Brass Line *(working)*, the steam-and-glim railway between the big cities, crossed the river twenty miles upstream. Caravans followed it. Kesh kept the barges, the smugglers and the cheap rent.
+2. **The rail went round.** The Brass Line *(working)*, the dwarf-built steam-and-glim railway between the big cities, crossed the river twenty miles upstream. Caravans followed it. Kesh kept the barges, the smugglers and the cheap rent.
 
 **Now.** A walled port of jettied houses, empty shopfronts, a dry harbour crane, one working bridge and a lot of damp. Goblins hold the gutters and the night shifts. The harbour master still files reports nobody reads. The bell in the drowned chapel still rings under the water on some nights, and everyone pretends not to hear it.
 
@@ -53,7 +53,7 @@ How each species fits Kesh and the wider world. Their `about` lines in `src/data
 
 ## Regions
 
-Four peoples-and-places George named, plus the wild places where the big creatures live. Each has a visitor role and an architecture note so the street can borrow from it. The note says what is distinct; the base materials and lighting stay those of ART-STYLE.md.
+Five peoples-and-places George named, plus the wild places where the big creatures live. Each has a visitor role and an architecture note so the street can borrow from it. The note says what is distinct; the base materials and lighting stay those of ART-STYLE.md.
 
 ### The Lowmarch — home *(working)*
 Western medieval river country. Market towns, abbeys, castles on hills, a parliament of guilds that argues about tariffs. Kesh is its old southern port.
@@ -73,7 +73,14 @@ A great desert of glass-sand flats, canyon cities and buried sun temples. Carava
 - **Visual:** sandstone and mudbrick with rounded corners, domes, windcatcher towers, deep arcades with striped awnings, brass astrolabes and orreries on roofs, blue and turquoise tile, palms in courtyards. In Kesh: a caravanserai with a courtyard and a domed gate, brass golems carrying crates.
 - **Magic and tech:** golems (clay workers, brass guards, giant canyon colossi), sun-script wards, sail-carts on the salt flats.
 - **Visitors:** caravan masters, artificers, golems with their own papers, glass-sand traders.
-- **Link:** the Brass Line's engines run on Sunvault glim cells, so the desert is quietly the reason Kesh was bypassed.
+- **Link:** Sunvault and the Holds are rivals in the same trade from opposite ends. A golem is a crafted being with sun-script in its chest, one of a kind, and partly a person in law. A dwarven frame is a machine, built by the hundred, with no mind at all. The desert thinks dwarves make slaves of metal; the Holds think the desert makes metal that talks back.
+
+### The Deepforge Holds *(working)* — dwarven magitech
+A federation of mountain holds under the northern ranges, linked by rail tunnels and cog-lifts. The industrial power of the age: they refine glim from deep crystal at scale, build the engines, and built and run the Brass Line. Practical, proud, unionised, and fond of a good rule.
+- **Visual:** halls carved straight into the rock with stepped, geometric facades and huge banded stone lintels; copper and bronze plating, riveted iron, cog-wheels the size of houses, pistons, chimneys venting steam, rune-channels cut into stone that glow with glim. Their glow is a cool teal against everyone else's warm flame, used as the one accent. In Kesh: a freight depot and pump-house on stone piers with copper pipes along the canal, and a cog-lift down into the Cellars.
+- **Magic and tech:** rune-circuits (runes cut into metal as wiring), glim furnaces, steam-and-glim engines, mining frames and lift-walkers, rune-iron rails. Mindless constructs only, by guild law.
+- **Visitors:** rail engineers, foundry factors, a union steward, a consul with a ledger thicker than she is.
+- **Link:** the Holds built the railway that bypassed Kesh, so their envoy is the first who comes for the Ways: freight through a gate beats freight through a mountain. Rival-and-partner to the burrowkin (both dig; they argue about how). The stonebound are wary of people who cut living rock.
 
 ### The Vigil *(working)* — the old religious seat
 A holy city of basilicas on seven hills, seat of the Church of the Vigil, which keeps the lamps against the dark and the dead. Old, rich, solemn, full of archives and secrets. The Sunken Chapel was once its Kesh outpost, the abbey that kept watch over the Ways' hall.
@@ -104,9 +111,9 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 | Sunken Chapel entered | Bell heard from the street at night; Vigil sends people | Vigil archivists, a fox from the Isles who "heard a bell" | Chapter house plot; Bridge Square |
 | Abbess at rest | The bell stops; the river drops a little; the old quay reopens | Lantern Isles merchants | Lantern row; first festival |
 | Next zone: the first Way relit | A stone arch in the Cellars wakes; something walks through | One region at a time, by which gate opens | That region's district |
-| More Ways | The Brass Line builds a spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
+| More Ways | The Holds build a Brass Line spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
 
-**Districts** *(all working names)* along the canal, which is the planned z-axis expansion: the Quay, Bridge Square, Lantern Row (Isles), the Caravanserai (Sunvault), Chapter Hill (Vigil), the Night Market (fae and Velvet Courts, open after dark), and in the far future the Brass Line station on a viaduct over the old ruins.
+**Districts** *(all working names)* along the canal, which is the planned z-axis expansion: the Quay, Bridge Square, Lantern Row (Isles), the Caravanserai (Sunvault), the Freight Yards (Holds), Chapter Hill (Vigil), the Night Market (fae and Velvet Courts, open after dark), and in the far future the Brass Line station on a viaduct over the old ruins.
 
 **Merchants and envoys.** Two kinds of arrival per region, both drawn by levels:
 - **Merchants** come when a gate opens and the street can trade: a market of a given level hosts a regional stall (Isles lacquer and tea, Sunvault glass and golem parts, Vigil relics and candles), buying that region's favourite loot at a premium and selling a few regional goods or kit looks. Each further level of market or tavern can host another.
@@ -120,14 +127,14 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 - *Summer:* **Sandglass Fair** (Sunvault): a caravan in the square, golems for hire, double market prices for glass.
 - *Autumn:* **Hunter's Moon** (Gloamwood): a bigger moon, werewolf patrols, a fae market in the fog.
 - *Winter:* **Bell Night** (Vigil): candles in every window, the chapel bell rings once, undead restless below.
-- *Rare:* **Dragon overflight** (ash weather for a day, everyone watches the sky), **Velvet Ball** (night-only, a vampire buys a building), **Golem strike** (the crane stops).
+- *Rare:* **Dragon overflight** (ash weather for a day, everyone watches the sky), **Velvet Ball** (night-only, a vampire buys a building), **Golem strike** (the crane stops), **Holds Engine Fair** (a walking lift-frame demonstration in the square, which goes slightly wrong).
 
 ## Future zones
 
 Each new zone is a step toward the Ways' hall, and most of them open a region. Floor ranges continue from the Chapel's 9 to 14.
 
 1. **The Way Hall** *(working)*, floors 15 to 20: Old Kesh proper. Pale stone streets, dead gates, rune-iron wardens, stonebound memories. The boss is the hall's last keeper. Clearing it relights the first Way. Ancient magic and constructs.
-2. **The Brass Sump**: pump-halls and pipes the Brass Line's engineers flooded and abandoned under the river. Steam, broken golems, glim leaks, a construct foreman. Steampunk and magitech.
+2. **The Brass Sump**: a dwarven pump-works the Holds' engineers flooded and abandoned under the river when the rail went elsewhere. Steam, runaway mining frames, glim leaks, a lift-walker foreman still running its last shift. Clearing it brings the Holds' envoy with a contract. Steampunk and magitech.
 3. **The Mirror Orchard**: a fae hollow under the old orchard district where the seasons are wrong and the doors lead back to where you came from. Fae and elves. Entered through a relit Way to the Gloamwood.
 4. **The Velvet Crypts**: the undercroft beneath a vampire house's warehouse. Elegant, red, candlelit, full of contracts. Vampires and their thralls.
 5. **The Lantern Shrine**: through a Way to the Isles, a mountain shrine overrun by spirits after the Hush. Paper constructs, fox spirits, a spirit court.
