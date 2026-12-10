@@ -152,16 +152,16 @@ function socketPlace(socket: Socket, rig: RigFigure): { joint: Group; at: [numbe
   const k = RENDER.rig
   const sizes = rigSizes(rig.look)
   const j = rig.joints
-  if (socket === 'handR') return { joint: j.wristR, at: [0, -k.hand * 0.5, 0], scale: k.kitHeld }
-  if (socket === 'handL') return { joint: j.wristL, at: [0, -k.hand * 0.5, 0.02], scale: k.kitHeld }
+  if (socket === 'handR') return { joint: j.wristR, at: [0, -k.hand * rig.look.hand * 0.5, 0], scale: k.kitHeld * rig.look.held }
+  if (socket === 'handL') return { joint: j.wristL, at: [0, -k.hand * rig.look.hand * 0.5, 0.02], scale: k.kitHeld * rig.look.held }
   if (socket === 'head') {
     // Helms were drawn round a head ten kit voxels wide and seven deep; stretch them to this species' head.
     const [hw, hh, hd] = rig.look.head
     return { joint: j.head, at: [0, sizes.brow, 0], scale: [hw / k.helmFit[0], hh / k.helmFit[1], hd / k.helmFit[2]] }
   }
-  if (socket === 'chest') return { joint: j.waist, at: [0, 0.05, sizes.trunkDepth / 2], scale: k.kitBody }
-  if (socket === 'shoulderL') return { joint: j.shoulderL, at: [0.02, 0.02, 0], scale: k.kitBody }
-  return { joint: j.shoulderR, at: [-0.02, 0.02, 0], scale: k.kitBody }
+  if (socket === 'chest') return { joint: j.waist, at: [0, 0.05, sizes.trunkDepth / 2], scale: k.kitBody * rig.look.wide }
+  if (socket === 'shoulderL') return { joint: j.shoulderL, at: [0.02, 0.02, 0], scale: k.kitBody * rig.look.wide }
+  return { joint: j.shoulderR, at: [-0.02, 0.02, 0], scale: k.kitBody * rig.look.wide }
 }
 
 function mountKit(spec: FigureSpec, rig: RigFigure): void {

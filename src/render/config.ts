@@ -96,6 +96,16 @@ export const RENDER = {
     /** Baked shading on hero voxels: colour grain, darker undersides, and the lip under an overhang. */
     grain: 0.09, underside: 0.8, overhang: 0.88,
     kitBody: 0.036,
+    /**
+     * Proportion presets, multiplied onto each species: head size, torso, legs, arms, limb thickness,
+     * hand and foot size, and how big held gear looks. `heroic` is the slim look we had.
+     */
+    presets: {
+      heroic: { head: 1, trunk: 1, leg: 1, arm: 1, limb: 1, hand: 1, foot: 1, held: 1 },
+      chunky: { head: 1.3, trunk: 1.05, leg: 0.8, arm: 0.92, limb: 1.25, hand: 1.5, foot: 1.4, held: 1.25 },
+      bighead: { head: 1.6, trunk: 0.82, leg: 0.68, arm: 0.85, limb: 1.15, hand: 1.7, foot: 1.6, held: 1.45 },
+    },
+    preset: 'chunky' as 'heroic' | 'chunky' | 'bighead',
   },
   /** [tunic, leather] for voxel heroes. */
   outfits: {

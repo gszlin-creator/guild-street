@@ -35,6 +35,13 @@ export interface Look {
   leg: number
   /** Forward lean of the waist when standing, radians. Goblins hunch. */
   hunch: number
+  /** Whole-body size (stonebound tower over burrowkin), body width, limb thickness, hand and foot size, held-gear size. */
+  scale: number
+  wide: number
+  limb: number
+  hand: number
+  foot: number
+  held: number
 }
 
 export interface RigFigure {
@@ -106,9 +113,47 @@ const CLASS_TUNIC: Record<ClassId, [number, number]> = {
 
 /** The base look of each species. Clothes are swapped in by `lookFor`. */
 function speciesLook(species: SpeciesId, seed: number): Look {
+  return withPreset(speciesBase(species, seed), species)
+}
+
+/** Size and build of each species, before the proportion preset. Heights run from burrowkin (0.7) to stonebound (1.45). */
+const BUILD: Record<SpeciesId, { scale: number; wide: number }> = {
+  burrowkin: { scale: 0.72, wide: 1.25 },
+  goblin: { scale: 0.8, wide: 0.92 },
+  mirefolk: { scale: 0.94, wide: 1.05 },
+  human: { scale: 1, wide: 1 },
+  corvi: { scale: 1.14, wide: 0.86 },
+  stonebound: { scale: 1.45, wide: 1.3 },
+}
+
+function presetName(): keyof typeof RENDER.rig.presets {
+  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('preset')
+  return asked && asked in RENDER.rig.presets ? (asked as keyof typeof RENDER.rig.presets) : RENDER.rig.preset
+}
+
+function withPreset(look: Look, species: SpeciesId): Look {
+  const p = RENDER.rig.presets[presetName()]
+  const b = BUILD[species]
+  return {
+    ...look,
+    head: [look.head[0] * p.head, look.head[1] * p.head, look.head[2] * p.head],
+    trunk: look.trunk * p.trunk,
+    leg: look.leg * p.leg,
+    arm: look.arm * p.arm,
+    scale: b.scale,
+    wide: b.wide,
+    limb: p.limb * b.wide,
+    hand: p.hand,
+    foot: p.foot,
+    held: p.held,
+  }
+}
+
+function speciesBase(species: SpeciesId, seed: number): Look {
   const base = {
     tunic: 0x3a5c96, tunic2: 0x2a4070, belt: 0x5a3a22, pants: 0x5a4a3a, boots: 0x4a3020,
     head: [0.42, 0.38, 0.38] as [number, number, number], trunk: 1, arm: 1, leg: 1, hunch: 0,
+    scale: 1, wide: 1, limb: 1, hand: 1, foot: 1, held: 1,
   }
   if (species === 'goblin') {
     return { ...base, skin: [0x7aa642, 0x6e9e3e, 0x86ae4a][seed % 3], skin2: 0x5a8030, hair: 0x3a2a1a, head: [0.46, 0.4, 0.4], trunk: 0.92, arm: 1.15, leg: 0.88, hunch: 0.22 }
@@ -694,27 +739,33 @@ function joint(name: string, parent: Group, x: number, y: number, z: number, out
   return g
 }
 
+const HIP_DROP = 0.06
+
 /** Joint heights and the head envelope, for anyone authoring kit to fit. */
 export function rigSizes(look: Look): { hip: number; shoulder: number; neck: number; brow: number; trunkDepth: number } {
-  const legs = (RENDER.rig.thigh + RENDER.rig.shin + RENDER.rig.foot) * look.leg
+  // The feet stand on the ground: leg chain below the pelvis, plus the foot block, plus the hip joint's drop.
+  const legs = (RENDER.rig.thigh + RENDER.rig.shin) * look.leg + RENDER.rig.foot * look.foot
   const trunk = RENDER.rig.trunk * look.trunk
-  return { hip: legs + 0.02, shoulder: legs + 0.02 + trunk * 0.88, neck: legs + 0.02 + trunk, brow: look.head[1] * 0.62, trunkDepth: 0.2 * look.trunk }
+  const hip = legs + HIP_DROP
+  return { hip, shoulder: hip + trunk * 0.88, neck: hip + trunk, brow: look.head[1] * 0.62, trunkDepth: 0.2 * look.trunk * look.wide }
 }
 
 export function buildRig(species: SpeciesId, look: Look): RigFigure {
   const spec = RENDER.rig
   const j: Record<string, Group> = {}
   const root = new Group()
-  const key = `${species}|${look.skin}|${look.skin2}|${look.hair}|${look.tunic}|${look.tunic2}|${look.pants}`
+  const key = `${species}|${presetName()}|${look.skin}|${look.skin2}|${look.hair}|${look.tunic}|${look.tunic2}|${look.pants}`
   const ts = look.trunk
   const legLen = look.leg
   const as = look.arm
-  const hipY = (spec.thigh + spec.shin + spec.foot) * legLen + 0.02
+  const hipY = rigSizes(look).hip
+  const wd = look.wide
+  const lm = look.limb
   const pelvis = joint('pelvis', root, 0, hipY, 0, j)
-  pelvis.add(segment(`${key}|pelvis`, 0.3 * ts, 0.12, 0.19 * ts, detailPaint(species, 'pelvis', look) ?? ((_u, v) => (v > 0.6 ? look.tunic : look.pants)), 0.5, 1, 0.5))
+  pelvis.add(segment(`${key}|pelvis`, 0.3 * ts * wd, 0.12, 0.19 * ts * wd, detailPaint(species, 'pelvis', look) ?? ((_u, v) => (v > 0.6 ? look.tunic : look.pants)), 0.5, 1, 0.5))
   const waist = joint('waist', pelvis, 0, 0, 0, j)
   const trunkH = spec.trunk * ts
-  waist.add(segment(`${key}|trunk`, 0.32 * ts, trunkH, 0.2 * ts, detailPaint(species, 'trunk', look) ?? ((u, v, w) => {
+  waist.add(segment(`${key}|trunk`, 0.32 * ts * wd, trunkH, 0.2 * ts * wd, detailPaint(species, 'trunk', look) ?? ((u, v, w) => {
     if (v < 0.14) return Math.abs(u - 0.5) < 0.07 && w > 0.9 ? 0xd8b048 : look.belt
     if (w > 0.9 && Math.abs(u - 0.5) < 0.03 && v > 0.4) return look.tunic2
     if (v > 0.86) return look.tunic2
@@ -723,7 +774,7 @@ export function buildRig(species: SpeciesId, look: Look): RigFigure {
   if (species !== 'stonebound') {
     // A pouch on the belt at the right hip, flap and toggle.
     const pouch = segment(`${key}|pouch`, 0.08, 0.08, 0.06, (_u, v, w) => (v > 0.6 ? (w > 0.8 && v < 0.75 ? BONE : shade(LEATHER, 1.2)) : LEATHER), 0.5, 1, 0.5, 0.3)
-    pouch.position.set(-0.15 * ts, 0.05, 0.05 * ts)
+    pouch.position.set(-0.15 * ts * wd, 0.05, 0.05 * ts * wd)
     waist.add(pouch)
   }
   const neck = joint('neck', waist, 0, trunkH, 0, j)
@@ -734,21 +785,22 @@ export function buildRig(species: SpeciesId, look: Look): RigFigure {
   headBits(head, species, look, key)
   for (const side of [-1, 1]) {
     const n = side < 0 ? 'R' : 'L'
-    const shoulder = joint(`shoulder${n}`, waist, side * 0.2 * ts, trunkH * 0.88, 0, j)
-    shoulder.add(segment(`${key}|upper`, 0.1, spec.upperArm * as, 0.1, detailPaint(species, 'upper', look) ?? ((_u, v) => (v > 0.45 ? look.tunic : look.skin)), 0.5, 1, 0.5, 0.35))
+    const shoulder = joint(`shoulder${n}`, waist, side * 0.2 * ts * wd, trunkH * 0.88, 0, j)
+    shoulder.add(segment(`${key}|upper`, 0.1 * lm, spec.upperArm * as, 0.1 * lm, detailPaint(species, 'upper', look) ?? ((_u, v) => (v > 0.45 ? look.tunic : look.skin)), 0.5, 1, 0.5, 0.35))
     const elbow = joint(`elbow${n}`, shoulder, 0, -spec.upperArm * as, 0, j)
-    elbow.add(segment(`${key}|fore`, 0.09, spec.foreArm * as, 0.09, detailPaint(species, 'fore', look) ?? ((_u, v) => (v < 0.25 ? look.belt : look.skin)), 0.5, 1, 0.5, 0.35))
+    elbow.add(segment(`${key}|fore`, 0.09 * lm, spec.foreArm * as, 0.09 * lm, detailPaint(species, 'fore', look) ?? ((_u, v) => (v < 0.25 ? look.belt : look.skin)), 0.5, 1, 0.5, 0.35))
     const wrist = joint(`wrist${n}`, elbow, 0, -spec.foreArm * as, 0, j)
-    wrist.add(segment(`${key}|hand`, 0.1, spec.hand, 0.09, detailPaint(species, 'hand', look) ?? (() => look.skin2), 0.5, 1, 0.5, 0.35))
-    const hip = joint(`hip${n}`, pelvis, side * 0.08 * ts, -0.06, 0, j)
-    hip.add(segment(`${key}|thigh`, 0.12, spec.thigh * legLen, 0.12, detailPaint(species, 'thigh', look) ?? ((_u, v) => (v > 0.85 ? look.tunic2 : look.pants)), 0.5, 1, 0.5, 0.35))
+    wrist.add(segment(`${key}|hand`, 0.1 * look.hand * lm, spec.hand * look.hand, 0.09 * look.hand * lm, detailPaint(species, 'hand', look) ?? (() => look.skin2), 0.5, 1, 0.5, 0.35))
+    const hip = joint(`hip${n}`, pelvis, side * 0.08 * ts * wd, -HIP_DROP, 0, j)
+    hip.add(segment(`${key}|thigh`, 0.12 * lm, spec.thigh * legLen, 0.12 * lm, detailPaint(species, 'thigh', look) ?? ((_u, v) => (v > 0.85 ? look.tunic2 : look.pants)), 0.5, 1, 0.5, 0.35))
     const knee = joint(`knee${n}`, hip, 0, -spec.thigh * legLen, 0, j)
-    knee.add(segment(`${key}|shin`, 0.11, spec.shin * legLen, 0.11, detailPaint(species, 'shin', look) ?? ((_u, v) => (v > 0.8 ? shade(look.boots, 1.2) : look.boots)), 0.5, 1, 0.5, 0.35))
+    knee.add(segment(`${key}|shin`, 0.11 * lm, spec.shin * legLen, 0.11 * lm, detailPaint(species, 'shin', look) ?? ((_u, v) => (v > 0.8 ? shade(look.boots, 1.2) : look.boots)), 0.5, 1, 0.5, 0.35))
     const ankle = joint(`ankle${n}`, knee, 0, -spec.shin * legLen, 0, j)
-    ankle.add(segment(`${key}|foot`, 0.12, spec.foot, 0.19, detailPaint(species, 'foot', look) ?? ((_u, v) => (v < 0.3 ? shade(look.boots, 0.7) : look.boots)), 0.5, 1, 0.3, 0.3))
+    ankle.add(segment(`${key}|foot`, 0.12 * look.foot * lm, spec.foot * look.foot, 0.19 * look.foot, detailPaint(species, 'foot', look) ?? ((_u, v) => (v < 0.3 ? shade(look.boots, 0.7) : look.boots)), 0.5, 1, 0.3, 0.3))
   }
   waist.rotation.x = look.hunch
   head.rotation.x = -look.hunch * 0.6
+  root.scale.setScalar(look.scale)
   return { root, joints: j, look }
 }
 
