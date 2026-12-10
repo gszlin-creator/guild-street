@@ -141,6 +141,27 @@ export function heroPower(hero: Hero): number {
   return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08) * set)
 }
 
+/**
+ * The deepest floor these heroes should clear without a fight going against
+ * them, on a plain day: their power against each floor's threat, with the
+ * reach penalty. For the send form; the run itself rolls dice.
+ */
+export function steadyFloor(state: GameState, heroes: Hero[]): number {
+  if (!heroes.length) return 0
+  const power = heroes.reduce((sum, hero) => sum + heroPower(hero), 0)
+  const reach = partyReach(heroes)
+  let best = 0
+  for (const floor of DUNGEON.floors) {
+    let threat = floor.threat
+    if (isNight(state.timeMs)) threat *= MOD.nightThreat
+    threat *= threatWeather(state.weather)
+    threat *= 1 + Math.max(0, floor.n - reach) * MOD.reachGap
+    if (power >= threat) best = floor.n
+    else break
+  }
+  return best
+}
+
 /** How deep this party can sensibly go. Level, gear and morale all count. */
 export function partyReach(heroes: Hero[]): number {
   if (!heroes.length) return 0

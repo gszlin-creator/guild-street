@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, tierOf } from '../data/items'
 import { createGame } from './create'
-import { canCraft, heroPower, partyReach } from './derive'
-import { bestInStock, debugDress, equip, kitOut, kitStats, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
+import { canCraft, heroPower, partyReach, steadyFloor } from './derive'
+import { bestInStock, debugDress, equip, kitOut, kitStats, reforge, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
 import { parseSave, serialize } from './save'
 
 describe('kit', () => {
@@ -143,5 +143,39 @@ describe('kit', () => {
     expect(loaded?.state.heroes[0].offhand).toBe(null)
     expect(loaded?.state.flags.autoKit).toBe(true)
     expect(loaded?.state.stock.tidecutter).toBe(0)
+  })
+})
+
+describe('reforging and odds', () => {
+  it('melts three into one of the next tier, gated like the forge', () => {
+    const state = createGame(40)
+    state.buildings.forge.level = 1
+    state.stock.cap = 3
+    expect(reforge(state, 'cap').ok).toBe(true)
+    expect(state.stock.cap).toBe(0)
+    expect(state.stock.kettle).toBe(1)
+    state.stock.kettle = 3
+    expect(reforge(state, 'kettle').ok).toBe(false)
+    state.buildings.forge.level = 2
+    expect(reforge(state, 'kettle').ok).toBe(true)
+    expect(state.stock.visor).toBe(1)
+    state.buildings.forge.level = 3
+    state.stock.crest = 3
+    expect(reforge(state, 'crest').ok).toBe(false)
+    state.loreCrown = true
+    expect(reforge(state, 'crest').ok).toBe(true)
+    state.stock.tidehelm = 3
+    expect(reforge(state, 'tidehelm').ok).toBe(false)
+  })
+
+  it('a kitted hero is steady deeper than a bare one', () => {
+    const state = createGame(41)
+    const hero = state.heroes[0]
+    hero.level = 6
+    hero.strike += 8
+    hero.guard += 8
+    const bare = steadyFloor(state, [{ ...hero, weapon: null }])
+    const kitted = steadyFloor(state, [{ ...hero, weapon: 'crownblade', armour: 'crownplate', helm: 'crest', offhand: 'crownshield' }])
+    expect(kitted).toBeGreaterThan(bare)
   })
 })

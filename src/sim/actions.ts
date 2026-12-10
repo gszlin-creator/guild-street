@@ -15,7 +15,7 @@ import { dayIndex, msUntilHour } from './time'
 import { emptyRecap, type GameState, type Hero, type Party } from './types'
 
 export type { ActionResult, FlareChoice }
-export { equip, unequip, kitOut, salvage } from './gear'
+export { equip, unequip, kitOut, salvage, reforge } from './gear'
 export { setRepeat, cancelOrder } from './orders'
 export { claimBounty } from './bounties'
 export { answerFlare }
