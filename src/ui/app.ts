@@ -123,6 +123,19 @@ export function start(root: HTMLElement): void {
   const goldText = el('span', '', '')
   goldText.dataset.gold = ''
   gold.append(goldText)
+  let shownGold = session.state.gold
+  const juiceGold = (): void => {
+    const now = Math.floor(session.state.gold)
+    const delta = now - Math.floor(shownGold)
+    shownGold = session.state.gold
+    if (!delta) return
+    gold.classList.remove('bump', 'spend')
+    void gold.offsetWidth
+    gold.classList.add(delta > 0 ? 'bump' : 'spend')
+    const fly = el('span', delta > 0 ? 'gold-fly' : 'gold-fly spend', delta > 0 ? `+${delta}` : `${delta}`)
+    fly.addEventListener('animationend', () => fly.remove())
+    gold.append(fly)
+  }
   const side = el('div', 'hud-side')
   const devToggle = el('button', 'icon-btn dev-toggle')
   devToggle.type = 'button'
@@ -261,9 +274,20 @@ export function start(root: HTMLElement): void {
     },
   })
 
+  let shownTab: Tab | null = null
   function render(): void {
     const view = ui()
     applyLayout()
+    juiceGold()
+    if (shownTab !== session.tab) {
+      sheet.classList.remove('enter')
+      void sheet.offsetWidth
+      if (shownTab) {
+        sheet.classList.add('enter')
+        window.setTimeout(() => sheet.classList.remove('enter'), 320)
+      }
+      shownTab = session.tab
+    }
     paintGoals(goals, session.state, view.go, view.pickBuilding)
     paintTabs(tabs, session.tab, view.go, session.state)
     fillSheet(sheet, view)

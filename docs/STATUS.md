@@ -220,3 +220,12 @@ Branch `agent/claude-ui-polish`.
 - The goal chip is capped at 380px and centred, so it does not stretch across a desktop street.
 - On portrait tablets (640px and up) the sheet is centred and at most 680px wide.
 - The first-run coach no longer offers "Open the board" while you are already on it; it says to tick the hero and send.
+
+### 2026-12-10 (UI pass 5: motion)
+
+Branch `agent/claude-ui-juice`. Small, steppy motion to match the voxel look; all of it is off under `prefers-reduced-motion`.
+
+- Gold pill hops when gold comes in and shakes when it is spent, with a floating `+N` / `-N` under it (`juiceGold` in `app.ts`, checked every frame).
+- Switching tabs slides the sheet's cards in, staggered, for 0.3s. Re-renders inside a tab do not animate.
+- The "affordable upgrade" corner on plot chips blinks; toasts pop in.
+- While the dungeon panel is showing, the open sheet is capped at 34% height (was 38%) so the street keeps a usable band.
