@@ -13,9 +13,95 @@ function pickTone(tones: number[], r: number): number {
   return tones[Math.floor(r * tones.length) % tones.length]
 }
 
-const FLOOR = [0x4a4f4a, 0x555a52, 0x434840, 0x5a5c52, 0x4e5048]
-const BRICK = [0x575650, 0x4c4b46, 0x605d56, 0x52504a, 0x5a5850, 0x4f5650]
 const MOSS = [0x3f5a36, 0x4a6a3c, 0x36502e]
+
+export type ThemeId = 'cellar' | 'hall' | 'understreet' | 'gate'
+
+export interface CorridorTheme {
+  id: ThemeId
+  floor: number[]
+  /** Flagstone size on the walkway. Small reads as street setts. */
+  flag: number
+  wall: number[]
+  /** Wall block size: [width, height]. */
+  block: [number, number]
+  pillar: number
+  trim: number
+  mortar: number
+  flame: [number, number, number]
+  torchLight: number
+  water: { deep: [number, number, number]; mid: [number, number, number]; foam: [number, number, number]; glow: [number, number, number] }
+  clear: number
+}
+
+const WATER = { deep: [0.04, 0.12, 0.13], mid: [0.09, 0.24, 0.24], foam: [0.42, 0.62, 0.56], glow: [1.0, 0.55, 0.2] } as CorridorTheme['water']
+
+export const THEMES: Record<ThemeId, CorridorTheme> = {
+  cellar: {
+    id: 'cellar',
+    floor: [0x4a4f4a, 0x555a52, 0x434840, 0x5a5c52, 0x4e5048],
+    flag: 0.5,
+    wall: [0x575650, 0x4c4b46, 0x605d56, 0x52504a, 0x5a5850, 0x4f5650],
+    block: [0.5, 0.25],
+    pillar: 0x5c5248,
+    trim: 0x7a6c5c,
+    mortar: 0x2a2622,
+    flame: [0xff8a30, 0xffc060, 0xfff0b0],
+    torchLight: 0xff8a3c,
+    water: WATER,
+    clear: 0x0a1416,
+  },
+  hall: {
+    id: 'hall',
+    floor: [0x4a3c36, 0x54443c, 0x3e322c, 0x5a4a40],
+    flag: 0.5,
+    wall: [0x5a463e, 0x4e3c36, 0x644e44, 0x523e38, 0x5e4a40],
+    block: [0.5, 0.25],
+    pillar: 0x5e4a40,
+    trim: 0xb08a40,
+    mortar: 0x24180f,
+    flame: [0xff6a28, 0xffa850, 0xffe0a0],
+    torchLight: 0xff7030,
+    water: { deep: [0.08, 0.1, 0.08], mid: [0.18, 0.2, 0.12], foam: [0.5, 0.52, 0.34], glow: [1.0, 0.5, 0.18] },
+    clear: 0x120c0a,
+  },
+  understreet: {
+    id: 'understreet',
+    floor: [0x5e5850, 0x6a6258, 0x544e46, 0x625a4e, 0x4e4842],
+    flag: 0.25,
+    wall: [0x8a7e68, 0x7e725e, 0x948670, 0x847862],
+    block: [1, 0.5],
+    pillar: 0x4a3424,
+    trim: 0x5a4030,
+    mortar: 0x2c241c,
+    flame: [0xffb040, 0xffd070, 0xfff4c0],
+    torchLight: 0xffb050,
+    water: WATER,
+    clear: 0x0c1214,
+  },
+  gate: {
+    id: 'gate',
+    floor: [0x48524e, 0x525c56, 0x3e4844, 0x5a625c],
+    flag: 1,
+    wall: [0x5a6460, 0x505a56, 0x646e68, 0x4c5652],
+    block: [1, 0.5],
+    pillar: 0x6a7470,
+    trim: 0x8a948e,
+    mortar: 0x1e2422,
+    flame: [0x40e0b0, 0x80ffd8, 0xe0fff4],
+    torchLight: 0x60ffd0,
+    water: { deep: [0.03, 0.1, 0.12], mid: [0.06, 0.22, 0.26], foam: [0.4, 0.8, 0.74], glow: [0.3, 1.0, 0.8] },
+    clear: 0x081210,
+  },
+}
+
+/** Which look each floor of the Drowned Cellars gets. */
+export function themeForFloor(floor: number): ThemeId {
+  if (floor === 5) return 'hall'
+  if (floor >= 8) return 'gate'
+  if (floor >= 6) return 'understreet'
+  return 'cellar'
+}
 const DARK = 0x1c1a18
 const TIMBER = 0x3a281a
 const IRON = 0x2c2e30
@@ -26,18 +112,19 @@ export interface CorridorTile {
   torches: { x: number; y: number; z: number }[]
 }
 
-/** One period of the cellar corridor, from x = 0 to x = period. */
-export function corridorPeriod(): CorridorTile {
+/** One period of the corridor, from x = 0 to x = period. */
+export function corridorPeriod(theme: CorridorTheme = THEMES.cellar): CorridorTile {
   const out: Stamp[] = []
   const P = L.period
   const wz = L.wallZ
   const [w0] = L.waterZ
   // Flagstones on the walkway.
-  for (let x = 0; x < P; x += 0.5) {
-    for (let z = wz; z < w0 - 0.01; z += 0.5) {
-      const r = h(Math.round(x * 2), Math.round(z * 2), 1)
+  const f = theme.flag
+  for (let x = 0; x < P; x += f) {
+    for (let z = wz; z < w0 - 0.01; z += f) {
+      const r = h(Math.round(x * 4), Math.round(z * 4), 1)
       const dip = r > 0.85 ? -0.03 : 0
-      put(out, x + 0.02, -0.2 + dip, z + 0.02, 0.46, 0.2, Math.min(0.46, w0 - z - 0.02), pickTone(FLOOR, r))
+      put(out, x + 0.02, -0.2 + dip, z + 0.02, f - 0.04, 0.2, Math.min(f - 0.04, w0 - z - 0.02), pickTone(theme.floor, r))
     }
   }
   // Curb along the water, then the near lip.
@@ -46,23 +133,24 @@ export function corridorPeriod(): CorridorTile {
   put(out, 0, -0.32, L.waterZ[1], P, 0.16, 0.3, 0x34362f)
 
   // Back wall: running-bond bricks, mossy at the foot.
-  for (let row = 0; row < 12; row++) {
-    const y = row * 0.25
-    const shift = row % 2 ? 0.25 : 0
-    for (let x = -shift; x < P; x += 0.5) {
+  const [bw, bh] = theme.block
+  for (let row = 0; row < Math.ceil(3 / bh); row++) {
+    const y = row * bh
+    const shift = row % 2 ? bw / 2 : 0
+    for (let x = -shift; x < P; x += bw) {
       const x0 = Math.max(0, x)
-      const x1 = Math.min(P, x + 0.5)
+      const x1 = Math.min(P, x + bw)
       const r = h(Math.round((x + 1) * 4), row, 2)
-      const tone = row < 2 && r > 0.45 ? pickTone(MOSS, r) : pickTone(BRICK, r)
-      put(out, x0 + 0.02, y + 0.02, wz - 0.2 + (r > 0.9 ? 0.03 : 0), x1 - x0 - 0.04, 0.21, 0.2, tone)
+      const tone = y < 0.5 && r > 0.45 ? pickTone(MOSS, r) : pickTone(theme.wall, r)
+      put(out, x0 + 0.02, y + 0.02, wz - 0.2 + (r > 0.9 ? 0.03 : 0), x1 - x0 - 0.04, bh - 0.04, 0.2, tone)
     }
   }
   // Mortar behind the bricks.
-  put(out, 0, 0, wz - 0.24, P, 3, 0.06, 0x2a2622)
+  put(out, 0, 0, wz - 0.24, P, 3, 0.06, theme.mortar)
 
   // Pillars, each with an arch recess in the bay beside it.
   for (const px of [0, P / 2]) {
-    put(out, px - 0.3, 0, wz - 0.05, 0.6, 3, 0.45, 0x5c5248)
+    put(out, px - 0.3, 0, wz - 0.05, 0.6, 3, 0.45, theme.pillar)
     put(out, px - 0.36, 0, wz - 0.05, 0.72, 0.3, 0.52, 0x4a423a)
     put(out, px - 0.36, 2.35, wz - 0.05, 0.72, 0.2, 0.52, 0x4a423a)
     const bay = px + P / 4
@@ -71,10 +159,12 @@ export function corridorPeriod(): CorridorTile {
     for (let i = 0; i < 4; i++) {
       const w = 1.6 - i * 0.4
       put(out, bay - w / 2, 1.5 + i * 0.15, wz - 0.15, w, 0.15, 0.1, DARK)
-      put(out, bay - w / 2 - 0.12, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, 0x7a6c5c)
-      put(out, bay + w / 2 - 0.02, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, 0x7a6c5c)
+      put(out, bay - w / 2 - 0.12, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, theme.trim)
+      put(out, bay + w / 2 - 0.02, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, theme.trim)
     }
-    if (px === 0) {
+    if (theme.id !== 'cellar') {
+      bayDecor(out, theme, bay, px === 0)
+    } else if (px === 0) {
       // A rusted grate.
       for (let i = 0; i < 6; i++) put(out, bay - 0.65 + i * 0.26, 0, wz - 0.06, 0.06, 1.5, 0.06, IRON)
       put(out, bay - 0.75, 0.7, wz - 0.06, 1.5, 0.06, 0.06, IRON)
@@ -101,11 +191,49 @@ export function corridorPeriod(): CorridorTile {
   for (const t of torches) {
     put(out, t.x - 0.05, 1.45, wz + 0.38, 0.1, 0.1, 0.2, IRON)
     put(out, t.x - 0.08, 1.52, t.z - 0.08, 0.16, 0.18, 0.16, 0x3a2a1a)
-    put(out, t.x - 0.11, 1.68, t.z - 0.11, 0.22, 0.22, 0.22, 0xff8a30, { emissive: 0xff7a20, intensity: 2.2 })
-    put(out, t.x - 0.07, 1.86, t.z - 0.07, 0.14, 0.18, 0.14, 0xffc060, { emissive: 0xffb040, intensity: 2.4 })
-    put(out, t.x - 0.035, 2.02, t.z - 0.035, 0.07, 0.1, 0.07, 0xfff0b0, { emissive: 0xffe090, intensity: 2.6 })
+    const [f0, f1, f2] = theme.flame
+    put(out, t.x - 0.11, 1.68, t.z - 0.11, 0.22, 0.22, 0.22, f0, { emissive: f0, intensity: 2.2 })
+    put(out, t.x - 0.07, 1.86, t.z - 0.07, 0.14, 0.18, 0.14, f1, { emissive: f1, intensity: 2.4 })
+    put(out, t.x - 0.035, 2.02, t.z - 0.035, 0.07, 0.1, 0.07, f2, { emissive: f2, intensity: 2.6 })
   }
   return { stamps: out, torches }
+}
+
+/** What fills the arch recesses on the deeper floors. */
+function bayDecor(out: Stamp[], theme: CorridorTheme, bay: number, first: boolean): void {
+  const wz = L.wallZ
+  if (theme.id === 'hall') {
+    // Red banners with a gold stripe, and gnawed bones.
+    const x = bay - 0.35
+    put(out, x, 0.6, wz - 0.04, 0.7, 2.2, 0.04, 0x8a2230)
+    put(out, x + 0.08, 0.6, wz - 0.01, 0.54, 2.2, 0.02, 0xa02a38)
+    put(out, x, 2.35, wz - 0.06, 0.7, 0.08, 0.08, 0xc49a40)
+    // A crown sewn on: a band and three points.
+    put(out, x + 0.17, 1.45, wz, 0.36, 0.1, 0.02, 0xd4aa50)
+    for (const dx of [0.17, 0.3, 0.43]) put(out, x + dx, 1.55, wz, 0.1, dx === 0.3 ? 0.18 : 0.12, 0.02, 0xd4aa50)
+    if (first) {
+      for (let i = 0; i < 6; i++) put(out, bay - 0.6 + i * 0.22, 0, wz + 0.2 + (i % 2) * 0.15, 0.3, 0.06, 0.07, 0xe8dcc0)
+      put(out, bay - 0.2, 0.05, wz + 0.25, 0.18, 0.16, 0.16, 0xe8dcc0)
+    }
+  } else if (theme.id === 'understreet') {
+    // An old shopfront: door, shuttered window, a sign that still swings.
+    put(out, bay - 0.35, 0, wz - 0.12, 0.7, 1.2, 0.06, first ? 0x4a2c1a : 0x2c3e4a)
+    put(out, bay - 0.4, 1.2, wz - 0.12, 0.8, 0.08, 0.1, 0x5a4030)
+    put(out, bay + 0.18, 0.55, wz - 0.06, 0.08, 0.08, 0.06, 0xc49a40)
+    put(out, bay - 0.12, 1.45, wz - 0.1, 0.24, 0.18, 0.05, 0x6ac0b0, { emissive: 0x3aa090, intensity: 0.8 })
+    put(out, bay + 0.42, 1.25, wz + 0.05, 0.04, 0.04, 0.5, 0x2c2e30)
+    put(out, bay + 0.28, 0.9, wz + 0.5, 0.32, 0.34, 0.04, first ? 0x8a5a30 : 0x6a7a4a)
+    put(out, bay + 0.33, 1.0, wz + 0.53, 0.22, 0.12, 0.02, 0xe0c890)
+  } else {
+    // The gate: a portcullis in each arch and green runes in the stone.
+    for (let i = 0; i < 7; i++) put(out, bay - 0.72 + i * 0.24, 0.25, wz - 0.06, 0.07, 1.6, 0.07, 0x3a4240)
+    for (let i = 0; i < 3; i++) put(out, bay - 0.78, 0.5 + i * 0.5, wz - 0.06, 1.56, 0.07, 0.07, 0x3a4240)
+    for (let i = 0; i < 7; i++) put(out, bay - 0.7 + i * 0.24, 0.15, wz - 0.04, 0.04, 0.1, 0.04, 0x8a948e)
+    const glow = { emissive: 0x40e0b0, intensity: 1.4 }
+    put(out, bay - 0.9, 2.2, wz - 0.01, 0.12, 0.3, 0.02, 0x60f0c0, glow)
+    put(out, bay + 0.78, 2.2, wz - 0.01, 0.12, 0.3, 0.02, 0x60f0c0, glow)
+    put(out, bay - 0.05, 2.1, wz - 0.01, 0.1, 0.1, 0.02, 0x60f0c0, glow)
+  }
 }
 
 function barrel(out: Stamp[], x: number, z: number): void {
@@ -147,6 +275,7 @@ void main() {
 `
 
 export interface Corridor {
+  theme: CorridorTheme
   group: Group
   water: ShaderMaterial
   torchX: number[]
@@ -154,8 +283,8 @@ export interface Corridor {
   torchZ: number
 }
 
-export function buildCorridor(): Corridor {
-  const tile = corridorPeriod()
+export function buildCorridor(theme: CorridorTheme = THEMES.cellar): Corridor {
+  const tile = corridorPeriod(theme)
   const group = new Group()
   const torchX: number[] = []
   for (let i = -L.reach; i <= L.reach; i++) {
@@ -169,10 +298,10 @@ export function buildCorridor(): Corridor {
       uTime: { value: 0 },
       uPeriod: { value: L.period },
       uOffset: { value: L.period / 2 },
-      uDeep: { value: new Vector3(0.04, 0.12, 0.13) },
-      uMid: { value: new Vector3(0.09, 0.24, 0.24) },
-      uFoam: { value: new Vector3(0.42, 0.62, 0.56) },
-      uGlow: { value: new Vector3(1.0, 0.55, 0.2) },
+      uDeep: { value: new Vector3(...theme.water.deep) },
+      uMid: { value: new Vector3(...theme.water.mid) },
+      uFoam: { value: new Vector3(...theme.water.foam) },
+      uGlow: { value: new Vector3(...theme.water.glow) },
     },
     vertexShader: WATER_VERT,
     fragmentShader: WATER_FRAG,
@@ -184,5 +313,5 @@ export function buildCorridor(): Corridor {
   plane.position.set(L.period / 2, L.waterY, (z0 + 0.16 + z1) / 2)
   group.add(plane)
   const t = tile.torches[0]
-  return { group, water, torchX, torchY: t.y, torchZ: t.z }
+  return { theme, group, water, torchX, torchY: t.y, torchZ: t.z }
 }
