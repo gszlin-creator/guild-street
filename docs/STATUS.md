@@ -378,3 +378,12 @@ Branch `agent/claude-hero-stories`.
 
 - `src/render/activities.ts`: idle clips for the jointed rig (drink seated, hammer with hit-stop, stir, fish). Mock pages `mock/styles.html` (four style directions) and `mock/yard.html` (front yards, quay, cellar stair) are untracked; screenshots in project files under art-mockups/style-directions and art-mockups/street-layout.
 - Waiting on George to pick a style direction and approve the layout before any of it goes into the game.
+
+### 2026-12-10 (street layout: yards, quay, cellar stair; branch agent/claude-street-layout, not merged)
+
+- George's three asks, presentation only (sim and economy untouched). Yards: every building stands back 2.9 units (`RENDER.yard`), leaving a flagged yard with workstations: tavern table, benches, stool and keg; forge anvil, trough, grindstone, coal glow and blade rack; alchemist cauldron on a tripod, bottle table, drying rack. Props appear only while their building stands (and is not being raised). The camera now looks at z 1.9 so yards and street both show; the bridge starts at z 3.3, the cobbles run back under the yards, city row 0 moved back.
+- Canal: a fishing quay on the near bank (crates, bollards, net, barrel) and a barge moored in the canal; two fishing spots, rod, line and bobber that dips on the bite.
+- Idle life (`src/render/layout.ts`, `heroes.ts`, `activities.ts`): home heroes walk to a free workstation and play DRINK (seated), HAMMER (hit-stop, sparks), STIR, FISH, with the tool in hand (their own weapon hides meanwhile). Fallbacks: a missing or unfinished building closes its stations; a hero with nothing free loiters on the street and still cheers and spars. Heroes walk lanes and yard access points, never straight through props.
+- Cellar stair: a trench in front of the gate house with 8 treads running toward the door under it, lantern at the head. Heroes sent out walk to it, descend step by step, darken and vanish; they climb back with the haul. This replaces the old sink-into-the-street. Feet now rest on the cobble tops (`hero.groundY` 0.1) instead of 0.
+- Dev params: `?cam=X`, `?travel=T`, `?back=T` (see RENDERER.md). Tests: `layout.test.ts` (assignment never doubles up, held stations, routes, stair drop and walk both ways, clip timing).
+- Open: no heroes at night yet go inside; the hammerer's sparks are meshes, not the mote system; the mill and bridge square are unchanged (the bridge is shorter); 2D renderer (`?r=2d`) untouched; second-floor ideas (z-axis street) not started.

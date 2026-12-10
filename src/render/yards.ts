@@ -40,7 +40,7 @@ export function yardStamps(built: ReadonlySet<BuildingId>): { stamps: Stamp[]; l
   const box = make(out)
   const spec = RENDER.yard
   // A low kerb where each yard meets the street.
-  for (const plot of PLOTS) box(plot.x - 0.1, 0, spec.kerbZ - 0.25, plot.x + plot.w + 0.1, 0.1, spec.kerbZ - 0.12, spec.kerb)
+  for (const plot of PLOTS) box(plot.x - 0.1, 0, spec.kerbZ - 0.25, plot.x + plot.w + 0.1, 0.05, spec.kerbZ - 0.12, spec.kerb)
   if (built.has('tavern')) tavernYard(box)
   if (built.has('forge')) forgeYard(box, lamps)
   if (built.has('alchemist')) alchemistYard(box, lamps)
@@ -50,6 +50,12 @@ export function yardStamps(built: ReadonlySet<BuildingId>): { stamps: Stamp[]; l
 }
 
 type Box = ReturnType<typeof make>
+
+/** `a` mixed toward `b` by `k` (0 to 1). */
+function shade(a: number, b: number, k: number): number {
+  const mix = (shift: number): number => Math.round(((a >> shift) & 255) * (1 - k) + ((b >> shift) & 255) * k)
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0)
+}
 
 function tavernYard(box: Box): void {
   const tx = plotCentre('tavern')
@@ -141,7 +147,7 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   for (let k = 0; k < stair.steps; k++) {
     const top = -stair.riser * (k + 1)
     const zFront = stair.headZ - (k + 1) * run
-    box(stair.x - half, top - 0.1, zFront, stair.x + half, top, zFront + run, spec.tread[k % 2])
+    box(stair.x - half, top - 0.1, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
   }
   // Walls with a coping, from the trench floor to just above the street.
   for (const [a, b] of [[pit.x0, stair.x - half], [stair.x + half, pit.x1]] as const) {

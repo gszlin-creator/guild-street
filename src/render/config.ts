@@ -30,7 +30,7 @@ export const RENDER = {
     aspectMid: 0.8,
     pitchDeg: 24,
     lookY: 1.7,
-    lookZ: 2.4,
+    lookZ: 1.9,
     nudge: 0.35,
     damping: 0.9,
     stopSpeed: 0.0008,
@@ -177,7 +177,7 @@ export const RENDER = {
     dark: 0x07060a,
     /** Fraction of the stair, from the top, before the dark starts to take a hero, and where they are fully gone. */
     fadeFrom: 0.25,
-    fadeTo: 0.95,
+    fadeTo: 0.85,
     /** The fraction of the march and of the walk home spent on the stair. */
     marchShare: 0.22,
     returnShare: 0.22,
