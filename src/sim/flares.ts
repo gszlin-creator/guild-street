@@ -8,7 +8,7 @@ import { courierMs, livingParty, rescueCost } from './derive'
 import { qty, spareGear, spendGold, takeItem } from './economy'
 import { findHero } from './heroes'
 import { chatter, pushCoped, say } from './journal'
-import { textPick } from './textrng'
+import { talk } from './talk'
 import { syncOnboard } from './onboard'
 import { beginReturn, noteResult, shaveHaul } from './party'
 import { chance, nextRand } from './rng'
@@ -100,10 +100,14 @@ export function wanted(state: GameState, want: SupplyWant): { id: ItemId | null;
   return { id: null, label: 'a barley meal', stock: 0 }
 }
 
-function barkFor(state: GameState, hero: Hero, kind: FlareKind, ask: string): string {
-  const line = textPick(BARKS[hero.archetype][kind], hero.seed, state.timeMs, kind)
+function barkFor(state: GameState, party: Party, hero: Hero, kind: FlareKind, ask: string, want: SupplyWant): string {
+  const tags = [`want:${want}`]
+  if (party.supplies.food <= 0) tags.push('hungry')
+  const ctx = { party: livingParty(state, party), floor: party.floor, ask, tags: kind === 'supply' ? tags : tags.slice(1) }
+  const line = talk(state, hero, kind, ctx) || BARKS[hero.archetype][kind][0].replaceAll('{ask}', ask)
   if (kind === 'supply') {
-    return `${hero.shortName}: ${line} Send ${ask} if the stockroom has it: a cart is free and slow, a runner costs ${RUN.runnerCost} gold.`
+    const named = line.includes(ask) ? '' : `They want ${ask}. `
+    return `${hero.shortName}: ${line} (${named}A cart is free and slow; a runner costs ${RUN.runnerCost} gold.)`
   }
   if (kind === 'support') return `${hero.shortName}: ${line}`
   return line
@@ -138,7 +142,7 @@ export function spawnFlare(state: GameState, party: Party, recap: Recap): void {
   const speaker = speakerFor(heroes, kind)
   const want: SupplyWant = kind === 'supply' ? (party.tutorial && party.floor === 1 ? 'food' : wantFor(state, party, heroes)) : 'food'
   const asked = wanted(state, want)
-  const bark = barkFor(state, speaker, kind, asked.label)
+  const bark = barkFor(state, party, speaker, kind, asked.label, want)
   const flare: Flare = {
     kind,
     want,
@@ -208,7 +212,7 @@ export function copeFlare(state: GameState, party: Party, recap: Recap): void {
   const flare = party.flare
   if (!flare) return
   const speaker = findHero(state, flare.heroId)
-  const bark = speaker ? textPick(BARKS[speaker.archetype].cope, speaker.seed, state.timeMs, 'cope') : 'They made do.'
+  const bark = speaker ? talk(state, speaker, 'cope', { party: livingParty(state, party), floor: party.floor }) || 'They made do.' : 'They made do.'
   if (speaker) {
     speaker.voice = bark
     chatter(state, party, speaker.id, bark, 'cope')

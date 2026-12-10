@@ -282,6 +282,13 @@ Branch `agent/claude-hero-stories`.
 - `npm run sim:traits` harness (`src/sim/harness.ts`), plus `src/sim/traits.test.ts`.
 - Open: phase 2 (tagged line library), phase 3 (records, beats, the big catalogue, shrine healing), phase 4 (bonds, light rivalries).
 
+### 2026-12-10 (hero lines, phase 2)
+
+Branch `agent/claude-hero-stories`.
+
+- Tag-based line library: `src/sim/talk.ts`, data in `src/data/talk/`. 465 lines and 72 intros. Supply barks match the asked item. `party.chatter` gains `clear` and `mourn` kinds. `SPECIES_ASIDE` removed (its lines are in the library).
+- Words still never touch the sim RNG (isolation test now also rewrites the tagged library).
+
 ### 2026-12-10 (jointed heroes, canal, stronghold street, Riteborn-style motion and shading)
 
 Branch `agent/claude-jointed-heroes`.

@@ -1,12 +1,11 @@
 import { ITEMS, type ItemId } from '../data/items'
-import { BARKS, SPECIES_ASIDE } from '../data/lines'
 import { addGold, addItem, qty, takeItem } from './economy'
 import { kitOut } from './gear'
 import { queueOrder } from './orders'
 import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
-import { textPick, textRand } from './textrng'
+import { talk } from './talk'
 import { loseMorale, partyAdd } from './traits'
 import { restDuration } from './derive'
 import type { GameState, Hero, Party, Recap } from './types'
@@ -95,11 +94,7 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
     if (fed) hero.morale = Math.min(100, hero.morale + 8)
     else loseMorale(hero, 8, alive)
     if (warmth) hero.morale = Math.min(100, hero.morale + warmth)
-    // Now and then a hero says something about their own kind instead of the usual.
-    hero.voice =
-      textRand(hero.seed, state.timeMs, 'aside') < 0.2
-        ? SPECIES_ASIDE[hero.species]
-        : textPick(BARKS[hero.archetype].home, hero.seed, state.timeMs, 'home')
+    hero.voice = talk(state, hero, 'home', { party: alive }) || hero.voice
     if (hero.record.clears >= 5) remember(hero, 'Knows the Cellars better than the street.')
     if (hero.record.firstDoor >= 3) remember(hero, 'Often first through the door.')
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')
