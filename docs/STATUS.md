@@ -236,3 +236,9 @@ Branch `agent/claude-ui-stock`.
 
 - Stockroom is grouped into Supplies, Materials, Loot and Kit cards. Each row has a parchment quantity tag, the name, the blurb in small type, and stacked two-line action buttons (Sell · 3g, Break down, Reforge 3 · next tier).
 - Send form: each hero is a pickable row with a small portrait, class, level and temperament, and a checkbox on the right; picked rows light up in brass. The power/odds line is a highlighted verdict above the run options.
+
+### 2026-12-10 (UI pass 7: hero profile nav)
+
+Branch `agent/claude-ui-hero`.
+
+- Hero profile opens with "‹ All heroes" at the top (the bottom "Back to the book" stays) and ‹ › buttons with "2 of 5" to step through heroes without going back to the list. The portrait stage is 170px tall (was 200px).

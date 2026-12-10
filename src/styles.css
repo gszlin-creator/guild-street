@@ -756,7 +756,7 @@ img, canvas { image-rendering: auto; }
 .hero-stage {
   display: grid;
   place-items: center;
-  min-height: 200px;
+  min-height: 170px;
   margin-bottom: 10px;
   border: 2px solid var(--edge);
   border-radius: var(--radius);
@@ -767,6 +767,8 @@ img, canvas { image-rendering: auto; }
     linear-gradient(#4a2c19, #24150c);
 }
 .hero-stage canvas { width: auto; max-width: min(220px, 70%); max-height: 230px; height: auto; }
+.profile-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.profile-nav .actions { flex-wrap: nowrap; }
 .name-row, .split { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .statgrid {
   display: grid;

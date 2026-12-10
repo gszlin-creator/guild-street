@@ -438,6 +438,24 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
 }
 
 function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
+  const nav = el('div', 'profile-nav')
+  const back = btn('‹ All heroes', 'ghost small', () => ui.pickHero(null))
+  back.dataset.testid = 'hero-back'
+  nav.append(back)
+  const alive = ui.state.heroes.filter((h) => h.status !== 'retired')
+  const at = alive.findIndex((h) => h.id === hero.id)
+  if (alive.length > 1) {
+    const prev = alive[(at - 1 + alive.length) % alive.length]
+    const next = alive[(at + 1) % alive.length]
+    const step = el('div', 'actions')
+    const left = btn('‹', 'ghost small', () => ui.pickHero(prev.id))
+    left.setAttribute('aria-label', `Previous hero, ${prev.name}`)
+    const right = btn('›', 'ghost small', () => ui.pickHero(next.id))
+    right.setAttribute('aria-label', `Next hero, ${next.name}`)
+    step.append(left, el('span', 'dim', `${at + 1} of ${alive.length}`), right)
+    nav.append(step)
+  }
+  host.append(nav)
   const stage = el('div', 'hero-stage')
   stage.append(stamp(hero, true, 220))
   host.append(stage)
