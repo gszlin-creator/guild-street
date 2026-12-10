@@ -5,6 +5,7 @@ import { U } from './blocks'
 import { hash } from './hash'
 import { RENDER } from './config'
 import { streetBounds } from './edges'
+import { channelRows } from './water'
 
 /** Slab, curb, gutter, and cobbles. Block units, same as the procedural buildings. */
 export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): Stamp[] {
@@ -19,8 +20,11 @@ export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): St
   const c = tone.cobble
   const bounds = streetBounds()
   const ragged = RENDER.edges.ragged
+  const [wz0, wz1] = channelRows()
   let row = 0
   for (let z = 12; z < 108; z += c.rowStep, row++) {
+    // Leave a gap for the runnel (water.ts).
+    if (z + c.rowStep > wz0 - 1.2 && z < wz1 + 1.2) continue
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
     for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U

@@ -243,6 +243,16 @@ Branch `agent/claude-ui-hero`.
 
 - Hero profile opens with "‹ All heroes" at the top (the bottom "Back to the book" stays) and ‹ › buttons with "2 of 5" to step through heroes without going back to the list. The portrait stage is 170px tall (was 200px).
 
+### 2026-12-10 (funkier buildings, walled-city background)
+
+Branch `agent/claude-town-life`.
+
+- Buildings (`build_town.py`): new helpers `witch_hat` (round stepped cone with a sagging tip), `round_tower`, `crooked_chimney`, `flag`, `bunting`, `mug_sign`, and accent palette slots 200-211 (teal, purple, lilac, mustard, coral, banner blue, potion green and magenta glows). Guild gets a blue banner, a floppy-hatted bell tower and a corner turret; the tavern is top-heavy (mustard upper floor), with a giant tankard sign and an attic turret; the alchemist is purple with a teal roof, potion windows, a cauldron and a wizard's tower; the forge has a wobbly ember stack and an anvil sign; market stalls are colour-striped with bunting; the shrine has a teal dome and paper lanterns; the gate has banners.
+- Background (`city.ts`), after George's walled-city references: two rows of tall, jettied, leaning houses (timber bands, shutters, flower boxes, vines, dormers, lanterns, wooden bridges between neighbours, the odd tower), a crenellated city wall with towers, a field of spires, and one huge tiered citadel far back (`RENDER.city.citadel`, no scene fog so it reads as a cool silhouette; the post pass hazes it). On wide screens the camera looks down too steeply to see the far layers; the phone view shows them.
+- Depth fade softened so far shapes stay legible (`fadeEnd` 45, `farBlur` 0.55, `hazeStrength` 0.28).
+
+- Moving water (`water.ts`, new): a runnel across the street in front of the lamps (`RENDER.water`). One plane with a cheap unlit shader: flow streaks drift downstream on a voxel grid, foam at the stone lips, blinking glints (warm at night), frozen and still in snow. The cobbles leave a gap for it (`channelRows()`), and `channelStamps()` lays the bed and lips.
+
 ### 2026-12-10 (UI fixes from a long playtest)
 
 A scripted 375×667 session at ×60 (send, answer flares from the banner, build the forge, hire, every tab) turned up one bug.
