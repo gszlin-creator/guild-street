@@ -2,7 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMa
 import type { ClassId } from '../data/classes'
 import type { SpeciesId } from '../data/species'
 import { RENDER } from './config'
-import { toonMaterial } from './toon'
+import { heroMaterial, outlineMaterial } from './toon'
 
 /**
  * Jointed voxel heroes (George's style B). Every figure is built at runtime from
@@ -46,9 +46,48 @@ export interface RigFigure {
 const cache = new Map<string, BufferGeometry>()
 let shared: MeshToonMaterial | null = null
 
+/** The shared hero material (vertex colours, hero shading). */
+export function heroBody(): MeshToonMaterial {
+  return bodyMaterial()
+}
+
 function bodyMaterial(): MeshToonMaterial {
-  if (!shared) shared = toonMaterial({ vertexColors: true })
+  if (!shared) shared = heroMaterial({ vertexColors: true })
   return shared
+}
+
+/**
+ * Give a mesh the dark outline: a back-face copy pushed out along normals averaged at each
+ * corner (computed once per geometry), so the shell has no cracks at the voxel edges.
+ */
+export function addOutline(mesh: Mesh): void {
+  const geo = mesh.geometry
+  if (!geo.getAttribute('outline')) {
+    const pos = geo.getAttribute('position')
+    const nor = geo.getAttribute('normal')
+    if (!pos || !nor) return
+    const sums = new Map<string, [number, number, number]>()
+    const keyOf = (i: number): string => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`
+    for (let i = 0; i < pos.count; i++) {
+      const k = keyOf(i)
+      const acc = sums.get(k) ?? [0, 0, 0]
+      acc[0] += nor.getX(i)
+      acc[1] += nor.getY(i)
+      acc[2] += nor.getZ(i)
+      sums.set(k, acc)
+    }
+    const out = new Float32Array(pos.count * 3)
+    for (let i = 0; i < pos.count; i++) {
+      const [x, y, z] = sums.get(keyOf(i)) ?? [0, 1, 0]
+      const len = Math.hypot(x, y, z) || 1
+      out.set([x / len, y / len, z / len], i * 3)
+    }
+    geo.setAttribute('outline', new Float32BufferAttribute(out, 3))
+  }
+  const shell = new Mesh(geo, outlineMaterial())
+  shell.name = 'outline'
+  shell.raycast = () => undefined
+  mesh.add(shell)
 }
 
 function hashSeed(seed: number, salt: number): number {
@@ -105,7 +144,7 @@ function shade(hex: number, k: number): number {
 }
 
 /** Voxelise a box of world size (sx, sy, sz) with a painter and cull hidden faces. Pivot at fractions (px, py, pz). */
-export function segment(key: string, sx: number, sy: number, sz: number, paint: Paint, px = 0.5, py = 1, pz = 0.5, round = 0.3): Mesh {
+export function segment(key: string, sx: number, sy: number, sz: number, paint: Paint, px = 0.5, py = 1, pz = 0.5, round = 0.3, outlined = true): Mesh {
   let geo = cache.get(key)
   if (!geo) {
     geo = voxelise(sx, sy, sz, paint, px, py, pz, round)
@@ -114,6 +153,7 @@ export function segment(key: string, sx: number, sy: number, sz: number, paint: 
   const mesh = new Mesh(geo, bodyMaterial())
   mesh.castShadow = true
   mesh.receiveShadow = true
+  if (outlined) addOutline(mesh)
   return mesh
 }
 
@@ -163,6 +203,12 @@ function voxelise(sx: number, sy: number, sz: number, paint: Paint, px: number, 
         const hex = cells.get(id(x, y, z))
         if (hex === undefined) continue
         tmp.setHex(hex)
+        // Hand-shaded feel baked into the colours: a little grain, a darker underside, and
+        // crevices where the voxel is hemmed in by neighbours above or beside.
+        const grain = 1 + (hashSeed(x * 7 + z * 13, y * 5 + nx) - 0.5) * RENDER.rig.grain
+        const under = y === 0 ? RENDER.rig.underside : 1
+        const tucked = cells.has(id(x, y + 1, z)) && !cells.has(id(x, y - 1, z)) && y > 0 ? RENDER.rig.overhang : 1
+        tmp.multiplyScalar(grain * under * tucked)
         for (const [n, quad] of FACES) {
           if (cells.has(id(x + n[0], y + n[1], z + n[2]))) continue
           for (const i of order) {
@@ -180,6 +226,153 @@ function voxelise(sx: number, sy: number, sz: number, paint: Paint, px: number, 
   geo.setAttribute('normal', new Float32BufferAttribute(nor, 3))
   geo.setAttribute('color', new Float32BufferAttribute(col, 3))
   return geo
+}
+
+// --- Clothes and skin detail ------------------------------------------------------------
+
+type Part = 'pelvis' | 'trunk' | 'upper' | 'fore' | 'hand' | 'thigh' | 'shin' | 'foot'
+
+const BRASS = 0xd8b048
+const LEATHER = 0x6a4428
+const ROPE = [0xb89a62, 0x8a6e42]
+const BONE = 0xeee4c8
+
+/** A dotted seam: every other voxel along a line a shade lighter. */
+function seam(t: number, base: number): number {
+  return Math.floor(t * 40) % 2 ? shade(base, 1.18) : base
+}
+
+/**
+ * Hand-placed detail for the species that have it so far (goblin and human): laces,
+ * seams, buckles, straps, patches, wraps and scars. Others fall back to the plain paint.
+ */
+function detailPaint(species: SpeciesId, part: Part, l: Look): Paint | null {
+  if (species === 'human') return humanPaint(part, l)
+  if (species === 'goblin') return goblinPaint(part, l)
+  return null
+}
+
+function humanPaint(part: Part, l: Look): Paint {
+  const dark = shade(l.tunic, 0.72)
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        const du = Math.abs(u - 0.5) * 2
+        if (v < 0.14) {
+          // Belt with a brass buckle and a darker hole row.
+          if (w > 0.85 && du < 0.16) return du < 0.07 && v > 0.04 && v < 0.1 ? LEATHER : BRASS
+          return Math.abs(v - 0.07) < 0.02 && Math.floor(u * 20) % 3 === 0 ? shade(LEATHER, 0.7) : LEATHER
+        }
+        // Baldric strap from the left shoulder to the right hip, with rivets.
+        const strap = Math.abs((1 - u) * 0.95 - (v - 0.1)) < 0.07
+        if (strap && (w > 0.8 || w < 0.2)) return Math.floor(v * 14) % 4 === 0 ? BRASS : LEATHER
+        if (w > 0.85) {
+          // V neck with the undershirt showing, and crossed laces down the chest.
+          if (v > 0.78 && du < (v - 0.78) * 2.2) return 0xe8dcc0
+          if (v > 0.5 && v < 0.8 && du < 0.08) return (Math.floor(v * 30) + Math.floor(u * 30)) % 2 ? 0xe8dcc0 : dark
+        }
+        if (v > 0.88) return l.tunic2
+        if (du > 0.88) return seam(v, l.tunic)
+        if (v < 0.2) return dark
+        return l.tunic
+      }
+    case 'pelvis':
+      return (u, v, w) => {
+        // Tunic skirt with a notched hem over the trousers.
+        const notch = Math.floor(u * 8 + w * 3) % 2 ? 0.45 : 0.3
+        if (v > notch) return v > 0.85 ? l.tunic2 : l.tunic
+        return l.pants
+      }
+    case 'upper':
+      return (u, v) => {
+        if (v > 0.5) return v > 0.92 ? shade(l.tunic, 1.12) : Math.abs(u - 0.5) > 0.4 ? seam(v, l.tunic) : l.tunic
+        if (v > 0.42) return l.tunic2
+        return l.skin
+      }
+    case 'fore':
+      // Laced leather bracer.
+      return (u, v, w) => {
+        if (v < 0.2) return l.skin
+        if (v < 0.75) return w > 0.8 && Math.abs(u - 0.5) < 0.2 && Math.floor(v * 24) % 3 === 0 ? 0xe8dcc0 : LEATHER
+        return v > 0.92 ? shade(LEATHER, 1.25) : l.skin
+      }
+    case 'hand':
+      return (_u, v, w) => (v < 0.3 && w > 0.6 ? shade(l.skin2, 0.85) : l.skin2)
+    case 'thigh':
+      return (u, v) => {
+        if (v > 0.85) return l.tunic2
+        if (Math.abs(u - 0.5) > 0.42) return seam(v, l.pants)
+        return l.pants
+      }
+    case 'shin':
+      // Boots with a folded cuff, laces up the front and a scuffed toe line.
+      return (u, v, w) => {
+        if (v > 0.78) return v > 0.92 ? shade(l.boots, 1.4) : shade(l.boots, 1.22)
+        if (w > 0.85 && Math.abs(u - 0.5) < 0.12 && Math.floor(v * 26) % 3 === 0) return 0xc8b090
+        return v < 0.12 ? shade(l.boots, 0.75) : l.boots
+      }
+    case 'foot':
+      return (_u, v, w) => (v < 0.35 ? 0x2a1e18 : w > 0.82 ? shade(l.boots, 1.25) : l.boots)
+  }
+}
+
+function goblinPaint(part: Part, l: Look): Paint {
+  const rag = shade(l.tunic, 0.8)
+  const hole = (u: number, v: number, w: number): boolean => hashSeed(Math.floor(u * 9) + Math.floor(w * 7) * 13, Math.floor(v * 7)) > 0.9
+  switch (part) {
+    case 'trunk':
+      return (u, v, w) => {
+        const du = Math.abs(u - 0.5) * 2
+        // Twisted rope belt.
+        if (v < 0.13) return (Math.floor(u * 22 + v * 60) % 2 ? ROPE[0] : ROPE[1])
+        // Bone necklace: a U of teeth across the chest.
+        if (w > 0.85 && v > 0.62 && Math.abs(v - (0.66 + du * du * 0.22)) < 0.035) return Math.floor(u * 18) % 2 ? BONE : 0x5a3a22
+        // Ragged tunic: a torn hem, holes showing skin, and a stitched patch.
+        if (v < 0.3 && hashSeed(Math.floor(u * 10) + Math.floor(w * 10) * 7, 3) > 0.55) return l.skin
+        if (hole(u, v, w)) return l.skin2
+        if (u > 0.58 && u < 0.82 && v > 0.32 && v < 0.52) {
+          if (u < 0.61 || u > 0.79 || v < 0.35 || v > 0.49) return Math.floor((u + v) * 40) % 2 ? 0xd8c8a0 : 0x6a5a3a
+          return 0x6a5a3a
+        }
+        if (v > 0.88) return l.skin
+        return Math.floor(v * 20) % 6 === 0 ? rag : l.tunic
+      }
+    case 'pelvis':
+      return (u, v, w) => {
+        // Loincloth flaps over short ragged breeches.
+        const flap = Math.abs(u - 0.5) < 0.25 && (w > 0.7 || w < 0.3)
+        if (flap) return v > 0.15 ? rag : null
+        if (v > 0.55) return l.tunic
+        return hashSeed(Math.floor(u * 8), Math.floor(w * 8)) > 0.7 ? l.skin : l.pants
+      }
+    case 'upper':
+      // Bare arm with a leather band and a scar.
+      return (u, v, w) => {
+        if (v > 0.6 && v < 0.74) return Math.floor(u * 10 + w * 10) % 5 === 0 ? BRASS : LEATHER
+        if (w > 0.8 && Math.abs(v - 0.35 - (u - 0.5) * 0.4) < 0.03) return 0x4e6a2a
+        return v > 0.85 ? l.skin2 : l.skin
+      }
+    case 'fore':
+      // Grubby bandage wraps with skin between the turns.
+      return (u, v) => {
+        if (v < 0.55 && (Math.floor(v * 16 + u * 2) % 3 !== 0)) return Math.floor(v * 16) % 2 ? 0xd8ccb0 : 0xb8a88a
+        return l.skin
+      }
+    case 'hand':
+      return (_u, v, w) => (v < 0.25 ? (w > 0.6 ? 0x2a1e14 : l.skin2) : l.skin2)
+    case 'thigh':
+      return (u, v, w) => {
+        if (v < 0.4) return l.skin
+        if (u > 0.6 && v > 0.5 && v < 0.75 && w > 0.5) return Math.floor((u + v) * 36) % 2 ? 0xa08048 : 0x7a5a30
+        return v < 0.48 ? (Math.floor(u * 12 + w * 12) % 2 ? l.pants : null) : l.pants
+      }
+    case 'shin':
+      // Bare shins, foot wraps above the ankle.
+      return (u, v) => (v < 0.3 ? (Math.floor(v * 30 + u * 3) % 2 ? 0xc8b898 : 0x9a8a6a) : v > 0.85 ? l.skin2 : l.skin)
+    case 'foot':
+      // Bare clawed toes poking out of the wraps.
+      return (u, v, w) => (w > 0.85 && v < 0.6 ? (Math.floor(u * 8) % 2 ? 0x3a2a1a : l.skin2) : v < 0.3 ? 0x5a4a32 : 0xb8a888)
+  }
 }
 
 // --- Heads ------------------------------------------------------------------------
@@ -289,7 +482,8 @@ function headPaint(species: SpeciesId, l: Look): Paint {
 function headBits(head: Group, species: SpeciesId, l: Look, key: string): void {
   const [hw, hh, hd] = l.head
   const bit = (name: string, w: number, h: number, d: number, paint: Paint, x: number, y: number, z: number, px = 0.5, py = 0.5, pz = 0, round = 0.2): Mesh => {
-    const m = segment(`${key}|${name}`, w, h, d, paint, px, py, pz, round)
+    // Only the bits that change the silhouette get an outline; small ones on the face would draw lines across it.
+    const m = segment(`${key}|${name}`, w, h, d, paint, px, py, pz, round, ['ear', 'beak', 'snout', 'crest', 'eye', 'jaw'].includes(name))
     m.position.set(x, y, z)
     head.add(m)
     return m
@@ -303,12 +497,23 @@ function headBits(head: Group, species: SpeciesId, l: Look, key: string): void {
       if (side < 0) ear.rotation.y = Math.PI
       ear.rotation.z = side * 0.35
     }
+    // A few wiry hairs and a brow scar.
+    for (const [x, tilt] of [[-0.05, 0.4], [0.02, -0.1], [0.07, -0.5]]) {
+      const hair = bit('spike', 0.025, 0.1, 0.025, () => l.hair, x, hh * 0.92, -0.02, 0.5, 0, 0.5, 0)
+      hair.rotation.z = tilt
+    }
+    bit('scar', 0.02, 0.09, 0.02, () => 0x4e6a2a, hw * 0.2, hh * 0.66, front, 0.5, 0.5, 0, 0).rotation.z = 0.5
     for (const [x, y] of [[0.12, 0.7], [-0.15, 0.28]]) bit('wart', 0.03, 0.03, 0.03, () => 0x5a7a2a, x * hw * 2.2, y * hh, front, 0.5, 0.5, 0, 0)
   } else if (species === 'human') {
     bit('nose', 0.06, 0.06, 0.05, () => l.skin2, 0, hh * 0.32, front)
     for (const side of [-1, 1]) bit('ear', 0.05, 0.09, 0.06, () => l.skin2, side * hw * 0.5, hh * 0.5, 0, 0.5, 0.5, 0.5, 0.1)
     const tuft = bit('tuft', 0.12, 0.08, 0.14, () => l.hair, -0.06, hh * 0.95, 0, 0.5, 0, 0.5, 0.3)
     tuft.rotation.z = 0.4
+    // A swept fringe and a couple of loose locks.
+    for (const [x, y, w, tilt] of [[-0.1, 0.86, 0.1, 0.5], [0.0, 0.9, 0.09, 0.3], [0.1, 0.84, 0.07, -0.3]]) {
+      const lock = bit('lock', w, 0.06, 0.05, (_u, v) => (v > 0.5 ? l.hair : shade(l.hair, 0.8)), x * hw * 2, y * hh, front - 0.01, 0.5, 1, 0, 0.3)
+      lock.rotation.z = tilt
+    }
   } else if (species === 'burrowkin') {
     bit('snout', 0.14, 0.1, 0.1, (u, v, w) => (w > 0.7 && v > 0.5 && Math.abs(u - 0.5) < 0.3 ? 0x1a1414 : 0xeee8dc), 0, hh * 0.3, front)
     for (const side of [-1, 1]) bit('ear', 0.08, 0.07, 0.05, () => 0x2a2420, side * hw * 0.38, hh * 0.92, -0.04, 0.5, 0, 0.5, 0.3)
@@ -354,15 +559,21 @@ export function buildRig(species: SpeciesId, look: Look): RigFigure {
   const as = look.arm
   const hipY = (spec.thigh + spec.shin + spec.foot) * legLen + 0.02
   const pelvis = joint('pelvis', root, 0, hipY, 0, j)
-  pelvis.add(segment(`${key}|pelvis`, 0.3 * ts, 0.12, 0.19 * ts, (_u, v) => (v > 0.6 ? look.tunic : look.pants), 0.5, 1, 0.5))
+  pelvis.add(segment(`${key}|pelvis`, 0.3 * ts, 0.12, 0.19 * ts, detailPaint(species, 'pelvis', look) ?? ((_u, v) => (v > 0.6 ? look.tunic : look.pants)), 0.5, 1, 0.5))
   const waist = joint('waist', pelvis, 0, 0, 0, j)
   const trunkH = spec.trunk * ts
-  waist.add(segment(`${key}|trunk`, 0.32 * ts, trunkH, 0.2 * ts, (u, v, w) => {
+  waist.add(segment(`${key}|trunk`, 0.32 * ts, trunkH, 0.2 * ts, detailPaint(species, 'trunk', look) ?? ((u, v, w) => {
     if (v < 0.14) return Math.abs(u - 0.5) < 0.07 && w > 0.9 ? 0xd8b048 : look.belt
     if (w > 0.9 && Math.abs(u - 0.5) < 0.03 && v > 0.4) return look.tunic2
     if (v > 0.86) return look.tunic2
     return look.tunic
-  }, 0.5, 0, 0.5))
+  }), 0.5, 0, 0.5))
+  if (species === 'human' || species === 'goblin') {
+    // A pouch on the belt at the right hip, flap and toggle.
+    const pouch = segment(`${key}|pouch`, 0.08, 0.08, 0.06, (_u, v, w) => (v > 0.6 ? (w > 0.8 && v < 0.75 ? BONE : shade(LEATHER, 1.2)) : LEATHER), 0.5, 1, 0.5, 0.3)
+    pouch.position.set(-0.15 * ts, 0.05, 0.05 * ts)
+    waist.add(pouch)
+  }
   const neck = joint('neck', waist, 0, trunkH, 0, j)
   neck.add(segment(`${key}|neck`, 0.1, 0.05, 0.1, () => look.skin2, 0.5, 0, 0.5, 0))
   const head = joint('head', neck, 0, 0.04, 0, j)
@@ -372,17 +583,17 @@ export function buildRig(species: SpeciesId, look: Look): RigFigure {
   for (const side of [-1, 1]) {
     const n = side < 0 ? 'R' : 'L'
     const shoulder = joint(`shoulder${n}`, waist, side * 0.2 * ts, trunkH * 0.88, 0, j)
-    shoulder.add(segment(`${key}|upper`, 0.1, spec.upperArm * as, 0.1, (_u, v) => (v > 0.45 ? look.tunic : look.skin), 0.5, 1, 0.5, 0.35))
+    shoulder.add(segment(`${key}|upper`, 0.1, spec.upperArm * as, 0.1, detailPaint(species, 'upper', look) ?? ((_u, v) => (v > 0.45 ? look.tunic : look.skin)), 0.5, 1, 0.5, 0.35))
     const elbow = joint(`elbow${n}`, shoulder, 0, -spec.upperArm * as, 0, j)
-    elbow.add(segment(`${key}|fore`, 0.09, spec.foreArm * as, 0.09, (_u, v) => (v < 0.25 ? look.belt : look.skin), 0.5, 1, 0.5, 0.35))
+    elbow.add(segment(`${key}|fore`, 0.09, spec.foreArm * as, 0.09, detailPaint(species, 'fore', look) ?? ((_u, v) => (v < 0.25 ? look.belt : look.skin)), 0.5, 1, 0.5, 0.35))
     const wrist = joint(`wrist${n}`, elbow, 0, -spec.foreArm * as, 0, j)
-    wrist.add(segment(`${key}|hand`, 0.1, spec.hand, 0.09, () => look.skin2, 0.5, 1, 0.5, 0.35))
+    wrist.add(segment(`${key}|hand`, 0.1, spec.hand, 0.09, detailPaint(species, 'hand', look) ?? (() => look.skin2), 0.5, 1, 0.5, 0.35))
     const hip = joint(`hip${n}`, pelvis, side * 0.08 * ts, -0.06, 0, j)
-    hip.add(segment(`${key}|thigh`, 0.12, spec.thigh * legLen, 0.12, (_u, v) => (v > 0.85 ? look.tunic2 : look.pants), 0.5, 1, 0.5, 0.35))
+    hip.add(segment(`${key}|thigh`, 0.12, spec.thigh * legLen, 0.12, detailPaint(species, 'thigh', look) ?? ((_u, v) => (v > 0.85 ? look.tunic2 : look.pants)), 0.5, 1, 0.5, 0.35))
     const knee = joint(`knee${n}`, hip, 0, -spec.thigh * legLen, 0, j)
-    knee.add(segment(`${key}|shin`, 0.11, spec.shin * legLen, 0.11, (_u, v) => (v > 0.8 ? shade(look.boots, 1.2) : look.boots), 0.5, 1, 0.5, 0.35))
+    knee.add(segment(`${key}|shin`, 0.11, spec.shin * legLen, 0.11, detailPaint(species, 'shin', look) ?? ((_u, v) => (v > 0.8 ? shade(look.boots, 1.2) : look.boots)), 0.5, 1, 0.5, 0.35))
     const ankle = joint(`ankle${n}`, knee, 0, -spec.shin * legLen, 0, j)
-    ankle.add(segment(`${key}|foot`, 0.12, spec.foot, 0.19, (_u, v) => (v < 0.3 ? shade(look.boots, 0.7) : look.boots), 0.5, 1, 0.3, 0.3))
+    ankle.add(segment(`${key}|foot`, 0.12, spec.foot, 0.19, detailPaint(species, 'foot', look) ?? ((_u, v) => (v < 0.3 ? shade(look.boots, 0.7) : look.boots)), 0.5, 1, 0.3, 0.3))
   }
   waist.rotation.x = look.hunch
   head.rotation.x = -look.hunch * 0.6

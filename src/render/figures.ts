@@ -5,7 +5,7 @@ import type { SpeciesId } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
 import { gearFor, instantiate, modelState, requestModel, type Socket } from './modelFiles'
-import { buildRig, lookFor, markGlow, poseRig, rigSizes, stepRig, type RigFigure } from './rig'
+import { addOutline, buildRig, heroBody, lookFor, markGlow, poseRig, rigSizes, stepRig, type RigFigure } from './rig'
 
 export interface FigureSpec {
   species: SpeciesId
@@ -137,6 +137,12 @@ function mountKit(spec: FigureSpec, rig: RigFigure): void {
       const gear = instantiate(piece.file)
       if (!gear) continue
       markGlow(gear.group)
+      // Kit shares the heroes' shading and outline so it reads as one figure.
+      gear.group.traverse((node) => {
+        if (!(node instanceof Mesh) || node.name === 'outline' || node.material instanceof MeshBasicMaterial) return
+        node.material = heroBody()
+        addOutline(node)
+      })
       const origin = gear.meta.origin ?? [0, 0, 0]
       const rotation = gear.meta.rotation ?? [0, 0, 0]
       gear.group.position.set(-origin[0], -origin[2], -origin[1])

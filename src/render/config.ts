@@ -93,6 +93,8 @@ export const RENDER = {
     kitHeld: 0.034,
     /** The head a helm was drawn for, in kit voxels: width, height, depth. */
     helmFit: [9.5, 9, 7] as [number, number, number], helmWrap: 1.12,
+    /** Baked shading on hero voxels: colour grain, darker undersides, and the lip under an overhang. */
+    grain: 0.09, underside: 0.8, overhang: 0.88,
     kitBody: 0.036,
   },
   /** [tunic, leather] for voxel heroes. */
@@ -184,6 +186,16 @@ export const RENDER = {
   },
   /** Light ramp for every toon material, 0-255. Fewer steps, flatter faces. */
   toon: { steps: [62, 132, 200, 255] },
+  /** Hero and townsfolk shading: ramp, warm lights and cool shadows, rim light, outline. */
+  heroShade: {
+    steps: [92, 140, 200, 255],
+    shadowTint: 0xc8bfe4,
+    lightTint: 0xfff2e0,
+    rim: 0xbcd0ff,
+    rimStrength: 0.36,
+    outline: 0x140e14,
+    outlineWidth: 0.011,
+  },
   shadow: { size: 1024, span: 9, near: 0.5, far: 60, bias: -0.0006, normalBias: 0.02, targetZ: 2.5 },
   streetLamp: {
     z: 4.3,
