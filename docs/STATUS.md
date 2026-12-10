@@ -383,3 +383,7 @@ Branch `agent/claude-hero-stories`.
 - Deep Cellars (floors 5–8) threat ×1.3 (91/156/221/312), floor 4 ×1.15, Chapel ×1.07. Flaws now wait half of `TRAITS.quirkGapDays` between quirks (a hero's slots fill in about 13 h, was 4). Building gold from level 3 up ×3 on top of the earlier ×4. The Cellar King pacing test window is game day 5–18.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
+
+### 2026-12-10 (balance: stage 4)
+
+- Cellars floors 5–8 threat 105/180/255/380 (King now falls on day 2.8 for idle, 2.7 regular, 2.5 keen; Abbess and tier 5 times barely moved: idle d10.6 / full set d11.1, regular d9.2 / d9.7, keen d7.5 / d6.8). Pacing test King window game day 5–24.
