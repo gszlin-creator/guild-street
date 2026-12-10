@@ -215,6 +215,7 @@ export function copeFlare(state: GameState, party: Party, recap: Recap): void {
   const bark = speaker ? talk(state, speaker, 'cope', { party: livingParty(state, party), floor: party.floor }) || 'They made do.' : 'They made do.'
   if (speaker) {
     speaker.voice = bark
+    speaker.record.copes += 1
     chatter(state, party, speaker.id, bark, 'cope')
   }
   party.flare = null

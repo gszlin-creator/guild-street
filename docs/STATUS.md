@@ -317,3 +317,13 @@ George asked for more iterations: pixel text, more clarity, colour by function o
 - Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is still tavern + book.
 - Panel frame, title bar, headings and warnings use the theme tokens (`--card-bg`, `--bar-bg`, `--c-head`, `--c-warn`) and the font vars, so the Slate theme and Pixelify font reach it. `scripts/viewports.mjs` passes.
 - Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is tavern + pixel titles (George chose it 2026-12-10).
+
+
+### 2026-12-10 (hero stories, phase 3)
+
+Branch `agent/claude-hero-stories`.
+
+- Run stories and beats (`src/data/beats.ts`, `src/sim/story.ts`), pinned stories, plaques, nemesis and payback.
+- 25 quirks and 9 flaws (most turn into virtues), 8 injuries, 8 scars, earn events beyond floor clears, a 35-clear gap between virtues.
+- Shrine tending (`tendHero`), epithets (`src/sim/epithet.ts`), hero card shows epithet, flaws, turning countdown, scars, pinned story, tend button.
+- Open: phase 4 (bonds, light rivalries). The harness is noisy at 40 seeds; use 100+ for fine tuning.

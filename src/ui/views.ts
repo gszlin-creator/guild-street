@@ -4,7 +4,8 @@ import { DUNGEON } from '../data/dungeon'
 import { ITEMS, RECIPES, TIER_NAMES, isGear, type ItemId, type Tier } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { SPECIES } from '../data/species'
-import { INJURIES, QUIRKS } from '../data/traits'
+import { INJURIES, QUIRKS, SCARS } from '../data/traits'
+import { epithet } from '../sim/epithet'
 import { portrait } from '../render/actors'
 import {
   buy,
@@ -22,6 +23,8 @@ import {
   cancelOrder,
   sendParty,
   setStanding,
+  tendHero,
+  tendQuote,
   upgradeBuilding,
   type ActionResult,
 } from '../sim/actions'
@@ -511,6 +514,8 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   const top = el('div', 'name-row')
   const left = el('div')
   left.append(el('h2', '', hero.name))
+  const title = epithet(ui.state, hero)
+  if (title) left.append(el('p', 'epithet', title))
   if (hero.shortName !== hero.name) left.append(el('p', 'dim', `Called ${hero.shortName} in the street.`))
   left.append(el('div', 'arch', ARCHETYPES[hero.archetype].name.toUpperCase()))
   const right = el('div')
@@ -530,10 +535,26 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
 
   const pills = el('div', 'pills')
   for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill', name.toUpperCase()))
-  for (const id of hero.quirks) pills.append(el('span', 'pill', QUIRKS[id].name.toUpperCase()))
+  for (const id of hero.quirks) pills.append(el('span', QUIRKS[id].flaw ? 'pill flaw' : 'pill', QUIRKS[id].name.toUpperCase()))
   card.append(pills)
-  for (const id of hero.quirks) card.append(el('p', 'dim', QUIRKS[id].text))
+  for (const id of hero.quirks) {
+    const turning = QUIRKS[id].becomes
+    const left = turning ? turning.clears - (hero.turning?.[id] ?? 0) : 0
+    const note = turning ? ` Turning into ${QUIRKS[turning.to].name}: ${left} more ${turning.boss ? 'King' : 'floor'}${left === 1 ? '' : 's'}.` : ''
+    card.append(el('p', 'dim', `${QUIRKS[id].text}${note}`))
+  }
   for (const id of hero.injuries) card.append(el('p', '', `${INJURIES[id].name}. ${INJURIES[id].text}`))
+  for (const id of hero.scars ?? []) card.append(el('p', 'dim', `${SCARS[id].name} (scar). ${SCARS[id].text}`))
+  if (hero.injuries.length && hero.status !== 'dead') {
+    const quote = tendQuote(ui.state, hero)
+    const label = quote.full ? `Heal at the shrine · ${quote.gold}g` : `Tend at the shrine · ${quote.gold}g`
+    const tend = btn(label, 'small', () => ui.act(tendHero(ui.state, hero.id)), !quote.ok)
+    tend.title = quote.note
+    tend.dataset.testid = 'tend'
+    card.append(tend)
+    if (!quote.ok) card.append(el('p', 'dim', quote.note))
+  }
+  if (hero.pinned) card.append(el('p', 'pinned', hero.pinned))
   card.append(el('p', 'quote', `“${hero.voice}”`))
   if (hero.history.length) {
     const ul = el('ul', 'history')

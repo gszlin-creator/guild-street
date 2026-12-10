@@ -16,9 +16,10 @@ import { tickBounties } from './bounties'
 import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
 import { chatter, say } from './journal'
+import { earn } from './earn'
 import { talk } from './talk'
 import { textPick } from './textrng'
-import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, rollQuirk, selfAdd } from './traits'
+import { ctxFor, lastingMul, loseMorale, othersMul, partyAdd, partyMul, selfAdd, selfMul, turnFlaws } from './traits'
 import { syncOnboard } from './onboard'
 import { addPile, arriveHome, beginReturn, noteResult, shrinkLoot, who } from './party'
 import { chance, intBetween, nextRand, pick } from './rng'
@@ -142,6 +143,8 @@ function deliverCourier(state: GameState, party: Party, recap: Recap): void {
     party.mods.power += courier.fast ? MOD.gearPower : Math.ceil(MOD.gearPower / 2)
   }
   if (courier.fast) {
+    party.story.runnerFloor = party.floor
+    for (const hero of heroes) hero.record.runners += 1
     party.cope = Math.max(0, party.cope - 0.3)
     party.mods.loot += MOD.runnerLoot
     for (const hero of heroes) hero.morale = Math.min(100, hero.morale + MOD.foodHealMorale)
@@ -193,6 +196,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     party.floor += 1
     party.progress = 0
     party.mods.power = Math.floor(party.mods.power * 0.45)
+    if (party.floor > state.stats.deepest) party.story.firstDeep = party.floor
     state.stats.deepest = Math.max(state.stats.deepest, party.floor)
     scheduleFlare(state, party)
     state.rev++
@@ -211,13 +215,13 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
       offline && !party.bold
         ? 'You were away, and this was not a bold run, so they turned back.'
         : 'They were pulled back before the Cellars could keep them.'
-    retreat(state, party, heroes, floor.name, recap, why)
+    retreat(state, party, heroes, floor.name, recap, why, margin)
     return
   }
 
   bruise(state, party, heroes, floor.name, margin, recap, offline, false)
   const voice = [...heroes].sort((a, b) => ARCHETYPES[a.archetype].retreat - ARCHETYPES[b.archetype].retreat)[0]
-  retreat(state, party, heroes, floor.name, recap, `${voice.shortName} called the turn.`)
+  retreat(state, party, heroes, floor.name, recap, `${voice.shortName} called the turn.`, margin)
 }
 
 function fadeBruises(party: Party, heroes: Hero[]): void {
@@ -266,6 +270,7 @@ function grant(
   if (kit) {
     addPile(party, kit, 1)
     for (const hero of heroes) hero.record.kit += 1
+    party.story.kit.push({ floor: floor.n, item: ITEMS[kit].name })
     say(state, recap, `${who(heroes)} found a ${ITEMS[kit].name.toLowerCase()} on ${floor.name}.`, 'loot', { offlineToo: true })
   }
   if (heroes.some((h) => h.archetype === 'greedy') && chance(state, MOD.packratExtra)) {
@@ -277,8 +282,12 @@ function grant(
     const drop = pick(state, piles)
     addPile(party, drop.id, drop.qty)
   }
-  if (party.supplies.food > 0) party.supplies.food -= 1
+  const saved = party.supplies.food > 0 && chance(state, Math.min(0.6, partyAdd(heroes, 'foodSave', ctx)))
+  if (saved) {
+    // Someone made the meal last.
+  } else if (party.supplies.food > 0) party.supplies.food -= 1
   else {
+    party.story.hungry += 1
     for (const hero of heroes) {
       loseMorale(hero, MOD.hungryMorale, heroes, ctx)
       hero.record.hungry += 1
@@ -291,10 +300,26 @@ function grant(
     hero.record.clears += 1
     if (floor.n <= 2) hero.record.shallow += 1
     if (floor.n === 3 || floor.n >= 7) hero.record.traps += 1
+    if (floor.n >= 6) hero.record.under += 1
     if (floor.boss) hero.record.kings += 1
-    hero.xp += floorXp(floor.n, true)
+    if (ctx.night) hero.record.night += 1
+    if (state.weather === 'rain' || state.weather === 'fog' || state.weather === 'snow' || state.weather === 'storm') hero.record.storm += 1
+    if (hero.nemesis && hero.nemesis.count >= 3 && hero.nemesis.floor === floor.n) {
+      party.story.payback.push({ id: hero.id, floor: floor.n })
+      hero.nemesis = undefined
+    }
+    hero.xp += Math.round(floorXp(floor.n, true) * selfMul(hero, 'xp', ctx))
+    const turned = turnFlaws(hero, floor.n, floor.boss ?? false)
+    if (turned) {
+      const line = `${hero.shortName} is not ${QUIRKS[turned.from].name.toLowerCase()} any more: ${QUIRKS[turned.to].name}.`
+      say(state, recap, line, 'moment', { offlineToo: true, moment: true })
+      chatter(state, party, hero.id, talk(state, hero, 'quirk', { party: heroes, floor: floor.n }) || line, 'quirk')
+    }
     maybeQuirk(state, party, hero, floor.n, floor.boss ?? false, recap)
   }
+  party.story.cleared += 1
+  if (floor.boss) party.story.boss = true
+  if (party.story.runnerFloor === floor.n) party.story.runnerThenClear = true
   state.stats.floors += 1
   state.season.floors += 1
   state.stats.deepest = Math.max(state.stats.deepest, floor.n)
@@ -307,18 +332,23 @@ function grant(
   }
 }
 
-function retreat(state: GameState, party: Party, heroes: Hero[], floorName: string, recap: Recap, why: string): void {
-  shrinkLoot(party, MOD.retreatKeep)
+function retreat(state: GameState, party: Party, heroes: Hero[], floorName: string, recap: Recap, why: string, margin: number): void {
+  shrinkLoot(party, Math.min(1, MOD.retreatKeep * partyMul(heroes, 'retreatKeep')))
   if (party.gold < MOD.retreatMinGold) party.gold = MOD.retreatMinGold
   for (const hero of heroes) {
     if (hero.status === 'dead') continue
     hero.record.retreats += 1
     hero.xp += floorXp(party.floor, false)
     if (hero.record.retreats === 3) remember(hero, 'Turned back three times, and gave a reason each time.')
+    if (hero.nemesis?.floor === party.floor) hero.nemesis.count += 1
+    else if (!hero.nemesis || hero.nemesis.count < 3) hero.nemesis = { floor: party.floor, count: 1 }
+    if (hero.nemesis.count === 3) party.story.nemesis.push(hero.id)
+    earn(state, party, hero, { on: 'retreat', floor: party.floor }, recap)
   }
   const voice = [...heroes].sort((a, b) => ARCHETYPES[a.archetype].retreat - ARCHETYPES[b.archetype].retreat)[0]
   const reason = talk(state, voice, 'retreat', { party: heroes, floor: party.floor })
   voice.voice = reason
+  party.story.retreat = { floor: party.floor, caller: voice.id, margin }
   chatter(state, party, voice.id, reason, 'retreat')
   say(state, recap, `${who(heroes)} turned back at ${floorName}. ${reason}`, 'loot', { moment: true, offlineToo: true })
   if (party.shield > 0) party.shield -= 1
@@ -347,12 +377,19 @@ function bruise(
   let guarded = othersMul(heroes, victim, 'injuryTaken', ctx)
   // Loyal and Kin-guard do not stack; the stronger one holds.
   if (heroes.some((h) => h.id !== victim.id && h.archetype === 'loyal')) guarded = Math.min(guarded, MOD.loyalInjury)
-  if (guarded < 1) dmg = Math.max(1, Math.round(dmg * guarded))
+  if (guarded < 1) {
+    dmg = Math.max(1, Math.round(dmg * guarded))
+    const by = heroes.find((h) => h.id !== victim.id && (h.archetype === 'loyal' || h.quirks.some((q) => q === 'kinguard')))
+    if (by && victim.hp < victim.heart * 0.5) party.story.shielded.push({ by: by.id, for: victim.id, floor: party.floor })
+  }
+  dmg = Math.max(1, Math.round(dmg * selfMul(victim, 'injuryTaken', ctx)))
+  party.story.bruises += 1
   const lethal = victim.hp - dmg <= 0 && margin < 0.55 && allowDeath && deathAllowed(state, party, offline)
   if (lethal) {
     victim.hp = 0
     victim.status = 'dead'
-    state.legacy.plaques.push({ name: victim.name, note: `Lost in the Drowned Cellars, on ${floorName}.` })
+    state.legacy.plaques.push({ name: victim.name, note: `Lost in the Drowned Cellars, on ${floorName}.${victim.pinned ? ` ${victim.pinned}` : ''}` })
+    party.story.deaths.push({ id: victim.id, name: victim.shortName, floor: party.floor })
     const text = `The Cellars kept ${victim.name}. The guild lantern burns for them tonight.`
     chatter(state, party, victim.id, `${victim.shortName} is down, and not getting up.`, 'death')
     const survivors = heroes.filter((h) => h.id !== victim.id && h.status !== 'dead')
@@ -361,11 +398,15 @@ function bruise(
       const line = talk(state, mourner, 'mourn', { party: survivors, floor: party.floor })
       if (line) chatter(state, party, mourner.id, line, 'mourn')
     }
+    for (const survivor of survivors) earn(state, party, survivor, { on: 'death', floor: party.floor }, recap)
     recap.deaths.push(text)
     say(state, recap, text, 'harm', { offlineToo: true, moment: true })
     return true
   }
   victim.hp = Math.max(1, victim.hp - dmg)
+  const share = victim.hp / victim.heart
+  party.story.low[victim.id] = Math.min(party.story.low[victim.id] ?? 1, share)
+  if (share < 0.1) victim.record.close += 1
   if (
     lastingAllowed(state, party) &&
     victim.injuries.length < 2 &&
@@ -381,17 +422,14 @@ function bruise(
       recap.injuries.push(text)
       say(state, recap, `${text} ${INJURIES[id].text}`, 'harm', { offlineToo: true })
       chatter(state, party, victim.id, talk(state, victim, 'injured', { party: heroes, floor: party.floor }) || `${INJURIES[id].name}. That one will stay.`, 'injury')
+      earn(state, party, victim, { on: 'injury', floor: party.floor }, recap)
     }
   }
   return false
 }
 
 function maybeQuirk(state: GameState, party: Party, hero: Hero, floor: number, boss: boolean, recap: Recap): void {
-  const id = rollQuirk(state, hero, floor, boss)
-  if (!id) return
-  say(state, recap, `${hero.shortName} has a new quirk: ${QUIRKS[id].name}.`, 'moment', { moment: true })
-  const ctx = { party: livingParty(state, party), floor }
-  chatter(state, party, hero.id, talk(state, hero, 'quirk', ctx) || `${hero.shortName} picked up a habit: ${QUIRKS[id].name}.`, 'quirk')
+  earn(state, party, hero, { on: 'clear', floor, boss }, recap)
 }
 
 function sleep(state: GameState, recap: Recap): void {

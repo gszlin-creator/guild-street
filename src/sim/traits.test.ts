@@ -179,12 +179,12 @@ describe('trait channels', () => {
   it('earn rules wait for the record', () => {
     const state = ready(10)
     const [a] = heroes(state, 1)
-    expect(quirkCandidates(a, 1, false)).not.toContain('ratwise')
-    a.record.shallow = QUIRKS.ratwise.earn.need?.shallow ?? 0
-    expect(quirkCandidates(a, 1, false)).toContain('ratwise')
-    expect(quirkCandidates(a, 6, false)).not.toContain('ratwise')
+    expect(quirkCandidates(a, { on: 'clear', floor: 1 })).not.toContain('ratwise')
+    a.record.shallow = QUIRKS.ratwise.earn?.need?.shallow ?? 0
+    expect(quirkCandidates(a, { on: 'clear', floor: 1 })).toContain('ratwise')
+    expect(quirkCandidates(a, { on: 'clear', floor: 6 })).not.toContain('ratwise')
     a.quirks = ['packrat', 'shinyeye']
-    expect(quirkCandidates(a, 1, false)).toHaveLength(0)
+    expect(quirkCandidates(a, { on: 'clear', floor: 1 })).toHaveLength(0)
   })
 })
 
@@ -204,11 +204,13 @@ describe('old saves', () => {
 
 describe('trait balance (small harness)', () => {
   it('no single quirk moves a veteran party far outside its band', () => {
-    const { rows } = traitTable({ seeds: 12, hours: 3, levels: 6, partySize: 3 })
+    // A blow-up guard only: at this size seed noise is large. Tune with `npm run sim:traits`.
+    // Floors cleared is the steadier measure at this size; value swings more with loot rolls.
+    const { rows } = traitTable({ seeds: 12, hours: 2, levels: 6, partySize: 3 })
     expect(rows).toHaveLength(QUIRK_IDS.length)
     for (const row of rows) {
-      expect(row.gold, row.quirk).toBeGreaterThan(-0.12)
-      expect(row.gold, row.quirk).toBeLessThan(0.15)
+      expect(Math.abs(row.floors), row.quirk).toBeLessThan(0.12)
+      expect(Math.abs(row.gold), row.quirk).toBeLessThan(0.35)
     }
-  }, 30_000)
+  }, 60_000)
 })

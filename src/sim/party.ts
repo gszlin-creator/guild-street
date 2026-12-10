@@ -6,6 +6,9 @@ import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
 import { talk } from './talk'
+import { earn } from './earn'
+import { tellStory } from './story'
+import { selfMul } from './traits'
 import { loseMorale, partyAdd } from './traits'
 import { restDuration } from './derive'
 import type { GameState, Hero, Party, Recap } from './types'
@@ -90,15 +93,19 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
   const warmth = partyAdd(alive, 'homeMorale')
   for (const hero of alive) {
     hero.status = 'home'
-    hero.restUntil = state.timeMs + restDuration(state, fed)
+    hero.restUntil = state.timeMs + restDuration(state, fed) * selfMul(hero, 'rest')
+    hero.record.runs += 1
     if (fed) hero.morale = Math.min(100, hero.morale + 8)
     else loseMorale(hero, 8, alive)
     if (warmth) hero.morale = Math.min(100, hero.morale + warmth)
     hero.voice = talk(state, hero, 'home', { party: alive }) || hero.voice
+    earn(state, null, hero, { on: 'home', unfed: !fed }, recap)
     if (hero.record.clears >= 5) remember(hero, 'Knows the Cellars better than the street.')
     if (hero.record.firstDoor >= 3) remember(hero, 'Often first through the door.')
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')
   }
+
+  tellStory(state, party, alive, recap)
 
   if (state.flags.autoKit) {
     const handed = kitOut(state, members.map((h) => h.id))

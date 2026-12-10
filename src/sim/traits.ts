@@ -1,7 +1,7 @@
 import { TRAITS } from '../data/balance'
-import { INJURIES, QUIRKS, QUIRK_IDS, type Channel, type Condition, type Effect, type QuirkId } from '../data/traits'
+import { INJURIES, QUIRKS, QUIRK_IDS, SCARS, type Channel, type Condition, type EarnOn, type Effect, type QuirkId } from '../data/traits'
 import type { WeatherId } from '../data/weather'
-import { chance } from './rng'
+import { chance, pick } from './rng'
 import { isNight } from './time'
 import type { GameState, Hero, Party } from './types'
 
@@ -26,6 +26,7 @@ function held(hero: Hero): Held[] {
   return [
     ...hero.quirks.map((id) => ({ id, effects: QUIRKS[id].effects })),
     ...hero.injuries.map((id) => ({ id, effects: INJURIES[id].effects })),
+    ...(hero.scars ?? []).map((id) => ({ id, effects: SCARS[id].effects })),
   ]
 }
 
@@ -130,14 +131,30 @@ export function quirkSlots(hero: Hero): number {
   return TRAITS.slots + (hero.level >= TRAITS.thirdSlotLevel ? 1 : 0)
 }
 
-/** The quirks this hero could pick up on this clear, in data order, before the dice. */
-export function quirkCandidates(hero: Hero, floor: number, boss: boolean): QuirkId[] {
+/** What just happened, for earn rules. */
+export interface EarnEvent {
+  on: EarnOn
+  floor?: number
+  boss?: boolean
+  unfed?: boolean
+}
+
+/** The quirks (and flaws) this hero could pick up on this event, in data order, before the dice. */
+export function quirkCandidates(hero: Hero, ev: EarnEvent): QuirkId[] {
   if (hero.quirks.length >= quirkSlots(hero)) return []
+  // Virtues come one at a time: a gap of clears after each. Flaws come when the bad thing happens.
+  const rested = hero.record.clears - (hero.lastQuirkAt ?? -Infinity) >= TRAITS.quirkGap
   return QUIRK_IDS.filter((id) => {
-    if (hero.quirks.includes(id)) return false
     const rule = QUIRKS[id].earn
-    if (rule.boss && !boss) return false
-    if (rule.floors && !rule.floors.includes(floor)) return false
+    if (!rule || hero.quirks.includes(id)) return false
+    if (!QUIRKS[id].flaw && !rested) return false
+    if ((rule.on ?? 'clear') !== ev.on) return false
+    // A virtue a held flaw is turning into is earned by turning, not by luck.
+    if (hero.quirks.some((q) => QUIRKS[q].becomes?.to === id)) return false
+    if (rule.boss && !ev.boss) return false
+    if (rule.floors && (ev.floor === undefined || !rule.floors.includes(ev.floor))) return false
+    if (rule.unfed && !ev.unfed) return false
+    if (rule.moraleBelow !== undefined && hero.morale >= rule.moraleBelow) return false
     const lists = [
       rule.archetype?.includes(hero.archetype),
       rule.species?.includes(hero.species),
@@ -151,13 +168,32 @@ export function quirkCandidates(hero: Hero, floor: number, boss: boolean): Quirk
   })
 }
 
-/** Roll for one new quirk. Returns it, or null. Uses the sim RNG: this changes the hero. */
-export function rollQuirk(state: GameState, hero: Hero, floor: number, boss: boolean): QuirkId | null {
-  for (const id of quirkCandidates(hero, floor, boss)) {
-    if (chance(state, QUIRKS[id].earn.p)) {
-      hero.quirks.push(id)
-      return id
-    }
+/** Roll for one new quirk or flaw. Returns it, or null. Uses the sim RNG: this changes the hero. */
+export function rollQuirk(state: GameState, hero: Hero, ev: EarnEvent): QuirkId | null {
+  const won = quirkCandidates(hero, ev).filter((id) => chance(state, QUIRKS[id].earn?.p ?? 0))
+  if (!won.length) return null
+  const id = pick(state, won)
+  hero.quirks.push(id)
+  if (!QUIRKS[id].flaw) hero.lastQuirkAt = hero.record.clears
+  return id
+}
+
+/** Count a clear toward any flaw that is turning; swap the flaw for its virtue when it is time. No dice. */
+export function turnFlaws(hero: Hero, floor: number, boss: boolean): { from: QuirkId; to: QuirkId } | null {
+  for (const id of hero.quirks) {
+    const turn = QUIRKS[id].becomes
+    if (!turn) continue
+    if (turn.floors && !turn.floors.includes(floor)) continue
+    if (turn.boss && !boss) continue
+    hero.turning ??= {}
+    const n = (hero.turning[id] ?? 0) + 1
+    hero.turning[id] = n
+    if (n < turn.clears) continue
+    delete hero.turning[id]
+    const at = hero.quirks.indexOf(id)
+    if (hero.quirks.includes(turn.to)) hero.quirks.splice(at, 1)
+    else hero.quirks[at] = turn.to
+    return { from: id, to: turn.to }
   }
   return null
 }

@@ -174,6 +174,11 @@ export const TRAITS = {
   /** Quirk slots, and the level that opens the third. */
   slots: 2,
   thirdSlotLevel: 6,
+  /** Clears between two virtues (flaws ignore this). */
+  quirkGap: 35,
+  /** Shrine tending: gold by shrine level (level 1 leaves a scar, level 2 heals fully), and the rest it costs. */
+  tendGold: [0, 30, 60],
+  tendRestMs: 30 * 60 * 1000,
   /** Clamp on the combined trait effect per channel, after stacking. Archetypes and kit are outside this. */
   caps: {
     loot: [0.75, 1.35],
