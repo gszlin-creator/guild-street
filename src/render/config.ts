@@ -81,6 +81,11 @@ export const RENDER = {
   /** Chibi heroes stand about a third as tall as a building. */
   figure: { procScale: 1.15, authoredHeight: 1.45 },
   /** Jointed voxel heroes (rig.ts). Lengths in world units; kit scales are world units per kit voxel. */
+  /**
+   * Character design language (docs/ART-STYLE.md): sculpted parts in src/render/sculpt.ts.
+   * res is voxels per local unit (100, ~2.5x the old rig); no outlines; cavity shading baked in.
+   */
+  sculpt: { res: 100, outline: false, cavity: 0.4, cavityMin: 0.86, cavityMax: 1.06, grain: 0.03 },
   rig: {
     res: 42,
     trunk: 0.32,
