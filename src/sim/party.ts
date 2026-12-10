@@ -1,6 +1,7 @@
 import { ITEMS, type ItemId } from '../data/items'
 import { BARKS } from '../data/lines'
 import { addGold, addItem, qty, takeItem } from './economy'
+import { kitOut } from './gear'
 import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
@@ -94,6 +95,11 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
     if (hero.record.clears >= 5) remember(hero, 'Knows the Cellars better than the street.')
     if (hero.record.firstDoor >= 3) remember(hero, 'Often first through the door.')
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')
+  }
+
+  if (state.flags.autoKit) {
+    const handed = kitOut(state, members.map((h) => h.id))
+    if (handed) say(state, recap, `${party.name} raided the stockroom for better kit (${handed} piece${handed === 1 ? '' : 's'}).`, 'street')
   }
 
   state.stats.runs += 1

@@ -40,6 +40,7 @@ const STEPS = [
   ['night', 'Night'],
   ['noon', 'Noon'],
   ['dress', 'Dressed'],
+  ['kit', 'Kit panel'],
 ]
 
 function allowed(url) {
@@ -261,6 +262,14 @@ async function runMode(browser, origin, mode, results) {
       })
       return shot(page, `${mode}-07-dress.png`)
     })
+
+    await record('kit', 'Kit panel', async () => {
+      await page.locator('[data-testid="tab-heroes"]').click()
+      await page.locator('[data-testid="hero-row"]').first().click()
+      await page.locator('[data-testid="kit-weapon"]').waitFor()
+      await page.locator('[data-testid="kit-weapon"]').scrollIntoViewIfNeeded()
+      return shot(page, `${mode}-08-kit.png`)
+    })
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     if (!results.some((item) => item.mode === label && !item.ok)) {
@@ -378,6 +387,8 @@ async function main() {
   try {
     await waitForServer(origin, preview)
     browser = await chromium.launch({
+      // PLAYTEST_CHROME points at a local Chromium when Playwright's own download is not reachable.
+      executablePath: process.env.PLAYTEST_CHROME || undefined,
       args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
     })
     for (const mode of ['2d', '3d']) {

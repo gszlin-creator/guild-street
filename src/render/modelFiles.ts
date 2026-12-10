@@ -37,11 +37,17 @@ export const ITEM_GEAR: Partial<Record<ItemId, GearPiece[]>> = {
   knife: [{ file: 'gear/knife.vox', socket: 'handR' }],
   blade: [{ file: 'gear/knife.vox', socket: 'handR' }],
   crownblade: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  leathers: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  mail: [
-    { file: 'gear/helmet.vox', socket: 'head' },
-    { file: 'gear/shield.vox', socket: 'handL' },
-  ],
+  tidecutter: [{ file: 'gear/knife.vox', socket: 'handR' }],
+  cap: [{ file: 'gear/helmet.vox', socket: 'head' }],
+  kettle: [{ file: 'gear/helmet.vox', socket: 'head' }],
+  visor: [{ file: 'gear/helmet.vox', socket: 'head' }],
+  crest: [{ file: 'gear/helmet.vox', socket: 'head' }],
+  tidehelm: [{ file: 'gear/helmet.vox', socket: 'head' }],
+  lid: [{ file: 'gear/shield.vox', socket: 'handL' }],
+  buckler: [{ file: 'gear/shield.vox', socket: 'handL' }],
+  kite: [{ file: 'gear/shield.vox', socket: 'handL' }],
+  crownshield: [{ file: 'gear/shield.vox', socket: 'handL' }],
+  tideward: [{ file: 'gear/shield.vox', socket: 'handL' }],
 }
 
 interface Loaded {
@@ -125,12 +131,12 @@ export function instantiateRig(file: string): Rig | null {
   return { base, joints, meta: hit.meta, size: hit.size }
 }
 
-export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'>): GearPiece[] {
+export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'> & Partial<Pick<Hero, 'helm' | 'offhand'>>): GearPiece[] {
   const pieces: GearPiece[] = []
-  const weapon = hero.weapon ? ITEM_GEAR[hero.weapon] : undefined
-  const armour = hero.armour ? ITEM_GEAR[hero.armour] : undefined
-  if (weapon) pieces.push(...weapon)
-  if (armour) pieces.push(...armour)
+  for (const id of [hero.weapon, hero.armour, hero.helm ?? null, hero.offhand ?? null]) {
+    const found = id ? ITEM_GEAR[id] : undefined
+    if (found) pieces.push(...found)
+  }
   return pieces
 }
 

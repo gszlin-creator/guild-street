@@ -61,6 +61,12 @@ function repair(state: GameState): GameState {
     forgeStarted: false,
     returnedOnce: false,
     notifyFlares: false,
+    autoKit: true,
+  }
+  state.flags.autoKit ??= true
+  for (const hero of [...state.heroes, ...state.recruits]) {
+    hero.helm ??= null
+    hero.offhand ??= null
   }
   return state
 }

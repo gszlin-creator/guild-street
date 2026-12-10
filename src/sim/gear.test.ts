@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest'
+import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, tierOf } from '../data/items'
+import { createGame } from './create'
+import { canCraft, heroPower, partyReach } from './derive'
+import { bestInStock, debugDress, equip, kitOut, kitStats, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
+import { parseSave, serialize } from './save'
+
+describe('kit', () => {
+  it('has five tiers in every slot, each with a recipe', () => {
+    for (const slot of GEAR_SLOTS) {
+      const tiers = gearForSlot(slot).map((id) => tierOf(id))
+      expect(tiers).toEqual([1, 2, 3, 4, 5])
+      for (const id of gearForSlot(slot)) expect(RECIPES.some((r) => r.item === id)).toBe(true)
+    }
+  })
+
+  it('each tier is stronger than the last', () => {
+    for (const slot of GEAR_SLOTS) {
+      const score = gearForSlot(slot).map((id) => ITEMS[id].strike + ITEMS[id].guard + (ITEMS[id].heart ?? 0))
+      for (let i = 1; i < score.length; i++) expect(score[i]).toBeGreaterThan(score[i - 1])
+    }
+  })
+
+  it('equips into the right slot and puts the old piece back', () => {
+    const state = createGame(3)
+    const hero = state.heroes[0]
+    expect(hero.weapon).toBe('chipped')
+    state.stock.knife = 1
+    state.stock.kettle = 1
+    expect(equip(state, hero.id, 'knife').ok).toBe(true)
+    expect(equip(state, hero.id, 'kettle').ok).toBe(true)
+    expect(hero.weapon).toBe('knife')
+    expect(hero.helm).toBe('kettle')
+    expect(state.stock.chipped).toBe(1)
+    expect(state.stock.knife).toBe(0)
+    expect(equip(state, hero.id, 'ore').ok).toBe(false)
+    expect(unequip(state, hero.id, 'helm').ok).toBe(true)
+    expect(hero.helm).toBe(null)
+    expect(state.stock.kettle).toBe(1)
+  })
+
+  it('refuses to change kit while a hero is away', () => {
+    const state = createGame(4)
+    const hero = state.heroes[0]
+    hero.status = 'away'
+    state.stock.knife = 1
+    expect(equip(state, hero.id, 'knife').ok).toBe(false)
+  })
+
+  it('kits out the strongest hero first, and only upgrades', () => {
+    const state = createGame(5)
+    const a = state.heroes[0]
+    a.level = 4
+    state.stock.mail = 1
+    state.stock.cap = 2
+    state.stock.chipped = 1
+    expect(kitOut(state)).toBe(2)
+    expect(a.armour).toBe('mail')
+    expect(a.helm).toBe('cap')
+    expect(a.weapon).toBe('chipped')
+    expect(state.stock.chipped).toBe(1)
+    expect(state.stock.cap).toBe(1)
+    expect(bestInStock(state, 'helm')).toBe('cap')
+    expect(kitOut(state)).toBe(0)
+  })
+
+  it('gives a full set a power bonus and more reach', () => {
+    const state = createGame(6)
+    const hero = state.heroes[0]
+    const bare = { ...hero, weapon: null, armour: null, helm: null, offhand: null }
+    const mixed = { ...hero, weapon: 'blade' as const, armour: 'mail' as const, helm: 'visor' as const, offhand: null }
+    const full = { ...mixed, offhand: 'kite' as const }
+    expect(setTier(full)).toBe(3)
+    expect(setTier(mixed)).toBe(0)
+    expect(heroPower(full)).toBeGreaterThan(heroPower(mixed))
+    expect(heroPower(mixed)).toBeGreaterThan(heroPower(bare))
+    expect(partyReach([full])).toBeGreaterThan(partyReach([bare]))
+    expect(kitStats(full).guard).toBe(6 + 3 + 4)
+  })
+
+  it('breaks kit down into half its recipe', () => {
+    const state = createGame(8)
+    state.buildings.forge.level = 1
+    state.stock.mail = 1
+    expect(salvageYield('mail')).toEqual({ leather: 1, ore: 1 })
+    expect(salvage(state, 'mail').ok).toBe(true)
+    expect(state.stock.mail).toBe(0)
+    expect(state.stock.leather).toBe(1)
+    expect(salvage(state, 'ore').ok).toBe(false)
+  })
+
+  it('locks drowned kit behind the crown', () => {
+    const state = createGame(9)
+    state.buildings.forge.level = 3
+    state.stock.pearl = 9
+    state.stock.gloom = 9
+    state.stock.hinge = 9
+    const recipe = RECIPES.find((r) => r.item === 'tidecutter')
+    expect(recipe).toBeDefined()
+    if (!recipe) return
+    expect(canCraft(state, recipe)).toBe(false)
+    state.loreCrown = true
+    expect(canCraft(state, recipe)).toBe(true)
+  })
+
+  it('drops deeper tiers on deeper floors', () => {
+    const state = createGame(10)
+    const found: Record<number, number[]> = {}
+    for (let floor = 1; floor <= 8; floor++) {
+      found[floor] = []
+      for (let i = 0; i < 400; i++) {
+        const id = rollKitDrop(state, floor, false)
+        if (id) found[floor].push(tierOf(id))
+      }
+    }
+    expect(found[1].length).toBeGreaterThan(5)
+    expect(Math.max(...found[1])).toBe(1)
+    expect(Math.min(...found[8])).toBe(4)
+    expect(found[8]).toContain(5)
+    expect(found[8].length).toBeGreaterThan(found[1].length)
+  })
+
+  it('debug dress cycles through every tier', () => {
+    const state = createGame(11)
+    const seen: number[] = []
+    for (let i = 0; i < 6; i++) {
+      debugDress(state)
+      seen.push(setTier(state.heroes[0]))
+    }
+    expect(seen).toEqual([1, 2, 3, 4, 5, 1])
+  })
+
+  it('loads an old save with no helm or offhand', () => {
+    const state = createGame(12)
+    const raw = JSON.parse(serialize(state, 0)) as { state: { heroes: Record<string, unknown>[]; flags: Record<string, unknown> } }
+    for (const hero of raw.state.heroes) {
+      delete hero.helm
+      delete hero.offhand
+    }
+    delete raw.state.flags.autoKit
+    const loaded = parseSave(JSON.stringify(raw), 0)
+    expect(loaded?.state.heroes[0].helm).toBe(null)
+    expect(loaded?.state.heroes[0].offhand).toBe(null)
+    expect(loaded?.state.flags.autoKit).toBe(true)
+    expect(loaded?.state.stock.tidecutter).toBe(0)
+  })
+})

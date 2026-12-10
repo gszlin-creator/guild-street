@@ -130,3 +130,23 @@ export const MOD = {
   lockearSpeed: 1.1,
   limpSpeed: 1.12,
 }
+
+/** Kit: tiers, drops, salvage. */
+export const GEAR = {
+  /** Reach a filled weapon or armour slot adds: base + perTier * tier. */
+  reachMain: [0.2, 0.08] as const,
+  /** Reach a filled helm or offhand slot adds. */
+  reachSide: [0.05, 0.04] as const,
+  /** All four slots at the same tier. */
+  setPower: 0.08,
+  /** Chance per cleared floor that a piece of kit is in the haul. */
+  dropBase: 0.05,
+  dropPerFloor: 0.012,
+  dropBoss: 0.35,
+  /** Tier found on each floor (index 0 is floor 1). */
+  dropTier: [1, 1, 2, 2, 3, 3, 4, 4] as const,
+  /** Chance the find is one tier better, from floor 6 down. */
+  dropLucky: 0.15,
+  /** Share of the recipe returned when kit is broken down. */
+  salvageKeep: 0.5,
+}

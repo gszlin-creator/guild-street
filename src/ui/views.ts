@@ -1,7 +1,7 @@
 import { BUILDINGS, STREET_ORDER, type BuildingId } from '../data/buildings'
 import { CLASSES } from '../data/classes'
 import { DUNGEON } from '../data/dungeon'
-import { ITEMS, RECIPES, type ItemId } from '../data/items'
+import { ITEMS, RECIPES, TIER_NAMES, isGear, type ItemId, type Tier } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { SPECIES } from '../data/species'
 import { INJURIES, QUIRKS } from '../data/traits'
@@ -12,11 +12,11 @@ import {
   dismissBell,
   craft,
   dismissLevels,
-  equip,
   hire,
   nudgePrice,
   retire,
   sell,
+  salvage,
   sendParty,
   setStanding,
   upgradeBuilding,
@@ -28,6 +28,7 @@ import { RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
+  canCraft,
   goalStrip,
   guildTitle,
   partyCap,
@@ -42,6 +43,7 @@ import { isNight } from '../sim/time'
 import type { GameState, Hero, Party } from '../sim/types'
 import { btn, el } from './dom'
 import { coins } from './format'
+import { kitPanel } from './kit'
 import { svg, weatherIcon } from './icons'
 
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
@@ -252,15 +254,26 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
   if (state.buildings.forge.upgradingTo && state.buildings.forge.level < 1) {
     card.append(el('p', '', 'Scaffolding is up. The first fire is on its way.'))
   }
-  for (const recipe of RECIPES) {
-    const cost = recipeCost(state, recipe)
-    const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
-    const locked = state.buildings.forge.level < recipe.forge
-    const row = el('div', 'row')
-    row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
-    row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), locked))
-    card.append(row)
-    if (locked) card.append(el('p', 'dim', `Needs forge level ${recipe.forge}.`))
+  // Recipes come in tiers. Show every tier the forge can make, and name the next one.
+  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort()
+  for (const tier of tiers) {
+    const group = RECIPES.filter((r) => (ITEMS[r.item].tier ?? 1) === tier)
+    const forgeOk = group.every((r) => state.buildings.forge.level >= r.forge)
+    const crownOk = group.every((r) => !r.crown || state.loreCrown)
+    card.append(el('div', 'kit-tier', `${TIER_NAMES[tier as Tier]} kit`))
+    if (!forgeOk || !crownOk) {
+      const need = !forgeOk ? `Needs forge level ${Math.max(...group.map((r) => r.forge))}.` : 'Needs the rusted crown in the hall.'
+      card.append(el('p', 'dim', need))
+      break
+    }
+    for (const recipe of group) {
+      const cost = recipeCost(state, recipe)
+      const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
+      const row = el('div', 'row')
+      row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
+      row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), !canCraft(state, recipe)))
+      card.append(row)
+    }
   }
   if (state.stats.crafts >= 5) card.append(el('p', 'dim', 'The smith wastes less ore now.'))
 }
@@ -317,6 +330,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
   for (const one of alive) {
     const row = el('button', 'list-btn')
     row.type = 'button'
+    row.dataset.testid = 'hero-row'
     row.append(stamp(one, false, 48))
     const text = el('span')
     const where = one.status === 'away' ? 'In the Cellars' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
@@ -350,18 +364,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(el('p', 'dim', `${SPECIES[hero.species].name}. ${SPECIES[hero.species].about}`))
   card.append(el('p', 'dim', ARCHETYPES[hero.archetype].dungeon))
 
-  const grid = el('div', 'statgrid')
-  const stats = el('div')
-  stats.append(stat('sword', hero.strike + (hero.weapon ? ITEMS[hero.weapon].strike : 0)))
-  stats.append(stat('shield', hero.guard + (hero.armour ? ITEMS[hero.armour].guard : 0)))
-  stats.append(stat('heart', hero.heart))
-  stats.append(stat('boot', hero.grit))
-  const slots = el('div', 'slots')
-  slots.append(slot(hero.weapon ? ITEMS[hero.weapon].name : 'No blade'))
-  slots.append(slot(hero.armour ? ITEMS[hero.armour].name : 'No coat'))
-  slots.append(slot(ui.state.stock.tonic > 0 ? 'Bitter tonic' : 'No tonic'))
-  grid.append(stats, slots)
-  card.append(grid)
+  kitPanel(card, ui, hero)
 
   const pills = el('div', 'pills')
   for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill', name.toUpperCase()))
@@ -376,26 +379,12 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     card.append(ul)
   } else card.append(el('p', 'dim', 'No stories yet. The Cellars will write some.'))
 
-  const gear = (Object.keys(ITEMS) as ItemId[]).filter((id) => (ITEMS[id].kind === 'weapon' || ITEMS[id].kind === 'armour') && ui.state.stock[id] > 0)
-  for (const id of gear) {
-    card.append(btn(`Equip ${ITEMS[id].name}`, 'ghost small', () => ui.act(equip(ui.state, hero.id, id)), hero.status !== 'home'))
-  }
   if (hero.status === 'home' && (hero.level >= 4 || hero.injuries.length >= 2)) {
     card.append(btn('Retire to the hall', 'ghost', () => ui.act(retire(ui.state, hero.id))))
   }
   if (hero.status === 'dead') card.append(el('p', '', 'The lantern on the guild wall is theirs now.'))
   card.append(btn('Back to the book', 'ghost', () => ui.pickHero(null)))
   host.append(card)
-}
-
-function stat(icon: string, value: number): HTMLElement {
-  const row = el('div', 'stat')
-  row.append(svg(icon, 'mark'), el('span', '', String(value)))
-  return row
-}
-
-function slot(text: string): HTMLElement {
-  return el('div', 'slot', text)
 }
 
 function expeditionSheet(host: HTMLElement, ui: Ui): void {
@@ -586,6 +575,7 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
     const row = el('div', 'row')
     row.append(el('span', '', `${item.name} × ${ui.state.stock[id]}`))
     if (item.sell) row.append(btn(`Sell ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
+    if (isGear(id) && ui.state.buildings.forge.level >= 1) row.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
     card.append(row)
     card.append(el('p', 'dim', item.blurb))
   }
