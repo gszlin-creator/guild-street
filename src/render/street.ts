@@ -66,9 +66,7 @@ export class Street {
     this.post = new PostPass(this.renderer, look)
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
     this.scene.add(this.motes.points)
-    const folk = createTownsfolk()
-    this.towns = folk.towns
-    for (const root of folk.roots) this.actors.add(root)
+    this.towns = createTownsfolk()
     this.view = new StreetCamera(canvas, this.camera, onSelect)
     this.resize()
   }
@@ -142,7 +140,7 @@ export class Street {
     this.syncCity(night)
     this.aimLamps()
     stepHeroes(this.actors, this.heroActors, state, dt)
-    stepTownsfolk(this.towns, dt)
+    stepTownsfolk(this.towns, dt, this.actors)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)

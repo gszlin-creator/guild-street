@@ -28,6 +28,8 @@ export const DUNGEON_LOOK = {
     /** Leader's x when the party stands still. */
     frontX: -0.45,
     spacing: 0.62,
+    /** Share of a hero's widest half-size that must not overlap the next hero (wider heroes stand further apart). */
+    footprint: 0.8,
     /** Alternate heroes step forward or back so they do not stand in one file. */
     zigzag: 0.32,
     /** Turn toward the camera so faces read. */

@@ -163,7 +163,9 @@ async function shot(page, file) {
 
 async function runMode(browser, origin, mode, results) {
   const label = mode === '2d' ? '2.5D' : '3D'
-  const query = mode === '2d' ? '?r=2d&dev=1' : '?dev=1'
+  // PLAYTEST_QUERY adds page flags to both runs, e.g. PLAYTEST_QUERY=figures=sculpt.
+  const extra = process.env.PLAYTEST_QUERY ? `&${process.env.PLAYTEST_QUERY}` : ''
+  const query = `${mode === '2d' ? '?r=2d&dev=1' : '?dev=1'}${extra}`
   const context = await browser.newContext({
     viewport,
     userAgent,

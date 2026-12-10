@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, type Object3D } from 'three'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
+import { buildCreature, hasSculpt } from './creatures'
 import { instantiateRig, modelState, requestModel } from '../modelFiles'
 import { DUNGEON_LOOK as L } from './look'
 
@@ -62,10 +63,27 @@ export function makeMonster(id: MonsterId): Monster {
   let height = 0.8
   let reach = 0.3
   let built = false
+  const sculpted0 = hasSculpt(id)
   const voxel = L.voxel * def.scale
 
   const tryBuild = (): void => {
     if (built) return
+    if (hasSculpt(id)) {
+      const creature = buildCreature(id)
+      if (creature) {
+        built = true
+        const [w, d, h] = creature.size
+        const holder = new Group()
+        holder.scale.setScalar(def.scale)
+        holder.add(creature.body)
+        body.add(holder)
+        joints = creature.joints
+        height = h * def.scale
+        const turn = Math.abs(Math.sin(L.foes.turn))
+        reach = (w * turn + d * Math.sqrt(1 - turn * turn)) * def.scale * 0.5
+        return
+      }
+    }
     const rig = instantiateRig(def.file)
     if (!rig) {
       if (modelState(def.file) === 'missing') built = true
@@ -152,6 +170,7 @@ export function makeMonster(id: MonsterId): Monster {
       }
       // Knocked back a little when hit, and a white flash.
       body.position.z -= p.hurt * 0.12
+      if (sculpted0) body.scale.multiplyScalar(1 + p.hurt * 0.06)
       for (const mat of mats) mat.emissive.copy(p.hurt > 0.05 ? FLASH : BLACK).multiplyScalar(p.hurt * 0.2)
       // The fall: tip away from the party, sink, and shrink out.
       const f = p.fallen
