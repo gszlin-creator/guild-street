@@ -191,3 +191,13 @@ Branch `agent/claude-town-life`.
 - Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
 
 Next: funkier, less generic buildings; moving water in the street gutter.
+
+### 2026-12-10 (funkier buildings, walled-city background)
+
+Branch `agent/claude-town-life`.
+
+- Buildings (`build_town.py`): new helpers `witch_hat` (round stepped cone with a sagging tip), `round_tower`, `crooked_chimney`, `flag`, `bunting`, `mug_sign`, and accent palette slots 200-211 (teal, purple, lilac, mustard, coral, banner blue, potion green and magenta glows). Guild gets a blue banner, a floppy-hatted bell tower and a corner turret; the tavern is top-heavy (mustard upper floor), with a giant tankard sign and an attic turret; the alchemist is purple with a teal roof, potion windows, a cauldron and a wizard's tower; the forge has a wobbly ember stack and an anvil sign; market stalls are colour-striped with bunting; the shrine has a teal dome and paper lanterns; the gate has banners.
+- Background (`city.ts`), after George's walled-city references: two rows of tall, jettied, leaning houses (timber bands, shutters, flower boxes, vines, dormers, lanterns, wooden bridges between neighbours, the odd tower), a crenellated city wall with towers, a field of spires, and one huge tiered citadel far back (`RENDER.city.citadel`, no scene fog so it reads as a cool silhouette; the post pass hazes it). On wide screens the camera looks down too steeply to see the far layers; the phone view shows them.
+- Depth fade softened so far shapes stay legible (`fadeEnd` 45, `farBlur` 0.55, `hazeStrength` 0.28).
+
+Next: moving water in the street.

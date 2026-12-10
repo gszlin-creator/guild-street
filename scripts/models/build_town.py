@@ -18,7 +18,24 @@ import build_vox as bv  # noqa: E402
 
 P = bv.PALETTE
 # The shared palette, town colours included, lives in build_vox.PALETTE.
-GLOW = [12, 13, 27, 28, 54]
+# Bold accents for the funkier street (200 and up, clear of the hero slots).
+P.update(
+    {
+        200: (44, 150, 146, 255),  # teal
+        201: (120, 70, 156, 255),  # purple plaster
+        202: (156, 104, 194, 255),  # lilac
+        203: (230, 176, 54, 255),  # mustard
+        204: (214, 84, 60, 255),  # coral
+        205: (62, 112, 190, 255),  # banner blue
+        206: (120, 244, 132, 255),  # potion green (glows)
+        207: (240, 112, 222, 255),  # magenta (glows)
+        208: (34, 96, 96, 255),  # dark teal
+        209: (72, 38, 100, 255),  # dark purple
+        210: (250, 240, 214, 255),  # froth
+        211: (178, 120, 38, 255),  # dark mustard
+    }
+)
+GLOW = [12, 13, 27, 28, 54, 206, 207]
 
 OUT = bv.ROOT / "buildings"
 FOOT = {  # blocks, from src/render/buildings.ts
@@ -194,6 +211,78 @@ class Town(bv.Grid):
                 if (x + dx * 3 + z * 5) % 7 < 5:
                     self.set(x + dx, f, z, 43 if (z + dx) % 3 else 11)
 
+    # Funk ------------------------------------------------------------------
+
+    def witch_hat(self, cx, cy, z0, r, h, tiles=(32, 33), bend=0):
+        """A round, stepped cone with a flared rim. `bend` pushes the tip sideways, so it sags like a hat."""
+        for k in range(h):
+            t = k / h
+            rr = r * (1 - t) + 0.6 + (1.0 if k == 0 else 0)
+            ox = round(bend * t * t * 4)
+            for x in range(int(cx - rr) - 1, int(cx + rr) + 2):
+                for y in range(int(cy - rr) - 1, int(cy + rr) + 2):
+                    if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= rr * rr:
+                        self.set(x + ox, y, z0 + k, tiles[(x + k) % 3 == 0])
+        return z0 + h
+
+    def round_tower(self, cx, cy, r, z0, z1, paint):
+        for z in range(z0, z1):
+            for x in range(int(cx - r) - 1, int(cx + r) + 2):
+                for y in range(int(cy - r) - 1, int(cy + r) + 2):
+                    d = ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5
+                    if r - 1.6 < d <= r:
+                        self.set(x, y, z, paint(x, z))
+
+    def crooked_chimney(self, x, y, z0, h, paint=None, size=4, ember=False):
+        """A chimney that wobbles left and right on its way up."""
+        paint = paint or self.brick
+        wobble = (0, 1, 1, 0, -1, 0, 1)
+        z = z0
+        seg = 0
+        while z < z0 + h:
+            ox = wobble[seg % len(wobble)]
+            for zz in range(z, min(z + 4, z0 + h)):
+                for i in range(size):
+                    for j in range(size):
+                        self.set(x + ox + i, y + j, zz, paint(x + i, zz))
+            z += 4
+            seg += 1
+        ox = wobble[(seg - 1) % len(wobble)]
+        self.fill(x + ox - 1, y - 1, z0 + h, x + ox + size + 1, y + size + 1, z0 + h + 1, 36)
+        self.carve(x + ox + 1, y + 1, z0 + h - 1, x + ox + size - 1, y + size - 1, z0 + h + 1)
+        if ember:
+            self.fill(x + ox + 1, y + 1, z0 + h - 1, x + ox + size - 1, y + size - 1, z0 + h, 27)
+
+    def flag(self, x, y, z, color, h=9, length=6):
+        self.fill(x, y, z, x + 1, y + 1, z + h, 50)
+        self.set(x, y, z + h, 203)
+        for k in range(4):
+            self.fill(x + 1, y, z + h - 1 - k, x + 1 + length - k * 2 + (k == 0), y + 1, z + h - k, color)
+
+    def bunting(self, x0, x1, y, z, colors=(204, 203, 200, 205), sag=3):
+        import math
+        for x in range(x0, x1):
+            t = (x - x0) / max(1, x1 - x0 - 1)
+            zz = z - round(sag * math.sin(math.pi * t))
+            self.set(x, y, zz, 50)
+            if (x - x0) % 4 == 1:
+                c = colors[((x - x0) // 4) % len(colors)]
+                self.fill(x, y, zz - 2, x + 2, y + 1, zz, c)
+                self.set(x, y, zz - 3, c)
+
+    def mug_sign(self, x, z):
+        """A big frothy tankard on an iron arm. Hangs off the front at height z."""
+        f = self.F + 2
+        self.fill(x - 4, f, z + 8, x + 7, f + 1, z + 9, 50)
+        self.fill(x, f, z + 6, x + 1, f + 1, z + 8, 50)
+        self.fill(x - 2, f - 1, z, x + 4, f + 2, z + 6, 203)
+        for i in range(x - 2, x + 4, 2):
+            self.fill(i, f + 1, z, i + 1, f + 2, z + 6, 211)
+        self.fill(x - 3, f - 1, z + 5, x + 5, f + 2, z + 7, 210)
+        self.fill(x + 4, f, z + 1, x + 6, f + 1, z + 2, 211)
+        self.fill(x + 5, f, z + 1, x + 6, f + 1, z + 5, 211)
+        self.fill(x + 4, f, z + 4, x + 6, f + 1, z + 5, 211)
+
     def save(self, name: str) -> None:
         meta = {"emissive": GLOW}
         if self.lamps:
@@ -222,8 +311,11 @@ def guild(level: int) -> None:
         for x in (6, W // 2 - 2, W - 11):
             g.window(x, 4 + storey + 4, 4, 6, arch=True)
     # Banner over the door.
-    g.fill(W // 2 - 4, F + 2, top - 9, W // 2 + 4, F + 3, top - 1, 46)
-    g.fill(W // 2 - 1, F + 3, top - 7, W // 2 + 1, F + 4, top - 3, 45)
+    g.fill(W // 2 - 4, F + 2, top - 9, W // 2 + 4, F + 3, top - 1, 205)
+    g.fill(W // 2 - 3, F + 2, top - 11, W // 2 + 3, F + 3, top - 9, 205)
+    g.fill(W // 2 - 2, F + 2, top - 12, W // 2 + 2, F + 3, top - 11, 205)
+    g.fill(W // 2 - 1, F + 3, top - 7, W // 2 + 1, F + 4, top - 3, 203)
+    g.fill(W // 2 - 2, F + 3, top - 6, W // 2 + 2, F + 4, top - 5, 203)
     g.fill(W // 2 - 5, F + 2, top - 1, W // 2 + 5, F + 4, top, 6)
     ridge = g.gable_roof(1, W - 1, y0, top, tiles=(32, 33, 32))
     g.lantern(W // 2 - 7, 12)
@@ -238,12 +330,17 @@ def guild(level: int) -> None:
                         g.set(tx + i, F - 14 + j, z, Town.stone(tx + i, z))
         g.carve(tx + 2, F - 15, ridge + 3, tx + 6, F - 5, ridge + 8)
         g.fill(tx + 3, F - 11, ridge + 4, tx + 5, F - 9, ridge + 7, 45)
-        for i in range(6):
-            g.fill(tx - 1 + i, F - 15 + i, ridge + 10 + i, tx + 9 - i, F - 5 - i, ridge + 11 + i, 33 if i % 2 else 32)
-        g.set(W // 2, F - 10, ridge + 16, 45)
+        tip = g.witch_hat(tx + 4, F - 10, ridge + 10, 6, 14, tiles=(32, 205), bend=1)
+        g.flag(tx + 5, F - 10, tip - 1, 204)
     if level >= 3:
-        g.chimney(4, y0 + 2, top, ridge - top + 6, Town.stone)
+        g.crooked_chimney(W - 9, y0 + 2, top, ridge - top + 8, Town.stone)
         g.dormer(W - 16, F - 6, top + 2, 7)
+        # A fat round turret on the front corner, with its own floppy hat and pennant.
+        g.round_tower(5, F - 3, 4.5, 4, top + 6, Town.stone)
+        g.window(3, top - 8, 4, 5, arch=True, shutters=False, flowers=False)
+        hat = g.witch_hat(5, F - 3, top + 6, 6, 12, tiles=(204, 211), bend=-1)
+        g.flag(3, F - 3, hat - 1, 205, h=7, length=5)
+        g.bunting(8, W - 2, F + 2, top - 2)
         for x in range(2, W - 2, 3):
             g.set(x, F + 1, 4, 45)
         g.ivy(3, 1, 18)
@@ -255,20 +352,27 @@ def tavern(level: int) -> None:
     W, F = g.W, g.F
     y0 = 4
     floors = 1 + (level >= 2)
-    g.plinth(1, W - 1, y0, 10)
+    g.plinth(4, W - 4, y0, 10)
     g.door(W // 2 - 3, 6, 10, 9)
     g.window(5, 3, 6, 5, glow=12, shutters=False, flowers=False)
     g.window(W - 11, 3, 6, 5, glow=12, shutters=False, flowers=False)
     top = 10
+    # Each storey juts out further than the one below, so the inn is top-heavy.
+    insets = (2, 0, 0)
+    paints = (Town.plaster(3), Town.plaster(203), Town.plaster(200))
+    x0 = 2
     for f_ in range(floors):
         z0 = top
-        g.shell(1 - f_, W - 1 + f_, y0, z0, z0 + 13, Town.plaster(3))
-        g.beams(1 - f_, W - 1 + f_, z0, z0 + 13)
-        for x in (5, W // 2 - 2, W - 9):
+        x0 = insets[f_]
+        g.shell(x0, W - x0, y0, z0, z0 + 13, paints[f_])
+        g.fill(x0, F + 1, z0, W - x0, F + 2, z0 + 1, 6)
+        g.beams(x0, W - x0, z0, z0 + 13)
+        for x in (6, W // 2 - 2, W - 10):
             g.window(x, z0 + 4, 4, 5)
         top = z0 + 13
-    ridge = g.gable_roof(1 - (floors - 1), W - 1 + (floors - 1), y0, top)
-    g.chimney(W - 10, y0 + 3, top - 2, ridge - top + 6)
+    ridge = g.gable_roof(x0, W - x0, y0, top)
+    g.crooked_chimney(W - 10, y0 + 3, top - 2, ridge - top + 10)
+    g.mug_sign(W - 8, 14)
     # Hanging sign: an iron bracket and a board. The game paints the inn's name over the board (RENDER.sign).
     g.fill(1, F + 1, 20, 13, F + 2, 21, 50)
     g.fill(2, F + 1, 19, 3, F + 7, 20, 50)
@@ -291,8 +395,12 @@ def tavern(level: int) -> None:
         g.fill(W // 2 - 8, F + 4, bz + 4, W // 2 + 8, F + 5, bz + 5, 6)
         for x in range(W // 2 - 7, W // 2 + 7):
             g.set(x, F + 3, bz + 1, (41, 42, 43)[x % 3])
-        g.dormer(W - 16, F - 6, top + 1)
         g.lantern(4, 11)
+        # A crooked attic turret poking out of the roof.
+        g.round_tower(12, F - 8, 4, top - 2, ridge + 2, Town.plaster(200))
+        g.window(10, ridge - 4, 4, 4, shutters=False, flowers=False)
+        g.witch_hat(12, F - 8, ridge + 2, 5.5, 12, tiles=(29, 204), bend=1)
+        g.bunting(2, W - 2, F + 3, top - 1)
     g.save(f"tavern-{level}")
 
 
@@ -300,36 +408,38 @@ def alchemist(level: int) -> None:
     g = Town("alchemist")
     W, F = g.W, g.F
     y0 = 5
-    g.gable_paint = Town.plaster(38)
+    g.gable_paint = Town.plaster(201)
     g.plinth(1, W - 1, y0, 4)
     top = 4 + 14 * (1 + (level >= 2))
-    g.shell(1, W - 1, y0, 4, top, Town.plaster(38))
-    g.door(5, 6, 11, 49)
-    g.window(W - 13, 6, 8, 6, glow=28, shutters=False)
-    for z in range(5, 12, 3):
-        g.set(W - 12 + (z % 4), F, z, 41)
+    g.shell(1, W - 1, y0, 4, top, Town.plaster(201))
+    g.door(5, 6, 11, 200)
+    g.window(W - 13, 6, 8, 6, glow=206, shutters=False)
+    # Bottles on the sill.
+    for i, c in enumerate((206, 207, 203, 206)):
+        g.fill(W - 12 + i * 2, F + 1, 12, W - 11 + i * 2, F + 2, 14 + i % 2, c)
+    # Bubbling cauldron out front.
+    g.fill(W // 2 - 3, F + 2, 0, W // 2 + 3, F + 7, 4, 50)
+    g.fill(W // 2 - 2, F + 3, 4, W // 2 + 2, F + 6, 5, 206)
+    g.set(W // 2 - 1, F + 4, 5, 206)
+    g.set(W // 2 + 1, F + 4, 6, 210)
+    g.lamps.append([W / 2, F + 4.5, 6])
     if level >= 2:
         g.floor_slab(1, W - 1, y0, 18)
-        g.window(6, 22, 4, 5)
-        g.window(W - 11, 22, 4, 5, glow=28)
-    ridge = g.gable_roof(1, W - 1, y0, top, tiles=(32, 33, 44))
+        g.window(6, 22, 4, 5, glow=207)
+        g.window(W - 11, 22, 4, 5, glow=206)
+    ridge = g.gable_roof(1, W - 1, y0, top, tiles=(200, 208, 203))
     g.lantern(W // 2, 12)
     if level >= 3:
         # Copper-domed turret.
-        tx, ty = W - 12, F - 12
-        for z in range(top - 6, ridge + 8):
-            for i in range(10):
-                for j in range(10):
-                    if (i in (0, 9) or j in (0, 9)) and not ((i in (0, 9)) and (j in (0, 9))):
-                        g.set(tx + i, ty + j, z, 38)
-        g.window(tx + 3, ridge, 4, 5, glow=28, shutters=False, flowers=False)
-        for i in range(6):
-            r = 5 - i
-            for x in range(tx + 5 - r, tx + 5 + r):
-                for y in range(ty + 5 - r, ty + 5 + r):
-                    g.set(x, y, ridge + 8 + i, 44)
-        g.fill(tx + 4, ty + 4, ridge + 14, tx + 6, ty + 6, ridge + 17, 45)
-    g.chimney(4, y0 + 2, top, ridge - top + 4)
+        # A wonky wizard's tower with a sagging hat and a star on the tip.
+        tx, ty = W - 8, F - 6
+        g.round_tower(tx, ty, 5, top - 6, ridge + 10, Town.plaster(202))
+        g.window(tx - 2, ridge + 2, 4, 5, glow=207, shutters=False, flowers=False)
+        tip = g.witch_hat(tx, ty, ridge + 10, 7, 18, tiles=(209, 201), bend=2)
+        sx = tx + 8
+        g.fill(sx, ty, tip, sx + 1, ty + 1, tip + 3, 203)
+        g.fill(sx - 1, ty, tip + 1, sx + 2, ty + 1, tip + 2, 203)
+    g.crooked_chimney(4, y0 + 2, top, ridge - top + 7, Town.plaster(208))
     g.save(f"alchemist-{level}")
 
 
@@ -357,11 +467,18 @@ def forge(level: int) -> None:
         g.window(W - 9, 14, 4, 4)
         # Awning over the mouth.
         for i in range(4):
-            g.fill(3, F + 1 + i, 15 - i, W - 11, F + 2 + i, 16 - i, 47 if (i % 2) else 48)
-    ridge = g.gable_roof(1, W - 1, y0, top, tiles=(33, 32, 50))
-    g.chimney(W - 10, y0 + 4, 4, ridge + 8 - 4)
+            g.fill(3, F + 1 + i, 15 - i, W - 11, F + 2 + i, 16 - i, 204 if (i % 2) else 203)
+    ridge = g.gable_roof(1, W - 1, y0, top, tiles=(208, 200, 50))
+    g.crooked_chimney(W - 11, y0 + 4, 4, ridge + 12 - 4, size=6, ember=True)
+    # Anvil sign on an iron arm.
+    g.fill(W - 10, F + 2, top - 3, W - 1, F + 3, top - 2, 50)
+    g.fill(W - 9, F + 3, top - 11, W - 2, F + 4, top - 4, 204)
+    g.fill(W - 8, F + 4, top - 8, W - 3, F + 5, top - 7, 50)
+    g.fill(W - 7, F + 4, top - 10, W - 4, F + 5, top - 8, 50)
+    g.fill(W - 9, F + 4, top - 7, W - 2, F + 5, top - 6, 50)
     if level >= 3:
-        g.chimney(3, y0 + 2, top, ridge - top + 8)
+        g.crooked_chimney(3, y0 + 2, top, ridge - top + 8)
+        g.flag(W // 2, (y0 + F) // 2, ridge + 1, 203, h=8)
         # Rack of blades on the wall.
         for x in range(W - 15, W - 11):
             g.fill(x * 1, F + 1, 4, x + 1, F + 2, 10, 22 if x % 2 else 50)
@@ -388,19 +505,24 @@ def market(level: int) -> None:
             g.set(x, F - 1, 5, (57, 58, 41, 56)[(x + s) % 4])
         for i in range(6):
             for x in range(x0 - 1, x1 + 1):
-                c = 47 if (x // 3 + s) % 2 == 0 else 48
+                stripe = (204, 200, 203)[s % 3]
+                c = stripe if (x // 3 + s) % 2 == 0 else 210
                 g.set(x, F + 1 - i * 3, 13 + i, c)
                 g.set(x, F - i * 3, 13 + i, c)
                 g.set(x, F - 1 - i * 3, 13 + i, c)
-        g.fill(x0 - 1, F + 1, 12, x1 + 1, F + 2, 13, 47)
+        g.fill(x0 - 1, F + 1, 12, x1 + 1, F + 2, 13, (204, 200, 203)[s % 3])
         g.lamps.append([(x0 + x1) / 2, F - 2, 11])
     # Crates and sacks out front.
     for x in range(3, W - 4, 9):
         g.fill(x, F + 2, 0, x + 4, F + 6, 3, 49)
         g.fill(x, F + 2, 3, x + 4, F + 6, 4, 57 if x % 2 else 56)
+    if level >= 2:
+        g.flag(1, F + 1, 13, 205, h=10)
+        g.flag(W - 2, F + 1, 13, 204, h=10)
+        g.bunting(1, W - 1, F + 1, 23, sag=4)
     if level >= 3:
         g.fill(1, y0 - 2, 18, W - 1, F - 6, 22, 36)
-        g.gable_roof(1, W - 1, y0 - 2, 22, overhang=1)
+        g.gable_roof(1, W - 1, y0 - 2, 22, tiles=(203, 211, 204), overhang=1)
         g.lantern(W // 2, 12)
     g.save(f"market-{level}")
 
@@ -427,12 +549,17 @@ def shrine(level: int) -> None:
         g.fill(x, F + 2, 3, x + 1, F + 3, 6, 55)
         g.set(x, F + 2, 6, 54)
     g.fill(1, y0 - 1, top, W - 1, F + 4, top + 2, 34)
+    # Paper lanterns strung under the eaves.
+    g.bunting(1, W - 1, F + 4, top - 1, colors=(204,), sag=2)
+    for x in (4, W // 2, W - 5):
+        g.fill(x - 1, F + 4, top - 7, x + 2, F + 5, top - 4, 204)
+        g.set(x, F + 5, top - 5, 13)
     if level >= 2:
         for i in range(8):
             r = 8 - i
             for x in range(W // 2 - r, W // 2 + r):
                 for y in range((y0 + F) // 2 - r, (y0 + F) // 2 + r):
-                    g.set(x, y, top + 2 + i, 45 if i == 7 else 44)
+                    g.set(x, y, top + 2 + i, 203 if i == 7 else (200 if (x + y + i) % 5 else 208))
         g.fill(W // 2, (y0 + F) // 2, top + 10, W // 2 + 1, (y0 + F) // 2 + 1, top + 14, 45)
     else:
         g.gable_roof(1, W - 1, y0, top + 2, tiles=(55, 34, 45), overhang=1)
@@ -461,6 +588,13 @@ def gate(level: int) -> None:
         g.fill(x, F - 1, 22, x + 2, F + 1, 25, 34)
         g.fill(x, y0, 22, x + 2, y0 + 2, 25, 34)
     g.fill(W // 2 - 1, F + 1, 18, W // 2 + 1, F + 2, 21, 45)
+    for x, c in ((3, 204), (W - 7, 205)):
+        g.fill(x, F + 1, 8, x + 4, F + 2, 21, c)
+        g.fill(x + 1, F + 2, 13, x + 3, F + 3, 16, 203)
+        g.set(x, F + 1, 7, c)
+        g.set(x + 3, F + 1, 7, c)
+    g.flag(2, (y0 + F) // 2, 25, 204, h=8)
+    g.flag(W - 3, (y0 + F) // 2, 25, 205, h=8)
     for x in (W // 2 - 11, W // 2 + 10):
         g.fill(x, F + 2, 8, x + 1, F + 3, 13, 50)
         g.fill(x - 1, F + 2, 13, x + 2, F + 4, 16, 27)

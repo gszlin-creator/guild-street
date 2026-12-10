@@ -112,7 +112,6 @@ export function edgeStamps(season: SeasonId, snowy: boolean): Stamp[] {
   const { left, right } = streetBounds()
   const lb = left / U
   const rb = right / U
-  const lastX = (PLOTS[PLOTS.length - 1].x + PLOTS[PLOTS.length - 1].w) / U
   const far = spec.reach / U
   // Grass everywhere off the street, and behind the buildings.
   put(out, lb - far, 0, -90, far, 0.4, 200, grass, { roughness: 1 })
@@ -165,10 +164,8 @@ export function edgeStamps(season: SeasonId, snowy: boolean): Stamp[] {
     voxTree(out, x, -8 - hash(k, 24) * 30, spec.treeSize * (0.8 + hash(k, 25) * 0.5), 400 + k, leaves)
   }
   for (let k = 0; k < 6; k++) bush(out, rb + 4 + k * 9 + hash(k, 26) * 4, spec.wallZ - 3 + hash(k, 27) * 2, 5 + hash(k, 28) * 3, 500 + k, leaves, k % 2 === 1)
-  // Back gardens: hedges and a few trees between the plots, seen through the gaps.
+  // Back yards: a hedge behind each plot, seen through the gaps.
   for (let i = 0; i < PLOTS.length; i++) {
-    const gapX = (PLOTS[i].x + PLOTS[i].w) / U + 2
-    if (gapX < lastX && i % 2 === 0) voxTree(out, gapX, -16 - hash(i, 31) * 10, spec.treeSize * (0.5 + hash(i, 32) * 0.2), 600 + i, leaves)
     bush(out, PLOTS[i].x / U + 6, -4, 6, 700 + i, leaves, false)
   }
   return out
