@@ -12,7 +12,7 @@ import type { SpeciesDef } from './kit'
 // ---------------------------------------------------------------------------
 
 const C = {
-  feather: 0x40466e, featherLo: 0x2e3252, featherAlt: 0x4a5184,
+  feather: 0x4a5078, featherLo: 0x363b5c, featherAlt: 0x525a88,
   sheenBlue: 0x5874c4, sheenPurple: 0x6c56aa, sheenHi: 0x8098e0,
   beak: 0xdcc48e, beakLo: 0xb48440, beakTip: 0x6e4a24, eyeRing: 0xb0a8c8, brow: 0x6478c8,
   scale: 0x6a6672, scaleLo: 0x4c4956, talon: 0xe0d2a8, talonLo: 0xa89870,
@@ -42,10 +42,13 @@ function plume(s: number, y: number, rowH: number, colW: number): [number, numbe
   return [0, 0]
 }
 
-/** Colour of a feather plate: blue-black body, an iridescent blue or purple band along the free edge. */
+/**
+ * Colour of a feather plate: blue-black body; a thin iridescent band along the free edge of only
+ * some feathers (mostly blue, the odd purple), so the coat reads glossy rather than speckled.
+ */
 function plumeCol(edge: number, id: number, base = C.feather): number {
-  if (edge > 0.72 && id > 0.35) return id > 0.8 ? C.sheenPurple : id > 0.7 ? C.sheenHi : C.sheenBlue
-  return id > 0.85 || id < 0.08 ? C.featherAlt : base
+  if (edge > 0.82 && id > 0.6) return id > 0.92 ? C.sheenPurple : C.sheenBlue
+  return id < 0.06 ? C.featherAlt : base
 }
 
 /** A feathered surface: lift the plates (negative distance) and paint them. */
@@ -80,7 +83,7 @@ function featherBlade(p: V3, a: V3, b: V3, w: number, flat: 0 | 2, notch: number
   const [d, t] = capsule(p, a, b, w, w * 0.45, sq)
   // A ragged notch near the tip.
   const nd = notch > 0.5 && t > 0.75 ? Math.max(d, -capsule(p, b, [b[0], b[1] + 0.01, b[2]], w * 0.5, w * 0.5, sq)[0]) : d
-  const col = t > 0.7 ? (notch > 0.3 ? C.sheenBlue : C.sheenPurple) : t < 0.25 ? C.feather : C.featherAlt
+  const col = t > 0.8 ? (notch > 0.2 ? C.sheenBlue : C.sheenPurple) : t < 0.25 ? C.feather : C.featherAlt
   return [nd, col]
 }
 
@@ -128,7 +131,7 @@ function head(): Group {
     if (d > 0) return [d, C.feather]
     if (crest <= 0 && crest < skull) {
       const tip = p[1] > 0.19
-      return [d, tip ? (hash3(Math.round(x * 200), 0, Math.round(z * 200)) > 0.5 ? C.sheenPurple : C.sheenBlue) : C.feather]
+      return [d, tip ? C.sheenBlue : C.feather]
     }
     if (brow <= 0 && brow < skull + 0.002) return [d, C.brow]
     if (ld <= 0 && ld <= upper && ld < skull - 0.004) return [d, lt > 0.85 ? C.beakTip : C.beakLo]
@@ -379,7 +382,7 @@ export const CORVI: SpeciesDef = {
   },
   variants: [
     {},
-    { skin: 0x4a3e44, skinLo: 0x342a30, skinHi: 0x5a4c54 },
+    { skin: 0x54484e, skinLo: 0x3c3238, skinHi: 0x60525a },
     { skin: 0x585e70, skinLo: 0x3e4252, skinHi: 0x686e84 },
   ],
   outfit: 'accent',

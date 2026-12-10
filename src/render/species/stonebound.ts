@@ -75,17 +75,23 @@ function crackDist(p: V3, k: Crack): number {
  * Paint living stone: warm and cool grey patches, a darker underside, glowing cracks with a halo,
  * moss and lichen on surfaces that face up. `shape` is the part's distance function (for the up test).
  */
+/** Moss patches: how close to a top edge, the noise cell, how much each part's bias counts, and the cut-off. */
+const MOSS = { edge: 0.045, cell: 0.045, bias: 0.5, over: 0.63 }
+
 function stonePaint(p: V3, shape: (p: V3) => number, cracks: Crack[], lowY: number, mossBias = 0): number {
   for (const k of cracks) {
     const c = crackDist(p, k)
     if (c < 1) return C.glow
     if (c < 2.2) return C.glowLo
   }
-  // Moss only on surfaces that face up: open above, solid below.
+  // Moss: small cushions on the top edges only (open above, solid below, the top falling away
+  // close by), so the stone reads first and the green is an accent.
   const up = shape([p[0], p[1] + 0.024, p[2]]) > 0 && shape([p[0], p[1] - 0.03, p[2]]) < 0
   if (up) {
-    const m = vnoise(p, 0.07) + mossBias
-    if (m > 0.42) return vnoise(p, 0.022) > 0.62 ? C.mossHi : C.moss
+    const r = MOSS.edge, y = p[1] - 0.02
+    const edge = shape([p[0] + r, y, p[2]]) > 0 || shape([p[0] - r, y, p[2]]) > 0 || shape([p[0], y, p[2] + r]) > 0 || shape([p[0], y, p[2] - r]) > 0
+    const m = vnoise(p, MOSS.cell) + mossBias * MOSS.bias
+    if (edge && m > MOSS.over) return vnoise(p, 0.022) > 0.62 ? C.mossHi : C.moss
   }
   if (hash3(Math.round(p[0] * 55), Math.round(p[1] * 55), Math.round(p[2] * 55)) > 0.985 && p[1] > lowY + 0.05) return C.lichen
   if (p[1] < lowY) return C.stoneLo
