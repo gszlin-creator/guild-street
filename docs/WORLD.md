@@ -1,0 +1,138 @@
+# Guild Street — world sheet
+
+**Status: proposal (2026-12-10).** Nothing here is locked. It is a starting sheet for George to cut, rename and push on. Names marked *(working)* are placeholders. Where it touches the game that exists today (species, the Cellars, the Sunken Chapel, the hero lines), it builds on what is already written in `src/data/` rather than replacing it.
+
+Art rules live in [ART-STYLE.md](ART-STYLE.md). This sheet only says *what* is in the world and gives each place a visual note; the architecture guide says *how* to build it.
+
+## In one paragraph
+
+Kesh is a river port at the crossroads of the world that the world has stopped passing through. It was built on top of an older city, Old Kesh, which sat on the hub of the **Ways**: a network of ancient stone gates that once joined the far regions in a step. The Ways went dark and Old Kesh sank. New Kesh did well enough on river trade until the river moved and the new brass rail-line went round it. Now it is damp, cheap, half-empty and a little proud. The guild clears the cellars under one street, and what it finds down there (the crown, the old roads, the first dead gate) starts to turn the city back into a crossroads. The deeper the heroes go, the busier the street gets.
+
+## Tone and era
+
+Cozy, wry and a bit melancholy, like the hero lines already are. Danger is real below, but the street is a place you want to come home to.
+
+The era is the **lamp age** *(working)*: medieval bones with an industrial revolution running on magic. That gives the "urban fantasy" layer without leaving fantasy:
+
+- **Old magic** is everywhere and ordinary: saints, hedge charms, wards on doorframes, fae bargains.
+- **Steam and brass** is new money: rail, pumps, clocks, barges, lift cages, pipes bolted onto old timber.
+- **Magitech** runs on **glim** *(working)*, light drawn from saint-glass and drowned pearls and stored in glass cells. It powers street lamps, signs, telegraph crystals and constructs. Glim is the bridge between the old magic and the new machines, and it is already in our loot table in spirit (saint-glass "lets light out slowly").
+- **Ancient magic** is what built the Ways and Old Kesh. Nobody alive understands it. The stonebound remember pieces of it.
+- **Constructs** are made things: brass and clay golems from the desert, paper and lacquer automata from the east, rune-iron wardens from Old Kesh (the Gate warden on floor 8 is one).
+
+What makes it urban fantasy rather than plain medieval: a city with infrastructure and institutions (trams, posters, a newspaper, guild ledgers, a harbour authority, rent), where the magical is mundane and bureaucratic. A vampire can be a landlord. A golem can be on strike. This leaves room to push the look later (glim signage, rail viaducts, night markets) without breaking the base.
+
+**Visual rule for the street:** Kesh is a western port first. New tech is *retrofitted* onto old wood and stone: a pipe along a jetty, a glim cell in an old lantern, a rail bridge over a ruin. It is patched and mismatched, never shiny, until revival starts paying for it. This matches the rugged, overgrown, water-woven direction in the architecture guide.
+
+## Kesh
+
+**Then.** Old Kesh was a gate-city of pale stone, built by people nobody can name, around a great hall of Ways. Something called the **Hush** *(working)* put out every gate in one night about four hundred years ago. The city sank into the river silt. Stories disagree on why.
+
+**Built over.** New Kesh grew on the roofs of the old one: timber, slate and clay tiles, warehouses on stone piers, canals where the old streets ran. Every cellar on Guild Street opens, eventually, onto a street that is not on any map. (This is what the rusted crown's stamp, the Understreet and the Broken Vault already say.)
+
+**Why it is fading.** Two things, one old and one new:
+1. **The river moved.** A flood about forty years ago swung the main channel east. The quays silted, the lower warehouses flooded, and the Drowned Cellars got their name. The old channel is now the Mire, where many mirefolk live. (A mirefolk intro already remembers "Kesh before the river moved".)
+2. **The rail went round.** The Brass Line *(working)*, the steam-and-glim railway between the big cities, crossed the river twenty miles upstream. Caravans followed it. Kesh kept the barges, the smugglers and the cheap rent.
+
+**Now.** A walled port of jettied houses, empty shopfronts, a dry harbour crane, one working bridge and a lot of damp. Goblins hold the gutters and the night shifts. The harbour master still files reports nobody reads. The bell in the drowned chapel still rings under the water on some nights, and everyone pretends not to hear it.
+
+**The hook.** The Ways are not dead, only asleep, and the hub is under Kesh. The guild does not know this at first. Each zone it clears gets closer to the old hall, and every gate relit brings one region's people back through.
+
+## The six peoples of the street
+
+How each species fits Kesh and the wider world. Their `about` lines in `src/data/species.ts` stay as they are; this is background for lines, villagers and events.
+
+| Species | Where from | Place in Kesh | Hook |
+| --- | --- | --- | --- |
+| Goblin | Born in Kesh's gutters and roofs for generations | The underdogs: night shifts, lamp-lighting, rat work, small fixes | They stayed when everyone left. Revival is their street getting better, and some worry it will stop being theirs. |
+| Human | Everywhere; most Keshi are Lowmarch humans | Traders, clerks, lamplighters, families with a market stall | The ones who stayed and the ones who come back. Visitors from every region are mostly human. |
+| Burrowkin | The salt hills north of the river | Miners, cooks, tunnel-shorers; they know how to hold a ceiling up | Old trade partners of Old Kesh's builders; their songs name streets that are now underground. |
+| Corvi | Cliff rookeries in the eastern mountains, scattered along every road since | Couriers, rumour-traders, roof-walkers | The corvi courier routes are older than the Brass Line, and they kept running when the Ways went dark. A good source of news from every region. |
+| Mirefolk | The Mire, Kesh's old river channel | Drain-keepers, potion folk, ferrymen on the canals | The river leaving made their home. They are quietly the people who know where the water goes, which matters a lot below. |
+| Stonebound | Old Kesh itself | Rare, slow, honoured and a little in the way | Living stone from the sunken city, woken over the centuries. They remember fragments of the Ways. They are **not** constructs, and are touchy about golems. |
+
+## Regions
+
+Four peoples-and-places George named, plus the wild places where the big creatures live. Each has a visitor role and an architecture note so the street can borrow from it. The note says what is distinct; the base materials and lighting stay those of ART-STYLE.md.
+
+### The Lowmarch — home *(working)*
+Western medieval river country. Market towns, abbeys, castles on hills, a parliament of guilds that argues about tariffs. Kesh is its old southern port.
+- **Visual:** what the street already is. Jettied timber over stone, clay and slate roofs, arches over streets, iron lamps, banners. Rugged, leaning, ruins overgrown with trees and vines from the stonework.
+- **Magic and tech:** parish saints, hedge charms, guild-made steam pumps and clocks, the Brass Line's soot.
+- **Visitors:** pilgrims, tax men, rail engineers, knights who have run out of wars.
+
+### The Lantern Isles *(working)* — East Asian-inspired
+An archipelago of terraced mountain islands across the eastern sea. Shrine roads, spirit courts, lacquer workshops, kite ships. They kept more of the old magic than anyone and treat it as a craft.
+- **Visual:** curved tile roofs with upturned eaves, layered pagoda towers, dark cedar posts with red lacquer, paper screens lit from inside, stone lanterns, rope-and-paper charms, gates of two posts and a double lintel, maples and pines growing out of stone walls. In Kesh: a lantern row with paper signs hung under Lowmarch eaves.
+- **Magic and tech:** paper and lacquer automata, spirit-bound kites, tea-house fae (fox spirits who run honest-ish gambling houses).
+- **Visitors:** lacquer merchants, sword pilgrims, kite-couriers, a fox who is very clearly not a person.
+- **Link:** the corvi rookeries are in their mountains, so corvi bring their news first.
+
+### The Sunvault *(working)* — desert
+A great desert of glass-sand flats, canyon cities and buried sun temples. Caravan states run by artificer clans. The best constructs in the world come from here, built from clay, brass and old sun-script.
+- **Visual:** sandstone and mudbrick with rounded corners, domes, windcatcher towers, deep arcades with striped awnings, brass astrolabes and orreries on roofs, blue and turquoise tile, palms in courtyards. In Kesh: a caravanserai with a courtyard and a domed gate, brass golems carrying crates.
+- **Magic and tech:** golems (clay workers, brass guards, giant canyon colossi), sun-script wards, sail-carts on the salt flats.
+- **Visitors:** caravan masters, artificers, golems with their own papers, glass-sand traders.
+- **Link:** the Brass Line's engines run on Sunvault glim cells, so the desert is quietly the reason Kesh was bypassed.
+
+### The Vigil *(working)* — the old religious seat
+A holy city of basilicas on seven hills, seat of the Church of the Vigil, which keeps the lamps against the dark and the dead. Old, rich, solemn, full of archives and secrets. The Sunken Chapel was once its Kesh outpost, the abbey that kept watch over the Ways' hall.
+- **Visual:** white and honey marble, domes and colonnades, bell towers, huge rose windows of saint-glass, cloisters, statues of saints in niches, gilded bronze doors, candle racks everywhere. In Kesh: a chapter house with a small dome, a bell tower and lit saint-glass, which glows at night.
+- **Magic and tech:** saints' relics, wards, the Vigil's lamp-keepers and inquisitors. The church *also* invented glim (it learned to draw light from saint-glass) and is uneasy about what the rest of the world does with it.
+- **Visitors:** pilgrims, archivists, a very polite inquisitor, relic merchants (some honest).
+- **Link:** they want the Abbess put to rest and the chapel's records back, and they know more about the Hush than they say.
+
+### The wild places
+Where the big creatures come from. These are not nations, more like weather.
+- **The Gloamwood:** an old forest north of the Lowmarch where the fae courts and the elves live, and where the moon is a bit larger than it should be. Elves are an old, aloof forest people who trade rarely and remember the builders of Old Kesh. Fae are bargain-makers, never quite people. Werewolves come from the woodland villages along its edge, cursed families with a long truce with the Vigil.
+- **The Velvet Courts** *(working)*: vampires are an old aristocracy that never left the cities. In the Lowmarch they own banks, theatres and a lot of property, including, quietly, half the empty warehouses in Kesh. They live by night, by contract and by etiquette.
+- **The Ember Peaks:** volcanic mountains past the desert where dragons nest. Dragons are rare, ancient and treated like weather and kings at once. A dragon over Kesh is an event, not a fight.
+- **Undead** are everywhere the Hush left a mark, and thickest under Kesh. Not a nation: drowned smugglers, the Abbess, the acolytes, the wardens who still keep their posts.
+
+Fantasy-first rule (from ART-STYLE.md): don't over-humanise the non-human races and monsters. Fae should feel wrong in a pretty way, dragons should feel huge, golems should feel made, undead should feel stuck.
+
+## How progress revives the city
+
+The idea is one loop: **delving makes the city safe and reopens the old roads, and the city rewards it with visitors, districts and events.** The table maps today's milestones and plausible next ones. Numbers and gates are suggestions for the gameplay thread, not specs.
+
+| Milestone (today or planned) | What changes in Kesh | New visitors | Unlocks |
+| --- | --- | --- | --- |
+| Start: one street, one goblin | Shuttered shops, dry crane, rain | Goblins, a few humans | Guild, tavern, market, gate |
+| Forge lit, first parties home | Lamps relit on the street; a barge ties up | Lowmarch traders, burrowkin | Forge, bounty board |
+| Cellar King down, crown in the hall | The crown proves the guild's claim to the old street; the harbour master pays attention | Corvi couriers, mirefolk ferrymen | Alchemist; the quay (fishing quay in the layout) |
+| Shrine raised | Pilgrims stop on the way to the Vigil | Vigil pilgrims | Shrine; Vigil events |
+| Sunken Chapel entered | Bell heard from the street at night; Vigil sends people | Vigil archivists, a fox from the Isles who "heard a bell" | Chapter house plot; Bridge Square |
+| Abbess at rest | The bell stops; the river drops a little; the old quay reopens | Lantern Isles merchants | Lantern row; first festival |
+| Next zone: the first Way relit | A stone arch in the Cellars wakes; something walks through | One region at a time, by which gate opens | That region's district |
+| More Ways | The Brass Line builds a spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
+
+**Districts** *(all working names)* along the canal, which is the planned z-axis expansion: the Quay, Bridge Square, Lantern Row (Isles), the Caravanserai (Sunvault), Chapter Hill (Vigil), the Night Market (fae and Velvet Courts, open after dark), and in the far future the Brass Line station on a viaduct over the old ruins.
+
+**Visitors on the street.** Villager passers-by (the planned pool of about 30) can carry this: each region adds a few villager looks to the pool when its milestone is hit, so the street fills up and changes accent without new systems. Some visitors could be recruits: rare new species much later (an elf, a fox-spirit, a small golem) without breaking the six-species core.
+
+**Events.** Seasonal, tied to the twelve-day seasons, each one a reason for a themed bounty and a street look:
+- *Spring:* **Kite Week** (Isles): kites over the street, a kite-courier bounty.
+- *Summer:* **Sandglass Fair** (Sunvault): a caravan in the square, golems for hire, double market prices for glass.
+- *Autumn:* **Hunter's Moon** (Gloamwood): a bigger moon, werewolf patrols, a fae market in the fog.
+- *Winter:* **Bell Night** (Vigil): candles in every window, the chapel bell rings once, undead restless below.
+- *Rare:* **Dragon overflight** (ash weather for a day, everyone watches the sky), **Velvet Ball** (night-only, a vampire buys a building), **Golem strike** (the crane stops).
+
+## Future zones
+
+Each new zone is a step toward the Ways' hall, and most of them open a region. Floor ranges continue from the Chapel's 9 to 14.
+
+1. **The Way Hall** *(working)*, floors 15 to 20: Old Kesh proper. Pale stone streets, dead gates, rune-iron wardens, stonebound memories. The boss is the hall's last keeper. Clearing it relights the first Way. Ancient magic and constructs.
+2. **The Brass Sump**: pump-halls and pipes the Brass Line's engineers flooded and abandoned under the river. Steam, broken golems, glim leaks, a construct foreman. Steampunk and magitech.
+3. **The Mirror Orchard**: a fae hollow under the old orchard district where the seasons are wrong and the doors lead back to where you came from. Fae and elves. Entered through a relit Way to the Gloamwood.
+4. **The Velvet Crypts**: the undercroft beneath a vampire house's warehouse. Elegant, red, candlelit, full of contracts. Vampires and their thralls.
+5. **The Lantern Shrine**: through a Way to the Isles, a mountain shrine overrun by spirits after the Hush. Paper constructs, fox spirits, a spirit court.
+6. **The Glass Tomb**: through a Way to the Sunvault, a buried sun temple with golem guardians and a colossus.
+7. **The Ember Hoard** *(endgame)*: a dragon's hoard flue under the Peaks. Not a kill, maybe a bargain.
+
+## Open questions for George
+
+- Names: are the working names close, or should the regions sound more like a specific mood? Does the world need a name?
+- Is the Ways-under-Kesh hook the right spine, or should the revival be purely economic (river, rail, trade)?
+- How far should tech go on the street itself? This sheet keeps it retrofitted and humble until late.
+- Should new species ever join the hero book, or should visitors stay villagers and event characters?
+- Which region first after the Chapel? This sheet assumes the Way Hall (ancient magic) and then the player's choice of gate.

@@ -394,3 +394,6 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon monsters: all 13 sculpted
 - Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
 - Next: keyframed attack/hit clips per monster, then panel environment fidelity.
+
+## 2026-12-10 — World sheet proposal (claude)
+- Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
