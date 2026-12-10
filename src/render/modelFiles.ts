@@ -24,6 +24,11 @@ function levels(id: BuildingId, top: number): Record<number, string> {
 
 export const HERO_VOX: Partial<Record<SpeciesId, string>> = {
   goblin: 'heroes/goblin.vox',
+  human: 'heroes/human.vox',
+  burrowkin: 'heroes/burrowkin.vox',
+  corvi: 'heroes/corvi.vox',
+  mirefolk: 'heroes/mirefolk.vox',
+  stonebound: 'heroes/stonebound.vox',
 }
 
 export interface GearPiece {
@@ -100,29 +105,44 @@ export interface Rig {
  * A hero cut into its parts. Each part keeps the model's coordinates inside a
  * pivot group, so rotating the pivot swings the part about its joint.
  */
-export function instantiateRig(file: string): Rig | null {
+export function instantiateRig(file: string, recolor: Record<number, number> = {}): Rig | null {
   const hit = ready.get(file)
   if (hit === undefined) {
     requestModel(file)
     return null
   }
   if (hit === null) return null
+  const model = recolored(hit.model, recolor)
   const parts = hit.meta.parts ?? {}
   const boxes = Object.values(parts).map((part) => part.box)
   const base = new Group()
-  base.add(voxObject(cropVox(hit.model, null, boxes), 1))
+  base.add(voxObject(cropVox(model, null, boxes), 1))
   const joints: Record<string, Group> = {}
   for (const [name, part] of Object.entries(parts)) {
     const joint = new Group()
     const [px, py, pz] = part.pivot
     joint.position.set(px, pz, py)
-    const piece = voxObject(cropVox(hit.model, part.box), 1)
+    const piece = voxObject(cropVox(model, part.box), 1)
     piece.position.set(-px, -pz, -py)
     joint.add(piece)
     base.add(joint)
     joints[name] = joint
   }
   return { base, joints, meta: hit.meta, size: hit.size }
+}
+
+/** The same model with some palette slots repainted, so one villager file can wear many outfits. */
+function recolored(model: VoxModel, recolor: Record<number, number>): VoxModel {
+  const entries = Object.entries(recolor)
+  if (!entries.length) return model
+  const palette = model.palette.slice()
+  for (const [slot, hex] of entries) {
+    const at = Number(slot) * 4
+    palette[at] = (hex >> 16) & 255
+    palette[at + 1] = (hex >> 8) & 255
+    palette[at + 2] = hex & 255
+  }
+  return { ...model, palette }
 }
 
 export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'>): GearPiece[] {

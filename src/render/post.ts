@@ -1,11 +1,14 @@
 import {
+  DepthTexture,
   HalfFloatType,
+  PerspectiveCamera,
   LinearFilter,
   Mesh,
   OrthographicCamera,
   PlaneGeometry,
   Scene,
   ShaderMaterial,
+  Color,
   UnsignedByteType,
   Vector2,
   WebGLRenderer,
@@ -18,9 +21,11 @@ import { RENDER, type Look } from './config'
 
 /**
  * HD-2D finish. The scene is drawn into a linear HDR target. A quarter-size
- * copy is blurred once, then the composite mixes it back in two ways: bloom
- * (only what is brighter than white) and tilt-shift (towards the top and bottom
- * edges). Tone mapping and sRGB happen once, at the end.
+ * copy is blurred once, then the composite mixes it back in three ways: bloom
+ * (only what is brighter than white), tilt-shift towards the bottom edge, and a
+ * depth fade: past the street, the town softens into the half-size copy first
+ * (still readable), then the blurred one, and takes on the haze colour.
+ * Tone mapping and sRGB happen once, at the end.
  */
 export class PostPass {
   look: Look
@@ -104,8 +109,12 @@ export class PostPass {
       this.pass(this.blur, { src: this.blurA.texture, dir: new Vector2(1, 0) }, this.blurB)
       this.pass(this.blur, { src: this.blurB.texture, dir: new Vector2(0, 1) }, this.blurA)
     }
-    this.composite.uniforms.base.value = this.full.texture
-    this.composite.uniforms.soft.value = this.blurA.texture
+    const u = this.composite.uniforms
+    u.base.value = this.full.texture
+    u.mid.value = this.half.texture
+    u.soft.value = this.blurA.texture
+    u.depth.value = this.full.depthTexture
+    if (camera instanceof PerspectiveCamera) u.clip.value.set(camera.near, camera.far)
     this.quad.material = this.composite
     r.setRenderTarget(null)
     r.render(this.postScene, this.postCam)
@@ -149,6 +158,12 @@ export class PostPass {
     const u = this.composite.uniforms
     u.tilt.value = this.look === 'full' ? p.tilt : 0
     u.bloom.value = this.look === 'full' ? p.fullBloom : p.lightBloom
+    u.fade.value = this.look === 'full' ? p.depthFade : p.lightDepthFade
+  }
+
+  /** The colour distant things fade towards. Lighting sets it from the horizon. */
+  setHaze(hex: number): void {
+    this.composite.uniforms.haze.value.setHex(hex)
   }
 }
 
@@ -156,6 +171,7 @@ function target(type: TextureDataType, depth: boolean): WebGLRenderTarget {
   return new WebGLRenderTarget(2, 2, {
     type,
     depthBuffer: depth,
+    depthTexture: depth ? new DepthTexture(2, 2) : null,
     stencilBuffer: false,
     minFilter: LinearFilter,
     magFilter: LinearFilter,
@@ -224,23 +240,47 @@ function compositeMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
       base: { value: null },
+      mid: { value: null },
       soft: { value: null },
+      depth: { value: null },
+      clip: { value: new Vector2(0.1, 240) },
+      haze: { value: new Color(p.haze) },
       tilt: { value: p.tilt },
       bloom: { value: p.fullBloom },
+      fade: { value: p.depthFade },
     },
     vertexShader: VERT,
     fragmentShader: /* glsl */ `
+      #include <packing>
       uniform sampler2D base;
+      uniform sampler2D mid;
       uniform sampler2D soft;
+      uniform sampler2D depth;
+      uniform vec2 clip;
+      uniform vec3 haze;
       uniform float tilt;
       uniform float bloom;
+      uniform float fade;
       varying vec2 vUv;
+      float distanceAt(vec2 uv) {
+        return -perspectiveDepthToViewZ(texture2D(depth, uv).x, clip.x, clip.y);
+      }
       void main() {
         vec3 sharp = texture2D(base, vUv).rgb;
+        vec3 halfBlur = texture2D(mid, vUv).rgb;
         vec3 blurred = texture2D(soft, vUv).rgb;
-        float away = abs(vUv.y - ${p.focusY.toFixed(3)});
-        float amount = smoothstep(${p.focusInner.toFixed(3)}, ${p.focusOuter.toFixed(3)}, away) * tilt;
+        // Tilt-shift below the focus line only; above it the depth fade does the work.
+        float below = max(${p.focusY.toFixed(3)} - vUv.y, 0.0);
+        float amount = smoothstep(${p.focusInner.toFixed(3)}, ${p.focusOuter.toFixed(3)}, below) * tilt;
         vec3 color = mix(sharp, blurred, amount);
+        // Depth fade, measured from whatever sits at the focus point (the street).
+        float focal = distanceAt(vec2(0.5, ${p.focusY.toFixed(3)}));
+        float past = distanceAt(vUv) - focal;
+        float near = smoothstep(${p.fadeStart.toFixed(3)}, ${p.fadeMid.toFixed(3)}, past) * fade;
+        float far = smoothstep(${p.fadeMid.toFixed(3)}, ${p.fadeEnd.toFixed(3)}, past) * fade;
+        color = mix(color, halfBlur, near * ${p.midBlur.toFixed(3)});
+        color = mix(color, blurred, far * ${p.farBlur.toFixed(3)});
+        color = mix(color, haze, (near * 0.4 + far * 0.6) * ${p.hazeStrength.toFixed(3)});
         float lum = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
         float knee = smoothstep(${p.threshold.toFixed(3)}, ${(p.threshold + p.knee).toFixed(3)}, lum);
         color += blurred * knee * bloom;
