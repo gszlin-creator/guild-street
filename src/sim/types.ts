@@ -91,6 +91,15 @@ export interface Party {
   /** Shown in place of a flare after a choice, same words as the ledger. */
   notice: string | null
   bruises: { heroId: string; left: number; pct: number }[]
+  /** Standing order: when everyone is home and rested, this party goes back down on its own. */
+  repeat: boolean
+}
+
+/** A party waiting at home to go back down on its own. */
+export interface Order {
+  heroIds: string[]
+  bold: boolean
+  name: string
 }
 
 export interface BuildingState {
@@ -128,6 +137,7 @@ export interface GameState {
   recruitAcc: number
   foodAcc: number
   parties: Party[]
+  orders: Order[]
   ledger: LedgerEntry[]
   weather: WeatherId
   standing: { unlocked: boolean; food: boolean; potion: boolean; gear: boolean }
