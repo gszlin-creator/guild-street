@@ -9,12 +9,12 @@ export const DUNGEON_LOOK = {
   clear: 0x0a1416,
   fog: { color: 0x0a1416, near: 7, far: 15 },
   camera: { fov: 28, x: 0.1, y: 1.5, z: 7.6, lookX: 0.1, lookY: 0.85, lookZ: 0 },
-  hemi: { sky: 0x4a7a88, ground: 0x221812, power: 0.75 },
-  key: { color: 0xc8dcff, power: 0.55, x: -2, y: 5, z: 6 },
-  lantern: { color: 0xffb060, power: 3, distance: 6, decay: 1.6, y: 1.6 },
-  torch: { color: 0xff8a3c, power: 5, distance: 5.5, decay: 1.5 },
+  hemi: { sky: 0x6a8c96, ground: 0x2a1e16, power: 1.1 },
+  key: { color: 0xc8dcff, power: 0.8, x: -2, y: 5, z: 6 },
+  lantern: { color: 0xffb060, power: 1.3, distance: 6, decay: 1.6, y: 1.6 },
+  torch: { color: 0xff8a3c, power: 1.8, distance: 5.5, decay: 1.5 },
   flare: { color: 0xff4a3a, power: 7, distance: 7 },
-  exposure: 1.2,
+  exposure: 1.1,
   /** Corridor repeats every `period` units. */
   period: 6,
   /** Tiles built either side of the camera. */
