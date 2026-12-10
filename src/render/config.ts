@@ -82,9 +82,15 @@ export const RENDER = {
   figure: { procScale: 1.15, authoredHeight: 1.45 },
   /** [tunic, leather] for voxel heroes. */
   outfits: {
-    scout: [0x3d5a40, 0x4a3020],
-    striker: [0x8a3d32, 0x3a2418],
-    warden: [0x2c3d62, 0x3a3a44],
+    /** Palette slots of each species' tunic and breeches, so a villager can be repainted. Empty means leave as drawn. */
+    clothSlots: {
+      goblin: [18, 19],
+      human: [67, 68],
+      burrowkin: [74, 101],
+      corvi: [81],
+      mirefolk: [86, 87],
+      stonebound: [],
+    },
     town: [
       [0x8a6a4a, 0x4a3020],
       [0x5a7aa0, 0x3a2a20],
@@ -104,6 +110,10 @@ export const RENDER = {
     returnDrop: 0.22,
     dropDepth: 1.3,
     walkRate: 0.01,
+    /** How long a hero cheers on getting home, in ms. */
+    cheerMs: 2200,
+    /** Heroes at home practise a swing now and then. */
+    spar: { everyMs: 9000, swingMs: 1300 },
     idleRate: 0.0025,
     lineGap: 0.18,
     faceIdle: 0.2,

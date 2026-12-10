@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh } from 'three'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three'
 import type { ClassId } from '../data/classes'
 import type { ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
@@ -15,14 +15,59 @@ export interface FigureSpec {
   seed: number
   weapon: ItemId | null
   armour: ItemId | null
+  helm?: ItemId | null
+  offhand?: ItemId | null
   classId: ClassId
   town?: boolean
 }
+
+/** A short action layered over the walk or idle. `t` runs 0 to 1 through the move. */
+export type PoseKind = 'none' | 'attack' | 'hit' | 'block' | 'cheer'
 
 export interface Figure {
   root: Group
   setStep(phase: number, moving: boolean): void
   setCarry(on: boolean): void
+  /** Call after setStep. Overrides the arms (and leans the body) for an action. */
+  setPose(kind: PoseKind, t: number): void
+  /** Pulses glowing kit (tier 4 ruby, tier 5 pearl). `seconds` is any running clock. */
+  setGlow(seconds: number): void
+}
+
+function ease(t: number): number {
+  return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
+}
+
+/** Arm angles (radians about x; negative is forward and up) for each pose at time t. */
+export function poseAngles(kind: PoseKind, t: number): { armR: number; armL: number; lean: number; lift: number; twist: number } {
+  const u = Math.min(1, Math.max(0, t))
+  if (kind === 'attack') {
+    // Wind up overhead, a fast chop, then settle back.
+    if (u < 0.4) {
+      const k = ease(u / 0.4)
+      return { armR: -2.7 * k, armL: -0.4 * k, lean: -0.12 * k, lift: 0, twist: 0.25 * k }
+    }
+    if (u < 0.55) {
+      const k = ease((u - 0.4) / 0.15)
+      return { armR: -2.7 + 2.2 * k, armL: -0.4 + 0.2 * k, lean: -0.12 + 0.34 * k, lift: 0, twist: 0.25 - 0.45 * k }
+    }
+    const k = ease((u - 0.55) / 0.45)
+    return { armR: -0.5 * (1 - k), armL: -0.2 * (1 - k), lean: 0.22 * (1 - k), lift: 0, twist: -0.2 * (1 - k) }
+  }
+  if (kind === 'hit') {
+    const k = Math.sin(u * Math.PI)
+    return { armR: 0.5 * k, armL: 0.5 * k, lean: -0.35 * k, lift: 0, twist: Math.sin(u * Math.PI * 3) * 0.12 * k }
+  }
+  if (kind === 'block') {
+    const k = Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5)
+    return { armR: -0.3 * k, armL: -1.45 * k, lean: 0.08 * k, lift: 0, twist: -0.2 * k }
+  }
+  if (kind === 'cheer') {
+    const wave = Math.sin(u * Math.PI * 4)
+    const k = Math.sin(u * Math.PI)
+    return { armR: (-2.6 + wave * 0.3) * k, armL: (-2.6 - wave * 0.3) * k, lean: -0.05 * k, lift: Math.abs(Math.sin(u * Math.PI * 2)) * 0.12, twist: 0 }
+  }
+  return { armR: 0, armL: 0, lean: 0, lift: 0, twist: 0 }
 }
 
 function add(
@@ -133,6 +178,26 @@ export function makeFigure(spec: FigureSpec): Figure {
     setCarry(on) {
       chest.visible = on
     },
+    setPose(kind, t) {
+      if (kind === 'none') {
+        bob.rotation.set(0, 0, 0)
+        return
+      }
+      const pose = poseAngles(kind, t)
+      const rightArm = joints.armR ?? armR
+      const leftArm = joints.armL ?? armL
+      rightArm.rotation.x = pose.armR
+      leftArm.rotation.x = pose.armL
+      bob.rotation.x = pose.lean
+      bob.rotation.y = pose.twist
+      bob.position.y += pose.lift
+    },
+    setGlow(seconds) {
+      const glow = 1 + Math.sin(seconds * 2.4) * 0.35
+      bob.traverse((node) => {
+        if (node instanceof Mesh && node.material instanceof MeshBasicMaterial && node.userData.kitGlow) node.material.color.setScalar(glow)
+      })
+    },
   }
 }
 
@@ -164,6 +229,9 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group, o
       const gear = instantiate(piece.file)
       const socket = body.meta.sockets?.[piece.socket]
       if (!gear || !socket) continue
+      gear.group.traverse((node) => {
+        if (node instanceof Mesh && node.material instanceof MeshBasicMaterial) node.userData.kitGlow = true
+      })
       const origin = gear.meta.origin ?? [0, 0, 0]
       const rotation = gear.meta.rotation ?? [0, 0, 0]
       gear.group.position.set(-origin[0], -origin[2], -origin[1])
@@ -193,15 +261,15 @@ function mountAuthored(spec: FigureSpec, bob: Group, proc: Group, root: Group, o
 }
 
 /** Palette 18 is the tunic and 19 the leather on every hero file. Villagers vary by seed; hirelings wear their class. */
+/** Villagers share one file per species, so each gets its clothes repainted from a seeded pick. Heroes keep their kit colours. */
 function outfit(spec: FigureSpec): Record<number, number> {
+  if (!spec.town) return {}
   const look = RENDER.outfits
-  if (spec.town) {
-    const pick = look.town[spec.seed % look.town.length]
-    return { 18: pick[0], 19: pick[1] }
-  }
-  if (spec.species === 'goblin') return {}
-  const pick = look[spec.classId]
-  return { 18: pick[0], 19: pick[1] }
+  const pick = look.town[spec.seed % look.town.length]
+  const slots: readonly number[] = look.clothSlots[spec.species]
+  const out: Record<number, number> = {}
+  slots.forEach((slot, index) => { out[slot] = pick[index] })
+  return out
 }
 
 function shade(color: number): number {

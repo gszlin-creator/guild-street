@@ -42,7 +42,9 @@ function repair(state: GameState): GameState {
   state.ledger ??= []
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  state.orders ??= []
   for (const party of state.parties) {
+    party.repeat ??= false
     party.notice ??= null
     party.bruises ??= []
     if (party.flare && !party.flare.ask) party.flare.ask = 'a barley meal'
@@ -61,6 +63,12 @@ function repair(state: GameState): GameState {
     forgeStarted: false,
     returnedOnce: false,
     notifyFlares: false,
+    autoKit: true,
+  }
+  state.flags.autoKit ??= true
+  for (const hero of [...state.heroes, ...state.recruits]) {
+    hero.helm ??= null
+    hero.offhand ??= null
   }
   return state
 }

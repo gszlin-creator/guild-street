@@ -1,6 +1,8 @@
 import { ITEMS, type ItemId } from '../data/items'
 import { BARKS } from '../data/lines'
 import { addGold, addItem, qty, takeItem } from './economy'
+import { kitOut } from './gear'
+import { queueOrder } from './orders'
 import { remember, findHero } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
@@ -96,6 +98,11 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
     if (hero.record.retreats >= 3) remember(hero, 'Turned back three times, and gave a reason each time.')
   }
 
+  if (state.flags.autoKit) {
+    const handed = kitOut(state, members.map((h) => h.id))
+    if (handed) say(state, recap, `${party.name} raided the stockroom for better kit (${handed} piece${handed === 1 ? '' : 's'}).`, 'street')
+  }
+
   state.stats.runs += 1
   state.today.runs += 1
   state.flags.returnedOnce = true
@@ -108,6 +115,7 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
   recap.homes.push(line)
   say(state, recap, line, 'loot', { offlineToo: true })
   state.parties = state.parties.filter((p) => p.id !== party.id)
+  queueOrder(state, party, recap)
   syncOnboard(state)
   state.rev++
 }

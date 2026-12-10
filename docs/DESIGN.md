@@ -56,6 +56,8 @@ The dungeon is one place: the Drowned Cellars, eight floors in `src/data/dungeon
 
 Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The king drops the crown. Deeper floors are a goal after the crown is in the hall, not a second dungeon.
 
+**Keep delving (standing orders).** A party sent with Keep delving goes back down on its own once everyone is home, fed, and rested (and at half health or better), whenever there is room on the board. This runs offline too, so a long absence is several runs, not one. The switch is on each party card; a party waiting at home shows as a card with a Stop button. Losing a hero cancels the order. Logic in `src/sim/orders.ts`.
+
 Bold runs can kill heroes while you are away. A shielded run, including the tutorial extraction, refuses death and lasting injury for a few floors.
 
 ## Flares
@@ -74,9 +76,23 @@ The market sells what the Cellars bring home. Prices can be nudged once a day, u
 
 ## Gear
 
-Weapons: chipped blade, knife, blade, crownblade. Armour: leathers, mail. The forge turns ore, leather, and hinges into them. Recipes and prices are in `src/data/items.ts`.
+Four slots: weapon, armour, helm, and off-hand. Each has five tiers, defined in `src/data/items.ts` and tuned in `GEAR` in `src/data/balance.ts`.
 
-On the 3D street, knife, shield, and helmet are separate `.vox` files snapped to sockets `handR`, `handL`, and `head`. On the 2.5D street the same socket names attach simple pixel gear. Mail shows a helmet and a shield. Leathers show a shield. A blade shows on `handR`.
+| Tier | Name | Weapon | Armour | Helm | Off-hand |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Scrap | Chipped knife | Padded jerkin | Boiled cap | Pot-lid buckler |
+| 2 | Iron | Iron knife | Patched leathers | Kettle helm | Iron buckler |
+| 3 | Cellar-steel | Stout blade | Cellar mail | Visored helm | Kite shield |
+| 4 | Crown | Crown-bit blade | Crown-plate | Crested helm | Crown shield |
+| 5 | Drowned | Tidecutter | Tide-scale mail | Drowned crown-helm | Tide-ward |
+
+The forge makes every tier. Tiers 1 and 2 need forge level 1, tier 3 level 2, tiers 4 and 5 level 3. Tier 4 needs gloomsteel (floors 6 to 8). Tier 5 needs drowned pearls (floors 7 and 8) and the crown in the hall.
+
+Kit also drops: each cleared floor has a small chance (more on deeper floors, 35% on the boss) of one piece at that floor's tier, sometimes one better from floor 6 down. Kit can be sold or broken down at the forge for half its recipe.
+
+Kit adds strike, guard and heart (heart counts as half a point of guard). It also adds reach, so a well-kitted party can go deeper. All four slots at the same tier is a set, worth 8% more power. Heroes coming home take better kit from the stockroom on their own; the hero card has a switch for that and a Kit out button.
+
+On the 3D street, gear is separate `.vox` files snapped to sockets `handR`, `handL`, and `head`. On the 2.5D street the same socket names attach simple pixel gear.
 
 ## Buildings and plots
 

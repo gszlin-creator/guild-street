@@ -76,6 +76,8 @@ export function makeHero(
     voice: intro,
     weapon: opts?.starter ? 'chipped' : null,
     armour: null,
+    helm: null,
+    offhand: null,
     status: 'home',
     restUntil: 0,
     record: { clears: 0, retreats: 0, firstDoor: 0 },

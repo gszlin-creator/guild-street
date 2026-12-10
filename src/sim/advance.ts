@@ -10,6 +10,10 @@ import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
 import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
+import { rollKitDrop } from './gear'
+import { tickOrders } from './orders'
+// actions imports advance too; only functions cross, so the cycle is safe.
+import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
 import { say } from './journal'
 import { syncOnboard } from './onboard'
@@ -59,6 +63,7 @@ function tickBuildings(state: GameState, recap: Recap): void {
 
 function tickStreet(state: GameState, step: number, recap: Recap): void {
   addGold(state, tavernPerMs(state) * step, recap, 'tavern')
+  tickOrders(state, (ids, bold) => sendParty(state, ids, bold, true), recap)
   state.foodAcc += step
   const every = foodInterval(state)
   while (state.foodAcc >= every && qty(state, 'meal') < foodCap(state)) {
@@ -249,6 +254,11 @@ function grant(
     let p = drop.p
     if (heroes.some((h) => h.archetype === 'greedy')) p = Math.min(0.98, p * 1.15)
     if (chance(state, p)) addPile(party, drop.id, drop.qty)
+  }
+  const kit = rollKitDrop(state, floor.n, floor.boss ?? false)
+  if (kit) {
+    addPile(party, kit, 1)
+    say(state, recap, `${who(heroes)} found a ${ITEMS[kit].name.toLowerCase()} on ${floor.name}.`, 'loot', { offlineToo: true })
   }
   if (heroes.some((h) => h.archetype === 'greedy' || h.quirks.includes('packrat')) && chance(state, MOD.packratExtra)) {
     addPile(party, 'leather', 1)

@@ -1,5 +1,5 @@
 import type { BuildingId } from '../data/buildings'
-import type { ItemId } from '../data/items'
+import { ITEMS, type ItemId } from '../data/items'
 import type { SpeciesId } from '../data/species'
 import type { Hero } from '../sim/types'
 import { cropVox, parseVox, voxObject, type VoxMeta, type VoxModel } from './vox'
@@ -22,6 +22,7 @@ function levels(id: BuildingId, top: number): Record<number, string> {
   return out
 }
 
+/** Written by scripts/models/build_vox.py (goblin) and build_heroes.py (everyone else). */
 export const HERO_VOX: Partial<Record<SpeciesId, string>> = {
   goblin: 'heroes/goblin.vox',
   human: 'heroes/human.vox',
@@ -31,22 +32,36 @@ export const HERO_VOX: Partial<Record<SpeciesId, string>> = {
   stonebound: 'heroes/stonebound.vox',
 }
 
+export type Socket = 'handR' | 'handL' | 'head' | 'chest' | 'shoulderL' | 'shoulderR'
+
 export interface GearPiece {
   file: string
-  socket: 'handR' | 'handL' | 'head'
+  socket: Socket
 }
 
-/** Which authored parts an item snaps on. Missing files fall back to the procedural piece. */
-export const ITEM_GEAR: Partial<Record<ItemId, GearPiece[]>> = {
-  chipped: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  knife: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  blade: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  crownblade: [{ file: 'gear/knife.vox', socket: 'handR' }],
-  leathers: [{ file: 'gear/shield.vox', socket: 'handL' }],
-  mail: [
-    { file: 'gear/helmet.vox', socket: 'head' },
-    { file: 'gear/shield.vox', socket: 'handL' },
-  ],
+/**
+ * The authored parts a hero's kit snaps on. Each species has its own look for
+ * every tier, in public/models/gear/<species>/ (build_heroes.py).
+ */
+export function gearFor(hero: Pick<Hero, 'species' | 'weapon' | 'armour'> & Partial<Pick<Hero, 'helm' | 'offhand'>>): GearPiece[] {
+  const dir = `gear/${hero.species}`
+  const pieces: GearPiece[] = []
+  const tier = (id: ItemId | null | undefined) => (id ? ITEMS[id].tier ?? 0 : 0)
+  const w = tier(hero.weapon)
+  const a = tier(hero.armour)
+  const h = tier(hero.helm)
+  const o = tier(hero.offhand)
+  if (w) pieces.push({ file: `${dir}/weapon-${w}.vox`, socket: 'handR' })
+  if (o) pieces.push({ file: `${dir}/shield-${o}.vox`, socket: 'handL' })
+  if (h) pieces.push({ file: `${dir}/helm-${h}.vox`, socket: 'head' })
+  if (a) {
+    pieces.push({ file: `${dir}/chest-${a}.vox`, socket: 'chest' })
+    if (a >= 2) {
+      pieces.push({ file: `${dir}/pauldron-${a}.vox`, socket: 'shoulderL' })
+      pieces.push({ file: `${dir}/pauldron-${a}.vox`, socket: 'shoulderR' })
+    }
+  }
+  return pieces
 }
 
 interface Loaded {
@@ -143,15 +158,6 @@ function recolored(model: VoxModel, recolor: Record<number, number>): VoxModel {
     palette[at + 2] = hex & 255
   }
   return { ...model, palette }
-}
-
-export function gearFor(hero: Pick<Hero, 'weapon' | 'armour'>): GearPiece[] {
-  const pieces: GearPiece[] = []
-  const weapon = hero.weapon ? ITEM_GEAR[hero.weapon] : undefined
-  const armour = hero.armour ? ITEM_GEAR[hero.armour] : undefined
-  if (weapon) pieces.push(...weapon)
-  if (armour) pieces.push(...armour)
-  return pieces
 }
 
 async function fetchModel(file: string): Promise<Loaded | null> {

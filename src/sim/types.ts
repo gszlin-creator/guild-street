@@ -32,6 +32,8 @@ export interface Hero {
   voice: string
   weapon: ItemId | null
   armour: ItemId | null
+  helm: ItemId | null
+  offhand: ItemId | null
   status: 'home' | 'away' | 'dead' | 'retired'
   restUntil: number
   record: { clears: number; retreats: number; firstDoor: number }
@@ -89,6 +91,15 @@ export interface Party {
   /** Shown in place of a flare after a choice, same words as the ledger. */
   notice: string | null
   bruises: { heroId: string; left: number; pct: number }[]
+  /** Standing order: when everyone is home and rested, this party goes back down on its own. */
+  repeat: boolean
+}
+
+/** A party waiting at home to go back down on its own. */
+export interface Order {
+  heroIds: string[]
+  bold: boolean
+  name: string
 }
 
 export interface BuildingState {
@@ -126,6 +137,7 @@ export interface GameState {
   recruitAcc: number
   foodAcc: number
   parties: Party[]
+  orders: Order[]
   ledger: LedgerEntry[]
   weather: WeatherId
   standing: { unlocked: boolean; food: boolean; potion: boolean; gear: boolean }
@@ -161,6 +173,8 @@ export interface GameState {
     forgeStarted: boolean
     returnedOnce: boolean
     notifyFlares: boolean
+    /** Heroes coming home pick up better kit from the stockroom on their own. */
+    autoKit: boolean
   }
 }
 

@@ -16,10 +16,14 @@ import { createGame } from '../sim/create'
 import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/save'
 import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
+import { isNight } from '../sim/time'
+import { debugDress } from '../sim/gear'
 import { btn, el } from './dom'
+import { svg, weatherIcon } from './icons'
 import { hoursAway, pillWhen } from './format'
 import {
   fillSheet,
+  paintFlareBanner,
   paintGoals,
   paintLive,
   paintTabs,
@@ -60,6 +64,7 @@ interface Session {
   capped: boolean
   toast: string
   drawn: number
+  sheetOpen: boolean
 }
 
 export function start(root: HTMLElement): void {
@@ -72,12 +77,13 @@ export function start(root: HTMLElement): void {
     heroId: null,
     error: '',
     dev: new URLSearchParams(location.search).has('dev'),
-  devOpen: false,
+    devOpen: false,
     scale: 1,
     recap: null,
     capped: false,
     toast: '',
     drawn: -1,
+    sheetOpen: true,
   }
   if (saved) {
     const plan = offlinePlan(saved.gapMs)
@@ -91,23 +97,39 @@ export function start(root: HTMLElement): void {
   }
 
   const app = el('div', 'app')
-  const goals = el('header', 'goals')
+  const goals = el('div', 'goals')
   const pane = el('div', 'street-pane')
   let canvas = el('canvas')
   const hud = el('div', 'street-hud')
   const clock = el('button', 'clock')
   clock.type = 'button'
   clock.dataset.testid = 'clock'
-  const gold = el('div', 'goldpill', '')
-  gold.dataset.gold = ''
-  const lookBtn = el('button', 'clock look-toggle')
-  lookBtn.type = 'button'
-  lookBtn.textContent = 'Detail'
-  const devToggle = el('button', 'clock dev-toggle')
+  const clockIcon = el('span', 'clock-icon')
+  const clockText = el('span', 'clock-text')
+  clock.append(clockIcon, clockText)
+  let skyKey = ''
+  const paintClock = (): void => {
+    clockText.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    const key = `${session.state.weather}:${isNight(session.state.timeMs)}`
+    if (key !== skyKey) {
+      skyKey = key
+      clockIcon.replaceChildren(weatherIcon(session.state.weather, isNight(session.state.timeMs)))
+    }
+  }
+  const gold = el('div', 'goldpill')
+  gold.append(svg('coin', 'coin'))
+  const goldText = el('span', '', '')
+  goldText.dataset.gold = ''
+  gold.append(goldText)
+  const side = el('div', 'hud-side')
+  const devToggle = el('button', 'icon-btn dev-toggle')
   devToggle.type = 'button'
   devToggle.hidden = true
   devToggle.dataset.testid = 'debug-toggle'
-  hud.append(clock, lookBtn, devToggle, gold)
+  side.append(gold, devToggle)
+  hud.append(clock, goals, side)
+  const dock = el('div', 'dungeon-dock')
+  dock.dataset.testid = 'dungeon-dock'
   const panLeft = el('button', 'pan left')
   panLeft.type = 'button'
   panLeft.textContent = '‹'
@@ -116,10 +138,19 @@ export function start(root: HTMLElement): void {
   panRight.type = 'button'
   panRight.textContent = '›'
   panRight.setAttribute('aria-label', 'Scroll the street right')
-  pane.append(canvas, hud, goals, panLeft, panRight)
+  pane.append(canvas, hud, dock, panLeft, panRight)
   const sheetWrap = el('div', 'sheet')
+  const grip = el('button', 'sheet-grip')
+  grip.type = 'button'
+  grip.dataset.testid = 'sheet-grip'
+  grip.append(el('span', 'grip-bar'))
+  grip.addEventListener('click', () => {
+    session.sheetOpen = !session.sheetOpen
+    render()
+  })
   const sheet = el('div', 'sheet-scroll')
-  sheetWrap.append(sheet)
+  const flareHost = el('div', 'flare-host')
+  sheetWrap.append(flareHost, grip, sheet)
   const tabs = el('nav', 'tabs')
   const toast = el('div', 'toast')
   app.append(pane, sheetWrap, tabs)
@@ -142,18 +173,11 @@ export function start(root: HTMLElement): void {
     canvas.replaceWith(next)
     canvas = next
     const view: StreetHandle = mode === '2d' ? new Street2D(next, onPick) : new Street(next, onPick)
-    lookBtn.textContent = view.lookMode() === 'full' ? 'Detail' : 'Simple'
     return view
   }
   let street = createStreet(rendererMode())
   panLeft.addEventListener('click', () => street.nudge(-1))
   panRight.addEventListener('click', () => street.nudge(1))
-  lookBtn.addEventListener('click', () => {
-    const next = street.lookMode() === 'full' ? 'light' : 'full'
-    street.setLook(next)
-    lookBtn.textContent = next === 'full' ? 'Detail' : 'Simple'
-  })
-
   let taps = 0
   clock.addEventListener('click', () => {
     taps += 1
@@ -179,6 +203,7 @@ export function start(root: HTMLElement): void {
     dev: session.dev,
     scale: session.scale,
     go(tab) {
+      session.sheetOpen = tab !== session.tab || !session.sheetOpen
       session.tab = tab
       session.error = ''
       if (tab === 'heroes' && session.state.onboard === 'meet') acknowledgeMeet(session.state)
@@ -226,6 +251,11 @@ export function start(root: HTMLElement): void {
     devAction(id) {
       runDev(id)
     },
+    look: street.lookMode(),
+    setLook(look) {
+      street.setLook(look)
+      render()
+    },
   })
 
   function render(): void {
@@ -234,15 +264,26 @@ export function start(root: HTMLElement): void {
     paintGoals(goals, session.state, view.go, view.pickBuilding)
     paintTabs(tabs, session.tab, view.go, session.state)
     fillSheet(sheet, view)
+    paintFlareBanner(flareHost, session.state, session.tab, session.sheetOpen, () => {
+      session.tab = 'expeditions'
+      session.sheetOpen = true
+      session.error = ''
+      render()
+      sheet.scrollTop = 0
+    })
     paintLive(session.state)
-    clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    paintClock()
+    sheetWrap.classList.toggle('collapsed', !session.sheetOpen)
+    grip.setAttribute('aria-label', session.sheetOpen ? 'Lower the panel' : 'Raise the panel')
+    grip.setAttribute('aria-expanded', String(session.sheetOpen))
     toast.textContent = session.toast
     modals.replaceChildren()
     const modal = buildModal()
     if (modal) modals.append(modal)
     devHost.replaceChildren()
     devToggle.hidden = !session.dev
-    devToggle.textContent = session.devOpen ? 'Close debug' : 'Debug'
+    devToggle.replaceChildren(svg('bug', 'mark'), el('span', 'icon-label', session.devOpen ? 'Close' : 'Debug'))
+    devToggle.classList.toggle('on', session.devOpen)
     devToggle.onclick = () => {
       session.devOpen = !session.devOpen
       render()
@@ -383,12 +424,7 @@ export function start(root: HTMLElement): void {
     else if (id === 'stock') debugStock(session.state)
     else if (id === 'crown') debugCrown(session.state)
     else if (id === 'dress') {
-      const hero = session.state.heroes.find((item) => item.status !== 'dead')
-      if (hero) {
-        hero.weapon = 'knife'
-        hero.armour = 'mail'
-        session.state.rev++
-      }
+      debugDress(session.state)
     }
     save()
     render()
@@ -428,7 +464,7 @@ export function start(root: HTMLElement): void {
     street.frame(session.state, nowMs)
     canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
-    clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
+    paintClock()
     requestAnimationFrame(frame)
   }
 

@@ -21,6 +21,8 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/alegreya-sc": "^5.3.1",
     "three": "^0.170.0"
   }
 }

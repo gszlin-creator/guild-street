@@ -1,4 +1,4 @@
-import { ITEMS, type ItemId } from '../data/items'
+import { ITEM_IDS, ITEMS, isGear, tierOf, type ItemId } from '../data/items'
 import type { GameState, Recap } from './types'
 
 export function addGold(state: GameState, amount: number, recap: Recap | null, source: 'loot' | 'tavern' | 'sell'): number {
@@ -44,9 +44,14 @@ export function takeItem(state: GameState, id: ItemId, n: number): boolean {
 }
 
 export function spareGear(state: GameState): ItemId | null {
-  const order: ItemId[] = ['crownblade', 'blade', 'mail', 'knife', 'leathers']
-  for (const id of order) {
-    if (qty(state, id) > 0 && (ITEMS[id].kind === 'weapon' || ITEMS[id].kind === 'armour')) return id
-  }
-  return null
+  // The best spare piece goes down the stair: highest tier first, weapons and coats before hats.
+  const order = ITEM_IDS.filter((id) => isGear(id) && qty(state, id) > 0).sort(
+    (a, b) => tierOf(b) - tierOf(a) || mainFirst(a) - mainFirst(b),
+  )
+  return order[0] ?? null
+}
+
+function mainFirst(id: ItemId): number {
+  const kind = ITEMS[id].kind
+  return kind === 'weapon' || kind === 'armour' ? 0 : 1
 }

@@ -15,6 +15,8 @@ import { dayIndex, msUntilHour } from './time'
 import { emptyRecap, type GameState, type Hero, type Party } from './types'
 
 export type { ActionResult, FlareChoice }
+export { equip, unequip, kitOut, salvage } from './gear'
+export { setRepeat, cancelOrder } from './orders'
 export { answerFlare }
 
 export function nameInn(state: GameState, raw: string): ActionResult {
@@ -49,7 +51,7 @@ export function dismissBell(state: GameState, notify: boolean): void {
   state.rev++
 }
 
-export function sendParty(state: GameState, heroIds: string[], bold: boolean): ActionResult {
+export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false): ActionResult {
   if (state.onboard === 'name') return { ok: false, error: 'Hang the sign first.' }
   const unique = [...new Set(heroIds)]
   if (unique.length < 1 || unique.length > 4) return { ok: false, error: 'A party is one to four heroes.' }
@@ -95,7 +97,9 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean): A
     why: '',
     notice: null,
     bruises: [],
+    repeat,
   }
+  state.orders = state.orders.filter((order) => !order.heroIds.some((id) => party.heroIds.includes(id)))
   state.parties.push(party)
   if (state.onboard === 'meet' || state.onboard === 'send') state.onboard = 'flare'
   say(state, null, `${party.name} left for the Drowned Cellars: ${who(heroes)}.`, 'moment')
@@ -142,6 +146,7 @@ export function craft(state: GameState, recipeId: string): ActionResult {
   const recipe = RECIPES.find((r) => r.id === recipeId)
   if (!recipe) return { ok: false, error: 'No such recipe.' }
   if (state.buildings.forge.level < recipe.forge) return { ok: false, error: 'The forge is not hot enough for that.' }
+  if (recipe.crown && !state.loreCrown) return { ok: false, error: 'Drowned kit needs the rusted crown in the hall.' }
   const cost = recipeCost(state, recipe)
   for (const [item, n] of Object.entries(cost)) {
     if (qty(state, item as ItemId) < (n ?? 0)) return { ok: false, error: 'Short on materials.' }
@@ -206,23 +211,6 @@ export function clearNotice(state: GameState, partyId: string): void {
 export function dismissLevels(state: GameState): void {
   state.pendingLevels = []
   state.rev++
-}
-
-export function equip(state: GameState, heroId: string, itemId: ItemId): ActionResult {
-  const hero = findHero(state, heroId)
-  if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home to change kit.' }
-  const item = ITEMS[itemId]
-  if (item.kind !== 'weapon' && item.kind !== 'armour') return { ok: false, error: 'That is not something to wear.' }
-  if (!takeItem(state, itemId, 1)) return { ok: false, error: 'It is not in the stockroom.' }
-  if (item.kind === 'weapon') {
-    if (hero.weapon) addItem(state, hero.weapon, 1)
-    hero.weapon = itemId
-  } else {
-    if (hero.armour) addItem(state, hero.armour, 1)
-    hero.armour = itemId
-  }
-  state.rev++
-  return { ok: true }
 }
 
 export function hire(state: GameState, heroId: string): ActionResult {

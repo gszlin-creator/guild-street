@@ -1,4 +1,4 @@
-import { MOD, RUN, TIME, guildXpNeed } from '../data/balance'
+import { GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
 import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
 import { DUNGEON } from '../data/dungeon'
@@ -7,6 +7,7 @@ import { ARCHETYPES } from '../data/personalities'
 import { INJURIES } from '../data/traits'
 import { WEATHER_INFO, WEATHER_WEIGHTS, type WeatherId } from '../data/weather'
 import { qty } from './economy'
+import { kitReach, kitStats, setTier } from './gear'
 import { findHero } from './heroes'
 import { nextRand, type RngState } from './rng'
 import { dayIndex, isNight, seasonOf } from './time'
@@ -99,6 +100,7 @@ export function recipeCost(state: GameState, recipe: Recipe): Partial<Record<Ite
 
 export function canCraft(state: GameState, recipe: Recipe): boolean {
   if (state.buildings.forge.level < recipe.forge) return false
+  if (recipe.crown && !state.loreCrown) return false
   const cost = recipeCost(state, recipe)
   for (const [id, n] of Object.entries(cost)) {
     if (qty(state, id as ItemId) < (n ?? 0)) return false
@@ -126,26 +128,24 @@ export function heroPower(hero: Hero): number {
   const arch = ARCHETYPES[hero.archetype]
   let strike = hero.strike
   let guard = hero.guard
-  if (hero.weapon) strike += ITEMS[hero.weapon].strike
-  if (hero.armour) guard += ITEMS[hero.armour].guard
+  const kit = kitStats(hero)
+  strike += kit.strike
+  // Kit heart is toughness the hp bar does not track; it counts as half a point of guard.
+  guard += kit.guard + kit.heart * 0.5
   for (const id of hero.injuries) {
     strike += INJURIES[id].strike
     guard += Math.min(0, INJURIES[id].grit)
   }
   const morale = 0.84 + (hero.morale / 100) * 0.26
-  return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08))
+  const set = setTier(hero) ? 1 + GEAR.setPower : 1
+  return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08) * set)
 }
 
 /** How deep this party can sensibly go. Level, gear and morale all count. */
 export function partyReach(heroes: Hero[]): number {
   if (!heroes.length) return 0
   const level = heroes.reduce((sum, hero) => sum + hero.level, 0) / heroes.length
-  const gear =
-    heroes.reduce((sum, hero) => {
-      const weapon = hero.weapon ? (hero.weapon === 'chipped' ? 0.15 : 0.5) : 0
-      const armour = hero.armour ? 0.4 : 0
-      return sum + weapon + armour
-    }, 0) / heroes.length
+  const gear = heroes.reduce((sum, hero) => sum + kitReach(hero), 0) / heroes.length
   const morale = heroes.reduce((sum, hero) => sum + hero.morale, 0) / heroes.length / 100
   return level + gear + (morale - 0.65) * 0.9
 }

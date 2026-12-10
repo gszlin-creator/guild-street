@@ -75,13 +75,6 @@ PALETTE = {
     60: (150, 34, 30, 255),  # red pupil
     61: (92, 118, 52, 255),  # wart
     62: (226, 214, 176, 255),  # tusk
-    63: (224, 172, 132, 255),  # human skin
-    64: (104, 66, 40, 255),  # hair
-    65: (128, 124, 120, 255),  # badger fur
-    66: (40, 42, 56, 255),  # crow feathers
-    67: (88, 150, 120, 255),  # frog skin
-    68: (196, 214, 150, 255),  # frog belly
-    69: (232, 232, 226, 255),  # eye white
 }
 
 
@@ -359,130 +352,8 @@ def helmet() -> None:
     write_vox(ROOT / "gear" / "helmet.vox", 12, 10, 6, g.cells, {"origin": [6, 5, 0]})
 
 
-HUMANOID_META = {
-    "sockets": {"handR": [3, 5, 10], "handL": [14, 5, 10], "head": [9, 5, 29]},
-    "parts": {
-        "legR": {"box": [5, 0, 0, 9, 10, 12], "pivot": [7, 5, 12]},
-        "legL": {"box": [9, 0, 0, 14, 10, 12], "pivot": [11, 5, 12]},
-        "armR": {"box": [2, 0, 8, 5, 10, 19], "pivot": [4, 5, 18]},
-        "armL": {"box": [13, 0, 8, 16, 10, 19], "pivot": [14, 5, 18]},
-        "head": {"box": [0, 0, 18, 18, 11, 32], "pivot": [9, 5, 19]},
-    },
-}
-
-
-def humanoid_body(g: Grid, skin: int, hand: int, legs: int, wide: bool = False) -> None:
-    """The shared slim body: same proportions, part boxes, and sockets as the goblin.
-
-    Palette 18 (tunic) and 19 (leather) are recoloured per hero at run time.
-    """
-    for x0 in (5, 10):
-        g.fill(x0, 3, 0, x0 + 3, 9, 1, 20)
-        g.fill(x0, 3, 1, x0 + 3, 8, 3, 19)
-    for x0 in (6, 10):
-        g.fill(x0, 4, 3, x0 + 2, 6, 12, legs)
-    x0, x1 = (4, 14) if wide else (5, 13)
-    round_box(g, x0, 3, 12, x1, 8, 19, 18, 1)
-    g.fill(4, 3, 12, 14, 8, 13, 19)
-    g.fill(x0, 3, 14, x1, 8, 15, 19)
-    g.set(9, 7, 14, 24)
-    for ax in (3, 13):
-        g.fill(ax, 4, 16, ax + 2, 7, 19, 18)
-        g.fill(ax, 4, 11, ax + 2, 6, 16, skin)
-        g.fill(ax, 4, 9, ax + 2, 8, 11, hand)
-
-
-def human() -> None:
-    g = Grid(18, 11, 32)
-    humanoid_body(g, 63, 63, 15)
-    face = 8
-    round_box(g, 5, 2, 19, 13, 9, 28, 63, 2)
-    g.fill(4, 4, 22, 5, 6, 25, 63)  # ears
-    g.fill(13, 4, 22, 14, 6, 25, 63)
-    round_box(g, 5, 2, 26, 13, 9, 29, 64, 2)  # hair
-    g.fill(5, 2, 20, 13, 4, 27, 64)
-    g.fill(5, 4, 24, 6, 8, 27, 64)
-    g.fill(12, 4, 24, 13, 8, 27, 64)
-    g.fill(6, face, 26, 9, face + 1, 27, 64)  # fringe
-    for x in (7, 10):
-        g.fill(x, face, 23, x + 1, face + 1, 25, 20)
-    g.fill(8, face + 1, 22, 10, face + 2, 23, 63)  # nose
-    g.fill(8, face, 20, 10, face + 1, 21, 64)  # mouth
-    g.set(6, face, 21, 26)
-    g.set(11, face, 21, 26)
-    write_vox(ROOT / "heroes" / "human.vox", 18, 11, 32, g.cells, {"emissive": [], **HUMANOID_META})
-
-
-def burrowkin() -> None:
-    g = Grid(18, 11, 32)
-    humanoid_body(g, 65, 20, 65, wide=True)
-    face = 8
-    round_box(g, 4, 2, 19, 14, 9, 28, 65, 2)
-    g.fill(4, face, 21, 14, face + 1, 26, 20)  # dark mask
-    g.fill(8, face, 19, 10, face + 1, 29, 55)  # white stripe
-    g.fill(8, face + 1, 20, 10, face + 2, 23, 55)  # snout
-    g.set(8, face + 2, 21, 20)
-    g.set(9, face + 2, 21, 20)
-    g.set(6, face, 24, 69)
-    g.set(11, face, 24, 69)
-    g.fill(4, 4, 27, 6, 6, 29, 65)  # round ears
-    g.fill(12, 4, 27, 14, 6, 29, 65)
-    write_vox(ROOT / "heroes" / "burrowkin.vox", 18, 11, 32, g.cells, {"emissive": [], **HUMANOID_META})
-
-
-def corvi() -> None:
-    g = Grid(18, 11, 32)
-    humanoid_body(g, 66, 45, 45)
-    face = 8
-    round_box(g, 5, 2, 19, 13, 9, 28, 66, 2)
-    g.fill(8, face + 1, 21, 10, face + 3, 24, 45)  # beak
-    g.fill(8, face + 3, 21, 10, face + 4, 22, 45)
-    for x in (6, 11):
-        g.set(x, face, 24, 69)
-        g.set(x, face, 25, 20)
-    for i, z in enumerate((28, 29, 30, 31)):  # crest
-        g.fill(8, 4 - i, z, 10, 6 - i, z + 1, 66)
-    g.fill(4, 3, 12, 6, 8, 19, 66)  # wing cloak edges
-    g.fill(12, 3, 12, 14, 8, 19, 66)
-    write_vox(ROOT / "heroes" / "corvi.vox", 18, 11, 32, g.cells, {"emissive": [], **HUMANOID_META})
-
-
-def mirefolk() -> None:
-    g = Grid(18, 11, 32)
-    humanoid_body(g, 67, 67, 67)
-    face = 8
-    round_box(g, 3, 2, 19, 15, 9, 26, 67, 2)  # wide flat head
-    g.fill(5, 5, 19, 13, face + 1, 22, 68)  # pale throat
-    g.fill(4, face, 22, 14, face + 1, 23, 20)  # long mouth
-    for x0 in (4, 11):  # bulging eyes on top
-        round_box(g, x0, 4, 26, x0 + 3, 8, 29, 69, 1)
-        g.fill(x0 + 1, 7, 27, x0 + 2, 8, 28, 20)
-    write_vox(ROOT / "heroes" / "mirefolk.vox", 18, 11, 32, g.cells, {"emissive": [], **HUMANOID_META})
-
-
-def stonebound() -> None:
-    g = Grid(18, 11, 32)
-    humanoid_body(g, 35, 36, 35, wide=True)
-    face = 8
-    for z in range(19, 29):
-        for y in range(2, 9):
-            for x in range(4, 14):
-                g.set(x, y, z, 34 if (x // 2 + z // 3) % 3 else 35)
-    g.fill(4, face, 27, 14, face + 1, 28, 36)  # heavy brow
-    g.fill(5, face, 24, 8, face + 1, 25, 13)  # glowing eye slits
-    g.fill(10, face, 24, 13, face + 1, 25, 13)
-    g.fill(7, face, 20, 11, face + 1, 21, 36)
-    for x, z in ((4, 28), (5, 28), (12, 27), (13, 28), (4, 22)):  # moss
-        g.set(x, 6, z, 43)
-    write_vox(ROOT / "heroes" / "stonebound.vox", 18, 11, 32, g.cells, {"emissive": [13], **HUMANOID_META})
-
-
 if __name__ == "__main__":
-    human()
-    burrowkin()
-    corvi()
-    mirefolk()
-    stonebound()
+    # The other species are drawn by build_heroes.py on the goblin's skeleton.
     # Buildings, including the tavern, come from build_town.py now. inn() stays as the first sketch.
     goblin()
     knife()
