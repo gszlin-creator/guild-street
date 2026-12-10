@@ -130,6 +130,9 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   else if (ui.tab === 'stock') stockSheet(host, ui)
   else ledgerSheet(host, ui)
   host.scrollTop = scroll
+  const strip = host.querySelector<HTMLElement>('.plot-strip')
+  const picked = strip?.querySelector<HTMLElement>('.plot.on')
+  if (strip && picked) strip.scrollLeft = picked.offsetLeft - (strip.clientWidth - picked.offsetWidth) / 2
 }
 
 const SHEET_TITLES: Record<Tab, string> = {
@@ -187,46 +190,96 @@ function coachCard(ui: Ui): HTMLElement | null {
 }
 
 function streetSheet(host: HTMLElement, ui: Ui): void {
+  host.append(plotStrip(ui))
   const def = BUILDINGS[ui.building]
-  const card = el('div', 'card')
-  card.append(el('h2', '', ui.building === 'guild' && ui.state.innName ? ui.state.innName : def.name))
+  const building = ui.state.buildings[ui.building]
+  const card = el('div', 'card building-card')
+  const title = el('div', 'title-row')
+  title.append(el('h2', '', ui.building === 'guild' && ui.state.innName ? ui.state.innName : def.name))
+  title.append(levelBadge(building.level, def.maxLevel, Boolean(building.upgradingTo)))
+  card.append(title)
   card.append(el('p', 'muted', def.blurb))
   const synergies = activeSynergies(ui.state).filter((s) => {
     if (ui.building === 'guild' || ui.building === 'tavern') return s.name === 'Shared hearth'
     if (ui.building === 'forge' || ui.building === 'market') return s.name === 'Trade heat'
     return false
   })
-  for (const synergy of synergies) card.append(el('p', 'dim', `${synergy.name}. ${synergy.detail}`))
+  for (const synergy of synergies) {
+    const line = el('p', 'synergy')
+    line.append(el('strong', '', synergy.name), document.createTextNode(` ${synergy.detail}`))
+    card.append(line)
+  }
+  const quote = upgradeQuote(ui.state, ui.building)
+  if (quote) card.append(upgradeBox(ui, quote))
   if (ui.building === 'guild') guildBody(card, ui)
   else if (ui.building === 'tavern') tavernBody(card, ui)
   else if (ui.building === 'forge') forgeBody(card, ui)
   else if (ui.building === 'market') marketBody(card, ui)
   else if (ui.building === 'gate') gateBody(card, ui)
   else card.append(el('p', '', def.lockNote ?? 'Locked.'))
-  const quote = upgradeQuote(ui.state, ui.building)
-  if (quote) {
-    const bits = [`${quote.gold}g`]
-    for (const [id, n] of Object.entries(quote.materials)) bits.push(`${n} ${ITEMS[id as ItemId].name}`)
-    card.append(el('p', 'dim', quote.locked ? `${quote.note} The mark says ${bits.join(', ')}.` : `Raise it for ${bits.join(', ')}.`))
-    card.append(btn(quote.locked ? 'Locked' : quote.next === 1 ? 'Build' : 'Upgrade', '', () => ui.act(upgradeBuilding(ui.state, ui.building)), quote.locked || !quote.affordable))
-  }
   host.append(card)
+}
 
-  const list = el('div', 'stack')
+/* A row of plot chips: every building, its level pips, tap to look at it. */
+function plotStrip(ui: Ui): HTMLElement {
+  const strip = el('div', 'plot-strip')
+  strip.setAttribute('role', 'tablist')
   for (const id of STREET_ORDER) {
     const building = ui.state.buildings[id]
-    const name = BUILDINGS[id].name
-    const note = building.upgradingTo ? 'Scaffolding' : building.level ? `Level ${building.level}` : 'Empty plot'
-    const row = el('button', 'list-btn')
-    row.type = 'button'
-    const text = el('span')
-    text.append(el('strong', '', name), el('span', 'dim', note))
-    row.append(text)
-    if (id === ui.building) row.classList.add('on')
-    row.addEventListener('click', () => ui.pickBuilding(id))
-    list.append(row)
+    const def = BUILDINGS[id]
+    const chip = el('button', 'plot')
+    chip.type = 'button'
+    chip.dataset.testid = `plot-${id}`
+    chip.setAttribute('role', 'tab')
+    chip.setAttribute('aria-selected', String(id === ui.building))
+    if (id === ui.building) chip.classList.add('on')
+    if (!building.level && !building.upgradingTo) chip.classList.add('empty')
+    if (building.upgradingTo) chip.classList.add('building')
+    const quote = upgradeQuote(ui.state, id)
+    if (quote?.affordable) chip.classList.add('ready')
+    chip.append(el('span', 'plot-name', id === 'guild' ? 'Guild' : def.name))
+    chip.append(pips(building.level, def.maxLevel))
+    chip.addEventListener('click', () => ui.pickBuilding(id))
+    strip.append(chip)
   }
-  host.append(list)
+  return strip
+}
+
+function pips(level: number, max: number): HTMLElement {
+  const row = el('span', 'lvl-pips')
+  for (let i = 1; i <= max; i++) row.append(el('i', i <= level ? 'on' : ''))
+  return row
+}
+
+function levelBadge(level: number, max: number, scaffold: boolean): HTMLElement {
+  const badge = el('span', 'lvl-badge')
+  badge.append(el('span', '', scaffold ? 'Building' : level ? `Lv ${level}` : 'Empty'), pips(level, max))
+  return badge
+}
+
+function upgradeBox(ui: Ui, quote: NonNullable<ReturnType<typeof upgradeQuote>>): HTMLElement {
+  const box = el('div', quote.locked ? 'upgrade locked' : 'upgrade')
+  box.append(el('div', 'upgrade-title', quote.locked ? 'Locked' : quote.next === 1 ? 'Build here' : `Raise to level ${quote.next}`))
+  if (quote.locked && quote.note) box.append(el('p', 'dim', quote.note))
+  const costs = el('div', 'costs')
+  costs.append(costChip('coin', `${quote.gold}`, ui.state.gold >= quote.gold))
+  for (const [id, n] of Object.entries(quote.materials)) {
+    const have = ui.state.stock[id as ItemId] ?? 0
+    costs.append(costChip('', `${have}/${n} ${ITEMS[id as ItemId].name}`, have >= (n ?? 0)))
+  }
+  const action = btn(quote.locked ? 'Locked' : quote.next === 1 ? 'Build' : 'Upgrade', '', () => ui.act(upgradeBuilding(ui.state, ui.building)), quote.locked || !quote.affordable)
+  action.dataset.testid = 'upgrade'
+  const row = el('div', 'upgrade-row')
+  row.append(costs, action)
+  box.append(row)
+  return box
+}
+
+function costChip(icon: string, text: string, ok: boolean): HTMLElement {
+  const chip = el('span', ok ? 'cost' : 'cost short')
+  if (icon) chip.append(svg(icon, 'coin'))
+  chip.append(el('span', '', text))
+  return chip
 }
 
 function guildBody(card: HTMLElement, ui: Ui): void {
@@ -365,8 +418,10 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     row.append(stamp(one, false, 48))
     const text = el('span')
     const where = one.status === 'away' ? 'In the Cellars' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
-    text.append(el('strong', '', one.name), el('span', 'dim', `${ARCHETYPES[one.archetype].name} · ${CLASSES[one.classId].name} ${one.level} · ${where}`))
-    row.append(text)
+    const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
+    text.className = 'hero-row-text'
+    text.append(el('strong', '', one.name), el('span', 'dim', `${CLASSES[one.classId].name} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
+    row.append(text, el('span', `status ${mood}`, where))
     row.addEventListener('click', () => ui.pickHero(one.id))
     host.append(row)
   }
