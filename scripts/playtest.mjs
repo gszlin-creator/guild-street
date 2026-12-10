@@ -215,6 +215,12 @@ async function runMode(browser, origin, mode, results) {
     await record('loaded', 'Loaded', async () => {
       const box = await page.locator('[data-testid="street-canvas"]').boundingBox()
       if (!box || box.width < 100 || box.height < 100) throw new Error('street canvas is not on screen')
+      // The UI fonts are bundled; if an import goes missing the page silently falls back to Times.
+      const fonts = await page.evaluate(async () => {
+        await document.fonts.ready
+        return ['16px "Alegreya Sans"', '700 16px "Alegreya SC"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
+      })
+      if (fonts.length) throw new Error(`UI fonts not loaded: ${fonts.join(', ')} (check the @fontsource imports in src/main.ts)`)
       return shot(page, `${mode}-01-loaded.png`)
     })
 
