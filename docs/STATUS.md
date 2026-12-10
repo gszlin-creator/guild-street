@@ -394,3 +394,6 @@ Branch `agent/claude-hero-stories`.
 ## 2026-12-10 — Dungeon panel: clutter, chapel props, baked occlusion
 - `sculptEnv.ts` gains rubble, bones, leaning planks, hanging chains, vines, a broken pew and the cracked great bell, placed per theme (`props`). Wall, floor and pillars have baked occlusion (darker at the foot, under beams, and by the back wall).
 - Chapel stained glass is a finer pane grid with an arched head; the old coarse pew and bell stamps are gone.
+
+## 2026-12-10 — Dungeon monsters: keyframed strike and hit
+- `strikeEnvelope` in `src/render/dungeon/monsters.ts`: wind-up and squash to 0.38, snap to contact at 0.5 (matches the foe's hit on the front hero), recoil with a small overshoot. Every gait uses it (arm slams, claws, lid snaps, lunges). Hit reaction is longer (0.22 s): knock back, tip and squash, then spring back. Unit tests added.

@@ -370,7 +370,7 @@ export class DungeonStage {
         hp: foe.hp,
         fallen: foe.fallen,
         strike,
-        hurt: hurtAge < 0.1 ? 1 - hurtAge / 0.1 : 0,
+        hurt: hurtAge < 0.22 ? 1 - hurtAge / 0.22 : 0,
         showBar: beat.mode !== 'walk' || beat.gap < 2.5,
       })
     })
