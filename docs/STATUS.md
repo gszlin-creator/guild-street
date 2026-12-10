@@ -396,3 +396,10 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Cost (node, one desktop core, first build of body + weapon; repaints share geometry): goblin 25k triangles / 0.17 s, human 29k / 0.09 s, burrowkin 49k / 0.41 s, corvi 50k / 0.48 s, mirefolk 44k / 0.18 s, stonebound 174k / 1.44 s. The old rig is 22–25k triangles and about 0.04 s. Villagers include all six species, so the first sculpt-mode street load voxelises everything (about 2.8 s on desktop, likely 3–5x that on a phone, on the main thread).
 - Open (proposal, not done): stonebound is too heavy for phones at `RENDER.sculpt.res` 100. Options: a per-species res (stonebound at 70 would be roughly half the triangles), build the villagers a few frames apart or in a worker, and cache voxelised parts. Burrowkin can still be hidden behind a stonebound in the home cluster.
 - Shots: `art-mockups/sculpted-ingame/`.
+
+### 2026-12-10 20:40 — sculpted figures on by default (claude)
+- George approved the six-species lineup and rigging (19:54). `RENDER.figures` is now `'sculpt'`; `?figures=rig` brings back the old rig for one load.
+- `RENDER.sculpt.resBy` sets a per-species res; stonebound builds at 72 (89k triangles / 0.79 s, was 174k / 1.44 s). `withRes()` in sculpt.ts scopes it.
+- Townsfolk join one per frame (`stepTownsfolk` builds them), so their bodies no longer stall the first street frame.
+- Dungeon panel: a hero's swing lunge is capped (`slack`) so it no longer steps inside the hero ahead.
+- Still open: home cluster can hide a burrowkin behind a stonebound (layout work moves idle heroes to stations), per-tier sculpted kit, `setGlow`, main bundle >500 kB warning.

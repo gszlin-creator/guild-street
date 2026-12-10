@@ -2,7 +2,7 @@ import { Box3, Mesh } from 'three'
 import { describe, expect, it } from 'vitest'
 import { SPECIES_IDS } from '../../data/species'
 import { RENDER } from '../config'
-import { clearSculptCache, sculptSkip, sculptStats, withTint } from '../sculpt'
+import { clearSculptCache, sculptSkip, sculptStats, withRes, withTint } from '../sculpt'
 import { SPECIES_DEFS } from './index'
 import { CLASS_ACCENT, JOINTS, TIER_PAINT, armourWant, bodyWant, paintMap, shade, weaponWant } from './kit'
 
@@ -13,8 +13,9 @@ describe('sculpted species', () => {
       expect(def.id).toBe(id)
       const t0 = performance.now()
       const before = { ...sculptStats }
-      const body = def.body()
-      const held = def.weapon()
+      const res = RENDER.sculpt.resBy[id] ?? RENDER.sculpt.res
+      const body = withRes(res, () => def.body())
+      const held = withRes(res, () => def.weapon())
       const ms = performance.now() - t0
       for (const name of JOINTS) expect(body.j[name], `${id} ${name}`).toBeDefined()
       for (const name of Object.keys(def.idle)) expect(JOINTS as readonly string[]).toContain(name)
@@ -28,7 +29,7 @@ describe('sculpted species', () => {
       })
       const box = new Box3().setFromObject(body.root)
       // Feet rest on the floor in the rest pose (within two voxels).
-      expect(Math.abs(box.min.y)).toBeLessThan(2 / RENDER.sculpt.res + 0.008)
+      expect(Math.abs(box.min.y)).toBeLessThan(2 / res + 0.008)
       console.log(`${id}: ${Math.round(tris)} triangles, first build ${Math.round(ms)} ms (${sculptStats.parts - before.parts} parts), rest height ${box.max.y.toFixed(3)} local`)
     }
   }, 120_000)

@@ -75,6 +75,23 @@ interface Paint {
 const paints = new WeakMap<BufferGeometry, Paint>()
 const variants = new Map<string, BufferGeometry>()
 let active: Tint | null = null
+let resNow: number | null = null
+
+/** Voxels per local unit for parts built now: RENDER.sculpt.res unless withRes set another. */
+export function sculptRes(): number {
+  return resNow ?? RENDER.sculpt.res
+}
+
+/** Build parts inside `fn` at `res` voxels per local unit (a bulky species can go coarser). */
+export function withRes<T>(res: number, fn: () => T): T {
+  const before = resNow
+  resNow = res
+  try {
+    return fn()
+  } finally {
+    resNow = before
+  }
+}
 
 /** Build parts inside `fn` repainted by `tint` (null or empty for the colours as drawn). */
 export function withTint<T>(tint: Tint | null, fn: () => T): T {
@@ -132,7 +149,7 @@ export const sculptStats = { parts: 0, triangles: 0, ms: 0, fieldMs: 0 }
  * `withTint` the part is repainted (sharing the cached shape). Set `skip` only for a field
  * that returns a true distance (see voxelise).
  */
-export function sculpt(key: string, field: Field, min: V3, max: V3, res: number = RENDER.sculpt.res, skip = false): Mesh {
+export function sculpt(key: string, field: Field, min: V3, max: V3, res: number = sculptRes(), skip = false): Mesh {
   const k = `${key}|${res}`
   let geo = cache.get(k)
   if (!geo) {
@@ -253,7 +270,7 @@ export function joint(name: string, parent: Object3D, x: number, y: number, z: n
 
 /** `sculpt` for a field that returns a true distance, so empty and solid blocks can be skipped (see voxelise). */
 export function sculptDistance(key: string, field: Field, min: V3, max: V3): Mesh {
-  return sculpt(key, field, min, max, RENDER.sculpt.res, true)
+  return sculpt(key, field, min, max, sculptRes(), true)
 }
 
 /** A limb hanging down local y from a to b: a rounded-square section tapering from half-width ra to rb. */
@@ -266,7 +283,7 @@ export function limb(key: string, a: V3, b: V3, ra: number, rb: number, paint: (
   }
   const lo: V3 = [Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.min(a[2], b[2]) - pad]
   const hi: V3 = [Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad, Math.max(a[2], b[2]) + pad]
-  return sculpt(key, field, lo, hi, RENDER.sculpt.res, true)
+  return sculpt(key, field, lo, hi, sculptRes(), true)
 }
 
 /**

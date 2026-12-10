@@ -87,6 +87,11 @@ export const RENDER = {
    */
   sculpt: {
     res: 100, outline: false, cavity: 0.4, cavityMin: 0.86, cavityMax: 1.06, grain: 0.03,
+    /**
+     * Per-species res override. Triangles grow with surface area, so the big stonebound (1.8 tall)
+     * cost ~174k at 100; at 72 it is about half that, and coarser blocks suit stone.
+     */
+    resBy: { stonebound: 72 } as Partial<Record<string, number>>,
     /** Standing height of each sculpted species, world units (feet to the top of the head). */
     height: { goblin: 1.0, human: 1.25, burrowkin: 0.9, mirefolk: 1.15, corvi: 1.4, stonebound: 1.8 },
   },
@@ -95,7 +100,7 @@ export const RENDER = {
    * 'sculpt' (the sculpted species in src/render/species, the new character design language).
    * `?figures=sculpt` or `?figures=rig` overrides it for one page load.
    */
-  figures: 'rig' as 'rig' | 'sculpt',
+  figures: 'sculpt' as 'rig' | 'sculpt',
   rig: {
     res: 42,
     trunk: 0.32,

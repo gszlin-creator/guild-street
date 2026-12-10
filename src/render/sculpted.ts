@@ -6,7 +6,7 @@ import { RENDER } from './config'
 import type { Figure, FigureSpec } from './figures'
 import { ATTACK, WALK, Smear, applyPose, bladeLine, heldLines, poseAngles, sample, strikeTime } from './motion'
 import { poseRig, type Look, type RigFigure } from './rig'
-import { withTint, type Pose, type SculptRig } from './sculpt'
+import { withRes, withTint, type Pose, type SculptRig } from './sculpt'
 import { SPECIES_DEFS } from './species'
 import { CLASS_ACCENT, bodyWant, paintMap, weaponWant, type Held, type Roles, type SpeciesDef } from './species/kit'
 import { SHIELD_ROLES, buckler } from './species/shield'
@@ -73,7 +73,8 @@ export function makeSculptedFigure(spec: FigureSpec): Figure {
     armour: town ? 0 : tierOf(spec.armour),
     outfit: town ? outfits[Math.abs(spec.seed) % outfits.length] : undefined,
   })
-  const body = withTint(paintMap(def.roles, want), () => def.body())
+  const res = RENDER.sculpt.resBy[spec.species] ?? RENDER.sculpt.res
+  const body = withRes(res, () => withTint(paintMap(def.roles, want), () => def.body()))
   const j = body.j
   const scale = RENDER.sculpt.height[spec.species] / restHeight(spec.species, body)
   body.root.scale.setScalar(scale)
@@ -82,13 +83,13 @@ export function makeSculptedFigure(spec: FigureSpec): Figure {
   const rig: RigFigure = { root: body.root, joints: j, look: lookOf(def, want, j.pelvis.position.y) }
 
   if (!town && spec.weapon) {
-    const held = withTint(paintMap(def.roles, weaponWant(tierOf(spec.weapon))), () => def.weapon())
+    const held = withRes(res, () => withTint(paintMap(def.roles, weaponWant(tierOf(spec.weapon))), () => def.weapon()))
     mount(j.wristR, held, 'kit-handR')
   }
   if (!town && spec.offhand) {
     const accent = CLASS_ACCENT[spec.classId]
     const tint = paintMap(SHIELD_ROLES, { ...weaponWant(tierOf(spec.offhand)), accent: accent.accent, accentHi: accent.accentHi })
-    const shield = withTint(tint, () => buckler())
+    const shield = withRes(res, () => withTint(tint, () => buckler()))
     shield.rotation.y = Math.PI / 2 - 0.35
     shield.position.set(...def.shield.at)
     shield.scale.setScalar(def.shield.scale)

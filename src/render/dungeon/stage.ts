@@ -30,6 +30,8 @@ interface HeroSlot {
   holder: Group
   /** Distance behind the leader along the corridor (see line()). */
   back: number
+  /** Furthest forward this hero may lunge (stays out of the hero ahead). */
+  slack: number
 }
 
 interface FoeSlot {
@@ -240,7 +242,7 @@ export class DungeonStage {
       const holder = new Group()
       holder.add(figure.root)
       this.cast.add(holder)
-      return { id: hero.id, key: figureKey(hero), figure, holder, back: 0 }
+      return { id: hero.id, key: figureKey(hero), figure, holder, back: 0, slack: Infinity }
     })
     this.line()
     this.lastPeak = this.heroes.map(() => -1)
@@ -261,8 +263,11 @@ export class DungeonStage {
     })
     let back = 0
     this.heroes.forEach((slot, i) => {
-      if (i > 0) back += Math.max(P.spacing, reach[i - 1] + reach[i])
+      const gap = i > 0 ? Math.max(P.spacing, reach[i - 1] + reach[i]) : 0
+      back += gap
       slot.back = back
+      // How far this hero can step forward before it stands inside the one ahead.
+      slot.slack = i > 0 ? Math.max(0.05, gap - (reach[i - 1] + reach[i]) * 0.75) : Infinity
     })
   }
 
@@ -311,7 +316,7 @@ export class DungeonStage {
       if (fighting) {
         const cycle = frac(t / L.swing.period + i / Math.max(1, n))
         strike = cycle < 0.45 ? cycle / 0.45 : 0
-        lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
+        lunge = Math.min(slot.slack, Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4))
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
         if (i < 2 && strike >= L.swing.contact && this.lastPeak[i] !== peakAt) {
