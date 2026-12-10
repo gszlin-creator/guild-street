@@ -74,7 +74,7 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
         ui.act(n ? { ok: true } : { ok: false, error: 'Nothing better on the shelves.' })
       }),
     )
-    const auto = el('label', 'kit-auto')
+    const auto = el('label', 'check kit-auto')
     const box = el('input')
     box.type = 'checkbox'
     box.checked = state.flags.autoKit
