@@ -4,6 +4,7 @@ import { PLOTS, STREET_END } from './buildings'
 import { U } from './blocks'
 import { hash } from './hash'
 import { RENDER } from './config'
+import { streetBounds } from './edges'
 
 /** Slab, curb, gutter, and cobbles. Block units, same as the procedural buildings. */
 export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): Stamp[] {
@@ -16,14 +17,21 @@ export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): St
   put(stamps, -20, 0.04, 104, cols + 40, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
   // Irregular setts: running bond, each stone a little different in size, height, and tone.
   const c = tone.cobble
+  const bounds = streetBounds()
+  const ragged = RENDER.edges.ragged
   let row = 0
   for (let z = 12; z < 108; z += c.rowStep, row++) {
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
     for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U
-      if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) continue
+      if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) {
+        put(stamps, x, 0, z, c.colStep, 0.5, c.rowStep, hash(x, z) > 0.5 ? RENDER.edges.dirt : RENDER.edges.dirtDark, { roughness: 1 })
+        continue
+      }
       const a = hash(Math.round(x * 3), row)
       const b = hash(row, Math.round(x * 5))
+      // Ragged ends: the last stones thin out instead of stopping on a straight line.
+      if (worldX < bounds.left + b * ragged || worldX > bounds.right - b * ragged) continue
       const w = c.colStep - c.gap - a * c.sizeJitter
       const d = c.rowStep - c.gap - b * c.sizeJitter * 0.6
       const h = c.height + (a - 0.5) * c.heightJitter

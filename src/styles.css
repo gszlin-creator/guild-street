@@ -995,3 +995,11 @@ img, canvas { image-rendering: auto; }
 .kit-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .kit-auto { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .kit-tier { margin-top: 10px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+
+/* Bounty board (guild card). */
+.bounty-list { display: grid; gap: 8px; }
+.bounty { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bounty-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.bounty-text .bar { margin-top: 2px; }
+.bounty-clock { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
+.bounty-paid { font-size: 12px; color: var(--muted); }

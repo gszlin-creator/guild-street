@@ -43,6 +43,7 @@ function repair(state: GameState): GameState {
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
   state.orders ??= []
+  state.bounties ??= []
   for (const party of state.parties) {
     party.repeat ??= false
     party.notice ??= null

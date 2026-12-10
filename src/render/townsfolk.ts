@@ -11,7 +11,7 @@ export interface Town {
   phase: number
 }
 
-const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi'] as const
+const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi', 'goblin', 'stonebound'] as const
 
 export function createTownsfolk(): { towns: Town[]; roots: Group[] } {
   const towns: Town[] = []
