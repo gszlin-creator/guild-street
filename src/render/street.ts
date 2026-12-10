@@ -9,8 +9,9 @@ import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { groundStamps, streetLamps } from './ground'
-import { edgeStamps } from './edges'
-import { channelStamps, createWater, type Water } from './water'
+import { edgeStamps, torchFlames } from './edges'
+import { createFlames, flicker, type Flames } from './flames'
+import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
 import { createMotes, stepMotes, type Motes } from './particles'
@@ -34,7 +35,9 @@ export class Street {
   private readonly lights: StreetLights
   private readonly post: PostPass
   private readonly world = new Group()
-  private readonly water: Water = createWater(STREET_END)
+  private readonly canal: Canal = createCanal()
+  private readonly flames: Flames = createFlames()
+  private lampBase: { intensity: number; phase: number }[] = []
   private waterFrozen = false
   private readonly actors = new Group()
   private readonly motes: Motes
@@ -57,7 +60,7 @@ export class Street {
     const look = detectLook()
     this.renderer = createRenderer(canvas, look === 'full', look === 'full')
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
-    this.scene.add(this.world, this.actors, this.water.mesh)
+    this.scene.add(this.world, this.actors, this.canal.group, this.flames.group)
     this.lights = createLights(this.scene)
     this.post = new PostPass(this.renderer, look)
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
@@ -142,7 +145,9 @@ export class Street {
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
-    this.water.step(now / 1000, night, this.waterFrozen)
+    this.canal.step(now / 1000, night, this.waterFrozen)
+    this.flames.step(now / 1000, night)
+    this.flickerLamps(now / 1000)
     this.view.aim()
     if (this.city) {
       for (const layer of this.city.layers) layer.group.position.x = this.view.cam * layer.lag
@@ -168,9 +173,9 @@ export class Street {
     }
     this.builtKey = key
     this.world.clear()
-    this.world.add(stampGroup(groundStamps(wet || night, snowy, season)))
-    this.world.add(stampGroup(edgeStamps(season, snowy)))
-    this.world.add(stampGroup(channelStamps(STREET_END)))
+    this.world.add(stampGroup(groundStamps(wet || night, snowy)))
+    this.world.add(stampGroup(edgeStamps(season, snowy, night)))
+    this.world.add(stampGroup(canalStamps()))
     const winter = season === 'winter' || snowy
     this.waterFrozen = snowy
     const placed = assemblePlots(this.world, state, night, winter)
@@ -178,6 +183,7 @@ export class Street {
     const posts = streetLamps(night)
     this.world.add(stampGroup(posts.stamps))
     this.placedLamps = [...placed.lamps, ...posts.lamps]
+    this.flames.set([...posts.flames, ...torchFlames()])
     this.lampNight = night
     this.lampCam = Number.NaN
     raisePlots(this.roots, state)
@@ -191,16 +197,29 @@ export class Street {
     const keep = this.post.look === 'full' ? RENDER.fullLampKeep : RENDER.lightLampKeep
     const gain = this.lampNight ? RENDER.lampGain.night : RENDER.lampGain.day
     const near = [...this.placedLamps].sort((a, b) => Math.abs(a.x - cam) - Math.abs(b.x - cam))
+    this.lampBase = []
     this.lights.lamps.forEach((light, index) => {
       const lamp = near[index]
       if (!lamp || index >= keep) {
         light.intensity = 0
+        this.lampBase.push({ intensity: 0, phase: 0 })
         return
       }
+      this.lampBase.push({ intensity: lamp.intensity * gain, phase: lamp.x * 3.7 + lamp.z })
       light.color.setHex(lamp.color)
       light.position.set(lamp.x, lamp.y, lamp.z)
       light.intensity = lamp.intensity * gain
       light.distance = lamp.distance
+    })
+  }
+
+  /** A small waver on each lamp's light, out of step with its neighbours, so the pools breathe like firelight. */
+  private flickerLamps(seconds: number): void {
+    const sway = RENDER.flames.lightSway
+    this.lights.lamps.forEach((light, index) => {
+      const base = this.lampBase[index]
+      if (!base || !base.intensity) return
+      light.intensity = base.intensity * (1 + flicker(seconds, base.phase) * sway)
     })
   }
 

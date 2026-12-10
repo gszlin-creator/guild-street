@@ -1,12 +1,12 @@
 import type { BuildingId } from '../data/buildings'
 import { STREET_ORDER } from '../data/buildings'
 import { U, put, type Lamp, type Stamp } from './blocks'
+import { RENDER } from './config'
 
 const stone = [0x7a7268, 0x6a635a, 0x8c8478, 0x5e5850, 0x968e84]
 const plaster = [0xeadcc4, 0xf3e7d2, 0xddc9aa, 0xf7efe2, 0xd2bea0]
 const timber = [0x6a3c24, 0x5a3018, 0x7a4a2e, 0x4a2814, 0x8a5434]
 const roofC = [0x8c4034, 0x7a3428, 0x9a4c3a, 0x6a2c24, 0xa45640]
-const moss = [0x3e6a3c, 0x4e7c48, 0x2f5a32]
 const dirt = [0x4a3424, 0x3d2a1c, 0x5a4030]
 const glass = 0xb7c8d4
 const fire = 0xff6a22
@@ -40,8 +40,17 @@ export const PLOTS: PlotSpot[] = (() => {
     const w = FOOT[id].w * U + 0.2
     spots.push({ id, x, w })
     x += w + 0.7
+    // Leave room for the canal and the mill beside it (canal.ts).
+    if (id === RENDER.canal.after) x += RENDER.canal.gap
   }
   return spots
+})()
+
+/** The canal's banks in world x: it runs in the gap after RENDER.canal.after. */
+export const CANAL = (() => {
+  const plot = PLOTS.find((spot) => spot.id === RENDER.canal.after) ?? PLOTS[0]
+  const x0 = plot.x + plot.w + 0.35 + RENDER.canal.bankPad
+  return { x0, x1: x0 + RENDER.canal.width, gapEnd: plot.x + plot.w + 0.7 + RENDER.canal.gap }
 })()
 
 export const STREET_END = PLOTS[PLOTS.length - 1].x + PLOTS[PLOTS.length - 1].w + 8
@@ -117,11 +126,6 @@ function roof(out: Stamp[], x: number, y: number, z: number, w: number, d: numbe
   if (winter) put(out, x + 1, y + i * 0.45, z + 1, Math.max(2, w - 3), 0.4, Math.max(2, d - 3), 0xf4f7fb, { roughness: 0.95 })
 }
 
-function ivy(out: Stamp[], x: number, y: number, z: number): void {
-  bricks(out, x, y, z, 1.2, 3.5, 0.6, moss)
-  put(out, x + 0.2, y + 3.2, z, 0.8, 0.8, 0.5, 0x3d7a40)
-}
-
 function doorArch(out: Stamp[], x: number, y: number, z: number): void {
   beam(out, x, y, z, 0.45, 5, 0.5)
   beam(out, x + 3.1, y, z, 0.45, 5, 0.5)
@@ -194,8 +198,6 @@ function house(
   roof(stamps, 0, h, 0, w, d, winter)
   chimney(stamps, w - 4, h, 2, floors >= 2 ? 5 : 3.5)
   lantern(stamps, lamps, w * 0.5 - 2.6, 3.2, d + 0.2)
-  ivy(stamps, 0.2, 1, d - 0.2)
-  ivy(stamps, w - 1.6, 2, d - 0.3)
   props(stamps, w, d)
   return stamps
 }
@@ -276,7 +278,6 @@ function shrine(level: number, night: boolean, winter: boolean): Model {
   put(stamps, 7.4, 3.2, 11.2, 0.8, 1.4, 0.3, 0xffe2a8, { emissive: 0xffb050, intensity: night ? 2.2 : 1.2 })
   lamps.push({ x: 7.8, y: 4, z: 11.5, color: 0xffc080, intensity: 4, distance: 6 })
   roof(stamps, 1, h, 1, 14, 10, winter)
-  ivy(stamps, 1.2, 1, 9)
   if (level >= 2) chimney(stamps, 6, h, 4, 5)
   return { stamps, lamps }
 }

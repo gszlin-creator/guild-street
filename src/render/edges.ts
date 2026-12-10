@@ -1,10 +1,12 @@
 import type { SeasonId } from '../data/weather'
 import { put, U, type Stamp } from './blocks'
-import { PLOTS } from './buildings'
+import { CANAL, PLOTS } from './buildings'
+import { besideCanal } from './canal'
 import { hash } from './hash'
 import { RENDER } from './config'
+import type { FlameSpot } from './flames'
 
-/** Where the cobbles give way to grass, in world units. The street ragged-ends inside this band. */
+/** The inner faces of the two town walls, in world units. The cobbles run right up to them. */
 export function streetBounds(): { left: number; right: number } {
   const last = PLOTS[PLOTS.length - 1]
   return { left: PLOTS[0].x - RENDER.edges.leftPad, right: last.x + last.w + RENDER.edges.rightPad }
@@ -18,71 +20,182 @@ function leafTones(season: SeasonId, snowy: boolean): readonly number[] {
   return spec.leavesSummer
 }
 
-/** A chunky voxel tree: trunk, a couple of branches, and lumpy clusters of leaf blocks. Block units. */
-export function voxTree(out: Stamp[], x: number, z: number, size: number, seed: number, leaves: readonly number[]): void {
-  const spec = RENDER.edges
-  const trunkH = Math.round(size * (0.55 + hash(seed, 1) * 0.25))
-  const t = Math.max(2, Math.round(size * 0.14))
-  put(out, x - t / 2, 0, z - t / 2, t, trunkH, t, spec.trunk)
-  put(out, x - t, 0, z - t, t * 2, 1, t * 2, spec.trunkDark)
-  const crown = trunkH
-  const clusters = 9 + Math.floor(hash(seed, 2) * 5)
-  for (let k = 0; k < clusters; k++) {
-    const a = hash(seed, 10 + k)
-    const b = hash(seed, 20 + k)
-    const c = hash(seed, 30 + k)
-    const r = size * (0.13 + a * 0.13)
-    const cx = x + (b - 0.5) * size * 0.8
-    const cz = z + (c - 0.5) * size * 0.5
-    const cy = crown - size * 0.12 + hash(seed, 40 + k) * size * 0.6
-    const color = leaves[Math.floor(hash(seed, 50 + k) * leaves.length) % leaves.length]
-    put(out, cx - r, cy, cz - r * 0.9, r * 2, r * 1.5, r * 1.8, color, { roughness: 1 })
-  }
-  // A lighter cap on top so the crown catches the sun.
-  put(out, x - size * 0.2, crown + size * 0.55, z - size * 0.18, size * 0.4, size * 0.22, size * 0.36, leaves[0], { roughness: 1 })
+function pick(list: readonly number[], a: number): number {
+  return list[Math.floor(a * list.length) % list.length]
 }
 
-function bush(out: Stamp[], x: number, z: number, size: number, seed: number, leaves: readonly number[], flowers: boolean): void {
-  const lumps = 2 + Math.floor(hash(seed, 3) * 3)
-  for (let k = 0; k < lumps; k++) {
-    const w = size * (0.6 + hash(seed, 60 + k) * 0.5)
-    const h = size * (0.5 + hash(seed, 70 + k) * 0.5)
-    put(out, x + (hash(seed, 80 + k) - 0.5) * size, 0, z + (hash(seed, 90 + k) - 0.5) * size * 0.6, w, h, w * 0.8, leaves[k % leaves.length], { roughness: 1 })
-  }
-  if (!flowers) return
-  const petals = RENDER.edges.flowers
-  for (let k = 0; k < 4; k++) {
-    put(out, x + (hash(seed, 100 + k) - 0.5) * size, size * 0.6 + hash(seed, 110 + k) * size * 0.3, z + (hash(seed, 120 + k) - 0.2) * size * 0.5, 1, 1, 1, petals[(seed + k) % petals.length])
-  }
-}
-
-/** Low dry-stone wall: uneven stones with a mossy top here and there. */
-function stoneWall(out: Stamp[], x0: number, x1: number, z: number, seed: number, mossy: boolean): void {
+/**
+ * An old gnarled tree that has pushed up through the cobbles: a twisting trunk that leans and kinks,
+ * crooked branches, sparse clumps of leaves, roots over the ground, and heaved, cracked setts around it.
+ * Block units.
+ */
+export function gnarledTree(out: Stamp[], x: number, z: number, size: number, seed: number, leaves: readonly number[]): void {
   const spec = RENDER.edges
-  let x = x0
-  let n = 0
-  while (x < x1) {
-    const w = 2 + hash(seed, n) * 2.5
-    for (let row = 0; row < 3; row++) {
-      const shift = row % 2 ? 1 : 0
-      const h = 1.2 + hash(n, row + seed) * 0.6
-      const tone = spec.stones[Math.floor(hash(n * 3 + row, seed) * spec.stones.length) % spec.stones.length]
-      put(out, x + shift * 0.5, row * 1.5, z, Math.min(w, x1 - x) - 0.2, h, 2.2 - row * 0.2, tone)
+  // Heaved cobbles: tilted-up setts at odd heights with dark earth in the cracks.
+  put(out, x - size * 0.3, 0, z - size * 0.22, size * 0.6, 0.45, size * 0.44, spec.earth, { roughness: 1 })
+  for (let k = 0; k < 14; k++) {
+    const a = hash(seed, 300 + k) * Math.PI * 2
+    const r = size * (0.12 + hash(seed, 320 + k) * 0.18)
+    const lift = 0.6 + hash(seed, 340 + k) * 1.4
+    put(out, x + Math.cos(a) * r - 1.2, 0, z + Math.sin(a) * r * 0.7 - 1, 2.4, lift, 2, pick(spec.stones, hash(seed, 360 + k)), { roughness: 1 })
+  }
+  // Roots snaking out over the stones.
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + hash(seed, 380 + k)
+    let rx = x
+    let rz = z
+    for (let s = 0; s < 4; s++) {
+      rx += Math.cos(a) * 1.6
+      rz += Math.sin(a) * 1.2
+      const t = 2.2 - s * 0.45
+      put(out, rx - t / 2, 0, rz - t / 2, t, 1.6 - s * 0.3, t, s % 2 ? spec.barkDark : spec.bark)
     }
-    if (mossy && hash(n, seed + 7) > 0.55) put(out, x, 4.4, z - 0.1, w * 0.8, 0.6, 2.2, spec.moss, { roughness: 1 })
-    x += w
-    n += 1
+  }
+  // The trunk: thick stacked chunks that wander and kink as they climb.
+  const height = size * (0.62 + hash(seed, 1) * 0.2)
+  const steps = 9
+  let tx = x
+  let tz = z
+  let lean = (hash(seed, 2) - 0.5) * 1.6
+  const top: [number, number, number][] = []
+  for (let s = 0; s < steps; s++) {
+    const t = Math.max(2, size * 0.2 * (1 - s / (steps + 3)))
+    const h = height / steps + 0.2
+    const y = (s * height) / steps
+    put(out, tx - t / 2, y, tz - t / 2, t, h, t, (s + seed) % 3 === 0 ? spec.barkDark : spec.bark)
+    // Burls and knots.
+    if (hash(seed, 20 + s) > 0.6) put(out, tx - t / 2 - 0.6, y + h * 0.3, tz - 0.6, 1.2, 1.4, 1.2, spec.barkDark)
+    if (hash(seed, 40 + s) > 0.7) lean = -lean * 0.8
+    tx += lean + (hash(seed, 60 + s) - 0.5) * 1.1
+    tz += (hash(seed, 80 + s) - 0.5) * 0.6
+    if (s >= steps - 4) top.push([tx, y + h, tz])
+  }
+  // Crooked branches: short chains that turn as they go, ending in sparse leaf clumps.
+  const branches = 4 + Math.floor(hash(seed, 5) * 2)
+  for (let b = 0; b < branches; b++) {
+    const [bx0, by0, bz0] = top[b % top.length]
+    let bx = bx0
+    let by = by0
+    let bz = bz0
+    const dir = b % 2 ? 1 : -1
+    for (let s = 0; s < 4; s++) {
+      const t = Math.max(1, 1.8 - s * 0.35)
+      bx += dir * (1.6 + hash(seed, 100 + b * 7 + s) * 1.6)
+      by += 0.6 + hash(seed, 120 + b * 7 + s) * 1.8
+      bz += (hash(seed, 140 + b * 7 + s) - 0.5) * 1.6
+      put(out, bx - t / 2, by, bz - t / 2, t + 1, t, t, spec.bark)
+    }
+    const lumps = 2 + Math.floor(hash(seed, 160 + b) * 2)
+    for (let k = 0; k < lumps; k++) {
+      const r = size * (0.08 + hash(seed, 180 + b * 5 + k) * 0.07)
+      const cx = bx + (hash(seed, 200 + b * 5 + k) - 0.5) * r * 2
+      const cy = by + (hash(seed, 220 + b * 5 + k) - 0.3) * r
+      put(out, cx - r, cy, bz - r * 0.8, r * 2, r * 1.2, r * 1.6, pick(leaves, hash(seed, 240 + b * 5 + k)), { roughness: 1 })
+    }
   }
 }
 
-function fence(out: Stamp[], x0: number, x1: number, z: number, seed: number): void {
+/** Coursed stone in a box, block units: courses of blocks in running bond, each a slightly different tone. */
+function masonry(out: Stamp[], x0: number, y0: number, z0: number, w: number, h: number, d: number, seed: number): void {
   const spec = RENDER.edges
-  for (let x = x0; x < x1; x += 5) {
-    const lean = (hash(x, seed) - 0.5) * 0.6
-    put(out, x + lean, 0, z, 1, 4.5 + hash(seed, x) * 0.8, 1, spec.wood)
+  const course = 3
+  for (let y = y0, row = 0; y < y0 + h; y += course, row++) {
+    const ch = Math.min(course, y0 + h - y)
+    let z = z0 - (row % 2 ? 2 : 0)
+    let n = 0
+    while (z < z0 + d) {
+      const len = 4 + hash(seed + row, n) * 3
+      const a = Math.max(z, z0)
+      const b = Math.min(z + len, z0 + d)
+      const inset = hash(n, seed + row * 3) * 0.3
+      put(out, x0 + inset, y, a, w - inset * 2, ch - 0.15, b - a - 0.15, pick(spec.stones, hash(row * 7 + n, seed)))
+      z += len
+      n += 1
+    }
   }
-  put(out, x0, 2.8, z + 0.2, x1 - x0, 0.6, 0.6, spec.woodLight)
-  put(out, x0, 1.4, z + 0.2, x1 - x0, 0.6, 0.6, spec.woodLight)
+}
+
+/**
+ * A town wall across one end of the street. The street runs out through an arched gate with a
+ * half-raised portcullis; a round tower with a slate cap stands behind, and a torch burns at the gate.
+ * `inner` is the x of the face that looks onto the street; `side` is -1 for the left end, 1 for the right.
+ */
+function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, seed: number): void {
+  const spec = RENDER.edges
+  const t = spec.wallThick
+  const x0 = side < 0 ? inner - t : inner
+  const g0 = spec.gateZ0
+  const g1 = spec.gateZ1
+  const mid = (g0 + g1) / 2
+  const half = (g1 - g0) / 2
+  const spring = spec.gateHeight * 0.62
+  const rise = spec.gateHeight - spring
+  // Solid wall either side of the gate.
+  masonry(out, x0, 0, spec.wallFrom, t, spec.wallHeight, g0 - spec.wallFrom, seed)
+  masonry(out, x0, 0, g1, t, spec.wallHeight, spec.wallTo - g1, seed + 1)
+  // Over the gate: columns that stop at the arch, so the opening is round-topped.
+  for (let z = g0; z < g1; z += 2) {
+    const u = (z + 1 - mid) / half
+    const open = spring + rise * Math.sqrt(Math.max(0, 1 - u * u))
+    masonry(out, x0, open, z, t, spec.wallHeight - open, 2, seed + 2 + z)
+  }
+  // Voussoirs: a ring of lighter stones around the arch, and a keystone.
+  for (let k = 0; k <= 12; k++) {
+    const a = (k / 12) * Math.PI
+    const z = mid - Math.cos(a) * (half + 1)
+    const y = spring + Math.sin(a) * (rise + 1)
+    put(out, x0 - 0.3, y - 1, z - 1.2, t + 0.6, 2.4, 2.4, spec.stones[2])
+  }
+  put(out, x0 - 0.5, spring + rise, mid - 1.6, t + 1, 3.6, 3.2, spec.stones[2])
+  // The way out: darkness beyond the gate, and a portcullis half raised.
+  put(out, side < 0 ? x0 - 0.5 : x0 + t, 0, g0, 0.5, spec.gateHeight, g1 - g0, spec.gateDark, { roughness: 1 })
+  const px = x0 + t / 2 - 0.4
+  for (let z = g0 + 1.5; z < g1 - 1; z += 3) put(out, px, spring * 0.55, z, 0.8, spring + rise, 0.8, spec.iron, { metalness: 0.4 })
+  for (let y = spring * 0.55; y < spec.gateHeight; y += 4) put(out, px, y, g0, 0.8, 0.8, g1 - g0, spec.iron, { metalness: 0.4 })
+  for (let z = g0 + 1.5; z < g1 - 1; z += 3) put(out, px + 0.1, spring * 0.55 - 1.2, z + 0.1, 0.6, 1.2, 0.6, spec.iron)
+  // Battlements along the top, and a walkway lip on the inner face.
+  for (let z = spec.wallFrom; z < spec.wallTo - 2; z += 6) masonry(out, x0, spec.wallHeight, z, t, 4, 3.5, seed + 400 + z)
+  put(out, side < 0 ? inner - 0.2 : inner - 0.8, spec.wallHeight - 1, spec.wallFrom, 1, 1, spec.wallTo - spec.wallFrom, spec.stones[3])
+  // Round tower behind the street, with arrow slits and a steep slate cap.
+  const cx = x0 + t / 2
+  const r = spec.towerRadius
+  const towerH = spec.wallHeight + 22
+  for (let dz = -r; dz < r; dz += 2) {
+    const hw = Math.sqrt(Math.max(0, r * r - (dz + 1) * (dz + 1)))
+    masonry(out, cx - hw, 0, spec.towerZ + dz, hw * 2, towerH, 2, seed + 600 + dz)
+  }
+  for (let y = 14; y < towerH - 6; y += 16) put(out, cx - 0.6 + side * -r * 0.7, y, spec.towerZ + r * 0.7, 1.2, 4.5, 1, spec.gateDark)
+  for (let k = 0; k < 9; k++) {
+    const cr = (r + 1.5) * (1 - k / 9)
+    const tone = spec.slate[k % spec.slate.length]
+    put(out, cx - cr, towerH + k * 3, spec.towerZ - cr, cr * 2, 3, cr * 2, tone, { roughness: 0.7 })
+  }
+  put(out, cx - 0.3, towerH + 27, spec.towerZ - 0.3, 0.6, 5, 0.6, spec.iron)
+  // A torch in an iron bracket on the street side of the gate. The flame itself is animated (flames.ts).
+  for (const [fx, z] of torchBrackets(inner, side)) {
+    put(out, fx, spring - 2, z, 1.2, 1, 1.2, spec.iron)
+    put(out, fx + 0.2, spring - 1, z + 0.2, 0.8, 2.4, 0.8, spec.wood)
+    put(out, fx + 0.2, spring + 1.3, z + 0.2, 0.8, 0.3, 0.8, spec.flame, { emissive: spec.flame, intensity: night ? 1.6 : 0.6 })
+  }
+}
+
+/** Where the gate torches sit, block units: [x, z] of each bracket. */
+function torchBrackets(inner: number, side: -1 | 1): [number, number][] {
+  const spec = RENDER.edges
+  const fx = side < 0 ? inner + 0.2 : inner - 1.4
+  return [[fx, spec.gateZ0 - 3], [fx, spec.gateZ1 + 2]]
+}
+
+/** The gate torches' flames, world units. */
+export function torchFlames(): FlameSpot[] {
+  const spec = RENDER.edges
+  const spring = spec.gateHeight * 0.62
+  const { left, right } = streetBounds()
+  const out: FlameSpot[] = []
+  for (const [inner, side] of [[left / U, -1], [right / U, 1]] as const) {
+    for (const [fx, z] of torchBrackets(inner, side)) out.push({ x: (fx + 0.6) * U, y: (spring + 1.5) * U, z: (z + 0.6) * U, size: RENDER.flames.torchSize })
+  }
+  return out
 }
 
 function barrel(out: Stamp[], x: number, z: number): void {
@@ -93,80 +206,48 @@ function barrel(out: Stamp[], x: number, z: number): void {
   put(out, x + 0.4, 4, z + 0.4, 2.2, 0.3, 2.2, spec.woodLight)
 }
 
-function signpost(out: Stamp[], x: number, z: number): void {
+/** Old flagstones with earth in the joints, over a box in block units. Skips the canal. */
+function flagstones(out: Stamp[], x0: number, x1: number, z0: number, z1: number, step: number): void {
   const spec = RENDER.edges
-  put(out, x, 0, z, 1, 9, 1, spec.wood)
-  put(out, x - 2, 7, z - 0.2, 5, 1.4, 0.6, spec.woodLight)
-  put(out, x - 0.5, 5, z - 0.2, 4, 1.2, 0.6, spec.woodLight)
+  for (const [a, b] of besideCanal(x0 * U, x1 * U)) {
+    const bx0 = a / U
+    const bx1 = b / U
+    put(out, bx0, 0, z0, bx1 - bx0, 0.35, z1 - z0, spec.earth, { roughness: 1 })
+    for (let z = z0; z < z1; z += step) {
+      for (let x = bx0; x < bx1; x += step) {
+        const h = hash(Math.round(x), Math.round(z))
+        const w = Math.min(step - 0.5 - h * 0.8, bx1 - x)
+        put(out, x + h * 0.3, 0, z + h * 0.2, w, 0.5 + h * 0.15, step - 0.5 - (1 - h) * 0.6, pick(spec.flags, hash(z, x)), { roughness: 1 })
+      }
+    }
+  }
 }
 
 /**
- * The two ends of the street, and the gardens behind it. The cobbles stop, a dirt track carries on into grass,
- * and walls, fences, trees, and bushes fill the edge so the street does not just end in a slab.
+ * The street ends and the ground off the street. No grass: the street is a stronghold. A town wall with
+ * a gate closes each end, old flagstones fill the yards, and gnarled trees break through the cobbles.
  */
-export function edgeStamps(season: SeasonId, snowy: boolean): Stamp[] {
+export function edgeStamps(season: SeasonId, snowy: boolean, night = false): Stamp[] {
   const out: Stamp[] = []
   const spec = RENDER.edges
   const leaves = leafTones(season, snowy)
-  const grass = snowy || season === 'winter' ? spec.grassWinter : season === 'autumn' ? spec.grassAutumn : spec.grass
   const { left, right } = streetBounds()
   const lb = left / U
   const rb = right / U
   const far = spec.reach / U
-  // Grass everywhere off the street, and behind the buildings.
-  put(out, lb - far, 0, -90, far, 0.4, 200, grass, { roughness: 1 })
-  put(out, rb, 0, -90, far, 0.4, 200, grass, { roughness: 1 })
-  put(out, lb, 0, -90, rb - lb, 0.4, 90, grass, { roughness: 1 })
-  // A dirt track that keeps going where the cobbles stop, with ragged edges.
-  const track = [spec.trackZ0, spec.trackZ1]
-  for (const [x0, x1] of [[lb - far, lb + 2], [rb - 2, rb + far]]) {
-    put(out, x0, 0, track[0], x1 - x0, 0.45, track[1] - track[0], spec.dirtDark, { roughness: 1 })
-    // Packed earth in uneven patches, with wheel ruts, pebbles, and grass creeping in at the edges.
-    for (let z = track[0]; z < track[1]; z += 3) {
-      for (let x = x0; x < x1; x += 3) {
-        const a = hash(x * 1.3, z)
-        const edge = Math.min(z - track[0], track[1] - z) / 6
-        if (a > edge + 0.35) {
-          put(out, x, 0, z, 3, 0.55, 3, spec.grassTufts[Math.floor(a * 7) % spec.grassTufts.length], { roughness: 1 })
-          continue
-        }
-        const tone = spec.dirts[Math.floor(hash(z, x) * spec.dirts.length) % spec.dirts.length]
-        put(out, x + (a - 0.5) * 0.6, 0, z, 3, 0.5 + a * 0.12, 3, tone, { roughness: 1 })
-        if (a < 0.06) put(out, x + 1, 0.6, z + 1, 1, 0.5, 1, spec.stones[0])
-      }
-    }
-    for (const rut of spec.ruts) put(out, x0, 0, rut, x1 - x0, 0.52, 1.2, spec.dirtDark, { roughness: 1 })
-  }
-  // Tufts and pebbles on the grass verges so they are not flat sheets.
-  for (let k = 0; k < spec.tufts; k++) {
-    const side = k % 2 ? lb - hash(k, 1) * far : rb + hash(k, 1) * far
-    const z = hash(k, 2) > 0.3 ? spec.trackZ1 + hash(k, 3) * 50 : spec.wallZ - 4 - hash(k, 3) * 6
-    const bloom = hash(k, 6) > 0.85
-    const color = bloom ? spec.flowers[k % spec.flowers.length] : spec.grassTufts[k % spec.grassTufts.length]
-    put(out, side, 0.4, z, bloom ? 1 : 1.5 + hash(k, 4) * 2, bloom ? 1 : 0.5 + hash(k, 5) * 1.4, bloom ? 1 : 1.5 + hash(k, 7), color, { roughness: 1 })
-  }
-  // Left end: the lane out of town. Wall, trees, a fence, a cart's worth of barrels.
-  stoneWall(out, lb - far, lb - 6, spec.wallZ, 11, true)
-  fence(out, lb - far, lb - 4, spec.fenceZ, 12)
-  for (let k = 0; k < spec.trees; k++) {
-    const x = lb - 8 - k * (far / spec.trees) - hash(k, 13) * 6
-    voxTree(out, x, -8 - hash(k, 14) * 30, spec.treeSize * (0.8 + hash(k, 15) * 0.5), 200 + k, leaves)
-  }
-  for (let k = 0; k < 6; k++) bush(out, lb - 4 - k * 9 - hash(k, 16) * 4, spec.wallZ - 3 + hash(k, 17) * 2, 5 + hash(k, 18) * 3, 300 + k, leaves, k % 2 === 0)
-  barrel(out, lb - 4, spec.wallZ - 6)
-  barrel(out, lb - 8, spec.wallZ - 5)
-  // Right end: past the gate the road leaves for the wilds.
-  stoneWall(out, rb + 4, rb + far, spec.wallZ, 21, true)
-  fence(out, rb + 6, rb + far, spec.fenceZ, 22)
-  signpost(out, rb + 3, spec.trackZ0 - 4)
-  for (let k = 0; k < spec.trees; k++) {
-    const x = rb + 8 + k * (far / spec.trees) + hash(k, 23) * 6
-    voxTree(out, x, -8 - hash(k, 24) * 30, spec.treeSize * (0.8 + hash(k, 25) * 0.5), 400 + k, leaves)
-  }
-  for (let k = 0; k < 6; k++) bush(out, rb + 4 + k * 9 + hash(k, 26) * 4, spec.wallZ - 3 + hash(k, 27) * 2, 5 + hash(k, 28) * 3, 500 + k, leaves, k % 2 === 1)
-  // Back yards: a hedge behind each plot, seen through the gaps.
-  for (let i = 0; i < PLOTS.length; i++) {
-    bush(out, PLOTS[i].x / U + 6, -4, 6, 700 + i, leaves, false)
-  }
+  // Beyond the walls: packed earth and old paving, mostly out of sight.
+  put(out, lb - far, 0, -90, far, 0.35, 220, spec.earth, { roughness: 1 })
+  put(out, rb, 0, -90, far, 0.35, 220, spec.earth, { roughness: 1 })
+  // The yards behind the street.
+  flagstones(out, lb, rb, -40, 12, 6)
+  townWall(out, lb, -1, night, 11)
+  townWall(out, rb, 1, night, 21)
+  // Gnarled trees in the cracked cobbles inside each gate, and one on the mill quay.
+  gnarledTree(out, lb + 3, 6, spec.treeSize, 201, leaves)
+  gnarledTree(out, rb - 3, 6, spec.treeSize * 0.9, 202, leaves)
+  gnarledTree(out, (CANAL.gapEnd - 0.55) / U, 1.15 / U, spec.treeSize * 0.8, 203, leaves)
+  barrel(out, lb + 1, 44)
+  barrel(out, lb + 1.5, 48)
+  barrel(out, rb - 4, 46)
   return out
 }

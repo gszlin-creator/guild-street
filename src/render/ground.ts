@@ -1,41 +1,36 @@
-import type { SeasonId } from '../data/weather'
 import { put, type Stamp } from './blocks'
 import { PLOTS, STREET_END } from './buildings'
 import { U } from './blocks'
 import { hash } from './hash'
 import { RENDER } from './config'
+import type { FlameSpot } from './flames'
 import { streetBounds } from './edges'
-import { channelRows } from './water'
+import { besideCanal, overCanal } from './canal'
 
 /** Slab, curb, gutter, and cobbles. Block units, same as the procedural buildings. */
-export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): Stamp[] {
+export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
   const stamps: Stamp[] = []
-  const gate = PLOTS.find((plot) => plot.id === 'gate')
   const cols = Math.ceil(STREET_END / U) + 8
   const tone = RENDER.ground
-  put(stamps, -120, -0.9, -80, cols + 280, 0.9, 520, tone.slab, { roughness: tone.slabRough, metalness: 0 })
-  put(stamps, -20, 0, 108, cols + 40, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
-  put(stamps, -20, 0.04, 104, cols + 40, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
+  // The slab, curb and gutter stop at the canal's banks (canal.ts).
+  for (const [a, b] of besideCanal(-120 * U, (cols + 160) * U)) {
+    put(stamps, a / U, -0.9, -80, (b - a) / U, 0.9, 520, tone.slab, { roughness: tone.slabRough, metalness: 0 })
+    put(stamps, Math.max(a / U, -20), 0, 108, (b - a) / U, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
+    put(stamps, Math.max(a / U, -20), 0.04, 104, (b - a) / U, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
+  }
   // Irregular setts: running bond, each stone a little different in size, height, and tone.
   const c = tone.cobble
   const bounds = streetBounds()
-  const ragged = RENDER.edges.ragged
-  const [wz0, wz1] = channelRows()
   let row = 0
   for (let z = 12; z < 108; z += c.rowStep, row++) {
-    // Leave a gap for the runnel (water.ts).
-    if (z + c.rowStep > wz0 - 1.2 && z < wz1 + 1.2) continue
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
     for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U
-      if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) {
-        put(stamps, x, 0, z, c.colStep, 0.5, c.rowStep, hash(x, z) > 0.5 ? RENDER.edges.dirt : RENDER.edges.dirtDark, { roughness: 1 })
-        continue
-      }
+      if (overCanal(worldX) || overCanal(worldX + c.colStep * U)) continue
       const a = hash(Math.round(x * 3), row)
       const b = hash(row, Math.round(x * 5))
-      // Ragged ends: the last stones thin out instead of stopping on a straight line.
-      if (worldX < bounds.left + b * ragged || worldX > bounds.right - b * ragged) continue
+      // The setts run right up to the town walls at each end.
+      if (worldX < bounds.left || worldX + c.colStep * U > bounds.right) continue
       const w = c.colStep - c.gap - a * c.sizeJitter
       const d = c.rowStep - c.gap - b * c.sizeJitter * 0.6
       const h = c.height + (a - 0.5) * c.heightJitter
@@ -46,11 +41,6 @@ export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): St
         metalness: wet ? tone.wetMetal : tone.cobbleMetal,
       })
     }
-  }
-  const tuft = season === 'autumn' ? tone.tuftAutumn : season === 'spring' ? tone.tuftSpring : season === 'summer' ? tone.tuftSummer : tone.tuftWinter
-  for (let i = 0; i < 6; i++) {
-    const x = Math.floor(hash(i, 3) * cols)
-    put(stamps, x, 1, 12, 1, 1, 1, tuft, { roughness: 1 })
   }
   return stamps
 }
@@ -65,10 +55,11 @@ export interface StreetLamp {
 }
 
 /** Iron lamp posts in the gaps between plots. They are what lights the street at night. */
-export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLamp[] } {
+export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLamp[]; flames: FlameSpot[] } {
   const spec = RENDER.streetLamp
   const stamps: Stamp[] = []
   const lamps: StreetLamp[] = []
+  const flames: FlameSpot[] = []
   const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.x + plot.w + spec.gapPad)]
   for (const x of spots) {
     const bx = x / U
@@ -76,9 +67,12 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
     put(stamps, bx - 0.4, 0, bz - 0.4, 0.8, spec.height, 0.8, spec.iron)
     put(stamps, bx - 0.9, 0, bz - 0.9, 1.8, 1, 1.8, spec.iron)
     put(stamps, bx - 0.8, spec.height, bz - 0.8, 1.6, 0.4, 1.6, spec.iron)
-    put(stamps, bx - 0.6, spec.height + 0.4, bz - 0.6, 1.2, 1.4, 1.2, spec.glass, night ? { emissive: spec.glow, intensity: spec.glowStrength } : {})
+    // An open cage round a candle: the flame inside is animated (flames.ts).
+    for (const [cx, cz] of [[-0.6, -0.6], [0.4, -0.6], [-0.6, 0.4], [0.4, 0.4]]) put(stamps, bx + cx, spec.height + 0.4, bz + cz, 0.2, 1.4, 0.2, spec.iron)
+    put(stamps, bx - 0.25, spec.height + 0.4, bz - 0.25, 0.5, 0.35, 0.5, spec.glass, night ? { emissive: spec.glow, intensity: spec.glowStrength * 0.4 } : {})
     put(stamps, bx - 0.9, spec.height + 1.8, bz - 0.9, 1.8, 0.5, 1.8, spec.iron)
+    flames.push({ x, y: (spec.height + 0.75) * U, z: spec.z, size: RENDER.flames.lampSize })
     lamps.push({ x, y: (spec.height + 1.1) * U, z: spec.z, color: spec.light, intensity: spec.intensity, distance: spec.distance })
   }
-  return { stamps, lamps }
+  return { stamps, lamps, flames }
 }
