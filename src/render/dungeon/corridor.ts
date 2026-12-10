@@ -1,6 +1,7 @@
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { put, stampGroup, type Stamp } from '../blocks'
 import { DUNGEON_LOOK as L } from './look'
+import { tileMeshes } from './sculptEnv'
 
 /** A small hash so a tile looks the same every time it is built. */
 function h(a: number, b: number, c = 0): number {
@@ -140,7 +141,6 @@ export function themeForFloor(floor: number): ThemeId {
   if (floor >= 6) return 'understreet'
   return 'cellar'
 }
-const DARK = 0x1c1a18
 const TIMBER = 0x3a281a
 const IRON = 0x2c2e30
 
@@ -156,47 +156,18 @@ export function corridorPeriod(theme: CorridorTheme = THEMES.cellar): CorridorTi
   const P = L.period
   const wz = L.wallZ
   const [w0] = L.waterZ
-  // Flagstones on the walkway.
-  const f = theme.flag
-  for (let x = 0; x < P; x += f) {
-    for (let z = wz; z < w0 - 0.01; z += f) {
-      const r = h(Math.round(x * 4), Math.round(z * 4), 1)
-      const dip = r > 0.85 ? -0.03 : 0
-      put(out, x + 0.02, -0.2 + dip, z + 0.02, f - 0.04, 0.2, Math.min(f - 0.04, w0 - z - 0.02), pickTone(theme.floor, r))
-    }
-  }
+  // Floor, back wall and pillars are sculpted meshes (sculptEnv.ts); the rest of the tile is stamps.
   // Curb along the water, then the near lip.
   put(out, 0, -0.12, w0, P, 0.14, 0.16, 0x3c3e38)
   put(out, 0, -0.45, w0 + 0.16, P, 0.12, L.waterZ[1] - w0 - 0.16, 0x1c2a2a)
   put(out, 0, -0.32, L.waterZ[1], P, 0.16, 0.3, 0x34362f)
 
-  // Back wall: running-bond bricks, mossy at the foot.
-  const [bw, bh] = theme.block
-  for (let row = 0; row < Math.ceil(3 / bh); row++) {
-    const y = row * bh
-    const shift = row % 2 ? bw / 2 : 0
-    for (let x = -shift; x < P; x += bw) {
-      const x0 = Math.max(0, x)
-      const x1 = Math.min(P, x + bw)
-      const r = h(Math.round((x + 1) * 4), row, 2)
-      const tone = y < 0.5 && r > 0.45 ? pickTone(MOSS, r) : pickTone(theme.wall, r)
-      put(out, x0 + 0.02, y + 0.02, wz - 0.2 + (r > 0.9 ? 0.03 : 0), x1 - x0 - 0.04, bh - 0.04, 0.2, tone)
-    }
-  }
-  // Mortar behind the bricks.
-  put(out, 0, 0, wz - 0.24, P, 3, 0.06, theme.mortar)
-
   // Pillars, each with an arch recess in the bay beside it.
   for (const px of [0, P / 2]) {
-    put(out, px - 0.3, 0, wz - 0.05, 0.6, 3, 0.45, theme.pillar)
-    put(out, px - 0.36, 0, wz - 0.05, 0.72, 0.3, 0.52, 0x4a423a)
-    put(out, px - 0.36, 2.35, wz - 0.05, 0.72, 0.2, 0.52, 0x4a423a)
     const bay = px + P / 4
     // Recess: a dark doorway with a stepped arch.
-    put(out, bay - 0.8, 0, wz - 0.15, 1.6, 1.5, 0.1, DARK)
     for (let i = 0; i < 4; i++) {
       const w = 1.6 - i * 0.4
-      put(out, bay - w / 2, 1.5 + i * 0.15, wz - 0.15, w, 0.15, 0.1, DARK)
       put(out, bay - w / 2 - 0.12, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, theme.trim)
       put(out, bay + w / 2 - 0.02, 1.5 + i * 0.15, wz - 0.02, 0.14, 0.17, 0.12, theme.trim)
     }
@@ -207,11 +178,7 @@ export function corridorPeriod(theme: CorridorTheme = THEMES.cellar): CorridorTi
       for (let i = 0; i < 6; i++) put(out, bay - 0.65 + i * 0.26, 0, wz - 0.06, 0.06, 1.5, 0.06, IRON)
       put(out, bay - 0.75, 0.7, wz - 0.06, 1.5, 0.06, 0.06, IRON)
     } else {
-      // Barrels and a crate stacked in the recess.
-      barrel(out, bay - 0.45, wz + 0.1)
-      barrel(out, bay + 0.25, wz + 0.05)
-      put(out, bay - 0.15, 0.62, wz + 0.05, 0.5, 0.42, 0.45, 0x7a5434)
-      put(out, bay - 0.15, 0.62, wz + 0.5, 0.5, 0.06, 0.02, 0x9a7048)
+      // Barrels and a crate in the recess are sculpted props (sculptEnv.ts).
     }
   }
   // Ceiling beams with hanging chains.
@@ -281,14 +248,21 @@ const GLASS = [0xffb040, 0xff6a80, 0x60c0b0, 0xffd070, 0xc070e0]
 /** A stained-glass window in the arch, candles on the sill, and a broken pew or the great bell in front. */
 function chapelBay(out: Stamp[], theme: CorridorTheme, bay: number, first: boolean): void {
   const wz = L.wallZ
-  // Glass panes in lead, glowing.
-  for (let gx = 0; gx < 6; gx++) {
-    for (let gy = 0; gy < 7; gy++) {
-      const x = bay - 0.6 + gx * 0.2
-      const y = 0.55 + gy * 0.2
-      const r = h(gx + (first ? 0 : 11), gy, 7)
+  // Glass panes in lead, glowing: a finer grid with an arched head.
+  const cols = 10
+  const rows = 13
+  const paneW = 1.24 / cols
+  const paneH = 1.44 / rows
+  for (let gx = 0; gx < cols; gx++) {
+    for (let gy = 0; gy < rows; gy++) {
+      const x = bay - 0.62 + gx * paneW
+      const y = 0.53 + gy * paneH
+      // Round the top of the window.
+      const cx = (gx + 0.5) / cols - 0.5
+      if (gy > rows - 5 && Math.abs(cx) > 0.5 - (gy - (rows - 5)) * 0.07 - 0.02) continue
+      const r = h(Math.floor(gx / 2) + (first ? 0 : 11), Math.floor(gy / 2), 7)
       const color = pickTone(GLASS, r)
-      put(out, x + 0.02, y + 0.02, wz - 0.12, 0.16, 0.16, 0.03, color, { emissive: color, intensity: 0.9 })
+      put(out, x + 0.012, y + 0.012, wz - 0.12, paneW - 0.024, paneH - 0.024, 0.03, color, { emissive: color, intensity: 0.9 })
     }
   }
   put(out, bay - 0.62, 0.53, wz - 0.13, 1.24, 1.44, 0.02, 0x14100c)
@@ -298,33 +272,13 @@ function chapelBay(out: Stamp[], theme: CorridorTheme, bay: number, first: boole
     put(out, bay + dx + 0.005, 0.45 + hgt, wz + 0.025, 0.05, 0.06, 0.05, 0xffc060, { emissive: 0xffb040, intensity: 2.2 })
   }
   put(out, bay - 0.7, 0.4, wz - 0.06, 1.4, 0.06, 0.2, theme.trim)
-  if (theme.id === 'apse' && !first) {
-    // The great cracked bell, fallen and half sunk, with its rope.
-    for (let i = 0; i < 9; i++) {
-      const w = 1.5 - i * 0.1
-      put(out, bay - w / 2, i * 0.13, wz + 0.25, w, 0.13, 0.9, i % 3 === 0 ? 0x5a8a78 : 0xa07a38)
-    }
-    put(out, bay - 0.04, 0.1, wz + 1.14, 0.06, 0.9, 0.02, 0x14100c)
-    put(out, bay + 0.25, 1.2, wz + 0.6, 0.05, 1.8, 0.05, 0x9a7a50)
-  } else {
-    // A broken pew, one end sunk.
-    put(out, bay - 0.7, 0.1, wz + 0.45, 1.3, 0.08, 0.35, 0x6e462c)
-    put(out, bay - 0.7, 0.18, wz + 0.45, 1.3, 0.5, 0.06, 0x5a3820)
-    put(out, bay - 0.72, 0, wz + 0.42, 0.08, 0.7, 0.42, 0x50301c)
-    put(out, bay + 0.55, -0.05, wz + 0.5, 0.3, 0.06, 0.3, 0x6e462c)
-  }
+  // The broken pew or the great bell in front are sculpted props (sculptEnv.ts).
   // Barnacles and kelp on the next pillar.
   const px = bay + L.period / 4
   for (let i = 0; i < 4; i++) {
     put(out, px - 0.32, 0.1 + i * 0.35 + h(i, 3) * 0.1, wz + 0.3, 0.06, 0.06, 0.06, 0xd2c8aa)
     put(out, px + 0.22, 0.05, wz + 0.42, 0.06, 0.4 + h(i, 5) * 0.5, 0.05, 0x3a6a4a)
   }
-}
-
-function barrel(out: Stamp[], x: number, z: number): void {
-  put(out, x, 0, z, 0.5, 0.6, 0.45, 0x6a4628)
-  put(out, x - 0.03, 0.08, z - 0.03, 0.56, 0.06, 0.51, 0x3a3a3a)
-  put(out, x - 0.03, 0.46, z - 0.03, 0.56, 0.06, 0.51, 0x3a3a3a)
 }
 
 const WATER_VERT = /* glsl */ `
@@ -375,6 +329,7 @@ export function buildCorridor(theme: CorridorTheme = THEMES.cellar): Corridor {
   const torchX: number[] = []
   for (let i = -L.reach; i <= L.reach; i++) {
     const piece = stampGroup(tile.stamps, 1)
+    for (const m of tileMeshes(theme)) piece.add(m)
     piece.position.x = i * L.period
     group.add(piece)
     for (const t of tile.torches) torchX.push(i * L.period + t.x)

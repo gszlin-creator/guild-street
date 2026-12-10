@@ -12,6 +12,7 @@ import {
 } from 'three'
 import { rigSizes, segment, type RigFigure } from './rig'
 import type { SpeciesId } from '../data/species'
+import type { PoseKind } from './figures'
 
 /**
  * Keyframed motion for the jointed heroes, in the spirit of hand-animated pixel sprites:
@@ -372,6 +373,13 @@ export class Trailer {
 
 // --- Weapon smear -------------------------------------------------------------------------------
 
+/**
+ * Held kit that knows its own blade (the sculpted species): the line from grip to tip in the
+ * `kit-` pivot's frame. bladeLine uses it instead of guessing from the farthest vertex, which
+ * would pick the butt of a spear held high on the shaft.
+ */
+export const heldLines = new WeakMap<Object3D, { base: Vector3; tip: Vector3 }>()
+
 /** The far tip and the grip end of the kit held at a joint (its `kit-` pivot), in that joint's frame. Null until the kit loads. */
 export function bladeLine(joint: Object3D): { base: Vector3; tip: Vector3 } | null {
   const point = new Vector3()
@@ -379,6 +387,11 @@ export function bladeLine(joint: Object3D): { base: Vector3; tip: Vector3 } | nu
   let best = 0
   const kit = joint.children.find((child) => child.name.startsWith('kit-'))
   if (!kit) return null
+  const line = heldLines.get(kit)
+  if (line) {
+    kit.updateMatrix()
+    return { base: line.base.clone().applyMatrix4(kit.matrix), tip: line.tip.clone().applyMatrix4(kit.matrix) }
+  }
   joint.updateWorldMatrix(true, true)
   const inv = joint.matrixWorld.clone().invert()
   kit.traverse((node) => {
@@ -488,4 +501,42 @@ export function strikeTime(t: number): { t: number; frozen: boolean } {
   if (u < 0.4) return { t: (u / 0.4) * hit, frozen: false }
   if (u < 0.52) return { t: hit, frozen: true }
   return { t: hit + ((u - 0.52) / 0.48) * (1 - hit), frozen: false }
+}
+
+// --- Short actions over the walk (the old arm-angle poses) ------------------------------------
+
+function ease(t: number): number {
+  return t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
+}
+
+/** Arm angles (radians about x; negative is forward and up) for each pose at time t. */
+export function poseAngles(kind: PoseKind, t: number): { armR: number; armL: number; lean: number; lift: number; twist: number } {
+  const u = Math.min(1, Math.max(0, t))
+  if (kind === 'attack') {
+    // Wind up overhead, a fast chop, then settle back.
+    if (u < 0.4) {
+      const k = ease(u / 0.4)
+      return { armR: -2.7 * k, armL: -0.4 * k, lean: -0.12 * k, lift: 0, twist: 0.25 * k }
+    }
+    if (u < 0.55) {
+      const k = ease((u - 0.4) / 0.15)
+      return { armR: -2.7 + 2.2 * k, armL: -0.4 + 0.2 * k, lean: -0.12 + 0.34 * k, lift: 0, twist: 0.25 - 0.45 * k }
+    }
+    const k = ease((u - 0.55) / 0.45)
+    return { armR: -0.5 * (1 - k), armL: -0.2 * (1 - k), lean: 0.22 * (1 - k), lift: 0, twist: -0.2 * (1 - k) }
+  }
+  if (kind === 'hit') {
+    const k = Math.sin(u * Math.PI)
+    return { armR: 0.5 * k, armL: 0.5 * k, lean: -0.35 * k, lift: 0, twist: Math.sin(u * Math.PI * 3) * 0.12 * k }
+  }
+  if (kind === 'block') {
+    const k = Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5)
+    return { armR: -0.3 * k, armL: -1.45 * k, lean: 0.08 * k, lift: 0, twist: -0.2 * k }
+  }
+  if (kind === 'cheer') {
+    const wave = Math.sin(u * Math.PI * 4)
+    const k = Math.sin(u * Math.PI)
+    return { armR: (-2.6 + wave * 0.3) * k, armL: (-2.6 - wave * 0.3) * k, lean: -0.05 * k, lift: Math.abs(Math.sin(u * Math.PI * 2)) * 0.12, twist: 0 }
+  }
+  return { armR: 0, armL: 0, lean: 0, lift: 0, twist: 0 }
 }

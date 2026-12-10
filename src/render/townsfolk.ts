@@ -13,25 +13,31 @@ export interface Town {
 
 const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi', 'goblin', 'stonebound'] as const
 
-export function createTownsfolk(): { towns: Town[]; roots: Group[] } {
-  const towns: Town[] = []
-  const roots: Group[] = []
+/** One villager of the six; built on demand so a heavy sculpted body never stalls the first frame. */
+function makeTown(index: number): Town {
   const spec = RENDER.town
-  SPECIES.forEach((kind, index) => {
-    const figure = makeFigure({ species: kind, seed: index + 2, weapon: null, armour: null, classId: 'scout', town: true })
-    roots.push(figure.root)
-    towns.push({
-      figure,
-      x: spec.origin + index * spec.spacing,
-      z: spec.z + (index % 2) * spec.zStep,
-      dir: index % 2 === 0 ? 1 : -1,
-      phase: index,
-    })
-  })
-  return { towns, roots }
+  const kind = SPECIES[index]
+  const figure = makeFigure({ species: kind, seed: index + 2, weapon: null, armour: null, classId: 'scout', town: true })
+  return {
+    figure,
+    x: spec.origin + index * spec.spacing,
+    z: spec.z + (index % 2) * spec.zStep,
+    dir: index % 2 === 0 ? 1 : -1,
+    phase: index,
+  }
 }
 
-export function stepTownsfolk(towns: Town[], dt: number): void {
+/** Townsfolk start empty and join one per frame in stepTownsfolk (sculpted bodies cost ~0.1-0.8 s each). */
+export function createTownsfolk(): Town[] {
+  return []
+}
+
+export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
+  if (towns.length < SPECIES.length) {
+    const town = makeTown(towns.length)
+    towns.push(town)
+    parent.add(town.figure.root)
+  }
   const spec = RENDER.town
   const limit = STREET_END - spec.endPad
   for (const town of towns) {

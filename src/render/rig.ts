@@ -35,6 +35,8 @@ export interface Look {
   leg: number
   /** Forward lean of the waist when standing, radians. Goblins hunch. */
   hunch: number
+  /** Rest height of the pelvis joint, for rigs that are not built from RENDER.rig (the sculpted species). */
+  hipY?: number
 }
 
 export interface RigFigure {
@@ -698,7 +700,7 @@ function joint(name: string, parent: Group, x: number, y: number, z: number, out
 export function rigSizes(look: Look): { hip: number; shoulder: number; neck: number; brow: number; trunkDepth: number } {
   const legs = (RENDER.rig.thigh + RENDER.rig.shin + RENDER.rig.foot) * look.leg
   const trunk = RENDER.rig.trunk * look.trunk
-  return { hip: legs + 0.02, shoulder: legs + 0.02 + trunk * 0.88, neck: legs + 0.02 + trunk, brow: look.head[1] * 0.62, trunkDepth: 0.2 * look.trunk }
+  return { hip: look.hipY ?? legs + 0.02, shoulder: legs + 0.02 + trunk * 0.88, neck: legs + 0.02 + trunk, brow: look.head[1] * 0.62, trunkDepth: 0.2 * look.trunk }
 }
 
 export function buildRig(species: SpeciesId, look: Look): RigFigure {
