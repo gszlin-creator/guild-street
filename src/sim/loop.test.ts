@@ -119,7 +119,7 @@ describe('risk', () => {
     const hero = state.heroes[0]
     sendParty(state, [hero.id], false)
     let guard = 0
-    while (state.parties[0] && state.parties[0].flare?.kind !== 'extraction' && guard++ < 400) {
+    while (state.parties[0] && state.parties[0].flare?.kind !== 'extraction' && guard++ < 2000) {
       advance(state, 1000, { offline: false })
     }
     const party = state.parties[0]

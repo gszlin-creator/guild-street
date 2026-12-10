@@ -17,16 +17,16 @@ export const TIME = {
 }
 
 export const RUN = {
-  floorMs: 150_000,
-  bossFloorMs: 200_000,
-  understreetMs: 180_000,
+  floorMs: 300_000,
+  bossFloorMs: 400_000,
+  understreetMs: 360_000,
   marchMs: 20_000,
   returnMs: 25_000,
   flareMs: 50_000,
   courierFastMs: 8_000,
   courierSlowMs: 70_000,
   upgradeMs: 45_000,
-  restMs: 90_000,
+  restMs: 200_000,
   recruitMs: 12 * 60 * 1000,
   foodEveryMs: 90_000,
   runnerCost: 12,
@@ -54,7 +54,7 @@ export function floorXp(floor: number, cleared: boolean): number {
 }
 
 export function xpToNext(level: number): number {
-  return 70 + (level - 1) * 48
+  return Math.round(80 * Math.pow(1.45, level - 1))
 }
 
 export function guildXpNeed(level: number): number {
@@ -182,7 +182,7 @@ export const TRAITS = {
   slots: 2,
   thirdSlotLevel: 6,
   /** Game days between two virtues (flaws ignore this). Paced by time, not floors, so faster delving does not fill slots faster. */
-  quirkGapDays: 3,
+  quirkGapDays: 7,
   /** Shrine tending: gold by shrine level (level 1 leaves a scar, level 2 heals fully), and the rest it costs. */
   tendGold: [0, 30, 60],
   tendRestMs: 30 * 60 * 1000,
