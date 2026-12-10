@@ -196,3 +196,7 @@ Branch `agent/claude-town-life`.
 - Depth fade (`post.ts`): the scene target now has a depth texture. Past the thing at the focus point, the image softens into the half-size copy (`fadeStart`..`fadeMid`, still readable), then the blurred one with haze (`fadeEnd`). The haze colour follows the fog/horizon. Tilt-shift now only blurs below the focus line. Numbers in `RENDER.post`.
 
 Next: funkier, less generic buildings; moving water in the street gutter.
+
+### 2026-12-10 (recap for long absences)
+
+- The away recap folds Keep-delving runs: "27 parties came home. The last two:" instead of 27 lines, one line for how often parties went back down, and a line when bounties are ready to claim.
