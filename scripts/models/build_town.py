@@ -46,6 +46,7 @@ FOOT = {  # blocks, from src/render/buildings.ts
     "market": (18, 12),
     "shrine": (16, 12),
     "gate": (18, 16),
+    "mill": (16, 16),  # scenery beside the canal for now; see src/render/canal.ts
 }
 LEVELS = {"guild": 3, "tavern": 3, "alchemist": 3, "forge": 3, "market": 3, "shrine": 2, "gate": 1}
 
@@ -205,6 +206,8 @@ class Town(bv.Grid):
             self.fill(x - 1 + i, y - 1, z + 6 + i, x + w + 1 - i, y + 4, z + 7 + i, 30 if i % 2 else 29)
 
     def ivy(self, x, z0, z1):
+        # No greenery on the stronghold street (George, 2026-12-10): ivy is left out.
+        return
         f = self.F + 1
         for z in range(z0, z1):
             for dx in range(-1 + (z % 3 == 0), 2 - (z % 4 == 0)):
@@ -602,7 +605,63 @@ def gate(level: int) -> None:
     g.save(f"gate-{level}")
 
 
+def mill(level: int) -> None:
+    """A watermill: stone ground floor, jettied timber floor, a tall crooked roof. The wheel is a separate file."""
+    g = Town("mill", 96)
+    W, F = g.W, g.F
+    y0 = 4
+    g.gable_paint = Town.plaster(3)
+    g.plinth(1, W - 1, y0, 3)
+    g.shell(1, W - 1, y0, 3, 16, Town.stone)
+    g.door(W // 2 + 2, 6, 11, 49)
+    g.window(5, 6, 4, 5, flowers=False)
+    # Axle housing on the canal side (x = 0), where the wheel turns.
+    g.fill(0, y0 + 8, 8, 2, y0 + 12, 12, 50)
+    g.shell(0, W, y0, 16, 30, Town.plaster(3))
+    g.fill(0, F + 1, 16, W, F + 2, 17, 6)
+    g.beams(0, W, 16, 30, every=8)
+    for x in (4, W - 9):
+        g.window(x, 20, 4, 5, flowers=False)
+    ridge = g.gable_roof(0, W, y0, 30, tiles=(32, 33, 32), rise=1)
+    g.crooked_chimney(W - 8, y0 + 3, 28, ridge - 28 + 6, Town.stone)
+    # Sacks of flour by the door.
+    for x in (W // 2 - 5, W // 2 - 2):
+        g.fill(x, F + 2, 0, x + 3, F + 5, 4, 210)
+        g.fill(x + 1, F + 3, 4, x + 2, F + 4, 5, 211)
+    g.lantern(W // 2 + 10, 12)
+    g.save(f"mill-{level}")
+
+
+def mill_wheel() -> None:
+    """A paddle wheel in the y-z plane, turning about x. Origin at the axle."""
+    size = 24
+    g = bv.Grid(4, size, size)
+    c = (size - 1) / 2
+    for y in range(size):
+        for z in range(size):
+            r = ((y - c) ** 2 + (z - c) ** 2) ** 0.5
+            if 9.6 <= r <= 11.4:
+                g.fill(0, y, z, 4, y + 1, z + 1, 49 if int(r * 3) % 2 else 6)
+            elif r < 2:
+                g.fill(0, y, z, 4, y + 1, z + 1, 50)
+    import math
+    for k in range(8):
+        a = k * math.pi / 4
+        for t in range(2, 10):
+            y = round(c + math.cos(a) * t)
+            z = round(c + math.sin(a) * t)
+            g.fill(1, y, z, 3, y + 1, z + 1, 6)
+        # Paddles past the rim.
+        for t in range(10, 13):
+            y = round(c + math.cos(a) * t)
+            z = round(c + math.sin(a) * t)
+            g.fill(0, y, z, 4, y + 1, z + 1, 49)
+    bv.write_vox(OUT / "mill-wheel.vox", 4, size, size, g.cells, {"origin": [2, c, c]})
+
+
 if __name__ == "__main__":
+    mill(1)
+    mill_wheel()
     for bid, top in LEVELS.items():
         for level in range(1, top + 1):
             globals()[bid](level)
