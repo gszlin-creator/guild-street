@@ -24,12 +24,18 @@ export function kitStats(hero: Hero): { strike: number; guard: number; heart: nu
   let strike = 0
   let guard = 0
   let heart = 0
-  for (const id of kitOf(hero)) {
-    strike += ITEMS[id].strike
-    guard += ITEMS[id].guard
+  for (const slot of GEAR_SLOTS) {
+    const id = worn(hero, slot)
+    if (!id) continue
+    let s = ITEMS[id].strike
+    let g = ITEMS[id].guard
+    if (hero.classId === 'striker' && slot === 'weapon') s *= GEAR.strikerWeapon
+    if (hero.classId === 'warden' && slot === 'offhand') g *= GEAR.wardenOffhand
+    strike += s
+    guard += g
     heart += ITEMS[id].heart ?? 0
   }
-  return { strike, guard, heart }
+  return { strike: Math.round(strike), guard: Math.round(guard), heart }
 }
 
 /** How much deeper the kit lets a hero go, in floors. */
@@ -40,6 +46,7 @@ export function kitReach(hero: Hero): number {
     if (!tier) continue
     const [base, per] = slot === 'weapon' || slot === 'armour' ? GEAR.reachMain : GEAR.reachSide
     reach += base + per * tier
+    if (hero.classId === 'scout' && (slot === 'helm' || slot === 'armour')) reach += GEAR.scoutReach * tier
   }
   return reach
 }
@@ -86,8 +93,11 @@ export function kitOut(state: GameState, heroIds?: string[]): number {
     .filter((h) => h.status === 'home' && (!heroIds || heroIds.includes(h.id)))
     .sort((a, b) => b.level - a.level || b.xp - a.xp)
   let changed = 0
+  // Whoever gets the most from a slot is served first: strikers for weapons, wardens for shields, scouts for helms.
+  const fond: Partial<Record<GearSlot, Hero['classId']>> = { weapon: 'striker', offhand: 'warden', helm: 'scout' }
   for (const slot of GEAR_SLOTS) {
-    for (const hero of heroes) {
+    const order = [...heroes].sort((a, b) => Number(b.classId === fond[slot]) - Number(a.classId === fond[slot]))
+    for (const hero of order) {
       const best = bestInStock(state, slot)
       if (!best || tierOf(best) <= tierOf(worn(hero, slot))) continue
       takeItem(state, best, 1)

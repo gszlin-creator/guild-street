@@ -207,3 +207,16 @@ Next: funkier, less generic buildings; moving water in the street gutter.
 ### 2026-12-10 (fonts restored)
 
 - `9eff385` replaced `src/main.ts` and dropped the `@fontsource` imports, so the UI fell back to Times. Restored them, and the playtest's Loaded step now fails if Alegreya Sans or Alegreya SC is not loaded. Keep those imports at the top of `main.ts` when editing it.
+
+### 2026-12-10 (class affinity)
+
+- Strikers get 30% more strike from weapons, wardens 50% more guard from shields, scouts extra reach from helm and armour (`GEAR` in `balance.ts`). Kit out hands each slot to the class that favours it first. The kit panel says which.
+
+### 2026-12-10 (UI pass 4: wide screens)
+
+Branch `agent/claude-ui-polish`.
+
+- Desktop and fold layouts: the tab bar sat under the sheet (z-index 3 vs 5) and could not be clicked. It is now above it.
+- The goal chip is capped at 380px and centred, so it does not stretch across a desktop street.
+- On portrait tablets (640px and up) the sheet is centred and at most 680px wide.
+- The first-run coach no longer offers "Open the board" while you are already on it; it says to tick the hero and send.
