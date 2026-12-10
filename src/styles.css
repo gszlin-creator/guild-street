@@ -34,6 +34,7 @@
   --font-body: "Alegreya Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --font-title: "Alegreya SC", "Palatino Linotype", Palatino, Georgia, serif;
   --radius: 6px;
+  --dock-top: 64px; /* first free row under the HUD */
   --grain: repeating-linear-gradient(0deg, rgba(255, 220, 170, 0.035) 0 2px, transparent 2px 9px);
   --bevel: inset 0 2px 0 rgba(255, 214, 150, 0.14), inset 0 -3px 0 rgba(0, 0, 0, 0.32);
   --trim: inset 0 0 0 1px rgba(226, 169, 75, 0.42);
@@ -167,7 +168,8 @@ img, canvas { image-rendering: auto; }
 .clock-icon .mark { width: 22px; height: 22px; color: var(--brass-hi); }
 .clock-icon svg { width: 22px; height: 22px; display: block; }
 
-.hud-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hud-side { display: flex; align-items: flex-start; gap: 6px; }
+.hud-side .icon-btn { width: 40px; height: 40px; }
 .goldpill {
   display: flex;
   align-items: center;
@@ -181,7 +183,6 @@ img, canvas { image-rendering: auto; }
   font-variant-numeric: tabular-nums;
 }
 .coin, .coin svg { width: 24px; height: 24px; display: block; }
-.hud-tools { display: flex; gap: 6px; }
 .icon-btn {
   display: grid;
   place-items: center;
@@ -244,7 +245,7 @@ img, canvas { image-rendering: auto; }
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
+  width: max(100%, 250px);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -284,7 +285,7 @@ img, canvas { image-rendering: auto; }
 /* Live dungeon panel mounts here; the dungeon thread owns its contents. */
 .dungeon-dock {
   position: absolute;
-  top: calc(60px + env(safe-area-inset-top));
+  top: calc(var(--dock-top) + env(safe-area-inset-top));
   left: 8px;
   right: 8px;
   z-index: 6;
@@ -425,7 +426,7 @@ img, canvas { image-rendering: auto; }
 .toast {
   position: fixed;
   left: 50%;
-  top: calc(112px + env(safe-area-inset-top));
+  top: 40%;
   transform: translateX(-50%);
   z-index: 30;
   max-width: min(360px, calc(100% - 32px));
@@ -440,6 +441,26 @@ img, canvas { image-rendering: auto; }
   pointer-events: none;
 }
 .toast:empty { display: none; }
+.error:empty { display: none; }
+
+/* Flare banner: rides on top of the sheet, visible even when it is lowered. */
+.flare-host { position: absolute; left: -2px; right: -2px; bottom: calc(100% + 6px); display: flex; flex-direction: column; gap: 6px; }
+.flare-host:empty { display: none; }
+.flare-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  background: var(--grain), linear-gradient(#4a1a10, #2e0f09);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--bevel), inset 0 0 0 1px rgba(239, 90, 62, 0.7), var(--drop);
+}
+.flare-banner .flag { flex: 0 0 auto; }
+.flare-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.flare-banner-text strong { font-family: var(--font-title); font-weight: 800; color: var(--amber-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flare-time { font-size: 13px; color: #ffb59f; font-variant-numeric: tabular-nums; }
+.flare-banner .btn { flex: 0 0 auto; }
 
 /* ---------- parties ---------- */
 
@@ -540,6 +561,26 @@ img, canvas { image-rendering: auto; }
 .card > .btn, .card > .stack > .btn { margin-top: 6px; }
 .card.note .btn.ghost { background: rgba(58, 34, 18, 0.12); color: var(--parchment-ink); box-shadow: inset 0 0 0 1px rgba(58, 34, 18, 0.45); }
 .stack { display: flex; flex-direction: column; gap: 8px; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.seg {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: rgba(15, 9, 5, 0.55);
+  box-shadow: var(--trim), inset 0 3px 0 rgba(0, 0, 0, 0.3);
+  color: var(--muted);
+  font-family: var(--font-title);
+  font-weight: 800;
+}
+.seg.on { background: linear-gradient(#ffd685, #e5a64d 55%, #c98331); color: var(--ink); box-shadow: inset 0 2px 0 rgba(255, 248, 215, 0.7), inset 0 -3px 0 rgba(120, 58, 12, 0.55); }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.btn.choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 10px 8px; }
+.btn-main { font-size: 16px; }
+.btn-sub { font-family: var(--font-body); font-weight: 700; font-size: 13px; letter-spacing: 0; opacity: 0.85; }
 
 /* ---------- heroes ---------- */
 
@@ -594,6 +635,11 @@ img, canvas { image-rendering: auto; }
   color: var(--amber-2);
   border-radius: 4px;
 }
+.gap-top { margin-top: 14px !important; }
+.ledger { list-style: none; margin: 0; padding: 0; }
+.ledger li { padding: 6px 0 6px 14px; border-bottom: 1px dashed rgba(226, 169, 75, 0.18); position: relative; }
+.ledger li:last-child { border-bottom: 0; }
+.ledger li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; background: var(--brass-lo); }
 .history { margin: 8px 0 0; padding-left: 18px; }
 .history li { margin: 4px 0; }
 
@@ -776,12 +822,7 @@ img, canvas { image-rendering: auto; }
   border-radius: var(--radius);
 }
 
-.flare-pin {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  padding-bottom: 4px;
-}
+.flare-pin { padding-bottom: 4px; }
 .result-card, .level-card { box-shadow: var(--bevel), inset 0 0 0 2px var(--brass); }
 .level-card h3, .result-card h3 { color: var(--brass-hi); }
 .face { font-size: 14px; color: var(--amber-2); }
