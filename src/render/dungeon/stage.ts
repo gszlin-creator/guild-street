@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  Box3,
   BoxGeometry,
   DirectionalLight,
   Fog,
@@ -27,6 +28,8 @@ interface HeroSlot {
   key: string
   figure: Figure
   holder: Group
+  /** Distance behind the leader along the corridor (see line()). */
+  back: number
 }
 
 interface FoeSlot {
@@ -237,9 +240,30 @@ export class DungeonStage {
       const holder = new Group()
       holder.add(figure.root)
       this.cast.add(holder)
-      return { id: hero.id, key: figureKey(hero), figure, holder }
+      return { id: hero.id, key: figureKey(hero), figure, holder, back: 0 }
     })
+    this.line()
     this.lastPeak = this.heroes.map(() => -1)
+  }
+
+  /**
+   * Space the party along the corridor: P.spacing apart, or more when two neighbours are wide
+   * enough to stand in each other (a sculpted stonebound is twice a goblin's width).
+   */
+  private line(): void {
+    const P = L.party
+    const box = new Box3()
+    const size = new Vector3()
+    const reach = this.heroes.map((slot) => {
+      slot.figure.setStep(0, false)
+      box.setFromObject(slot.figure.root).getSize(size)
+      return (Math.max(size.x, size.z) / 2) * P.footprint
+    })
+    let back = 0
+    this.heroes.forEach((slot, i) => {
+      if (i > 0) back += Math.max(P.spacing, reach[i - 1] + reach[i])
+      slot.back = back
+    })
   }
 
   private syncFoes(beat: Beat): void {
@@ -280,7 +304,7 @@ export class DungeonStage {
     const walking = beat.walking && !flaring
     const carry = beat.homeward && (party.gold > 0 || party.loot.length > 0)
     this.heroes.forEach((slot, i) => {
-      const x = (P.frontX - i * P.spacing) * dir
+      const x = (P.frontX - slot.back) * dir
       const z = (i % 2 ? -P.zigzag : P.zigzag * 0.3) + 0.15
       let lunge = 0
       let strike = 0
