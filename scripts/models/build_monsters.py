@@ -18,9 +18,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "public" / "models" / "monsters"
 
 PALETTE = {
-    1: (104, 92, 86, 255),  # rat fur
-    2: (78, 68, 64, 255),  # rat fur dark
-    3: (140, 126, 112, 255),  # rat belly
+    1: (86, 72, 64, 255),  # rat fur
+    2: (62, 52, 48, 255),  # rat fur dark
+    3: (128, 110, 94, 255),  # rat belly
     4: (226, 150, 150, 255),  # pink skin (ears, tail, paws)
     5: (190, 112, 116, 255),  # pink shade
     6: (236, 220, 150, 255),  # yellow teeth

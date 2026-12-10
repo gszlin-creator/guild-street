@@ -40,7 +40,7 @@ const COIN_MAT = new MeshBasicMaterial({ color: 0xffc84a, toneMapped: false })
 const FLARE_MAT = new MeshBasicMaterial({ color: 0xff5a40, toneMapped: false })
 
 function figureKey(hero: Hero): string {
-  return `${hero.species}:${hero.seed}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}`
+  return `${hero.species}:${hero.seed}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
 }
 
 function frac(v: number): number {
@@ -195,7 +195,7 @@ export class DungeonStage {
     if (want === have) return
     for (const slot of this.heroes) this.cast.remove(slot.holder)
     this.heroes = members.map((hero) => {
-      const figure = makeFigure({ species: hero.species, seed: hero.seed, weapon: hero.weapon, armour: hero.armour, classId: hero.classId })
+      const figure = makeFigure({ species: hero.species, seed: hero.seed, weapon: hero.weapon, armour: hero.armour, helm: hero.helm, offhand: hero.offhand, classId: hero.classId })
       const holder = new Group()
       holder.add(figure.root)
       this.cast.add(holder)
@@ -245,9 +245,10 @@ export class DungeonStage {
       const x = (P.frontX - i * P.spacing) * dir
       const z = (i % 2 ? -P.zigzag : P.zigzag * 0.3) + 0.15
       let lunge = 0
+      let strike = 0
       if (fighting) {
         const cycle = frac(t / L.swing.period + i / Math.max(1, n))
-        const strike = cycle < 0.4 ? cycle / 0.4 : 0
+        strike = cycle < 0.45 ? cycle / 0.45 : 0
         lunge = Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4)
         // Count the strike once, at its peak, for the hit spark.
         const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
@@ -255,17 +256,21 @@ export class DungeonStage {
           this.lastPeak[i] = peakAt
           this.onHeroHit(i)
         }
-        slot.figure.root.rotation.x = Math.sin(strike * Math.PI) * 0.18
-      } else {
-        slot.figure.root.rotation.x = 0
       }
       // A foe's strike lands on the front hero.
       const foeCycle = frac(t / L.swing.foePeriod)
-      const hurt = fighting && i === 0 && foeCycle > 0.45 && foeCycle < 0.6 ? Math.sin(((foeCycle - 0.45) / 0.15) * Math.PI) : 0
-      slot.holder.position.set(x + lunge - hurt * 0.12, 0, z)
+      const hitT = fighting && i === 0 && foeCycle > 0.45 && foeCycle < 0.7 ? (foeCycle - 0.45) / 0.25 : 0
+      const hurt = hitT > 0 ? Math.sin(hitT * Math.PI) : 0
+      slot.holder.position.set(x + lunge - hurt * 0.1, 0, z)
       slot.holder.rotation.y = face
       const phase = walking ? t * 9 + i * 1.7 : t * 2 + i
       slot.figure.setStep(phase, walking)
+      if (strike > 0) slot.figure.setPose('attack', strike)
+      else if (hitT > 0) slot.figure.setPose('hit', hitT)
+      else if (beat.mode === 'loot' && beat.loot < 0.6) slot.figure.setPose('cheer', frac(beat.loot * 2.5))
+      else if (flaring && i === 0) slot.figure.setPose('block', 0.5)
+      else slot.figure.setPose('none', 0)
+      slot.figure.setGlow(t)
       slot.figure.setCarry(carry)
     })
     const lead = this.heroes[0]
