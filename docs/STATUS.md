@@ -172,7 +172,9 @@ Branch `agent/claude-dungeon-panel`.
 
 - Then: each floor fades in from black off the stair with a "Floor N: name" caption; the boss (Cellar King, gate warden) gets a gold "blocks the way" caption, and its blows shake the camera; a foe's strike throws red sparks off the front hero. Monster lighting softened so their colours read.
 
-Open: damage numbers; a stair model for the fade; more variety in the corridor per floor (the Understreet and Old Gate still use the cellar brick).
+- Then: four corridor looks in `corridor.ts` (`THEMES`, `themeForFloor`): cellar brick (floors 1–4), the King's hall with crown banners and bones (5), the Understreet's plaster shopfronts and setts (6–7), and the Old Gate's big stone, portcullises and green rune light (8). Each is built once, the first time a party reaches it.
+
+Open: damage numbers; a stair model for the fade.
 
 ### 2026-12-10 (UI pass 3: street and heroes menus)
 
