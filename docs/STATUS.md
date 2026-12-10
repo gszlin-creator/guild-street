@@ -262,6 +262,9 @@ A scripted 375×667 session at ×60 (send, answer flares from the banner, build 
 
 - Fix: the "34% sheet while the dungeon panel shows" rule matched whenever the dock had children, even hidden, and also on desktop, where it cut the side panel to a third of the screen. It now needs a visible dock and the phone layout.
 
+### 2026-12-10 (dungeon panel: party switcher)
+
+- With two or more parties out, the dungeon panel shows a row of buttons under its title bar, one per party: the party's name and a hint (`F3`, `Stair`, `Home`, or a red `Flare!`). The watched party is the gold one. A party with a flare pulses red when you are watching another. The row stays visible when the panel is folded, and tapping a party opens it. A flared party is picked first only when nothing is chosen yet. `partyHint()` in `src/ui/dungeon.ts`.
 ### 2026-12-10 (hero stories proposal)
 
 Branch `agent/claude-hero-stories`. Docs only, no code.
