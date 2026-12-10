@@ -27,8 +27,8 @@ export interface MonsterDef {
 }
 
 export const MONSTERS: Record<MonsterId, MonsterDef> = {
-  rat: { id: 'rat', name: 'Bilge rat', file: 'monsters/rat.vox', gait: 'scurry', scale: 1.2, toughness: 1, blurb: 'Fat on what the city drops.' },
-  slime: { id: 'slime', name: 'Cask slime', file: 'monsters/slime.vox', gait: 'hop', scale: 1, toughness: 1.4, blurb: 'It ate the cask and kept the staves.' },
+  rat: { id: 'rat', name: 'Bilge rat', file: 'monsters/rat.vox', gait: 'scurry', scale: 1.7, toughness: 1, blurb: 'Fat on what the city drops.' },
+  slime: { id: 'slime', name: 'Cask slime', file: 'monsters/slime.vox', gait: 'hop', scale: 1.3, toughness: 1.4, blurb: 'It ate the cask and kept the staves.' },
   smuggler: { id: 'smuggler', name: 'Drowned smuggler', file: 'monsters/smuggler.vox', gait: 'stride', scale: 1, toughness: 1.6, blurb: 'Still guarding a cargo nobody came for.' },
   mimic: { id: 'mimic', name: 'Crate mimic', file: 'monsters/mimic.vox', gait: 'lurk', scale: 1, toughness: 1.8, blurb: 'Stamped FRAGILE. It is not.' },
   eel: { id: 'eel', name: 'Sump eel', file: 'monsters/eel.vox', gait: 'sway', scale: 1, toughness: 1.5, blurb: 'Comes up through the drains when the lamps go by.' },

@@ -373,3 +373,8 @@ Branch `agent/claude-hero-stories`.
 
 ### 2026-12-10 15:55 — character design language (claude)
 - George approved the sculpted goblin as the default character design language for heroes, villagers and monsters. Guide: docs/ART-STYLE.md; refs in docs/art/; shared kit src/render/sculpt.ts (rbox, capsule, ellipsoid, smin, limb, eyePaint, sculpt) with RENDER.sculpt. Not yet wired into figures; the six species get rebuilt with it next. Buildings/environment language comes next.
+
+## 2026-12-10 — Dungeon monsters: sculpted group 1 (rat, slime)
+- `src/render/dungeon/creatures.ts` builds rat and slime at runtime with `src/render/sculpt.ts` (no outlines, bead eyes, creatures-first). `makeMonster` uses it when `hasSculpt(id)`; other monsters still load old `.vox` rigs until rebuilt.
+- Rat 1.7x, slime 1.3x in `MONSTERS`. Hurt shows as a small swell (shared hero material is not mutated).
+- Next: acolyte, candle wisp, pew crab; then the rest; then keyframed attack/hit clips.
