@@ -42,6 +42,11 @@ function rendererMode(): '2d' | '3d' {
   return new URLSearchParams(location.search).get('r') === '2d' ? '2d' : '3d'
 }
 
+function mark<T extends HTMLElement>(node: T, testid: string): T {
+  node.dataset.testid = testid
+  return node
+}
+
 interface Session {
   state: GameState
   tab: Tab
@@ -92,6 +97,7 @@ export function start(root: HTMLElement): void {
   const hud = el('div', 'street-hud')
   const clock = el('button', 'clock')
   clock.type = 'button'
+  clock.dataset.testid = 'clock'
   const gold = el('div', 'goldpill', '')
   gold.dataset.gold = ''
   const lookBtn = el('button', 'clock look-toggle')
@@ -100,6 +106,7 @@ export function start(root: HTMLElement): void {
   const devToggle = el('button', 'clock dev-toggle')
   devToggle.type = 'button'
   devToggle.hidden = true
+  devToggle.dataset.testid = 'debug-toggle'
   hud.append(clock, lookBtn, devToggle, gold)
   const panLeft = el('button', 'pan left')
   panLeft.type = 'button'
@@ -129,6 +136,9 @@ export function start(root: HTMLElement): void {
   }
   function createStreet(mode: '2d' | '3d'): StreetHandle {
     const next = el('canvas')
+    next.dataset.testid = 'street-canvas'
+    next.dataset.frames = '0'
+    next.dataset.art = 'loading'
     canvas.replaceWith(next)
     canvas = next
     const view: StreetHandle = mode === '2d' ? new Street2D(next, onPick) : new Street(next, onPick)
@@ -256,6 +266,7 @@ export function start(root: HTMLElement): void {
     const form = el('form')
     const input = el('input')
     input.name = 'inn'
+    input.dataset.testid = 'inn-name'
     input.maxLength = 28
     input.required = true
     input.placeholder = 'The Last Lantern'
@@ -264,7 +275,10 @@ export function start(root: HTMLElement): void {
     form.append(el('label', '', 'Inn name'), input, error)
     form.append(btn('Hang the sign', '', () => undefined))
     const submit = form.querySelector('button')
-    if (submit) submit.type = 'submit'
+    if (submit) {
+      submit.type = 'submit'
+      submit.dataset.testid = 'hang-sign'
+    }
     form.addEventListener('submit', (event) => {
       event.preventDefault()
       const result = nameInn(session.state, input.value)
@@ -313,6 +327,7 @@ export function start(root: HTMLElement): void {
 
   function devPanel(): HTMLElement {
     const box = el('div', 'dev')
+    box.dataset.testid = 'debug-panel'
     box.append(el('strong', '', 'Debug'))
     box.append(el('p', 'dim', street.postReport()))
     const speeds = el('div', 'actions')
@@ -323,8 +338,8 @@ export function start(root: HTMLElement): void {
       }))
     }
     box.append(speeds)
-    box.append(btn('Skip to night', 'ghost small', () => runDev('night')))
-    box.append(btn('Noon', 'ghost small', () => runDev('noon')))
+    box.append(mark(btn('Skip to night', 'ghost small', () => runDev('night')), 'debug-night'))
+    box.append(mark(btn('Noon', 'ghost small', () => runDev('noon')), 'debug-noon'))
     box.append(btn('End the day', 'ghost small', () => runDev('dawn')))
     box.append(btn('Rain', 'ghost small', () => runDev('rain')))
     box.append(btn('Snow', 'ghost small', () => runDev('snow')))
@@ -336,7 +351,7 @@ export function start(root: HTMLElement): void {
     box.append(btn('Add 40 gold', 'ghost small', () => runDev('gold')))
     box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
     box.append(btn('Place the crown', 'ghost small', () => runDev('crown')))
-    box.append(btn('Dress the goblin', 'ghost small', () => runDev('dress')))
+    box.append(mark(btn('Dress the goblin', 'ghost small', () => runDev('dress')), 'debug-dress'))
     box.append(btn(rendererMode() === '2d' ? '3D street' : '2D street', 'ghost small', () => {
       const next = rendererMode() === '2d' ? '3d' : '2d'
       const params = new URLSearchParams(location.search)
@@ -411,6 +426,7 @@ export function start(root: HTMLElement): void {
       if (session.state.rev !== session.drawn) render()
     }
     street.frame(session.state, nowMs)
+    canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
     clock.textContent = pillWhen(session.state) + (session.scale === 1 ? '' : ` · ×${session.scale}`)
     requestAnimationFrame(frame)

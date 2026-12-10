@@ -1,0 +1,404 @@
+/**
+ * Phone-sized playtest of the built site.
+ *
+ * Serves `vite preview`, drives Chromium at 390×844, and writes
+ * playtest/shots plus playtest/contact-sheet.png.
+ *
+ * A fresh game opens on the inn-name modal. The script hangs the sign
+ * ("The Last Lantern") before the first screenshot so the street is visible.
+ * That setup is not one of the labelled shots.
+ *
+ * Failures: any console error, uncaught page error, or failed network
+ * request (connection failure or HTTP status >= 400). Console warnings are
+ * recorded in the summary and do not fail the run.
+ *
+ * Allow-list: nothing. Add an entry here only with a reason, and mention it
+ * in docs/STATUS.md.
+ *
+ * @type {{ urlIncludes: string, reason: string }[]}
+ */
+const ALLOW = []
+
+import { spawn } from 'node:child_process'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const outDir = path.join(root, 'playtest')
+const shotDir = path.join(outDir, 'shots')
+const port = Number(process.env.PLAYTEST_PORT || 4173)
+const viewport = { width: 390, height: 844 }
+const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+
+const STEPS = [
+  ['loaded', 'Loaded'],
+  ['drag-left', 'Drag left'],
+  ['drag-right', 'Drag right'],
+  ['party', 'Party sent'],
+  ['night', 'Night'],
+  ['noon', 'Noon'],
+  ['dress', 'Dressed'],
+]
+
+function allowed(url) {
+  return ALLOW.find((item) => url.includes(item.urlIncludes))
+}
+
+function readBase() {
+  return readFile(path.join(root, 'vite.config.ts'), 'utf8').then((text) => {
+    const match = text.match(/base:\s*'([^']+)'/)
+    if (!match) throw new Error('vite.config.ts has no base')
+    return match[1].endsWith('/') ? match[1] : `${match[1]}/`
+  })
+}
+
+function startPreview() {
+  const vite = path.join(root, 'node_modules', '.bin', 'vite')
+  const child = spawn(vite, ['preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  let log = ''
+  child.stdout.on('data', (chunk) => { log += chunk })
+  child.stderr.on('data', (chunk) => { log += chunk })
+  child.log = () => log
+  return child
+}
+
+async function waitForServer(url, child) {
+  const deadline = Date.now() + 30_000
+  let last = 'no response'
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) throw new Error(`vite preview exited ${child.exitCode}\n${child.log()}`)
+    try {
+      const response = await fetch(url)
+      if (response.ok) return
+      last = `HTTP ${response.status}`
+    } catch (error) {
+      last = error instanceof Error ? error.message : String(error)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  throw new Error(`preview did not start (${last})\n${child.log()}`)
+}
+
+function watch(page, problems, warnings) {
+  page.on('console', (message) => {
+    const text = `${message.type()}: ${message.text()}`
+    if (message.type() === 'error') problems.push(`console ${text}`)
+    else if (message.type() === 'warning') warnings.push(text)
+  })
+  page.on('pageerror', (error) => {
+    problems.push(`page error: ${error.message}`)
+  })
+  page.on('requestfailed', (request) => {
+    const url = request.url()
+    if (allowed(url)) return
+    const reason = request.failure()?.errorText ?? 'failed'
+    problems.push(`request failed: ${request.method()} ${url} (${reason})`)
+  })
+  page.on('response', (response) => {
+    if (response.status() < 400) return
+    const url = response.url()
+    if (allowed(url)) return
+    problems.push(`HTTP ${response.status()} ${url}`)
+  })
+}
+
+async function cam(page) {
+  const value = await page.locator('[data-testid="street-canvas"]').getAttribute('data-cam')
+  const number = Number(value)
+  if (!Number.isFinite(number)) throw new Error('street camera is not ready')
+  return number
+}
+
+async function settle(page, before) {
+  // Damping is per frame. A slow CI frame rate coasts for longer, so accept
+  // a small remaining drift after the camera has clearly moved.
+  const started = Date.now()
+  let previous = before
+  let stable = 0
+  let latest = before
+  while (Date.now() - started < 5000) {
+    const raw = await page.locator('[data-testid="street-canvas"]').getAttribute('data-cam')
+    latest = Number(raw)
+    if (!Number.isFinite(latest)) throw new Error('street camera is not ready')
+    if (Math.abs(latest - previous) < 0.02) {
+      stable += 1
+      if (stable >= 3 && Math.abs(latest - before) >= 0.4) return latest
+    } else {
+      stable = 0
+    }
+    previous = latest
+    await page.waitForTimeout(100)
+  }
+  if (Math.abs(latest - before) < 0.4) {
+    throw new Error(`drag did not move the street (${before} -> ${latest})`)
+  }
+  return latest
+}
+
+async function drag(page, direction) {
+  const canvas = page.locator('[data-testid="street-canvas"]')
+  const box = await canvas.boundingBox()
+  if (!box) throw new Error('street canvas has no box')
+  const y = box.y + box.height * 0.55
+  const from = direction === 'left' ? box.x + box.width * 0.78 : box.x + box.width * 0.22
+  const to = direction === 'left' ? box.x + box.width * 0.22 : box.x + box.width * 0.78
+  await page.mouse.move(from, y)
+  await page.mouse.down()
+  await page.mouse.move(to, y, { steps: 18 })
+  await page.mouse.up()
+}
+
+async function shot(page, file) {
+  await mkdir(shotDir, { recursive: true })
+  const target = path.join(shotDir, file)
+  await page.screenshot({ path: target, animations: 'disabled' })
+  return target
+}
+
+async function runMode(browser, origin, mode, results) {
+  const label = mode === '2d' ? '2.5D' : '3D'
+  const query = mode === '2d' ? '?r=2d&dev=1' : '?dev=1'
+  const context = await browser.newContext({
+    viewport,
+    userAgent,
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+  })
+  const page = await context.newPage()
+  page.setDefaultTimeout(20_000)
+  const problems = []
+  const warnings = []
+  watch(page, problems, warnings)
+  const shots = []
+
+  const record = async (id, title, fn) => {
+    const name = `${mode}-${id}`
+    try {
+      const file = await fn()
+      const trouble = problems.splice(0, problems.length)
+      if (trouble.length) throw new Error(trouble.join('\n'))
+      results.push({ mode: label, id, title, ok: true, file, warnings: warnings.splice(0, warnings.length) })
+      shots.push({ title: `${label} · ${title}`, file, ok: true })
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      let file
+      try {
+        file = await shot(page, `${mode}-${id}-fail.png`)
+      } catch {
+        file = undefined
+      }
+      results.push({ mode: label, id, title, ok: false, detail, file, warnings: warnings.splice(0, warnings.length) })
+      shots.push({ title: `${label} · ${title}`, file, ok: false, detail })
+      throw error
+    }
+  }
+
+  try {
+    await page.goto(`${origin}${query}`, { waitUntil: 'networkidle' })
+    await page.locator('[data-testid="inn-name"]').fill('The Last Lantern')
+    await page.locator('[data-testid="hang-sign"]').click()
+    await page.locator('[data-testid="inn-name"]').waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('[data-testid="street-canvas"]')
+      if (!canvas) return false
+      const frames = Number(canvas.getAttribute('data-frames') || '0')
+      return frames >= 3 && canvas.getAttribute('data-art') === 'ready'
+    })
+
+    await record('loaded', 'Loaded', async () => {
+      const box = await page.locator('[data-testid="street-canvas"]').boundingBox()
+      if (!box || box.width < 100 || box.height < 100) throw new Error('street canvas is not on screen')
+      return shot(page, `${mode}-01-loaded.png`)
+    })
+
+    await record('drag-left', 'Drag left', async () => {
+      const before = await cam(page)
+      await drag(page, 'left')
+      await settle(page, before)
+      return shot(page, `${mode}-02-drag-left.png`)
+    })
+
+    await record('drag-right', 'Drag right', async () => {
+      const before = await cam(page)
+      await drag(page, 'right')
+      await settle(page, before)
+      return shot(page, `${mode}-03-drag-right.png`)
+    })
+
+    await record('party', 'Party sent', async () => {
+      await page.locator('[data-testid="tab-expeditions"]').click()
+      await page.locator('[data-testid="party-hero"]').first().check()
+      await page.locator('[data-testid="send-party"]').click()
+      await page.locator('[data-testid="party-card"]').waitFor()
+      return shot(page, `${mode}-04-party.png`)
+    })
+
+    await record('night', 'Night', async () => {
+      await page.locator('[data-testid="debug-toggle"]').click()
+      await page.locator('[data-testid="debug-night"]').click()
+      await page.locator('[data-testid="clock"]').filter({ hasText: '20:' }).waitFor()
+      return shot(page, `${mode}-05-night.png`)
+    })
+
+    await record('noon', 'Noon', async () => {
+      await page.locator('[data-testid="debug-noon"]').click()
+      await page.locator('[data-testid="clock"]').filter({ hasText: '12:' }).waitFor()
+      return shot(page, `${mode}-06-noon.png`)
+    })
+
+    await record('dress', 'Dressed', async () => {
+      await page.locator('[data-testid="debug-dress"]').scrollIntoViewIfNeeded()
+      await page.locator('[data-testid="debug-dress"]').click()
+      await page.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="street-canvas"]')
+        return Number(canvas?.getAttribute('data-frames') || '0') > 0
+      })
+      return shot(page, `${mode}-07-dress.png`)
+    })
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    if (!results.some((item) => item.mode === label && !item.ok)) {
+      results.push({ mode: label, id: 'aborted', title: 'Aborted', ok: false, detail })
+    }
+  } finally {
+    await context.close()
+  }
+  return shots
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char] ?? char)
+}
+
+async function contactSheet(browser, groups) {
+  const sections = groups.map((group) => {
+    const figures = group.shots.map((item) => {
+      const caption = `${escapeHtml(item.title)}${item.ok ? '' : ' — fail'}`
+      const image = item.file
+        ? `<img src="${escapeHtml(path.relative(outDir, item.file))}" alt="${escapeHtml(item.title)}">`
+        : '<div class="missing">no shot</div>'
+      return `<figure class="${item.ok ? 'pass' : 'fail'}">${image}<figcaption>${caption}</figcaption></figure>`
+    }).join('')
+    return `<section><h2>${escapeHtml(group.label)}</h2><div class="row">${figures}</div></section>`
+  }).join('')
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Guild Street playtest</title>
+  <style>
+    body { margin: 0; background: #100e0c; color: #f3eadf; font: 14px/1.3 "Avenir Next", "Segoe UI", sans-serif; }
+    h1 { margin: 18px 18px 0; font-size: 18px; letter-spacing: 0.04em; }
+    h2 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #e4a54b; }
+    section { padding: 16px 18px 4px; }
+    .row { display: flex; gap: 12px; align-items: flex-start; }
+    figure { margin: 0; width: 168px; }
+    img, .missing { width: 168px; height: 364px; object-fit: cover; object-position: top; background: #1b1815; border: 1px solid #3d342c; display: block; }
+    .missing { display: grid; place-items: center; color: #7e7366; }
+    figcaption { margin-top: 6px; font-size: 12px; }
+    .fail figcaption { color: #ffb4a8; }
+  </style>
+</head>
+<body>
+  <h1>Guild Street playtest</h1>
+  ${sections}
+</body>
+</html>`
+  const htmlPath = path.join(outDir, 'sheet.html')
+  await writeFile(htmlPath, html)
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.goto(pathToFileURL(htmlPath), { waitUntil: 'networkidle' })
+  const sheet = path.join(outDir, 'contact-sheet.png')
+  await page.screenshot({ path: sheet, fullPage: true })
+  await context.close()
+  return sheet
+}
+
+function pathToFileURL(file) {
+  const href = path.resolve(file).split(path.sep).join('/')
+  return `file://${href.startsWith('/') ? '' : '/'}${href}`
+}
+
+async function writeSummary(results) {
+  const run = process.env.GITHUB_RUN_ID
+    ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+    : ''
+  const lines = [
+    '## Playtest',
+    '',
+    run
+      ? `Contact sheet: [\`playtest/contact-sheet.png\`](${run}) in the \`playtest\` artifact.`
+      : 'Contact sheet: `playtest/contact-sheet.png` in the `playtest` artifact.',
+    '',
+    '| Renderer | Step | Result |',
+    '| --- | --- | --- |',
+  ]
+  for (const mode of ['2.5D', '3D']) {
+    for (const [id, title] of STEPS) {
+      const hit = results.find((item) => item.mode === mode && item.id === id)
+      const result = !hit ? 'not run' : hit.ok ? 'pass' : 'fail'
+      lines.push(`| ${mode} | ${title} | ${result} |`)
+    }
+  }
+  const notes = results.filter((item) => !item.ok || item.id === 'aborted' || (item.warnings && item.warnings.length))
+  if (notes.length) {
+    lines.push('', '### Notes', '')
+    for (const item of notes) {
+      if (item.detail) lines.push(`- ${item.mode} ${item.title}: ${item.detail.split('\n')[0]}`)
+      for (const warning of item.warnings ?? []) lines.push(`- warning (${item.mode} ${item.title}): ${warning}`)
+    }
+  }
+  if (ALLOW.length) {
+    lines.push('', '### Allow-list', '')
+    for (const item of ALLOW) lines.push(`- \`${item.urlIncludes}\` — ${item.reason}`)
+  } else {
+    lines.push('', 'No network or console failures are allow-listed.')
+  }
+  const markdown = `${lines.join('\n')}\n`
+  await writeFile(path.join(outDir, 'summary.md'), markdown)
+  await writeFile(path.join(outDir, 'summary.json'), JSON.stringify({ results, allow: ALLOW }, null, 2))
+  return markdown
+}
+
+async function main() {
+  await mkdir(shotDir, { recursive: true })
+  const base = await readBase()
+  const origin = `http://127.0.0.1:${port}${base}`
+  const preview = startPreview()
+  const results = []
+  const groups = []
+  let browser
+  try {
+    await waitForServer(origin, preview)
+    browser = await chromium.launch({
+      args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
+    })
+    for (const mode of ['2d', '3d']) {
+      const shots = await runMode(browser, origin, mode, results)
+      groups.push({ label: mode === '2d' ? '2.5D' : '3D', shots })
+    }
+    await contactSheet(browser, groups)
+  } finally {
+    if (browser) await browser.close()
+    preview.kill('SIGTERM')
+    await writeSummary(results)
+  }
+  const failed = results.some((item) => !item.ok) || results.length < STEPS.length * 2
+  if (failed) {
+    console.error(await readFile(path.join(outDir, 'summary.md'), 'utf8'))
+    process.exit(1)
+  }
+  console.log(`playtest passed: ${path.join('playtest', 'contact-sheet.png')}`)
+}
+
+main().catch(async (error) => {
+  console.error(error)
+  process.exit(1)
+})
