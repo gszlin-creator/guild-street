@@ -14,13 +14,22 @@ export function groundStamps(wet: boolean, snowy: boolean, season: SeasonId): St
   put(stamps, -120, -0.9, -80, cols + 280, 0.9, 520, tone.slab, { roughness: tone.slabRough, metalness: 0 })
   put(stamps, -20, 0, 108, cols + 40, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
   put(stamps, -20, 0.04, 104, cols + 40, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
-  for (let x = -8; x < cols; x += 2.7) {
-    for (let z = 12; z < 108; z += 2.7) {
+  // Irregular setts: running bond, each stone a little different in size, height, and tone.
+  const c = tone.cobble
+  let row = 0
+  for (let z = 12; z < 108; z += c.rowStep, row++) {
+    const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
+    for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U
       if (gate && worldX > gate.x + 0.3 && worldX < gate.x + gate.w - 0.2 && z > 18 && z < 40) continue
-      const n = hash(Math.round(x), Math.round(z))
-      const color = snowy ? tone.snow : wet ? tone.wet : n > 0.5 ? tone.cobbleA : tone.cobbleB
-      put(stamps, x, 0, z, 2.35, 0.62, 2.35, color, {
+      const a = hash(Math.round(x * 3), row)
+      const b = hash(row, Math.round(x * 5))
+      const w = c.colStep - c.gap - a * c.sizeJitter
+      const d = c.rowStep - c.gap - b * c.sizeJitter * 0.6
+      const h = c.height + (a - 0.5) * c.heightJitter
+      const pickTone = a > 0.66 ? tone.cobbleA : a > 0.33 ? tone.cobbleB : tone.cobbleC
+      const color = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : pickTone
+      put(stamps, x + (b - 0.5) * c.posJitter, 0, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
         roughness: wet ? tone.wetRough : tone.cobbleRough,
         metalness: wet ? tone.wetMetal : tone.cobbleMetal,
       })

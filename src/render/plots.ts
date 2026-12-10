@@ -60,7 +60,7 @@ export function assemblePlots(
         lamps.push({
           x: plot.x + lamp.x * U,
           y: lamp.y * U,
-          z: lamp.z * U,
+          z: lamp.z * U + RENDER.lanternOut,
           color: lamp.color,
           intensity: lamp.intensity,
           distance: lamp.distance,

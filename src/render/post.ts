@@ -245,6 +245,8 @@ function compositeMaterial(): ShaderMaterial {
         float knee = smoothstep(${p.threshold.toFixed(3)}, ${(p.threshold + p.knee).toFixed(3)}, lum);
         color += blurred * knee * bloom;
         vec2 v = (vUv - 0.5) * vec2(${p.vignetteX.toFixed(3)}, ${p.vignetteY.toFixed(3)});
+        float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
+        color = max(mix(vec3(grey), color, ${p.saturation.toFixed(3)}), 0.0) * vec3(${p.warmth.map((n) => n.toFixed(3)).join(', ')});
         color *= mix(${p.vignetteFloor.toFixed(3)}, 1.0, smoothstep(${p.vignetteFar.toFixed(3)}, ${p.vignetteNear.toFixed(3)}, length(v)));
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
