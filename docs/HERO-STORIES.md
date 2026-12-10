@@ -390,7 +390,7 @@ Bonds, friends and close, grieving, rivals, bond-aware lines and beats. Speech b
 
 1. Flaws: yes.
 2. Third trait slot: yes, it opens at level 6.
-3. Shrine: it can heal lasting injuries fully, but only at higher shrine ranks. Plan: shrine level 1 tends minor injuries faster, level 2 turns a lasting injury into a scar, level 3 heals one fully.
+3. Shrine: it can heal lasting injuries fully, but only at higher shrine ranks. Built: the shrine has two levels, so level 1 turns a lasting injury into a scar and level 2 heals it fully.
 4. Rivalries: yes, but lighthearted. Rivals tease and race each other (small loot and speed edge, banter lines). No morale penalty and no fights.
 5. Everything here should show in the live dungeon panel. The sim exposes `party.chatter` (below) for that.
 
@@ -415,3 +415,15 @@ What the first harness runs showed (60 seeds, 8 hours): every quirk lands within
 - Supply barks now match what the flare asks for (`want:food|potion|gear`), and most name it through `{ask}`.
 - Each cleared floor adds one `clear` line to `party.chatter`; deaths add a `mourn` line from a survivor. Level-ups set the hero's voice.
 - Tests: every archetype has a line in every situation alone or in company, no unfilled slots, no repeats within 6, quirk lines actually come up.
+
+## Phase 3, as built
+
+- **Run story.** Each party carries `party.story` (`RunStory` in `src/sim/types.ts`): floors cleared, hunger, bruises, lowest hp per hero, who shielded whom, runner timing, kit found, the retreat and its caller, deaths, first-ever floors, weather, nemesis and payback.
+- **Beats.** `src/data/beats.ts` holds 17 beats with scores and texts; `src/sim/story.ts` picks each hero's best one at home, writes it to their history (now 10 lines), pins it if it scores 7 or more, and puts the run's best in the ledger and away recap. Plaques for the dead add the pinned line.
+- **Nemesis.** Three retreats from the same floor start a nemesis; clearing it later is a Payback beat.
+- **Catalogue.** 25 quirks (8 original, 17 new) and 9 flaws, earned on clear, retreat, injury, home or a partymate's death (`EarnRule.on`). Seven flaws turn into a virtue after a set number of clears (`becomes`), in the same slot; the hero card counts down. Virtues need `TRAITS.quirkGap` (35) clears between them; flaws come when the bad thing happens. 8 lasting injuries (4 new: cracked ribs, bad eye, burned hand, night terrors), 8 scars.
+- **Shrine tending.** `tendHero()` in `actions.ts`, a button on the hero card: level 1 leaves a scar (30 gold), level 2 heals fully (60 gold), plus half an hour of rest.
+- **Epithets.** `src/sim/epithet.ts` derives a title from the record (Kingbreaker, Twice-returned, the Unbitten, of the Understreet...). Shown under the name.
+- New channels: rest, xp, foodSave, retreatKeep; self-scope injuryTaken.
+
+Harness (40 seeds, 6 hours, in `harness-phase3.txt`): nearly every trait lands within ±5% of control, which is about the seed noise at this size. Bright kettle (+4% to +7%) and Door-first (+3%) sit at the top of the common band. Two things to know when tuning: parties on Keep delving are limited by time on the stairs rather than power, so speed effects dominate; and slots fill within a few hours of Keep delving because floors come fast (about 15 an hour).

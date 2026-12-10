@@ -994,6 +994,9 @@ img, canvas { image-rendering: auto; }
   color: var(--amber-2);
   border-radius: 4px;
 }
+.pill.flaw { color: var(--muted, #c9b9a0); background: rgba(160, 70, 60, 0.18); border-style: dashed; }
+.epithet { margin: 0; font-family: var(--font-title); color: var(--amber-2); letter-spacing: 0.04em; }
+.pinned { font-style: italic; border-left: 3px solid rgba(var(--trim-rgb), 0.5); padding-left: 8px; }
 .gap-top { margin-top: 14px !important; }
 .ledger { list-style: none; margin: 0; padding: 0; }
 .ledger li { padding: 6px 0 6px 14px; border-bottom: 1px dashed rgba(var(--trim-rgb), 0.18); position: relative; }

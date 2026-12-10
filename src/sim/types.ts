@@ -3,7 +3,7 @@ import type { ClassId } from '../data/classes'
 import type { ItemId } from '../data/items'
 import type { ArchetypeId } from '../data/personalities'
 import type { SpeciesId } from '../data/species'
-import type { InjuryId, QuirkId } from '../data/traits'
+import type { InjuryId, QuirkId, ScarId } from '../data/traits'
 import type { SeasonId, WeatherId } from '../data/weather'
 
 export type Onboard = 'name' | 'meet' | 'send' | 'flare' | 'bell' | 'return' | 'forge' | 'done'
@@ -28,7 +28,18 @@ export interface Hero {
   morale: number
   quirks: QuirkId[]
   injuries: InjuryId[]
+  /** Healed lasting injuries. */
+  scars?: ScarId[]
+  /** Clears counted toward each held flaw turning into its virtue. */
+  turning?: Partial<Record<QuirkId, number>>
+  /** The floor that keeps turning them back, and how many times. */
+  nemesis?: { floor: number; count: number }
   history: string[]
+  /** The one story worth keeping above the rest, for the card and the plaque. */
+  pinned?: string
+  pinnedScore?: number
+  /** record.clears when the last virtue was earned. */
+  lastQuirkAt?: number
   voice: string
   /** Ids of this hero's last few lines, so they do not repeat themselves. Words only. */
   recentLines?: number[]
@@ -57,6 +68,35 @@ export interface HeroRecord {
   kit: number
   /** Boss floors cleared. */
   kings: number
+  night: number
+  storm: number
+  under: number
+  runs: number
+  runners: number
+  close: number
+  copes: number
+}
+
+/** What happened on this run, for the story beats told when the party gets home. */
+export interface RunStory {
+  cleared: number
+  hungry: number
+  bruises: number
+  boss: boolean
+  /** Lowest hp share each hero reached. */
+  low: Record<string, number>
+  shielded: { by: string; for: string; floor: number }[]
+  runnerFloor: number
+  runnerThenClear: boolean
+  kit: { floor: number; item: string }[]
+  retreat: { floor: number; caller: string; margin: number } | null
+  deaths: { id: string; name: string; floor: number }[]
+  /** A floor the guild had never reached before this run. */
+  firstDeep: number
+  /** Bad weather when they went down. */
+  rough: boolean
+  nemesis: string[]
+  payback: { id: string; floor: number }[]
 }
 
 export type ChatterKind = 'flare' | 'cope' | 'retreat' | 'home' | 'quirk' | 'injury' | 'death' | 'boss' | 'clear' | 'mourn'
@@ -125,6 +165,7 @@ export interface Party {
   repeat: boolean
   /** What the party has said on this run, newest last, capped. Words only; the sim never reads it. */
   chatter: Chatter[]
+  story: RunStory
 }
 
 export type BountyClock = 'short' | 'daily' | 'season'
@@ -284,3 +325,27 @@ export function living(hero: Hero): boolean {
 }
 
 export type { BuildingId, ClassId, ItemId, ArchetypeId, SpeciesId, InjuryId, QuirkId, SeasonId, WeatherId }
+
+export function emptyRecord(): HeroRecord {
+  return { clears: 0, retreats: 0, firstDoor: 0, shallow: 0, traps: 0, hungry: 0, kit: 0, kings: 0, night: 0, storm: 0, under: 0, runs: 0, runners: 0, close: 0, copes: 0 }
+}
+
+export function emptyStory(): RunStory {
+  return {
+    cleared: 0,
+    hungry: 0,
+    bruises: 0,
+    boss: false,
+    low: {},
+    shielded: [],
+    runnerFloor: 0,
+    runnerThenClear: false,
+    kit: [],
+    retreat: null,
+    deaths: [],
+    firstDeep: 0,
+    rough: false,
+    nemesis: [],
+    payback: [],
+  }
+}

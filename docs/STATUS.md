@@ -323,3 +323,12 @@ George asked for more iterations: pixel text, more clarity, colour by function o
 - `npm run sim:progress [seeds] [days]` (`scripts/sim-progress.ts`): a player bot on a real-time schedule (3, 8 or hourly visits a day, offline cap respected) that builds, hires, forges, reforges, sells and keeps two parties on Keep delving, then prints the median real time to each milestone. `VARIANT=nomastery` turns off the floor-count loot bonus.
 - Findings (6 seeds, idle player, 3 visits a day): Cellar King at 14 h, floor 8 and every building maxed by day 2, tier 5 kit worn at 19 h, a full tier 5 set on day 3, level 12 on day 2.6, a hero's quirk slots full within 3 h, and 720k gold earned in 7 days against about 1.3k of building costs. The floor-count loot bonus (`MOD.masteryLoot`) is uncapped: after about 1,900 floors it is ×20 loot. Everything runs off floors per hour (about 15 to 20 per party with Keep delving).
 - A tested slow-down package is in project files under `balance/` (`proposal.py`, outputs). Waiting on George before changing any numbers.
+
+### 2026-12-10 (hero stories, phase 3)
+
+Branch `agent/claude-hero-stories`.
+
+- Run stories and beats (`src/data/beats.ts`, `src/sim/story.ts`), pinned stories, plaques, nemesis and payback.
+- 25 quirks and 9 flaws (most turn into virtues), 8 injuries, 8 scars, earn events beyond floor clears, a 35-clear gap between virtues.
+- Shrine tending (`tendHero`), epithets (`src/sim/epithet.ts`), hero card shows epithet, flaws, turning countdown, scars, pinned story, tend button.
+- Open: phase 4 (bonds, light rivalries). The harness is noisy at 40 seeds; use 100+ for fine tuning.
