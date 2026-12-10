@@ -1,18 +1,19 @@
-import { MOD, RUN } from '../data/balance'
+import { MOD, RUN, TRAITS } from '../data/balance'
 import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEMS, RECIPES, type ItemId } from '../data/items'
+import { INJURIES, SCARS, SCAR_OF } from '../data/traits'
 import { advance } from './advance'
 import { buyPrice, partyCap, recipeCost, recruitCost, sellPrice, upgradeQuote } from './derive'
 import { addGold, addItem, qty, spendGold, takeItem } from './economy'
 import { answerFlare, spawnFlare, type ActionResult, type FlareChoice } from './flares'
-import { findHero, nextId } from './heroes'
+import { findHero, nextId, remember } from './heroes'
 import { say } from './journal'
 import { partyName } from './names'
 import { syncOnboard } from './onboard'
 import { who } from './party'
 import { chance } from './rng'
 import { dayIndex, msUntilHour } from './time'
-import { emptyRecap, type GameState, type Hero, type Party } from './types'
+import { emptyRecap, emptyStory, type GameState, type Hero, type Party } from './types'
 
 export type { ActionResult, FlareChoice }
 export { equip, unequip, kitOut, salvage, reforge } from './gear'
@@ -99,6 +100,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
     notice: null,
     bruises: [],
     chatter: [],
+    story: { ...emptyStory(), rough: ['rain', 'fog', 'snow', 'storm'].includes(state.weather) },
     repeat,
   }
   state.orders = state.orders.filter((order) => !order.heroIds.some((id) => party.heroIds.includes(id)))
@@ -299,4 +301,38 @@ export function forceFlare(state: GameState): boolean {
   spawnFlare(state, party, emptyRecap(false, 0))
   state.rev++
   return Boolean(party.flare)
+}
+
+/** What tending this hero at the shrine would do now, or why it cannot. */
+export function tendQuote(state: GameState, hero: Hero): { ok: boolean; gold: number; full: boolean; note: string } {
+  const level = state.buildings.shrine.level
+  const gold = TRAITS.tendGold[Math.min(level, TRAITS.tendGold.length - 1)] ?? 0
+  const full = level >= 2
+  if (!hero.injuries.length) return { ok: false, gold, full, note: 'Nothing lasting to tend.' }
+  if (level < 1) return { ok: false, gold, full, note: 'The old shrine is not built yet.' }
+  if (hero.status !== 'home') return { ok: false, gold, full, note: 'Only a hero at home can be tended.' }
+  if (state.gold < gold) return { ok: false, gold, full, note: `Tending costs ${gold} gold.` }
+  return { ok: true, gold, full, note: full ? 'Heals one lasting hurt fully.' : 'Heals one lasting hurt, leaving a scar.' }
+}
+
+/** Shrine tending: level 1 turns a lasting injury into a scar, level 2 heals it fully. Costs gold and a rest. */
+export function tendHero(state: GameState, heroId: string): ActionResult {
+  const hero = findHero(state, heroId)
+  if (!hero) return { ok: false, error: 'No such hero.' }
+  const quote = tendQuote(state, hero)
+  if (!quote.ok) return { ok: false, error: quote.note }
+  if (!spendGold(state, quote.gold)) return { ok: false, error: `Tending costs ${quote.gold} gold.` }
+  const id = hero.injuries.shift()
+  if (!id) return { ok: false, error: 'Nothing lasting to tend.' }
+  let text = `The shrine took ${INJURIES[id].name.toLowerCase()} off ${hero.shortName}.`
+  if (!quote.full) {
+    const scar = SCAR_OF[id]
+    hero.scars = [...(hero.scars ?? []).filter((s) => s !== scar), scar]
+    text = `The shrine eased ${hero.shortName}'s ${INJURIES[id].name.toLowerCase()}. It left a mark: ${SCARS[scar].name}.`
+  }
+  hero.restUntil = Math.max(hero.restUntil, state.timeMs + TRAITS.tendRestMs)
+  remember(hero, quote.full ? `Was healed at the old shrine.` : `Was tended at the old shrine, and kept the scar.`)
+  say(state, null, text, 'street')
+  state.rev++
+  return { ok: true }
 }

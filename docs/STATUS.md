@@ -315,3 +315,12 @@ George asked for more iterations: pixel text, more clarity, colour by function o
 - `.short` layout under 760px tall (iPhone Duo cover, phones sideways): tighter HUD and tab bar, sheet up to 46%, dungeon panel starts folded unless the player chose otherwise (`dungeon.ts` default only).
 - `.wide` layout simplified: menus in a fixed 320–460px column, tab bar the full width of that column (it was squeezed to icons on the Fold 8 Ultra inner screen). The separate `.fold` gutter layout is gone.
 - Themes: colours now go through tokens (`--card-bg`, `--btn-bg`, `--c-gold`, `--c-warn`, `--c-flavour`, `--c-head`, …). New `slate` theme: grey stone, gold for money, teal for buttons, red for trouble, violet for voices, green for good news, sky blue for headings. Lettering: `book` (Alegreya), `pixel` (Pixelify Sans titles, buttons and numbers), `pixel-all`. Chosen in Ledger, stored under `guild-street-look`, `?theme=` and `?font=` override. Default is still tavern + book.
+
+### 2026-12-10 (hero stories, phase 3)
+
+Branch `agent/claude-hero-stories`.
+
+- Run stories and beats (`src/data/beats.ts`, `src/sim/story.ts`), pinned stories, plaques, nemesis and payback.
+- 25 quirks and 9 flaws (most turn into virtues), 8 injuries, 8 scars, earn events beyond floor clears, a 35-clear gap between virtues.
+- Shrine tending (`tendHero`), epithets (`src/sim/epithet.ts`), hero card shows epithet, flaws, turning countdown, scars, pinned story, tend button.
+- Open: phase 4 (bonds, light rivalries). The harness is noisy at 40 seeds; use 100+ for fine tuning.

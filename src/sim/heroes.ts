@@ -5,7 +5,7 @@ import { SPECIES, SPECIES_IDS, type SpeciesId } from '../data/species'
 import { burrowName, corviName, goblinName, humanName, mireName, stoneName } from './names'
 import { intBetween, nextRand, pick } from './rng'
 import { textPick } from './textrng'
-import type { GameState, Hero } from './types'
+import { emptyRecord, type GameState, type Hero } from './types'
 
 export function nextId(state: GameState, prefix: string): string {
   state.seq += 1
@@ -82,7 +82,7 @@ export function makeHero(
     offhand: null,
     status: 'home',
     restUntil: 0,
-    record: { clears: 0, retreats: 0, firstDoor: 0, shallow: 0, traps: 0, hungry: 0, kit: 0, kings: 0 },
+    record: emptyRecord(),
     seed,
   }
   return hero
@@ -104,7 +104,7 @@ export function levelUp(hero: Hero): void {
 export function remember(hero: Hero, text: string): void {
   if (hero.history.includes(text)) return
   hero.history.push(text)
-  if (hero.history.length > 6) hero.history.shift()
+  if (hero.history.length > 10) hero.history.shift()
 }
 
 export function findHero(state: GameState, id: string): Hero | undefined {
