@@ -40,8 +40,11 @@ function stage(): { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCa
 }
 
 /** A still of the same voxel figure the street uses, for the hero card. */
-export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armour' | 'classId'>, full: boolean): HTMLCanvasElement {
-  const key = `${hero.species}:${hero.seed % 17}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.classId}:${full ? 'f' : 'b'}:${modelEpoch()}`
+export function portrait(
+  hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armour' | 'classId'> & Partial<Pick<Hero, 'helm' | 'offhand'>>,
+  full: boolean,
+): HTMLCanvasElement {
+  const key = `${hero.species}:${hero.seed % 17}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}:${full ? 'f' : 'b'}:${modelEpoch()}`
   const hit = cache.get(key)
   if (hit) return hit
   const view = stage()
@@ -50,6 +53,8 @@ export function portrait(hero: Pick<Hero, 'species' | 'seed' | 'weapon' | 'armou
     seed: hero.seed,
     weapon: hero.weapon,
     armour: hero.armour,
+    helm: hero.helm,
+    offhand: hero.offhand,
     classId: hero.classId,
   })
   figure.setStep(0.4, false)

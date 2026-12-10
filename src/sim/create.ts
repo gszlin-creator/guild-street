@@ -82,6 +82,7 @@ export function createGame(seed: number): GameState {
       forgeStarted: false,
       returnedOnce: false,
       notifyFlares: false,
+      autoKit: true,
     },
   }
   state.stock.meal = 4

@@ -95,6 +95,7 @@ export const DUNGEON = {
         { id: 'ore', qty: 2, p: 0.7 },
         { id: 'hinge', qty: 1, p: 0.45 },
         { id: 'oil', qty: 1, p: 0.4 },
+        { id: 'gloom', qty: 1, p: 0.55 },
       ],
     },
     {
@@ -107,6 +108,8 @@ export const DUNGEON = {
         { id: 'ore', qty: 2, p: 0.65 },
         { id: 'slime', qty: 1, p: 0.4 },
         { id: 'hinge', qty: 1, p: 0.5 },
+        { id: 'gloom', qty: 1, p: 0.65 },
+        { id: 'pearl', qty: 1, p: 0.3 },
       ],
     },
     {
@@ -118,6 +121,8 @@ export const DUNGEON = {
       drops: [
         { id: 'ore', qty: 3, p: 0.7 },
         { id: 'hinge', qty: 2, p: 0.45 },
+        { id: 'gloom', qty: 2, p: 0.6 },
+        { id: 'pearl', qty: 1, p: 0.5 },
       ],
     },
   ] satisfies FloorDef[],

@@ -17,6 +17,7 @@ import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/s
 import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
 import { isNight } from '../sim/time'
+import { debugDress } from '../sim/gear'
 import { btn, el } from './dom'
 import { svg, weatherIcon } from './icons'
 import { hoursAway, pillWhen } from './format'
@@ -427,12 +428,7 @@ export function start(root: HTMLElement): void {
     else if (id === 'stock') debugStock(session.state)
     else if (id === 'crown') debugCrown(session.state)
     else if (id === 'dress') {
-      const hero = session.state.heroes.find((item) => item.status !== 'dead')
-      if (hero) {
-        hero.weapon = 'knife'
-        hero.armour = 'mail'
-        session.state.rev++
-      }
+      debugDress(session.state)
     }
     save()
     render()
