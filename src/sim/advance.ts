@@ -12,6 +12,7 @@ import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { rollKitDrop } from './gear'
 import { tickOrders } from './orders'
+import { tickBounties } from './bounties'
 // actions imports advance too; only functions cross, so the cycle is safe.
 import { sendParty } from './actions'
 import { findHero, levelUp, makeHero, remember } from './heroes'
@@ -64,6 +65,7 @@ function tickBuildings(state: GameState, recap: Recap): void {
 function tickStreet(state: GameState, step: number, recap: Recap): void {
   addGold(state, tavernPerMs(state) * step, recap, 'tavern')
   tickOrders(state, (ids, bold) => sendParty(state, ids, bold, true), recap)
+  tickBounties(state)
   state.foodAcc += step
   const every = foodInterval(state)
   while (state.foodAcc >= every && qty(state, 'meal') < foodCap(state)) {

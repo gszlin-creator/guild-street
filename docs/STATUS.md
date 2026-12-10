@@ -156,6 +156,10 @@ Branch `agent/claude-ui-flares`.
 - The ledger is a ruled list. The goal dropdown is at least 250px wide. Toasts appear mid-street instead of over the dock.
 - Empty error lines no longer draw a red bar on the naming modal.
 
+### 2026-12-10 (bounty board)
+
+- Bounty board on the guild card (`src/sim/bounties.ts`, `src/ui/bounties.ts`, tests in `bounties.test.ts`): a half-hour notice, a daily one, and a seasonal one, each paying gold, and the longer two paying kit. This is the staggered-clock reward loop from the idle-design research: a reason to look in now, tonight, and later in the week.
+- Measured with one goblin on Keep delving, offline: about 10 floors, 6 runs and 40 gold an hour early on, level 5 and floor 5 after eight hours. Bounty targets use those rates.
 ### 2026-12-10 (live dungeon panel, Cellars monsters)
 
 Branch `agent/claude-dungeon-panel`.
