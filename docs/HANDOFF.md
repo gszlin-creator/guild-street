@@ -50,6 +50,8 @@ UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or
 
 - Gate square PR from `agent/claude-gate-square` (George 12-11 07:52-08:01): the left end is now gate, then an open square for future events (`RENDER.edges.leftPad` 8.2; baked `square` model from `scripts/arch/square.ts`: fountain with a lantern-bearer statue, timber stage, notice board, benches, bunting; cobble rings round the fountain in `ground.ts`), then the guild. The 3D camera's left stop is `RENDER.camera.gateView` from the left wall. The red line was the yard kerb strip: now broken kerb stones. The cellar barbican is much bigger (gate.ts `IN/OUT/CROWN/VAULT/TOP`; stair width 2.5) and heroes fade out earlier (`stair.fadeFrom/fadeTo` 0.08/0.55, hidden once fully dark). The barge quay is baked (`quay`, `quayYard` in scripts/arch/yards.ts).
 
+- Town walls PR from `agent/claude-town-walls` (George 12-11 08:27): both street-end walls baked (`town-wall` 1 = left, 2 = right, `scripts/arch/townwall.ts`, res 32; `Building.drop` culls their outer face). `edges.ts townWall(..., baked)` keeps only the live gate light/dark and torches. The yard kerb is gone (plain cobbles). Playtest: actions get 60 s (`PLAYTEST_ACTION_TIMEOUT`) because CI renders ~0.5 fps; the workflow runs on pushes to main and on PRs only (no double runs on agent branches).
+
 ## Next steps, in order
 
 1. George reviews the finish PR screens. Likely follow-ups: baked town walls at the street ends and stair-trench walls (still blocks), the citadel in the new language, per-season tree variants, and a triangle/draw-call check on a real phone (street ~1.3M triangles; back rows add ~30k per block, 2-4 blocks on screen).

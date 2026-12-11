@@ -120,7 +120,7 @@ function masonry(out: Stamp[], x0: number, y0: number, z0: number, w: number, h:
  * half-raised portcullis; a round tower with a slate cap stands behind, and a torch burns at the gate.
  * `inner` is the x of the face that looks onto the street; `side` is -1 for the left end, 1 for the right.
  */
-function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, seed: number): void {
+function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, seed: number, baked = false): void {
   const spec = RENDER.edges
   const t = spec.wallThick
   const x0 = side < 0 ? inner - t : inner
@@ -130,6 +130,13 @@ function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, see
   const half = (g1 - g0) / 2
   const spring = spec.gateHeight * 0.62
   const rise = spec.gateHeight - spring
+  // The baked wall (scripts/arch/townwall.ts) has the masonry, gate, tower and brackets; keep only the light
+  // beyond the gate and the torches, which stay live.
+  if (baked) {
+    gateBeyond(out, x0, t, side, night)
+    torches(out, inner, side, night, spring)
+    return
+  }
   // Solid wall either side of the gate.
   masonry(out, x0, 0, spec.wallFrom, t, spec.wallHeight, g0 - spec.wallFrom, seed)
   masonry(out, x0, 0, g1, t, spec.wallHeight, spec.wallTo - g1, seed + 1)
@@ -147,12 +154,8 @@ function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, see
     put(out, x0 - 0.3, y - 1, z - 1.2, t + 0.6, 2.4, 2.4, spec.stones[2])
   }
   put(out, x0 - 0.5, spring + rise, mid - 1.6, t + 1, 3.6, 3.2, spec.stones[2])
-  // The way out: darkness beyond the gate, and a portcullis half raised.
-  if (side < 0) {
-    // The left gate opens onto the road out of the city: bright beyond, not dark.
-    const beyond = night ? spec.gateBeyondNight : spec.gateBeyond
-    put(out, x0 - 0.5, 0, g0, 0.5, spec.gateHeight, g1 - g0, beyond, { emissive: beyond, intensity: night ? 0.6 : 1.4, roughness: 1 })
-  } else put(out, x0 + t, 0, g0, 0.5, spec.gateHeight, g1 - g0, spec.gateDark, { roughness: 1 })
+  // The way out: the light (left) or darkness (right) beyond the gate, and a portcullis half raised.
+  gateBeyond(out, x0, t, side, night)
   const px = x0 + t / 2 - 0.4
   for (let z = g0 + 1.5; z < g1 - 1; z += 3) put(out, px, spring * 0.55, z, 0.8, spring + rise, 0.8, spec.iron, { metalness: 0.4 })
   for (let y = spring * 0.55; y < spec.gateHeight; y += 4) put(out, px, y, g0, 0.8, 0.8, g1 - g0, spec.iron, { metalness: 0.4 })
@@ -175,9 +178,25 @@ function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, see
     put(out, cx - cr, towerH + k * 3, spec.towerZ - cr, cr * 2, 3, cr * 2, tone, { roughness: 0.7 })
   }
   put(out, cx - 0.3, towerH + 27, spec.towerZ - 0.3, 0.6, 5, 0.6, spec.iron)
-  // A torch in an iron bracket on the street side of the gate. The flame itself is animated (flames.ts).
+  for (const [fx, z] of torchBrackets(inner, side)) put(out, fx, spring - 2, z, 1.2, 1, 1.2, spec.iron)
+  torches(out, inner, side, night, spring)
+}
+
+/** Beyond each gate: the bright road out of the city on the left, darkness on the right. Block units. */
+function gateBeyond(out: Stamp[], x0: number, t: number, side: -1 | 1, night: boolean): void {
+  const spec = RENDER.edges
+  const g0 = spec.gateZ0
+  const g1 = spec.gateZ1
+  if (side < 0) {
+    const beyond = night ? spec.gateBeyondNight : spec.gateBeyond
+    put(out, x0 - 0.5, 0, g0, 0.5, spec.gateHeight, g1 - g0, beyond, { emissive: beyond, intensity: night ? 0.6 : 1.4, roughness: 1 })
+  } else put(out, x0 + t, 0, g0, 0.5, spec.gateHeight, g1 - g0, spec.gateDark, { roughness: 1 })
+}
+
+/** A torch on the street side of each gate. The flame itself is animated (flames.ts). Block units. */
+function torches(out: Stamp[], inner: number, side: -1 | 1, night: boolean, spring: number): void {
+  const spec = RENDER.edges
   for (const [fx, z] of torchBrackets(inner, side)) {
-    put(out, fx, spring - 2, z, 1.2, 1, 1.2, spec.iron)
     put(out, fx + 0.2, spring - 1, z + 0.2, 0.8, 2.4, 0.8, spec.wood)
     put(out, fx + 0.2, spring + 1.3, z + 0.2, 0.8, 0.3, 0.8, spec.flame, { emissive: spec.flame, intensity: night ? 1.6 : 0.6 })
   }
@@ -241,7 +260,7 @@ export function edgeTrees(): { x: number; z: number; size: number; seed: number;
  * The street ends and the ground off the street. No grass: the street is a stronghold. A town wall with
  * a gate closes each end, old flagstones fill the yards, and gnarled trees break through the cobbles.
  */
-export function edgeStamps(season: SeasonId, snowy: boolean, night = false, bakedTrees = false): Stamp[] {
+export function edgeStamps(season: SeasonId, snowy: boolean, night = false, bakedTrees = false, bakedWalls = false): Stamp[] {
   const out: Stamp[] = []
   const spec = RENDER.edges
   const leaves = leafTones(season, snowy)
@@ -254,12 +273,15 @@ export function edgeStamps(season: SeasonId, snowy: boolean, night = false, bake
   put(out, rb, 0, -90, far, 0.35, 220, spec.earth, { roughness: 1 })
   // The yards behind the street.
   flagstones(out, lb, rb, -40, 12, 6)
-  townWall(out, lb, -1, night, 11)
-  townWall(out, rb, 1, night, 21)
+  townWall(out, lb, -1, night, 11, bakedWalls)
+  townWall(out, rb, 1, night, 21, bakedWalls)
   // Gnarled trees in the cracked cobbles inside each gate, and one on the mill quay.
   if (!bakedTrees) for (const t of edgeTrees()) gnarledTree(out, t.x / U, t.z / U, spec.treeSize * t.size, t.seed, leaves)
-  barrel(out, lb + 1, 44)
-  barrel(out, lb + 1.5, 48)
-  barrel(out, rb - 4, 46)
+  // Box barrels by the gates, only with the old block walls (the baked ones carry their own clutter).
+  if (!bakedWalls) {
+    barrel(out, lb + 1, 44)
+    barrel(out, lb + 1.5, 48)
+    barrel(out, rb - 4, 46)
+  }
   return out
 }

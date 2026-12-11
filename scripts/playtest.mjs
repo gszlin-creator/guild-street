@@ -155,6 +155,7 @@ async function drag(page, direction) {
 }
 
 const SHOT_TIMEOUT = Number(process.env.PLAYTEST_SHOT_TIMEOUT ?? 60_000)
+const ACTION_TIMEOUT = Number(process.env.PLAYTEST_ACTION_TIMEOUT ?? 60_000)
 
 async function shot(page, file) {
   await mkdir(shotDir, { recursive: true })
@@ -178,7 +179,9 @@ async function runMode(browser, origin, mode, results) {
     hasTouch: true,
   })
   const page = await context.newPage()
-  page.setDefaultTimeout(20_000)
+  // CI's software GL draws the baked street at ~0.5-1 fps, so one frame can hold the main thread for seconds
+  // and a click (which waits for the element to be stable across frames) needs more than 20 s now and then.
+  page.setDefaultTimeout(ACTION_TIMEOUT)
   const problems = []
   const warnings = []
   watch(page, problems, warnings)

@@ -476,3 +476,6 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 ## 2026-12-11 — Gate square, kerb, cellar barbican, quay (claude)
 - George's 07:52-08:01 notes: gate, then an events square (fountain, stage, notice board, benches, bunting), then the guild; the red line down the road was the yard kerb strip (now broken stones); cellar barbican made much bigger with an earlier fade to dark so stonebound and corvi no longer clip it; the barge quay baked at street detail.
+
+## 2026-12-11 — Town walls, kerb, playtest flake (claude)
+- Town walls at both street ends rebuilt in the new style (baked). Kerb strip removed. Playtest "Night" click timeouts on CI traced to ~0.5 fps software rendering of the heavier street: action timeout raised to 60 s; Playtest now runs on push to main and on PRs (not twice per agent push).

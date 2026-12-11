@@ -1,7 +1,10 @@
 name: Playtest
 
 on:
+  # Pushes to main, and every pull request. Agent branches run once through their PR rather than
+  # twice (push + pull_request), which halved the failure emails when a run flaked.
   push:
+    branches: [main]
   pull_request:
 
 permissions:

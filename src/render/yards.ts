@@ -1,6 +1,6 @@
 import type { BuildingId } from '../data/buildings'
 import { put, U, type Stamp } from './blocks'
-import { CANAL, PLOTS } from './buildings'
+import { CANAL } from './buildings'
 import { RENDER } from './config'
 import { hash } from './hash'
 import { cellarStair, pitRect, plotCentre } from './layout'
@@ -38,18 +38,7 @@ export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, b
   const out: Stamp[] = []
   const lamps: YardLamp[] = []
   const box = make(out)
-  const spec = RENDER.yard
-  // Where each yard meets the street: a broken edge of worn kerb stones in stone tones (was one long strip
-  // that read as a red line down the road).
-  for (const plot of PLOTS) {
-    for (let x = plot.x - 0.1, n = 0; x < plot.x + plot.w; x += 0.3, n++) {
-      if (hash(n, Math.round(plot.x * 10)) < 0.18) continue
-      const tone = spec.flags[Math.floor(hash(n, 3) * 3) % 3]
-      const k = 0.62 + hash(n, 5) * 0.16
-      const c = (Math.round(((tone >> 16) & 255) * k) << 16) | (Math.round(((tone >> 8) & 255) * k) << 8) | Math.round((tone & 255) * k)
-      box(x, 0, spec.kerbZ - 0.25, x + 0.27, 0.03 + hash(n, 7) * 0.02, spec.kerbZ - 0.12, c)
-    }
-  }
+  // No kerb where the yards meet the street: the cobbles just run on (George, 12-11).
   // A yard whose baked props (scripts/arch/yards.ts) have loaded keeps only its live lamps here.
   const none = make([])
   if (built.has('tavern')) tavernYard(baked.has('tavern') ? none : box)
