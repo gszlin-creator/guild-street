@@ -375,6 +375,15 @@ Branch `agent/claude-hero-stories`.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
 
+### 2026-12-10 — buildings and environment design language (claude)
+- `docs/ART-STYLE.md` has a new section, Buildings and environment: the palette (wood, stone, iron, flame-lit dusk, with hex values), rickety construction with the mock's numbers (lean, bow, per-floor offsets, ridge sag, props, sagging bridges, sagging and bulging stone), voxel density by depth (front row 38 per unit, back rows 18–24 and 12–16 with haze, the distant cathedral at 3), lighting, city layering, gates, cobbles and the dungeon. The eye text now allows the bead eye (A) for any character where it fits.
+- References: `docs/art/env-street.png`, `env-dungeon.png`, `env-gate.png`; the mock is `docs/art/town-sculpt.ts` (reference only).
+- Not wired into `src/render` yet. Next: port `house()`, `timber()` and the cobbles into a cached runtime kit, then rebuild the street plots and the dungeon corridor with them.
+
+### 2026-12-10 21:50 — architecture guide v2 (claude)
+- docs/ART-STYLE.md "Buildings and environment" rewritten from George's 19:40-20:05 notes and five voxel references: rugged unevenness from age, damage and accretion instead of a uniform lean; trees and vines only out of stonework (no grass); water and quay; bigger, wider buildings; urban-fantasy accents (golem stone and rune light, brass steam, visitors' architecture) layered in by building upgrades; foreground at character density (64 to 80 per unit); depth-blurred far layers; what a phone can't do.
+- Studies: docs/art/arch-*.png from docs/art/arch-studies.ts. v2 (21:09-22:30, George asked for more detail and okayed baking): res 80, clutter kit per building, baked sky occlusion + one bounce + shadowed lamp and moon light in vertex colours (~8 s bake, ~4.4M triangles before greedy merging). Awaiting George's reaction before the street layout uses it.
+
 ### 2026-12-10 (sculpted heroes and villagers behind a flag)
 
 Branch `agent/claude-sculpted-heroes`, for review (not merged).
@@ -424,3 +433,5 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 ## 2026-12-11 — Monster rule and review sheet
 - `docs/ART-STYLE.md` Monsters section rewritten with George's "more monstrous" rule. Added a `?monsters` line-up (`src/render/dungeon/gallery.ts`). Review sheet and a mild first push for rat, slime, acolyte, eel and king are in `/mnt/project-files/dungeon-panel/monsters-v2/`. Waiting on George before remodelling.
+## 2026-12-10 — World sheet proposal (claude)
+- Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
