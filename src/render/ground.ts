@@ -39,7 +39,9 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
   const yard = RENDER.yard
   for (let z = tone.backZ / U; z < 108; z += c.rowStep, row++) {
     const shift = (row % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
-    for (let x = -8 + shift; x < cols; x += c.colStep) {
+    // Whole columns back from -8 (groundHeight's grid) to cover the gate square past the guild.
+    const back = c.colStep * Math.ceil(Math.max(0, -8 - bounds.left / U + 4) / c.colStep)
+    for (let x = -8 - back + shift; x < cols; x += c.colStep) {
       const worldX = x * U
       if (overCanal(worldX) || overCanal(worldX + c.colStep * U)) continue
       const { a, b, e, h, dip, t } = settProps(row, x, worldX, z * U)
@@ -51,7 +53,13 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
       const worldZ = z * U
       // Nothing over the stair trench.
       if (worldX + c.colStep * U > pit.x0 - 0.1 && worldX < pit.x1 + 0.1 && worldZ + c.rowStep * U > pit.z0 - 0.1 && worldZ < pit.z1 + 0.1) continue
-      const flagged = worldZ < yard.kerbZ - 0.2
+      // The gate square: cobbles (not yard flags) right across, in rings round the fountain, none under its basin.
+      const sq = RENDER.edges.square
+      const inSquare = worldX + c.colStep * U < PLOTS[0].x - 0.1
+      const fr = Math.hypot(worldX - (bounds.left + sq.fx), worldZ - sq.fz)
+      if (inSquare && fr < 1.3) continue
+      const ring = inSquare && ((fr > sq.ring[0] && fr < sq.ring[1]) || (fr > sq.ring[2] && fr < sq.ring[3]))
+      const flagged = !inSquare && worldZ < yard.kerbZ - 0.2
       const extra = { roughness: wet ? tone.wetRough : tone.cobbleRough, metalness: wet ? tone.wetMetal : tone.cobbleMetal }
       if (e < c.missing) {
         // A lost sett: earth in the hole.
@@ -59,7 +67,7 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
         continue
       }
       const base = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : flagged ? yard.flags[Math.floor(a * 3) % 3] : pickTone
-      const color = snowy ? base : jitterTone(base, (e - 0.5) * 2 * c.toneJitter)
+      const color = snowy ? base : jitterTone(base, (e - 0.5) * 2 * c.toneJitter - (ring ? 1 - sq.ringTone : 0))
       put(stamps, x + (b - 0.5) * c.posJitter, -dip, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
         ...extra,
         yaw: (t - 0.5) * 2 * c.yaw,

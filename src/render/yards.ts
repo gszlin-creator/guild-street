@@ -34,19 +34,28 @@ function make(out: Stamp[]) {
 }
 
 /** Props that belong to a building stand only while it does. `built` holds the ids with a level and no works. */
-export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, baked: ReadonlySet<BuildingId> = new Set()): { stamps: Stamp[]; lamps: YardLamp[] } {
+export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, baked: ReadonlySet<BuildingId> = new Set(), bakedQuay = false): { stamps: Stamp[]; lamps: YardLamp[] } {
   const out: Stamp[] = []
   const lamps: YardLamp[] = []
   const box = make(out)
   const spec = RENDER.yard
-  // A low kerb where each yard meets the street.
-  for (const plot of PLOTS) box(plot.x - 0.1, 0, spec.kerbZ - 0.25, plot.x + plot.w + 0.1, 0.05, spec.kerbZ - 0.12, spec.kerb)
+  // Where each yard meets the street: a broken edge of worn kerb stones in stone tones (was one long strip
+  // that read as a red line down the road).
+  for (const plot of PLOTS) {
+    for (let x = plot.x - 0.1, n = 0; x < plot.x + plot.w; x += 0.3, n++) {
+      if (hash(n, Math.round(plot.x * 10)) < 0.18) continue
+      const tone = spec.flags[Math.floor(hash(n, 3) * 3) % 3]
+      const k = 0.62 + hash(n, 5) * 0.16
+      const c = (Math.round(((tone >> 16) & 255) * k) << 16) | (Math.round(((tone >> 8) & 255) * k) << 8) | Math.round((tone & 255) * k)
+      box(x, 0, spec.kerbZ - 0.25, x + 0.27, 0.03 + hash(n, 7) * 0.02, spec.kerbZ - 0.12, c)
+    }
+  }
   // A yard whose baked props (scripts/arch/yards.ts) have loaded keeps only its live lamps here.
   const none = make([])
   if (built.has('tavern')) tavernYard(baked.has('tavern') ? none : box)
   if (built.has('forge')) forgeYard(baked.has('forge') ? none : box, lamps)
   if (built.has('alchemist')) alchemistYard(baked.has('alchemist') ? none : box, lamps)
-  quay(box, bakedBarge)
+  quay(box, bakedBarge, bakedQuay)
   cellarStairStamps(box, lamps)
   return { stamps: out, lamps }
 }
@@ -113,19 +122,22 @@ function alchemistYard(box: Box, lamps: YardLamp[]): void {
 }
 
 /** The quay on the near bank: flagstones, bollards, crates, a net, a barrel, and a barge moored in the canal. */
-function quay(box: Box, bakedBarge: boolean): void {
+function quay(box: Box, bakedBarge: boolean, bakedQuay: boolean): void {
   const q = RENDER.quay
   const x1 = CANAL.x0 - 0.3
   const x0 = x1 - q.width
-  box(x0, 0, q.z0, x1, q.height, q.z1, q.stone)
-  for (let k = 0; k < 8; k++) box(x0 + hash(k, 1) * 0.1, q.height, q.z0 + k * 0.4 - 0.01, x1 - hash(k, 2) * 0.08, q.height + 0.012, q.z0 + k * 0.4 + 0.18, k % 2 ? 0x8a8276 : 0x6e675e)
-  for (const z of [q.z0 + 0.3, q.z1 - 0.2]) box(x1 - 0.2, q.height, z, x1 - 0.08, q.height + 0.2, z + 0.12, 0x3a3430)
-  // Crates stacked at the back of the quay, a barrel, a coiled net.
-  box(x0 + 0.05, q.height, q.z0 + 0.05, x0 + 0.45, q.height + 0.36, q.z0 + 0.45, 0x8a6a40)
-  box(x0 + 0.1, q.height + 0.36, q.z0 + 0.1, x0 + 0.4, q.height + 0.56, q.z0 + 0.4, 0x9a7a4c)
-  box(x0 + 0.5, q.height, q.z0 + 0.1, x0 + 0.8, q.height + 0.26, q.z0 + 0.4, 0x8a6a40)
-  box(x0 + 0.1, q.height, q.z1 - 0.7, x0 + 0.4, q.height + 0.34, q.z1 - 0.4, 0x6a4a30)
-  for (let k = 0; k < 5; k++) box(x0 + 0.1 + k * 0.03, q.height, q.z1 - 1.3 + k * 0.04, x0 + 0.5 + k * 0.03, q.height + 0.03, q.z1 - 0.95 + k * 0.04, k % 2 ? 0x8a7a5a : 0x7a6a4a)
+  // The baked quay (scripts/arch/yards.ts quayYard) replaces these boxes once loaded; the barge boxes follow it.
+  if (!bakedQuay) {
+    box(x0, 0, q.z0, x1, q.height, q.z1, q.stone)
+    for (let k = 0; k < 8; k++) box(x0 + hash(k, 1) * 0.1, q.height, q.z0 + k * 0.4 - 0.01, x1 - hash(k, 2) * 0.08, q.height + 0.012, q.z0 + k * 0.4 + 0.18, k % 2 ? 0x8a8276 : 0x6e675e)
+    for (const z of [q.z0 + 0.3, q.z1 - 0.2]) box(x1 - 0.2, q.height, z, x1 - 0.08, q.height + 0.2, z + 0.12, 0x3a3430)
+    // Crates stacked at the back of the quay, a barrel, a coiled net.
+    box(x0 + 0.05, q.height, q.z0 + 0.05, x0 + 0.45, q.height + 0.36, q.z0 + 0.45, 0x8a6a40)
+    box(x0 + 0.1, q.height + 0.36, q.z0 + 0.1, x0 + 0.4, q.height + 0.56, q.z0 + 0.4, 0x9a7a4c)
+    box(x0 + 0.5, q.height, q.z0 + 0.1, x0 + 0.8, q.height + 0.26, q.z0 + 0.4, 0x8a6a40)
+    box(x0 + 0.1, q.height, q.z1 - 0.7, x0 + 0.4, q.height + 0.34, q.z1 - 0.4, 0x6a4a30)
+    for (let k = 0; k < 5; k++) box(x0 + 0.1 + k * 0.03, q.height, q.z1 - 1.3 + k * 0.04, x0 + 0.5 + k * 0.03, q.height + 0.03, q.z1 - 0.95 + k * 0.04, k % 2 ? 0x8a7a5a : 0x7a6a4a)
+  }
   // The barge, low in the water (the baked one from scripts/arch/barge.ts replaces these boxes).
   if (bakedBarge) return
   const b = q.barge
@@ -142,6 +154,11 @@ function quay(box: Box, bakedBarge: boolean): void {
 export const BAKED_YARDS: readonly BuildingId[] = ['tavern', 'forge', 'alchemist']
 
 /** Where the baked barge sits: mid-canal, along the barge span, its waterline on the water. */
+/** Where the baked quay sits: its canal edge and world z (the model is authored in world z). */
+export function quaySpot(): { x: number; y: number } {
+  return { x: CANAL.x0 - 0.3, y: RENDER.hero.groundY - 0.01 }
+}
+
 export function bargeSpot(): { x: number; y: number; z: number } {
   const b = RENDER.quay.barge
   return { x: (CANAL.x0 + CANAL.x1) / 2, y: RENDER.canal.waterY + 0.24, z: (b.z0 + b.z1) / 2 }
