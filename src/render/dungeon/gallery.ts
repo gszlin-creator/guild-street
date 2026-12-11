@@ -1,6 +1,9 @@
 import { ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, PointLight, Scene, SRGBColorSpace, WebGLRenderer } from 'three'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
 import { material } from '../blocks'
+import { makeFigure } from '../figures'
+import { gearForSlot, tierOf, type ItemId } from '../../data/items'
+import type { SpeciesId } from '../../data/species'
 import { RENDER } from '../config'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
 
@@ -66,6 +69,17 @@ export function startMonsterGallery(root: HTMLElement): void {
     camera.position.set(0, size * 0.55 + 0.2, size * 2.6 + 1.2)
     camera.lookAt(0, size * 0.45, 0)
     floor.scale.set(0.2, 1, 0.5)
+    // `&hero=goblin` stands a kitted hero beside it, for like-for-like detail comparisons.
+    const hero = params.get('hero')
+    if (hero) {
+      const kit = (slot: 'weapon' | 'armour' | 'helm' | 'offhand'): ItemId | null => gearForSlot(slot).find((id) => tierOf(id) === 3) ?? null
+      const fig = makeFigure({ species: hero as SpeciesId, seed: 7, weapon: kit('weapon'), armour: kit('armour'), helm: kit('helm'), offhand: kit('offhand'), classId: 'striker' })
+      fig.root.position.set(-size * 0.75 - 0.3, 0, 0.2)
+      fig.root.rotation.y = 0.35
+      scene.add(fig.root)
+      camera.position.x = -size * 0.3
+      floor.scale.set(0.4, 1, 0.5)
+    }
   }
 
   let frames = 0
