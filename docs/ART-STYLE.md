@@ -96,31 +96,33 @@ George wants a strong fantasy feel. **Don't anthropomorphise other races or mons
 ## Monsters
 
 George's standing rule (2026-12-10, refined 2026-12-11): monsters follow the character language (sculpted organic
-voxels, no outlines, shared shading ramp, keyframed strike and hit clips, expressive eyes), but they must read as
-**monstrous in silhouette and shape language, not in added features**. Adding teeth to a round body does not do it.
-Heroes are soft and round, so monsters are the opposite.
+voxels, no outlines, shared shading ramp, keyframed strike and hit clips, expressive eyes) but are clearly
+monstrous. Two things were tried and rejected: extra teeth on round bodies (it just adds teeth), and
+sharp, spiky, angular bodies (spiky in odd places, loses clarity). The target is the **corvi and stonebound recipe**:
 
-- **Silhouette first.** Each monster has one distinct, readable shape you could recognise as a black cut-out:
-  not another blob. Check by squinting at the `?monsters` line-up. No two monsters share an outline.
-- **Angular and hard-edged** where heroes are soft: planes, wedges, blades and shards. Use `rbox` with small corner
-  radii, thin tapered capsules ending in points, jagged edges (ragged hems, serrated fins), not ellipsoid bodies.
-- **Gaunt, bony, elongated or hunched.** Narrow trunks, long thin limbs, ribs, spines, stooped necks. Round and
-  squat is reserved for a few that earn it (slime, candle wisp).
-- **Broken symmetry**: one shoulder hiked, one arm far too long, a torn ear, a lopsided jaw. Left and right
-  should never match.
-- **Spikes and growths** that extend the silhouette (barnacle spines, bone combs, antlers of staves), not
-  decoration painted on the surface.
-- Teeth and claws are a detail, thin and needle-like, and never the main idea.
-- **Eyes**: heavy-lidded slit eyes (`eyeSlit`) with a hard glow, small and cold; bead eyes only for tiny
-  skittering things. No brows, blush or friendly glints.
-- Fantasy first: creatures, not people in costume. Scars, rot, rust and wet. Warm saturated mid-tones with one
-  hostile accent (glowing eyes, bone, a flame). Keep them readable on the dark dungeon background: no near-black
-  bodies.
-- A wide size range (rats tiny, bosses huge). Bosses have the strangest silhouettes.
-- Strike clips lean on anticipation and a sudden snap (`strikeEnvelope`); idle motion is twitchy or heavy,
-  not bouncy.
+- **One signature silhouette per monster**, recognisable as a cut-out at panel size: the crow is beak, crest,
+  wing-arms and tail; the stonebound is a boulder mass with a moss cap. A monster is one idea: a bell, a crook-hooded
+  bell of robe, a banded moray, a long-tailed rat. No two share an outline.
+- **Rounded without being blocky.** Confident, chunky masses with soft chamfers (ellipsoids, thick capsules, large-radius
+  `rbox`), not thin sticks, not hard planes. Distinct proportions per monster: tall, long, squat, hunched.
+- **Few strong features.** Eyes plus one or two readable features (a beak, a brow, a tail, a hood, a lure). Detail
+  comes from **surface pattern and plates** (feather scallops, cracks, bands, barnacle lumps, scallop hems), not
+  from extra geometry.
+- **Teeth, claws and spikes are rare accents**: one pair of tusks or incisors, never a row; spines only where they
+  are the signature.
+- Broken symmetry in one place (a bitten ear, one heavy shoulder, one long arm), not everywhere.
+- **Eyes**: heavy-lidded slit eyes (`eyeSlit`) with a hard glow, or bead eyes on tiny things. No brows or blush.
+- Fantasy first: creatures, not people in costume. Warm saturated mid-tones, two or three hues and one hostile accent.
+  Readable on the dark dungeon background (no near-black bodies).
+- A wide size range (rats tiny, bosses huge). Bosses have the strongest single shape.
+- **Match the heroes' detail budget.** Same voxel resolution, a comparable palette (three or four related tones per
+  material plus highlights and shadows, not flat fills), layered materials (cloth with folds and trim, fur or scale
+  plates with lighter edges, bronze with bands and verdigris), faces with eyes and a heavy brow, surface wear
+  (stains, scars, bare patches, barnacles), and a little worn kit (collar and trinkets, belt, beads, keys, hooks,
+  regalia). Compare every new monster beside a hero with `?monsters&only=<id>&hero=goblin`.
+- Strike clips lean on anticipation and a sudden snap (`strikeEnvelope`).
 
-Review process: mock old vs new silhouettes in `?monsters&v=2` (see `src/render/dungeon/creatures2.ts` on branch
+Review process: mock old vs new in `?monsters&v=2` (`src/render/dungeon/creatures2.ts` on branch
 `agent/claude-monster-silhouettes`) and get George's nod before remodelling the rest.
 
 ## Cost

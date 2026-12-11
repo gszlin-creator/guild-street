@@ -57,6 +57,11 @@
   box-shadow: inset 0 0 0 1px var(--brass-lo, #8f5722);
 }
 .dungeon-panel.collapsed .dungeon-view { display: none; }
+/* A big boss grows the window (taller, so the camera pulls back and shows more of the room); other fights keep 2.4:1. */
+.dungeon-view { transition: aspect-ratio 0.6s ease, max-height 0.6s ease; }
+.dungeon-panel.boss:not(.collapsed) .dungeon-view { aspect-ratio: 1.55 / 1; max-height: 38vh; }
+.app.short .dungeon-panel.boss:not(.collapsed) .dungeon-view,
+.app.tiny .dungeon-panel.boss:not(.collapsed) .dungeon-view { aspect-ratio: 1.8 / 1; max-height: 31vh; }
 .street-pane .dungeon-view canvas.dungeon-canvas {
   position: absolute;
   inset: 0;
@@ -71,7 +76,7 @@
   display: grid;
   place-items: center;
   color: var(--muted, #d2c6b4);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .dungeon-caption {
@@ -105,7 +110,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.1;
   font-weight: 700;
   color: var(--text, #f7f1e6);
@@ -161,7 +166,7 @@
   border-radius: 3px;
   background: rgba(0, 0, 0, 0.35);
   color: var(--parchment, #f2dfb4);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .dungeon-tab.flare { border-color: #e0583c; }
@@ -192,7 +197,7 @@
   background: var(--parchment, #f2dfb4);
   color: var(--parchment-ink, #3a2212);
   font-family: var(--font-body, sans-serif);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
@@ -251,5 +256,5 @@
   color: var(--c-head, var(--brass-hi, #ffdc8e));
   line-height: 1.1;
 }
-.dungeon-intro-line { font-size: 11px; line-height: 1.2; }
+.dungeon-intro-line { font-size: 12px; line-height: 1.2; }
 .dungeon-panel.intro .dungeon-hp { opacity: 0; }

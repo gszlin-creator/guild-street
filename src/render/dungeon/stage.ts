@@ -93,6 +93,10 @@ export class DungeonStage {
     this.camera = new PerspectiveCamera(cam.fov, 16 / 9, 0.1, 40)
     this.camera.position.set(cam.x, cam.y, cam.z)
     this.camera.lookAt(cam.lookX, cam.lookY, cam.lookZ)
+    // Idle-time warm-up of every monster, earliest floor first, so no boss build lands on a frame.
+    const order: MonsterId[] = []
+    for (let f = 1; f <= 14; f++) for (const id of wavesFor(f).flat() as MonsterId[]) if (!order.includes(id)) order.push(id)
+    preloadMonsters(order)
 
     this.scene.add(new HemisphereLight(L.hemi.sky, L.hemi.ground, L.hemi.power))
     const key = new DirectionalLight(L.key.color, L.key.power)
