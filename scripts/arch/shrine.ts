@@ -5,10 +5,10 @@ import {
   planks, rbox, rubble, shade, smin, type Hit, type V3,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 export function shrine(level: number): Building {
   const g = new Building()
-  void level
   const Wd = 3.4
   const topAt = (x: number): number => {
     const col = Math.floor(x / 0.34)
@@ -146,6 +146,7 @@ export function shrine(level: number): Building {
     h = U(h, ivy(p, 1.25, 2.3, ay1 + 0.05, 0.75, 0.07, 12))
     return h
   }, [0, 0.2, -0.05], [2.45, 4.4, 0.25]))
+  dress(g, level, { w: Wd, door: [1.6, 2.6], bunting: 2.3, seed: 505 })
   g.light(0xffa050, 0.9, 1.8, 2.1, 1.5, -1.2)
   g.light(0x7ae8e0, 0.8, 1.4, 0.52, 0.6, 0.35)
   return g

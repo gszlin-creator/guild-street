@@ -254,7 +254,7 @@ export class Street {
   }
 
   private syncCity(night: boolean): void {
-    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}`
+    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}|${archEpoch()}`
     if (key === this.cityKey && this.city) return
     this.cityKey = key
     if (this.city) this.scene.remove(this.city.root)

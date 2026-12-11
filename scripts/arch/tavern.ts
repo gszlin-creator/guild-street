@@ -9,6 +9,7 @@ import {
   type Hit,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 // --- Building A: the port house -----------------------------------------------------------------
 // Stone ground floor (coursed ashlar, settled courses), jettied timber floor with a bay, a dormer
@@ -215,6 +216,7 @@ export function tavern(level: number): Building {
     return h
   }, [0.0, 0, -0.1], [3.95, 2.05, 0.65]))
   // Lights baked into the lamp channel (local coordinates): windows, the door lantern, the rune lamp.
+  dress(g, level, { w: Wd, door: [doorX0, doorX1], ledge: 3.79, seed: 506 })
   g.light(0xffa050, 1.4, 2.6, 0.9, 1.15, 0.55)
   g.light(0xffa050, 1.3, 2.6, 1.4, 2.8, 0.85)
   g.light(0xffa050, 0.9, 2.0, 2.75, 4.2, 0.6)

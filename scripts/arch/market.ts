@@ -8,6 +8,7 @@ import {
   noise, opening, pick, planks, rbox, ropeCoil, sack, shade, tileRoof, type Hit,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 const FRUIT = [0xc8482a, 0xe09a30, 0x9ab040, 0x7a3a6a, 0xe0c050]
 
@@ -138,6 +139,7 @@ export function market(level: number): Building {
   g.light(0xffa050, 1.0, 1.8, 0.72, 0.7, -0.6)
   g.light(0xffa050, 1.0, 1.8, 2.97, 0.7, -0.6)
   g.light(0xffa050, 0.9, 1.8, 3.07, 2.9, 0.5)
+  dress(g, level, { w: Wd, door: [0.2, Wd - 0.2], bunting: 2.05, seed: 503 })
   if (level >= 3) { g.light(0xff9060, 1.0, 1.8, 1.0, 1.7, 0.6); g.light(0xff9060, 1.0, 1.8, 2.8, 1.7, 0.6) }
   return g
 }

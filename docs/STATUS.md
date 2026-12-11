@@ -458,3 +458,6 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 ## 2026-12-11 — Monster silhouette direction
 - George: the teeth pass just added teeth, and everything is too round. Monsters section of ART-STYLE.md rewritten around silhouette and shape language. Silhouette mocks (rat, acolyte, eel, Abbess) on branch `agent/claude-monster-silhouettes`; waiting for his nod before remodelling.
+
+## 2026-12-11 — Street finish (claude)
+- George's 02:58 asks on `agent/claude-street-finish`: left gate moved out with light shafts through it (road out of the city, for later out-of-city quests); 30 travellers in one gate and out the other; background city rebuilt as baked blocks in the new design language (near rows res 32, far row 18, wall 14, skyline 12); clutter pass (`scripts/arch/dress.ts`) on every building at levels 2-3, shrine and alchemist now have levels 2-3. Local software-GL fps 2.5 -> 2.1 with the baked background.

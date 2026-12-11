@@ -440,12 +440,14 @@ export const RENDER = {
     /** Rows of tall houses behind the street, nearest first. Storeys are counted, sizes in world units. */
     rows: [
       // Hard against the backs of the street buildings, no gap: taller, darker, and blurred so the plots stand out.
-      { z: -4.6, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35 },
-      { z: -6.8, lag: 0.08, seed: 1, depth: 2.2, width: [1.2, 2.2], storeys: [3, 5], towers: 0.08, bridges: 0.35, gap: 0.2, dim: 0.8, litShare: 0.7 },
-      { z: -12.5, lag: 0.2, seed: 2, depth: 2.6, width: [1.4, 2.6], storeys: [3, 5], towers: 0.16, bridges: 0.3, gap: 0.3, dim: 0.9, litShare: 1 },
+      // `model`/`scale`/`tint`: the baked blocks (scripts/arch/backrow.ts) that replace the box houses once loaded.
+      { z: -4.6, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35, model: 'back', scale: 1, tint: 0.62 },
+      { z: -6.8, lag: 0.08, seed: 1, depth: 2.2, width: [1.2, 2.2], storeys: [3, 5], towers: 0.08, bridges: 0.35, gap: 0.2, dim: 0.8, litShare: 0.7, model: 'back', scale: 1.1, tint: 0.8 },
+      { z: -12.5, lag: 0.2, seed: 2, depth: 2.6, width: [1.4, 2.6], storeys: [3, 5], towers: 0.16, bridges: 0.3, gap: 0.3, dim: 0.9, litShare: 1, model: 'far', scale: 1.35, tint: 0.9 },
     ],
-    wall: { z: -20, lag: 0.34, height: 3.2, towerEvery: 9 },
-    spires: { z: -30, lag: 0.5, spread: 18, height: 5, count: 110 },
+    wall: { z: -20, lag: 0.34, height: 3.2, towerEvery: 9, tint: 0.9 },
+    /** `baked`: how many baked pieces (towers, halls, house blocks) replace the box spires; `tint` dims them. */
+    spires: { z: -30, lag: 0.5, spread: 18, height: 5, count: 110, baked: 40, tint: 0.95 },
     citadel: { z: -90, lag: 0.86, width: 50, rock: 5, tiers: 4, tierHeight: 4.5, stone: [0x8a90a2, 0x7a8092, 0x969cae], caps: [0x5c6278, 0x666c82] },
     storey: 0.72,
     windowSkip: 0.35,

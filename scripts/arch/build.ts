@@ -14,12 +14,13 @@ import { barge } from './barge'
 import { mill, wheel } from './mill'
 import { gate } from './gate'
 import { alchemistYard, forgeYard, tavernYard } from './yards'
+import { BACK_VARIANTS, backRow, spire, wallStretch } from './backrow'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
   tavern: { levels: [1, 2, 3], make: tavern },
-  shrine: { levels: [1], make: shrine },
-  alchemist: { levels: [1], make: alchemist },
+  shrine: { levels: [1, 2, 3], make: shrine },
+  alchemist: { levels: [1, 2, 3], make: alchemist },
   forge: { levels: [1, 2, 3], make: forge },
   guild: { levels: [1, 2, 3], make: guild },
   market: { levels: [1, 2, 3], make: market },
@@ -33,6 +34,11 @@ const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Buil
   'yard-forge': { levels: [1], make: forgeYard },
   'yard-alchemist': { levels: [1], make: alchemistYard },
   wheel: { levels: [1], make: wheel, res: 64 },
+  // The city behind the street (docs/ART-STYLE.md densities): the near rows at 32, the far row at 18.
+  back: { levels: Array.from({ length: BACK_VARIANTS }, (_, i) => i + 1), make: backRow, res: 32 },
+  far: { levels: Array.from({ length: BACK_VARIANTS }, (_, i) => i + 1), make: backRow, res: 18 },
+  spire: { levels: [1, 2, 3], make: spire, res: 12 },
+  'city-wall': { levels: [1, 2], make: wallStretch, res: 14 },
 }
 
 const only = process.argv.slice(2)
