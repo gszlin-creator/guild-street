@@ -40,6 +40,10 @@ Dungeon panel next: far layers behind the back wall at the coarser density (14-1
   - Loader `src/render/arch.ts`: sun, moon and hemisphere stay live (toon), baked lamp light scales with night; `?arch=0` falls back to the old block models. Knobs in `RENDER.arch`.
   - Baked: guild, tavern, forge, market, gate (levels 1-3), shrine (golem ruin) and alchemist (rickety stack) at level 1, three gnarled trees, barge, mill + turning wheel, yard props for tavern/forge/alchemist. Street floor is finer and uneven (`RENDER.ground.cobble`; setts carry yaw/tilt in `Stamp`). Plots widened (guild 29, tavern 28, alchemist 34, forge 25, market 28, shrine 26, gate 26 blocks); cellar stair 1.7 and quay 1.8 wide; canal gap 5.0.
 
+## UI state (2026-12-11, UI thread)
+
+Type is Pixelify Sans everywhere (no book face, no italics, scale 12/14/16/20/24; the Lettering picker is gone, `?font=book` still works for screenshots). `.app.tiny` (height under 600) compacts the HUD, hides the sheet title, caps the sheet at 32% and shrinks tabs, for iPhone Duo outer with Safari bars (466x540, id `duo-outer-safari` in `scripts/viewports.mjs`). Hero traits, injuries and scars are tappable chips on the Heroes page; the detail shows flavour plus the effect list from `describeEffects` (`src/ui/format.ts`). Viewport run seeds two traits to screenshot them.
+
 ## Next steps, in order
 
 1. George reviews the street PR. Likely follow-ups: shrine and alchemist levels 2-3 (clutter passes from `mock/arch.ts` `detailPass*`), baked stair-trench walls (still blocks), per-season tree variants (baking dropped the seasonal leaf tints), and a triangle check on a real phone (about 1.3M triangles in the whole street; only 2-3 buildings are on screen at once).

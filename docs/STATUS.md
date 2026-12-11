@@ -461,3 +461,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 ## 2026-12-11 — Monster direction v2
 - George: silhouette mocks were too spiky in odd places and leaned on teeth; wants the corvi/stonebound recipe (rounded, one signature shape, few strong features). ART-STYLE.md Monsters rewritten; revised mocks on branch `agent/claude-monster-silhouettes`; waiting for his nod.
+- 2026-12-11 (UI thread): pixel type everywhere, `.app.tiny` short-screen layout, tappable trait chips with effects, new `duo-outer-safari` viewport.
