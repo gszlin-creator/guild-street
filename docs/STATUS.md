@@ -458,3 +458,6 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 
 ## 2026-12-11 — Monster silhouette direction
 - George: the teeth pass just added teeth, and everything is too round. Monsters section of ART-STYLE.md rewritten around silhouette and shape language. Silhouette mocks (rat, acolyte, eel, Abbess) on branch `agent/claude-monster-silhouettes`; waiting for his nod before remodelling.
+
+## 2026-12-11 — Monster direction v2
+- George: silhouette mocks were too spiky in odd places and leaned on teeth; wants the corvi/stonebound recipe (rounded, one signature shape, few strong features). ART-STYLE.md Monsters rewritten; revised mocks on branch `agent/claude-monster-silhouettes`; waiting for his nod.
