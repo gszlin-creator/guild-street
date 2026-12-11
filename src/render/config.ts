@@ -208,6 +208,7 @@ export const RENDER = {
   },
   /** Fishing quay on the near bank of the canal, and the barge moored beside it. */
   quay: { width: 1.8, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
+  /** Villagers pacing the legacy 2.5D street (src/render2d). The 3D street uses `travellers`. */
   town: {
     z: 4.7,
     zStep: 0.4,
@@ -217,6 +218,16 @@ export const RENDER = {
     step: 0.009,
     spacing: 4.5,
     origin: 2,
+  },
+  /**
+   * Travellers (townsfolk.ts): `count` villagers who come in through one town gate and leave by the other.
+   * `first` are built straight away, the rest one every `joinMs`. speed in world units/s, stride in walk
+   * radians per unit; lanes between laneZ0 and laneZ1; a pause of about pauseFor s every pauseEvery s;
+   * awayMin-awayMax s out of sight between trips; `beyond`: how far past the wall they go to vanish.
+   */
+  travellers: {
+    count: 30, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.3, laneZ1: 6.6,
+    pauseEvery: 9, pauseFor: 2.5, awayMin: 4, awayMax: 25, beyond: 0.6,
   },
   /** The inn's name, painted over the board on tavern-*.vox. */
   sign: { x: 0.52, y: 1.24, z: 2.73, width: 0.98, height: 0.5 },
