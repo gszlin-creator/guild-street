@@ -92,9 +92,23 @@ George wants a strong fantasy feel. **Don't anthropomorphise other races or mons
 
 ## Monsters
 
-Use the same kit and rules. Blobs and tapered capsules at the same density, a face with glinting eyes and
-brows, no outlines, the shared shading ramp, and keyframed attack and hit clips. The size range is wider
-than heroes' (rats tiny, golems huge).
+George's standing rule (2026-12-10): monsters follow the character design language, but pushed **more
+monstrous**. Same kit, density, no outlines, shared shading ramp, keyframed strike and hit clips; different
+attitude. Menace over cuteness.
+
+- Sculpted organic voxels at the same density as heroes (`src/render/sculpt.ts`, runtime builders in
+  `src/render/dungeon/creatures.ts`). Dynamic poses: hunched, lunging, coiled, never standing at attention.
+- **Asymmetry and wrongness**: one ear torn, one arm too long, a lopsided jaw, mismatched eyes, a hump,
+  extra growths (barnacles, fungus, bone). Proportions are off on purpose: oversized heads or maws, wrong
+  limb lengths.
+- **Teeth and claws**: visible, uneven fangs, jagged mouths, hooked claws. Mouths read as open or snarling.
+- **Eyes**: heavy-lidded slit eyes (`eyeSlit`) with a hard glow for most; bead eyes (`eyeBead`) only for
+  tiny skittering things, and set small and cold, not cute. No brows, blush or friendly glints.
+- Fantasy first: creatures, not people in costume. Scars, rot, rust and wet. Warm saturated mid-tones with
+  one hostile accent (glowing eyes, bone, a flame).
+- A wide size range (rats tiny, bosses huge). Bosses are the most wrong of all.
+- Strike clips lean on anticipation and a sudden snap (`strikeEnvelope`); idle motion is twitchy or heavy,
+  not bouncy.
 
 ## Cost
 

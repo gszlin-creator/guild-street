@@ -28,6 +28,10 @@ A phone-first idle guild game that is a cosy voxel diorama. The player keeps one
 
 Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). Balance is tuned (sim:progress, 6 seeds, 21 days): idle / regular / keen player beats the Cellar King on day 2.8 / 2.7 / 2.5, the Abbess on day 10.6 / 9.2 / 7.5, and wears a full tier 5 set on day 11.1 / 9.7 / 6.8; buildings max on day 7.6 / 7.7 / 6.2. Knobs: `src/data/balance.ts` (floor and rest timers, `xpToNext`, `TRAITS.quirkGapDays`), threat in `src/data/dungeon.ts`, building gold in `src/data/buildings.ts`. The trait harness (`npm run sim:traits -- 120 8`) shows no quirk outside its band. Open: no item icons exist in the stock UI; keen players finish about 3 days before idle ones. All 13 dungeon monsters are sculpted (`src/render/dungeon/creatures.ts`). The dungeon panel's fight plane (floor, wall, pillars, props, chapel pews and bell, clutter) is sculpted in `src/render/dungeon/sculptEnv.ts` with baked occlusion in vertex colours. Monsters have keyframed strike and hit clips (`strikeEnvelope`). Equipment is 4 slots x 5 tiers, race-styled, for all six species.
 
+### Monsters: "more monstrous" rule (George, 2026-12-10)
+Standing rule, written into `docs/ART-STYLE.md` (Monsters): follow the character language but more monstrous (asymmetry, wrong proportions, fangs, claws, menace over cuteness). The 13 monsters on main were built before this rule. A review sheet with per-monster notes is at `/mnt/project-files/dungeon-panel/monsters-v2/review-sheet.png`. **Do not remodel until George has seen it.** A mild first push for five monsters is saved as `creatures-first-monstrous-push.ts.txt` in that folder (not merged; it is too subtle, push much harder). Line-up tool: `?monsters` (add `&only=rat`, `&strike=1`, `&spin=0`), code in `src/render/dungeon/gallery.ts`.
+Dungeon panel next: far layers behind the back wall at the coarser density (14-18 per unit, hazed), then a frame-rate check on the 30 fps cap.
+
 ## Open PRs
 
 - PR 2: architecture and environment guide. Being rewritten to the direction above. Do not merge as is.
