@@ -115,6 +115,11 @@ sharp, spiky, angular bodies (spiky in odd places, loses clarity). The target is
 - Fantasy first: creatures, not people in costume. Warm saturated mid-tones, two or three hues and one hostile accent.
   Readable on the dark dungeon background (no near-black bodies).
 - A wide size range (rats tiny, bosses huge). Bosses have the strongest single shape.
+- **Match the heroes' detail budget.** Same voxel resolution, a comparable palette (three or four related tones per
+  material plus highlights and shadows, not flat fills), layered materials (cloth with folds and trim, fur or scale
+  plates with lighter edges, bronze with bands and verdigris), faces with eyes and a heavy brow, surface wear
+  (stains, scars, bare patches, barnacles), and a little worn kit (collar and trinkets, belt, beads, keys, hooks,
+  regalia). Compare every new monster beside a hero with `?monsters&only=<id>&hero=goblin`.
 - Strike clips lean on anticipation and a sudden snap (`strikeEnvelope`).
 
 Review process: mock old vs new in `?monsters&v=2` (`src/render/dungeon/creatures2.ts` on branch
