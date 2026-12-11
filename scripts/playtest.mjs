@@ -154,10 +154,14 @@ async function drag(page, direction) {
   await page.mouse.up()
 }
 
+const SHOT_TIMEOUT = Number(process.env.PLAYTEST_SHOT_TIMEOUT ?? 60_000)
+
 async function shot(page, file) {
   await mkdir(shotDir, { recursive: true })
   const target = path.join(shotDir, file)
-  await page.screenshot({ path: target, animations: 'disabled' })
+  // CI renders WebGL in software at about one frame a second (less with the baked street), and a
+  // screenshot waits on several frames, so it gets more time than the 20 s default for other steps.
+  await page.screenshot({ path: target, animations: 'disabled', timeout: SHOT_TIMEOUT })
   return target
 }
 
@@ -213,6 +217,23 @@ async function runMode(browser, origin, mode, results) {
       const frames = Number(canvas.getAttribute('data-frames') || '0')
       return frames >= 3 && canvas.getAttribute('data-art') === 'ready'
     })
+
+    // Diagnostics for slow runners (CI): frame rate and baked-model loading as the first shot is taken.
+    if (mode !== '2d') {
+      const t0 = Date.now()
+      const frames = async () => Number(await page.locator('[data-testid="street-canvas"]').getAttribute('data-frames', { timeout: 15_000 }))
+      try {
+        for (let i = 0; i < 4; i++) {
+          const a = await frames()
+          await page.waitForTimeout(2000)
+          const b = await frames()
+          const arch = await page.evaluate(() => document.documentElement.dataset.arch ?? 'none', undefined).catch(() => 'no answer')
+          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} arch ${arch}`)
+        }
+      } catch (error) {
+        console.log(`[diag] ${mode} page stopped answering after ${((Date.now() - t0) / 1000).toFixed(1)}s: ${error instanceof Error ? error.message.split('\n')[0] : error}`)
+      }
+    }
 
     await record('loaded', 'Loaded', async () => {
       const box = await page.locator('[data-testid="street-canvas"]').boundingBox()

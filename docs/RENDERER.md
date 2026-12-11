@@ -19,7 +19,11 @@ The picture is built in `src/render`. It only reads `GameState`. It never change
 | `modelFiles.ts` | Which file belongs to which building level, species, and item. |
 | `vox.ts` | MagicaVoxel read, greedy mesh, baked corner shade. |
 | `figures.ts` | Hero mesh and snap-on gear. |
-| `heroes.ts` | Where each hero stands, walks, and carries. |
+| `heroes.ts` | Where each hero stands, walks, and carries: workstations at home, the cellar stair when sent. |
+| `layout.ts` | Pure geometry for the yards: workstations, routes, who goes where, the stair. Tested in `layout.test.ts`. |
+| `yards.ts` | The props in front of the buildings (tavern table, anvil, cauldron), the quay and barge, the stair trench. |
+| `activities.ts` | Idle clips for the jointed rig: drink, hammer, stir, fish. |
+| `fade.ts` | Darkens one figure (own copy of the body material) as it goes down the stair. |
 | `townsfolk.ts` | The four walkers. |
 | `particles.ts` | Embers, rain, snow, dust. |
 | `actors.ts` | The hero-card portrait. |
@@ -40,6 +44,14 @@ The picture is built in `src/render`. It only reads `GameState`. It never change
 10. Draw into a HalfFloat target (8-bit if the device refuses), blur a quarter-size copy, then composite bloom, tilt-shift, and tone mapping. If no target works, draw the scene directly.
 
 Look numbers (camera, fog, sky colours, bloom, blur, light levels, cobbles, and the skyline palette) live in `config.ts`. Brick and cloth colours stay next to the procedural models in `buildings.ts` and `figures.ts`.
+
+## Yards and idle life
+
+Buildings stand back `RENDER.yard.setBack` (2.9) units, leaving a flagged yard between each front and the street's kerb (`yard.kerbZ`); heroes walk the lane (`yard.laneZ`) in front of it. Home heroes take a free workstation from `buildStations()` (tavern bench, stool and front bench to drink seated; forge anvil, two sides, to hammer; alchemist cauldron, two sides, to stir; two fishing spots on the canal quay). `assignStations` gives each hero a favourite from their seed and a dwell time (`hero.dwellMs`), with held stations kept while walking; a station whose building is missing or being raised is skipped, and a hero with nothing free loiters on the street. Routes go out of the yard by its access points, along the lane, and into the next yard (`routeBetween`).
+
+Heroes sent to the Cellars walk to the stair head, go down `stair.steps` treads (`stairDrop`), darken (`fade.ts`) and vanish into the doorway under the gate house, and climb back with the haul. The last `stair.marchShare` of the march and `returnShare` of the walk home is the stair. Heroes stand at `hero.groundY` (the cobble tops), not 0.
+
+Dev URL params: `?cam=X` starts the camera at world x, `?travel=0.9` and `?back=0.1` put every party at that point of the march or the walk home.
 
 ## Add something
 

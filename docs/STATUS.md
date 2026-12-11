@@ -365,6 +365,19 @@ Branch `agent/claude-hero-stories`.
 ### 2026-12-10 15:55 — character design language (claude)
 - George approved the sculpted goblin as the default character design language for heroes, villagers and monsters. Guide: docs/ART-STYLE.md; refs in docs/art/; shared kit src/render/sculpt.ts (rbox, capsule, ellipsoid, smin, limb, eyePaint, sculpt) with RENDER.sculpt. Not yet wired into figures; the six species get rebuilt with it next. Buildings/environment language comes next.
 
+### 2026-12-10 (street layout and style prototypes, branch agent/claude-layout-styles, not merged)
+
+- `src/render/activities.ts`: idle clips for the jointed rig (drink seated, hammer with hit-stop, stir, fish). Mock pages `mock/styles.html` (four style directions) and `mock/yard.html` (front yards, quay, cellar stair) are untracked; screenshots in project files under art-mockups/style-directions and art-mockups/street-layout.
+- Waiting on George to pick a style direction and approve the layout before any of it goes into the game.
+
+### 2026-12-10 (street layout: yards, quay, cellar stair; branch agent/claude-street-layout, not merged)
+
+- George's three asks, presentation only (sim and economy untouched). Yards: every building stands back 2.9 units (`RENDER.yard`), leaving a flagged yard with workstations: tavern table, benches, stool and keg; forge anvil, trough, grindstone, coal glow and blade rack; alchemist cauldron on a tripod, bottle table, drying rack. Props appear only while their building stands (and is not being raised). The camera now looks at z 1.9 so yards and street both show; the bridge starts at z 3.3, the cobbles run back under the yards, city row 0 moved back.
+- Canal: a fishing quay on the near bank (crates, bollards, net, barrel) and a barge moored in the canal; two fishing spots, rod, line and bobber that dips on the bite.
+- Idle life (`src/render/layout.ts`, `heroes.ts`, `activities.ts`): home heroes walk to a free workstation and play DRINK (seated), HAMMER (hit-stop, sparks), STIR, FISH, with the tool in hand (their own weapon hides meanwhile). Fallbacks: a missing or unfinished building closes its stations; a hero with nothing free loiters on the street and still cheers and spars. Heroes walk lanes and yard access points, never straight through props.
+- Cellar stair: a trench in front of the gate house with 8 treads running toward the door under it, lantern at the head. Heroes sent out walk to it, descend step by step, darken and vanish; they climb back with the haul. This replaces the old sink-into-the-street. Feet now rest on the cobble tops (`hero.groundY` 0.1) instead of 0.
+- Dev params: `?cam=X`, `?travel=T`, `?back=T` (see RENDERER.md). Tests: `layout.test.ts` (assignment never doubles up, held stations, routes, stair drop and walk both ways, clip timing).
+- Open: no heroes at night yet go inside; the hammerer's sparks are meshes, not the mote system; the mill and bridge square are unchanged (the bridge is shorter); 2D renderer (`?r=2d`) untouched; second-floor ideas (z-axis street) not started.
 ## 2026-12-10 — Dungeon monsters: sculpted group 1 (rat, slime)
 - `src/render/dungeon/creatures.ts` builds rat and slime at runtime with `src/render/sculpt.ts` (no outlines, bead eyes, creatures-first). `makeMonster` uses it when `hasSculpt(id)`; other monsters still load old `.vox` rigs until rebuilt.
 - Rat 1.7x, slime 1.3x in `MONSTERS`. Hurt shows as a small swell (shared hero material is not mutated).
@@ -415,6 +428,12 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Smuggler, sump eel, lamp wisp, crate mimic, Cellar King and Gate warden now built in `creatures.ts`. The old `.vox` monster models and `build_monsters.py` are unused by the panel but left in place for now.
 - Next: keyframed attack/hit clips per monster, then panel environment fidelity.
 
+## 2026-12-10 22:10 — baked street buildings (agent/claude-street-arch, not merged)
+- New offline pipeline `scripts/arch/` (kit, building, pipeline, build): SDF building at res 80, baked sky occlusion + cavity + warm bounce into an atlas (RGB), the building's own lamps into atlas alpha, greedy-merged quads. `npm run arch:build` writes `public/models/arch/<id>-<level>.bin.gz`.
+- `src/render/arch.ts` loads them (gzip sniffed, works with or without Content-Encoding) into a toon material: sun/moon/hemisphere stay live, baked lamp light scales with night. `?arch=0` falls back to the old models.
+- Tavern levels 1-3 done (98-138k tris, ~1-1.2 MB each). Tavern plot widened to 28 blocks so it isn't scaled down. Next: shrine (ruin) and alchemist (stack), wider stair and quay.
+- 22:35: forge, guild hall (gable end to the street, porch, round window, bell turret) and market (arcade, stalls, hoist loft) baked at levels 1-3; sculpted gnarled trees (`tree` 1-3, res 64 since foliage barely merges) replace the block trees at the gates and the quay once loaded. Plots widened to fit (guild 29, market 28, forge 25). Still at old fidelity: gate, mill, barge, yard props.
+
 ## 2026-12-10 — Dungeon panel: sculpted fight plane
 - New `src/render/dungeon/sculptEnv.ts`: uneven rounded flagstones (per-stone height, some sunk), brick back wall with deep dark arched doorways (res 32), sculpted pillars, barrels and crate (res 64-72), all via the shared `sculpt()` so lighting and cavity shading match the characters. Floor, wall and pillars replaced the old box stamps in `corridor.ts`; torches, beams, decor and chapel windows are still stamps.
 - Cost: geometry is built once per theme and cached; the first open of a theme builds a few hundred thousand voxels (about a second in headless). Watch this on a real phone.
@@ -435,3 +454,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - `docs/ART-STYLE.md` Monsters section rewritten with George's "more monstrous" rule. Added a `?monsters` line-up (`src/render/dungeon/gallery.ts`). Review sheet and a mild first push for rat, slime, acolyte, eel and king are in `/mnt/project-files/dungeon-panel/monsters-v2/`. Waiting on George before remodelling.
 ## 2026-12-10 — World sheet proposal (claude)
 - Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
+- 2026-12-11 01:20 (claude): street-arch finished for review: mill + wheel, cellar gate (towers, barbican over the stair, golem guardians), yard props, finer uneven street floor. Tests 113, lint, build, playtest pass; viewports pass on duo-outer, small-bar, fold8u-inner (the full 12-screen run times out in the sandbox with the heavier street). HANDOFF updated.

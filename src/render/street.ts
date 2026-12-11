@@ -4,16 +4,19 @@ import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { stampGroup } from './blocks'
+import { archEpoch, archModel, archOn, archUniforms } from './arch'
 import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { groundStamps, streetLamps } from './ground'
-import { edgeStamps, torchFlames } from './edges'
+import { edgeStamps, edgeTrees, torchFlames } from './edges'
 import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
+import { BAKED_YARDS, bargeSpot, yardStamps } from './yards'
+import { plotCentre } from './layout'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
@@ -164,7 +167,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
+    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}|${archEpoch()}`
     if (key === this.builtKey) {
       raisePlots(this.roots, state)
       return
@@ -172,7 +175,16 @@ export class Street {
     this.builtKey = key
     this.world.clear()
     this.world.add(stampGroup(groundStamps(wet || night, snowy)))
-    this.world.add(stampGroup(edgeStamps(season, snowy, night)))
+    // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
+    const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
+    const baked = trees.length > 0 && trees.every((e) => e.m)
+    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked)))
+    if (baked) for (const { t, m } of trees) {
+      if (!m) continue
+      m.group.position.set(t.x, 0, t.z)
+      m.group.scale.setScalar(t.size * RENDER.arch.treeScale)
+      this.world.add(m.group)
+    }
     this.world.add(stampGroup(canalStamps()))
     const winter = season === 'winter' || snowy
     this.waterFrozen = snowy
@@ -180,9 +192,26 @@ export class Street {
     this.roots = placed.roots
     const posts = streetLamps(night)
     this.world.add(stampGroup(posts.stamps))
-    this.placedLamps = [...placed.lamps, ...posts.lamps]
+    const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
+    const barge = archOn() ? archModel('barge', 1) : null
+    const yardModels = archOn() ? BAKED_YARDS.filter((id) => standing.has(id)).map((id) => ({ id, m: archModel(`yard-${id}`, 1) })) : []
+    const bakedYards = new Set(yardModels.filter((e) => e.m).map((e) => e.id))
+    for (const { id, m } of yardModels) {
+      if (!m) continue
+      m.group.position.set(plotCentre(id), RENDER.hero.groundY - 0.01, 0)
+      this.world.add(m.group)
+    }
+    const yards = yardStamps(standing, barge !== null, bakedYards)
+    if (barge) {
+      const at = bargeSpot()
+      barge.group.position.set(at.x, at.y, at.z)
+      this.world.add(barge.group)
+    }
+    this.world.add(stampGroup(yards.stamps))
+    this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]
     this.flames.set([...posts.flames, ...torchFlames()])
     this.lampNight = night
+    archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
     this.lampCam = Number.NaN
     raisePlots(this.roots, state)
   }

@@ -7,6 +7,7 @@ import { U, stampGroup } from './blocks'
 import { FOOT, PLOTS, buildingModel, scaffoldModel } from './buildings'
 import { RENDER } from './config'
 import { BUILDING_VOX, instantiate } from './modelFiles'
+import { archModel, archOn } from './arch'
 
 export interface PlotNode {
   model: Group
@@ -37,11 +38,18 @@ export function assemblePlots(
     const level = rising ? built.upgradingTo : built.level
     const model = buildingModel(plot.id, level, night, winter)
     const group = new Group()
-    group.position.x = plot.x
-    const authored = placeAuthored(plot.id, level, night)
-    group.add(authored ? authored.group : stampGroup(model.stamps))
+    group.position.set(plot.x, 0, -RENDER.yard.setBack)
+    const arch = archOn() ? archModel(plot.id, level) : null
+    const authored = arch ? null : placeAuthored(plot.id, level, night)
+    if (arch) {
+      // Baked buildings are drawn in world units; fit the plot's width.
+      const k = Math.min(1, plot.w / arch.width)
+      arch.group.scale.setScalar(k)
+      arch.group.position.x = arch.offset * k
+      group.add(arch.group)
+    } else group.add(authored ? authored.group : stampGroup(model.stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
-    scaffold.position.x = plot.x
+    scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising
     world.add(group, scaffold)
     roots.set(plot.id, { model: group, scaffold })
@@ -51,7 +59,7 @@ export function assemblePlots(
         lamps.push({
           x: plot.x + lx * authored.scale,
           y: lz * authored.scale,
-          z: ly * authored.scale + RENDER.lanternOut * 0.5,
+          z: ly * authored.scale + RENDER.lanternOut * 0.5 - RENDER.yard.setBack,
           color: spec.color,
           intensity: spec.intensity,
           distance: spec.distance,
@@ -62,7 +70,7 @@ export function assemblePlots(
         lamps.push({
           x: plot.x + lamp.x * U,
           y: lamp.y * U,
-          z: lamp.z * U + RENDER.lanternOut,
+          z: lamp.z * U + RENDER.lanternOut - RENDER.yard.setBack,
           color: lamp.color,
           intensity: lamp.intensity,
           distance: lamp.distance,
@@ -131,6 +139,6 @@ function signMesh(name: string, plotX: number): Mesh {
     new PlaneGeometry(spec.width, spec.height),
     toonMaterial({ map: texture }),
   )
-  mesh.position.set(plotX + spec.x, spec.y, spec.z)
+  mesh.position.set(plotX + spec.x, spec.y, spec.z - RENDER.yard.setBack)
   return mesh
 }
