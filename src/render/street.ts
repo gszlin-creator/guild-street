@@ -12,12 +12,12 @@ import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { Avoidance, type Walker } from './avoid'
 import { groundStamps, streetLamps } from './ground'
-import { edgeStamps, edgeTrees, torchFlames } from './edges'
+import { edgeStamps, edgeTrees, streetBounds, torchFlames } from './edges'
 import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
-import { BAKED_YARDS, bargeSpot, yardStamps } from './yards'
+import { BAKED_YARDS, bargeSpot, quaySpot, yardStamps } from './yards'
 import { plotCentre } from './layout'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
@@ -216,7 +216,19 @@ export class Street {
       m.group.position.set(plotCentre(id), RENDER.hero.groundY - 0.01, 0)
       this.world.add(m.group)
     }
-    const yards = yardStamps(standing, barge !== null, bakedYards)
+    const quayModel = archOn() ? archModel('quay', 1) : null
+    if (quayModel) {
+      const at = quaySpot()
+      quayModel.group.position.set(at.x, at.y, 0)
+      this.world.add(quayModel.group)
+    }
+    const yards = yardStamps(standing, barge !== null, bakedYards, quayModel !== null)
+    // The gate square's fountain, events stage, notice board and benches (scripts/arch/square.ts).
+    const square = archOn() ? archModel('square', 1) : null
+    if (square) {
+      square.group.position.set(streetBounds().left, RENDER.hero.groundY - 0.01, 0)
+      this.world.add(square.group)
+    }
     if (barge) {
       const at = bargeSpot()
       barge.group.position.set(at.x, at.y, at.z)

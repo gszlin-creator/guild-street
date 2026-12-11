@@ -40,6 +40,8 @@ export const RENDER = {
     wheelScale: 0.35,
     pixelDist: 11,
     minPad: -0.9,
+    /** The 3D camera's left stop, measured from the left town wall: far enough to frame the gate and the square. */
+    gateView: 1.7,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -185,7 +187,6 @@ export const RENDER = {
     /** Where the yards end and the street proper starts, and the lane heroes walk along. */
     kerbZ: 3.95,
     laneZ: 4.75,
-    kerb: 0x5a4a3c,
     /** Flagstone tones, a shade lighter than the street cobbles. */
     flags: [0x9a8068, 0x8a7058, 0xa68a70],
     /** Idle-activity timing: sparks per hammer hit and how long they fly. */
@@ -197,14 +198,14 @@ export const RENDER = {
     modelFront: 3.68,
     steps: 8,
     riser: 0.14,
-    width: 1.7,
+    width: 2.5,
     headZ: 3.45,
     wall: 0x6a645a,
     tread: [0x78726a, 0x6a645a],
     dark: 0x07060a,
     /** Fraction of the stair, from the top, before the dark starts to take a hero, and where they are fully gone. */
-    fadeFrom: 0.25,
-    fadeTo: 0.85,
+    fadeFrom: 0.08,
+    fadeTo: 0.55,
     /** The fraction of the march and of the walk home spent on the stair. */
     marchShare: 0.22,
     returnShare: 0.22,
@@ -413,8 +414,10 @@ export const RENDER = {
   gateLight: { sheets: 7, reach: 3.6, sheetAlpha: 0.22, poolAlpha: 0.5, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
-    /** The left end is a small square before the gate: the road out of the city (gatelight.ts). */
-    leftPad: 2.6,
+    /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */
+    leftPad: 8.2,
+    /** Paving of the gate square (between the left wall and the guild): a ring of darker setts round the fountain. */
+    square: { fx: 3.9, fz: 0.9, ring: [1.7, 1.95, 3.3, 3.5], ringTone: 0.72 },
     rightPad: 0.9,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */

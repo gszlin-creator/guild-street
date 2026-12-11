@@ -3,7 +3,7 @@
 // Origin: x = the plot's centre, z = world z (the yard runs from the building toward the street), y = 0
 // on the cobbles. Live yard lamps (embers, cauldron) stay in yards.ts; here only their glowing voxels.
 import {
-  C, GLOW, MISS, U, barrel, beam, capsule, crate, ellipsoid, hash, noise, pick, planks, rbox, sack, shade,
+  C, GLOW, MISS, U, ashlar, barrel, beam, capsule, crate, ellipsoid, hash, mix, noise, pick, planks, rbox, ropeCoil, sack, shade,
   type Hit,
 } from './kit'
 import { Building, vox } from './building'
@@ -168,4 +168,90 @@ export function alchemistYard(level: number): Building {
     return h
   }, [-1.7, -0.02, 0.3], [1.1, 1.0, 2.6]))
   return g
+}
+
+/**
+ * The fishing quay beside the canal (src/render/yards.ts `quay`): worn ashlar slabs with a coping edge
+ * over the water, iron mooring rings and bollards with ropes down to the barge, a hoist post with a
+ * hook, crates, barrels, a net and a fish basket, a lantern. Fishers stand at RENDER.quay.spots (z),
+ * near the edge, so those stay clear. Origin: x = the quay's canal edge (props at -x), z world, y = 0.
+ */
+export function quayYard(): Building {
+  const g = new Building()
+  const W = 1.8, Z0 = 0.2, Z1 = 3.3, H = 0.14, WATER = -0.42
+  g.add(vox((p) => {
+    const [x, y, z] = p
+    if (z < Z0 - 0.05 || z > Z1 + 0.05) return MISS
+    // Deck slabs in courses across the quay, each its own height and tone.
+    const row = Math.floor((z - Z0) / 0.38)
+    const col = Math.floor((x + W + (row % 2) * 0.22) / 0.46)
+    const fz = (z - Z0) - row * 0.38, fx = ((x + W + (row % 2) * 0.22) % 0.46 + 0.46) % 0.46
+    const seam = fz < 0.018 || fx < 0.018
+    const top = H + (hash(row, col, 401) - 0.5) * 0.02 - (seam ? 0.02 : 0)
+    let h: Hit = [Math.max(y - top, -x - W, x, z - Z1, Z0 - z, WATER - 0.1 - y), 0]
+    if (h[0] <= 0) {
+      const edge = x > -0.22
+      const face = x > -0.03
+      let c = seam ? C.mortar : shade(pick(C.stone, hash(row, col, 402)), 0.85 + hash(col, row, 403) * 0.2)
+      if (edge && !seam) c = shade(C.stone[5], 0.95 + hash(row, 7, 404) * 0.1)
+      if (face) {
+        const a = ashlar(z * 1.0, y + 1, 405)
+        c = y < WATER + 0.12 ? mix(a.c, 0x3a4a3a, 0.6) : y < WATER + 0.25 ? shade(a.c, 0.7) : a.c
+        h = [h[0] - a.rel * 0.5, c]
+      } else h = [h[0], c]
+    }
+    // Mooring rings on the face, a bollard pair with rope running down to the barge.
+    for (const rz of [0.75, 2.6]) {
+      const ring = Math.max(Math.abs(Math.hypot(y - (H - 0.12), z - rz) - 0.05) - 0.012, Math.abs(x - 0.03) - 0.012)
+      if (ring < h[0]) h = [ring, C.iron]
+    }
+    for (const bz of [0.45, 3.05]) {
+      const r = Math.hypot(x + 0.18, z - bz)
+      const bol = Math.max(r - (0.07 + 0.03 * Math.max(0, 1 - Math.abs(y - H - 0.24) / 0.05)), H - y, y - H - 0.28)
+      if (bol < h[0]) h = [bol, y > H + 0.22 ? C.ironHi : C.iron]
+    }
+    const rope = Math.min(
+      capsule(p, [-0.18, H + 0.18, 0.45], [0.35, H + 0.05, 0.25], 0.015, 0.015)[0],
+      capsule(p, [-0.18, H + 0.18, 3.05], [0.2, H - 0.25, 3.25], 0.015, 0.015)[0],
+    )
+    if (rope < h[0]) h = [rope, 0xa08a5a]
+    // Crates and a sack at the back corner, barrels, a coiled rope, a fish basket, a net over a trestle.
+    h = U(h, crate([x + W - 0.3, y - H, z - 0.45], 0.2, 0.18, 0.2, 410))
+    h = U(h, crate([x + W - 0.32, y - H - 0.36, z - 0.47], 0.15, 0.13, 0.15, 411))
+    h = U(h, crate([x + W - 0.72, y - H, z - 0.38], 0.15, 0.13, 0.14, 412))
+    h = U(h, sack([x + W - 0.62, y - H, z - 0.78], 413))
+    h = U(h, barrel([x + W - 0.25, y - H, z - 2.95], 0.15, 0.42, 414))
+    h = U(h, barrel([x + W - 0.55, y - H, z - 3.08], 0.14, 0.4, 415))
+    h = U(h, ropeCoil([x + 0.55, y - H, z - 1.6]))
+    const basket = Math.max(Math.hypot(x + 0.62, z - 2.55) - 0.15, y - H - 0.2, H - y, -(Math.hypot(x + 0.62, z - 2.55) - 0.12) + (y > H + 0.03 ? 0 : 1))
+    if (basket < h[0]) h = [basket, Math.floor((y - H) * 40) % 2 ? 0xa0844e : 0x7a5e34]
+    const fish = ellipsoid(p, [-0.62, H + 0.15, 2.55], [0.1, 0.04, 0.05])
+    if (fish < h[0]) h = [fish, noise(x * 40, z * 40, 1) > 0.5 ? 0xb8c4c8 : 0x7a8a94]
+    for (const tz of [1.75, 2.25]) h = U(h, beam(p, [-1.45, H, tz], [-1.45, H + 0.5, tz], 0.03, 420 + tz))
+    h = U(h, beam(p, [-1.45, H + 0.5, 1.7], [-1.45, H + 0.5, 2.3], 0.03, 422))
+    const net = Math.max(Math.abs(x + 1.45 + (H + 0.5 - y) * 0.15 * Math.sign(x + 1.45 + 0.001)) - 0.02 - (H + 0.5 - y) * 0.25, y - H - 0.53, H + 0.12 - y, Math.abs(z - 2.0) - 0.32)
+    if (net < h[0] && (Math.floor(y * 30) + Math.floor(z * 30)) % 2 === 0) h = [net, 0x6a6a4a]
+    // Hoist post with a jib, a block and a hook over the water.
+    h = U(h, beam(p, [-0.25, H, 3.2], [-0.25, H + 1.6, 3.2], 0.05, 430))
+    h = U(h, beam(p, [-0.25, H + 1.55, 3.2], [0.45, H + 1.55, 3.2], 0.04, 431))
+    h = U(h, beam(p, [-0.25, H + 1.1, 3.2], [0.1, H + 1.52, 3.2], 0.03, 432))
+    const line = capsule(p, [0.4, H + 1.5, 3.2], [0.4, H + 0.7, 3.2], 0.008, 0.008)[0]
+    if (line < h[0]) h = [line, 0xa08a5a]
+    const hook = Math.max(Math.abs(Math.hypot(x - 0.43, y - H - 0.66) - 0.04) - 0.01, Math.abs(z - 3.2) - 0.01)
+    if (hook < h[0]) h = [hook, C.iron]
+    // Lantern on a post at the back of the quay.
+    h = U(h, beam(p, [-1.65, H, 1.05], [-1.65, H + 1.35, 1.05], 0.035, 440))
+    h = U(h, wallLanternUp([x + 1.65, y - H - 1.25, z - 1.05]))
+    return h
+  }, [-W - 0.1, WATER - 0.12, Z0 - 0.1], [0.5, 1.9, Z1 + 0.1]))
+  g.light(0xffa050, 1.2, 2.0, -1.55, 1.4, 1.05)
+  return g
+}
+
+function wallLanternUp(p: [number, number, number]): Hit {
+  const cage = rbox(p, [0.08, 0, 0], [0.05, 0.075, 0.05], 0.012)
+  const arm = capsule(p, [0, 0.1, 0], [0.08, 0.1, 0], 0.012, 0.012)[0]
+  let h: Hit = [arm, C.iron]
+  if (cage < h[0]) h = [cage, Math.abs(p[1]) < 0.05 && Math.abs(p[0] - 0.08) < 0.035 ? C.fire : C.iron]
+  return h
 }

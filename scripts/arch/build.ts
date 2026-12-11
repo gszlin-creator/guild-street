@@ -13,8 +13,9 @@ import { tree } from './tree'
 import { barge } from './barge'
 import { mill, wheel } from './mill'
 import { gate } from './gate'
-import { alchemistYard, forgeYard, tavernYard } from './yards'
+import { alchemistYard, forgeYard, quayYard, tavernYard } from './yards'
 import { BACK_VARIANTS, backRow, spire, wallStretch } from './backrow'
+import { square } from './square'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
@@ -38,6 +39,8 @@ const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Buil
   back: { levels: Array.from({ length: BACK_VARIANTS }, (_, i) => i + 1), make: backRow, res: 32 },
   far: { levels: Array.from({ length: BACK_VARIANTS }, (_, i) => i + 1), make: backRow, res: 18 },
   spire: { levels: [1, 2, 3], make: spire, res: 12 },
+  square: { levels: [1], make: () => square(), res: 64 },
+  quay: { levels: [1], make: () => quayYard() },
   'city-wall': { levels: [1, 2], make: wallStretch, res: 14 },
 }
 

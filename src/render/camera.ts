@@ -81,7 +81,8 @@ export class StreetCamera {
   }
 
   private clamp(): void {
-    const min = PLOTS[0].x + RENDER.camera.minPad
+    // The square before the left gate (RENDER.edges.leftPad) is part of the street: the camera can reach the gate.
+    const min = PLOTS[0].x - RENDER.edges.leftPad + RENDER.camera.gateView
     const max = PLOTS[PLOTS.length - 1].x + RENDER.camera.maxPad
     if (this.cam < min) {
       this.cam = min
