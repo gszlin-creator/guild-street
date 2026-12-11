@@ -4,6 +4,21 @@ export const RENDER = {
   clear: 0x141c2c,
   exposureBase: 1.22,
   pixelRatioCap: 1.35,
+  /** Frame pacing and the quality governor (phone frame rate). */
+  perf: {
+    /** The sun shadow map is redrawn every Nth street frame. */
+    shadowEvery: 3,
+    /** Street frame rate while the dungeon panel is open and drawing. */
+    panelFps: 30,
+    /** The street never skips longer than this after the panel drew, so a slow device still gets frames. */
+    maxSkipMs: 45,
+    /** Render scale tiers applied to the pixel ratio cap; the governor walks down when frames run long. */
+    scales: [1, 0.8, 0.65, 0.5],
+    govEveryMs: 1500,
+    slowFactor: 1.3,
+    fastFactor: 0.8,
+    calmMs: 20000,
+  },
   lightMoteCount: 28,
   fullMoteCount: 90,
   lampCount: 8,

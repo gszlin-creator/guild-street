@@ -62,11 +62,21 @@ export class Street {
   private cssH = 0
   private lastNow = 0
   private fpsFrames = 0
+  private panelOpen = false
+  private lastDraw = 0
+  private lastGov = 0
+  private govStamp = 0
+  private avgMs = 16
+  private tier = 0
+  private tierAt = 0
+  private calm: number = RENDER.perf.calmMs
+  private shadowTick = 0
   private fpsStamp = 0
 
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     const look = detectLook()
-    this.renderer = createRenderer(canvas, look === 'full', look === 'full')
+    const shadows = look === 'full' && new URLSearchParams(location.search).get('shadow') !== '0'
+    this.renderer = createRenderer(canvas, false, shadows)
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
     this.scene.add(this.world, this.actors, this.canal.group, this.flames.group, this.gateLight.group)
     this.lights = createLights(this.scene)
@@ -114,7 +124,7 @@ export class Street {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const width = Math.max(1, rect.width)
     const height = Math.max(1, rect.height)
-    const ratio = this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1)
+    const ratio = this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * RENDER.perf.scales[this.tier]
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
@@ -134,7 +144,53 @@ export class Street {
     this.view.nudge(dir)
   }
 
-  frame(state: GameState, now: number): void {
+  /**
+   * Frame pacing. The dungeon panel draws on its own canvas; while it is open both canvases share one GPU, so
+   * the street drops to `RENDER.perf.panelFps` and skips any tick the panel just drew on. Returns false when the
+   * street skipped the tick (the sim still ran in the caller).
+   */
+  setPanelOpen(open: boolean): void {
+    this.panelOpen = open
+  }
+
+  frame(state: GameState, now: number, panelDrew = false): boolean {
+    if (this.panelOpen && this.lastDraw) {
+      const since = now - this.lastDraw
+      const gap = 1000 / RENDER.perf.panelFps - 2
+      if (since < gap || (panelDrew && since < RENDER.perf.maxSkipMs)) return false
+    }
+    this.lastDraw = now
+    this.govern(now)
+    this.paint(state, now)
+    return true
+  }
+
+  /** Quality governor: steps the render scale down when frames run long, and back up after a long calm. */
+  private govern(now: number): void {
+    const P = RENDER.perf
+    if (this.lastGov) {
+      const dt = Math.min(250, now - this.lastGov)
+      this.avgMs += (dt - this.avgMs) * 0.08
+    }
+    this.lastGov = now
+    if (now - this.govStamp < P.govEveryMs) return
+    this.govStamp = now
+    const target = this.panelOpen ? 1000 / P.panelFps : 1000 / 50
+    let next = this.tier
+    if (this.avgMs > target * P.slowFactor && next < P.scales.length - 1) {
+      next += 1
+      // Stepping back up too soon would flap: each time a step up is reverted, wait twice as long.
+      if (now - this.tierAt < this.calm) this.calm = Math.min(this.calm * 2, 160000)
+    } else if (this.avgMs < target * P.fastFactor && next > 0 && now - this.tierAt > this.calm) next -= 1
+    if (next !== this.tier) {
+      this.tier = next
+      this.tierAt = now
+      this.cssW = 0
+      this.renderer.domElement.dataset.tier = String(this.tier)
+    }
+  }
+
+  private paint(state: GameState, now: number): void {
     const dt = this.lastNow ? Math.min(RENDER.camera.maxDt, now - this.lastNow) : RENDER.camera.defaultDt
     this.lastNow = now
     this.view.tick()
@@ -161,7 +217,14 @@ export class Street {
       for (const layer of this.city.layers) layer.group.position.x = this.view.cam * layer.lag
       this.city.sky.position.x = this.view.cam
     }
+    this.renderer.info.autoReset = false
+    this.renderer.info.reset()
+    // The sun's shadow map follows the camera; redrawing it every frame doubled the street's triangles.
+    this.shadowTick += 1
+    this.renderer.shadowMap.needsUpdate = this.shadowTick % RENDER.perf.shadowEvery === 0
     this.post.render(this.scene, this.camera)
+    this.renderer.domElement.dataset.calls = String(this.renderer.info.render.calls)
+    this.renderer.domElement.dataset.tris = String(this.renderer.info.render.triangles)
     this.renderer.domElement.dataset.art = 'ready'
     this.renderer.domElement.dataset.cam = this.view.cam.toFixed(3)
     this.noteFps(now)
@@ -210,9 +273,8 @@ export class Street {
       this.world.add(m.group)
     }
     this.world.add(stampGroup(canalStamps()))
-    const winter = season === 'winter' || snowy
     this.waterFrozen = snowy
-    const placed = assemblePlots(this.world, state, night, winter)
+    const placed = assemblePlots(this.world, state)
     this.roots = placed.roots
     const posts = streetLamps(night)
     this.world.add(stampGroup(posts.stamps))
@@ -320,6 +382,15 @@ export class Street {
     if (this.post.look !== 'full') {
       for (const layer of city.layers) layer.group.visible = false
     }
+    // The far city sits outside the shadow span but its blocks are big meshes, so culling never drops them:
+    // keep them out of the shadow pass (about half the frame's triangles) and off the receiving side.
+    city.root.traverse((node) => {
+      const mesh = node as { isMesh?: boolean; castShadow: boolean; receiveShadow: boolean }
+      if (mesh.isMesh) {
+        mesh.castShadow = false
+        mesh.receiveShadow = false
+      }
+    })
     this.scene.add(city.root)
     this.city = city
   }

@@ -15,6 +15,8 @@ export function createRenderer(canvas: HTMLCanvasElement, antialias: boolean, sh
   renderer.toneMappingExposure = RENDER.exposureBase
   renderer.setClearColor(RENDER.clear, 1)
   renderer.shadowMap.enabled = shadows
+  // The street schedules its own shadow redraws (RENDER.perf.shadowEvery).
+  renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = PCFShadowMap
   return renderer
 }

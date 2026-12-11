@@ -13,7 +13,10 @@ const SPEECH_MS = 4500
 const INTRO_GAP = 4.5
 
 export interface DungeonDock {
-  frame(state: GameState, nowMs: number): void
+  /** Draws if due; true when the panel's canvas was drawn this tick. */
+  frame(state: GameState, nowMs: number): boolean
+  /** True while the panel is open on screen and drawing. */
+  drawing(): boolean
 }
 
 function readCollapsed(): boolean {
@@ -143,6 +146,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   dock.append(panel)
 
   let collapsed = readCollapsed()
+  let open = false
   let chosen = ''
   let stage: DungeonStage | null = null
   let failed = false
@@ -275,7 +279,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       panel.hidden = !party
       if (!party) {
         shown = ''
-        return
+        open = false
+        return false
       }
       panel.classList.toggle('collapsed', collapsed)
       panel.classList.toggle('flare', Boolean(party.flare))
@@ -291,7 +296,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         bar.setAttribute('aria-expanded', String(!collapsed))
       }
       paintPick(state.parties, party)
-      if (collapsed || document.hidden) return
+      open = !collapsed && !document.hidden
+      if (!open) return false
       const heroes = party.heroIds
         .map((id) => state.heroes.find((h) => h.id === id))
         .filter((h): h is Hero => Boolean(h))
@@ -304,9 +310,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
           view.classList.add('no-gl')
         }
       }
-      if (stage && stage.frame(state, party, nowMs)) {
-        canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
-      }
+      const drew = Boolean(stage && stage.frame(state, party, nowMs))
+      if (drew) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       listen(state, party, nowMs)
       paintBubble(nowMs)
       const now = stage?.beat() ?? null
@@ -317,6 +322,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       if (fade.style.opacity !== opacity) fade.style.opacity = opacity
       panel.classList.toggle('boss', Boolean(now?.boss && now.mode !== 'loot'))
       paintIntro(now)
+      return drew
     },
+    drawing: () => open && !failed,
   }
 }
