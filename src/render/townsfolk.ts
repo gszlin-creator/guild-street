@@ -1,52 +1,134 @@
 import type { Group } from 'three'
-import { STREET_END } from './buildings'
+import { CANAL } from './buildings'
+import { U } from './blocks'
 import { RENDER } from './config'
+import { streetBounds } from './edges'
 import { makeFigure, type Figure } from './figures'
+import { hash } from './hash'
 
+/**
+ * Travellers: a pool of villagers who come in through one town gate, walk the street and leave by the
+ * other, then after a while come back in from either end on a new lane. They are scenery; the sim
+ * knows nothing of them.
+ */
 export interface Town {
   figure: Figure
   x: number
   z: number
   dir: number
+  speed: number
   phase: number
+  /** Seconds to wait out of sight before coming back in. */
+  away: number
+  /** Seconds left of a pause to look at something, and seconds until the next one. */
+  pause: number
+  nextPause: number
+  trips: number
+  index: number
 }
 
 const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi', 'goblin', 'stonebound'] as const
+/** Humans and burrowkin are most of the port's traffic; stonebound are rare. */
+const MIX = [0, 0, 0, 1, 1, 2, 3, 4, 4, 0, 1, 2, 3, 5]
 
-/** One villager of the six; built on demand so a heavy sculpted body never stalls the first frame. */
-function makeTown(index: number): Town {
-  const spec = RENDER.town
-  const kind = SPECIES[index]
-  const figure = makeFigure({ species: kind, seed: index + 2, weapon: null, armour: null, classId: 'scout', town: true })
-  return {
-    figure,
-    x: spec.origin + index * spec.spacing,
-    z: spec.z + (index % 2) * spec.zStep,
-    dir: index % 2 === 0 ? 1 : -1,
-    phase: index,
-  }
+function rand(index: number, trip: number, salt: number): number {
+  return hash(index * 31 + salt, trip * 17 + salt * 3)
 }
 
-/** Townsfolk start empty and join one per frame in stepTownsfolk (sculpted bodies cost ~0.1-0.8 s each). */
+/** Out of sight beyond a gate (side -1 left, 1 right), world x. */
+function outside(side: number): number {
+  const { left, right } = streetBounds()
+  const reach = RENDER.edges.wallThick * U + RENDER.travellers.beyond
+  return side < 0 ? left - reach : right + reach
+}
+
+/** A new trip: pick a gate, a lane through the gates and a pace. */
+function startTrip(town: Town, spreadOnStreet: boolean): void {
+  const spec = RENDER.travellers
+  const t = town.trips++
+  const side = rand(town.index, t, 1) < 0.5 ? -1 : 1
+  town.dir = -side
+  town.z = spec.laneZ0 + rand(town.index, t, 2) * (spec.laneZ1 - spec.laneZ0)
+  town.speed = spec.speed * (0.75 + rand(town.index, t, 3) * 0.5)
+  town.nextPause = spec.pauseEvery * (0.5 + rand(town.index, t, 4))
+  town.pause = 0
+  if (spreadOnStreet) {
+    // On load the street is already busy: start somewhere along it.
+    const a = outside(-1)
+    const b = outside(1)
+    town.x = a + (b - a) * rand(town.index, t, 5)
+  } else town.x = outside(side)
+}
+
+function makeTown(index: number): Town {
+  const kind = SPECIES[MIX[index % MIX.length]]
+  const figure = makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
+  const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index }
+  startTrip(town, true)
+  return town
+}
+
+/** Lift over the humped canal bridge, so walkers don't wade through its deck. */
+function liftAt(x: number, z: number): number {
+  const spec = RENDER.canal
+  if (z < spec.bridgeZ0 || z > spec.bridgeZ1) return 0
+  const cx = (CANAL.x0 + CANAL.x1) / 2
+  const half = (CANAL.x1 - CANAL.x0) / 2 + 0.3
+  const u = (x - cx) / half
+  if (Math.abs(u) > 1.2) return 0
+  const deck = spec.deckY * Math.min(1, (1.2 - Math.abs(u)) / 0.2)
+  return deck + Math.max(0, spec.hump * (1 - u * u))
+}
+
+/** Travellers start empty and join over time in stepTownsfolk (each sculpted body costs ~0.1-0.8 s to build). */
 export function createTownsfolk(): Town[] {
   return []
 }
 
+let joinClock = 0
+
+/** `dt` in ms, as the street's frame loop passes it. */
 export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
-  if (towns.length < SPECIES.length) {
+  const spec = RENDER.travellers
+  // Build one traveller at a time, a little apart, so loading never stalls for long.
+  joinClock += dt
+  if (towns.length < spec.count && (towns.length < spec.first || joinClock > spec.joinMs)) {
+    joinClock = 0
     const town = makeTown(towns.length)
     towns.push(town)
     parent.add(town.figure.root)
   }
-  const spec = RENDER.town
-  const limit = STREET_END - spec.endPad
+  const secs = dt / 1000
   for (const town of towns) {
-    town.x += town.dir * dt * spec.speed
-    if (town.x < spec.minX || town.x > limit) town.dir *= -1
-    town.phase += dt * spec.step
-    town.figure.root.position.set(town.x, 0, town.z)
-    town.figure.root.rotation.y = town.dir > 0 ? Math.PI / 2 : -Math.PI / 2
-    town.figure.setStep(town.phase, true)
+    if (town.away > 0) {
+      town.away -= secs
+      if (town.away <= 0) {
+        startTrip(town, false)
+        town.figure.root.visible = true
+      }
+      continue
+    }
+    if (town.pause > 0) {
+      town.pause -= secs
+      town.figure.setStep(town.phase, false)
+    } else {
+      town.x += town.dir * town.speed * secs
+      town.phase += secs * spec.stride * town.speed
+      town.nextPause -= secs
+      if (town.nextPause <= 0) {
+        town.pause = spec.pauseFor * (0.5 + rand(town.index, town.trips, 6))
+        town.nextPause = spec.pauseEvery * (0.5 + rand(town.index, town.trips, 7))
+      }
+      town.figure.setStep(town.phase, true)
+    }
     town.figure.setCarry(false)
+    town.figure.root.position.set(town.x, liftAt(town.x, town.z), town.z)
+    town.figure.root.rotation.y = town.dir > 0 ? Math.PI / 2 : -Math.PI / 2
+    // Through the far gate and out of sight: wait a while, then come back in.
+    const done = town.dir > 0 ? town.x > outside(1) : town.x < outside(-1)
+    if (done) {
+      town.figure.root.visible = false
+      town.away = spec.awayMin + rand(town.index, town.trips, 8) * (spec.awayMax - spec.awayMin)
+    }
   }
 }

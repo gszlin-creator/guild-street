@@ -5,13 +5,13 @@ import {
   planks, rbox, rubble, shade, smin, type Hit, type V3,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 // Rubble-stone base, a wider plank floor cantilevered on struts, a smaller add-on above shifted
 // right, an outside stair. Accent: the top room is a visitor's build with an eastern curved eave
 // and glazed tiles, paper lanterns on a line, a brass steam flue.
 export function alchemist(level: number): Building {
   const g = new Building()
-  void level
   const Wd = 3.3
   g.add(vox((p) => {
     const [x, y, z] = p
@@ -133,6 +133,7 @@ export function alchemist(level: number): Building {
     h = U(h, post)
     return [h[0], h[1]]
   }, [-1.75, -0.05, 0.0], [X0 + 0.1, 2.5, 0.72]))
+  dress(g, level, { w: Wd, door: [1.5, 2.2], ledge: 1.52, seed: 504 })
   g.light(0xffa050, 1.2, 2.2, 0.67, 2.35, 0.75)
   g.light(0xffc080, 1.0, 2.0, 2.5, 3.7, 0.85)
   return g

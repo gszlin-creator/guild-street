@@ -9,6 +9,7 @@ import {
   opening, pick, planks, rbox, shade, windowBox, type Hit,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 export function guild(level: number): Building {
   const g = new Building()
@@ -197,6 +198,7 @@ export function guild(level: number): Building {
   g.light(0xffa050, 1.0, 2.0, 0.75, 1.15, 0.45)
   g.light(0xffa050, 1.0, 2.0, Wd - 0.75, 1.15, 0.45)
   g.light(0xffa050, 0.9, 2.0, xc, 1.0, 0.6)
+  dress(g, level, { w: Wd, door: [xc - 0.5, xc + 0.5], bunting: 2.1, seed: 501 })
   if (level >= 2) for (const cx of [xc - 0.85, xc + 0.85]) g.light(0xff9040, 1.2, 2.0, cx, 2.45, 0.5)
   if (level >= 3) g.light(0x7ae8e0, 0.6, 1.2, xc, 2.55, 0.35)
   return g

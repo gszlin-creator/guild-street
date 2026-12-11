@@ -39,7 +39,7 @@ export const RENDER = {
     dragSlop: 8,
     wheelScale: 0.35,
     pixelDist: 11,
-    minPad: 1.2,
+    minPad: -0.9,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -213,6 +213,7 @@ export const RENDER = {
   quay: { width: 1.8, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
   /** Walkers sidestep each other: personal radius (world units), how much a z gap counts, the dead-ahead band, the largest sidestep, and the easing rate (per second), the rate walkers follow the stone height, and a hair of clearance. */
   avoid: { radius: 0.62, zWeight: 1.4, tie: 0.12, maxZ: 0.52, maxX: 0.18, rate: 7, heightRate: 16, footLift: 0.006 },
+  /** Villagers pacing the legacy 2.5D street (src/render2d). The 3D street uses `travellers`. */
   town: {
     z: 4.7,
     zStep: 0.4,
@@ -222,6 +223,16 @@ export const RENDER = {
     step: 0.009,
     spacing: 4.5,
     origin: 2,
+  },
+  /**
+   * Travellers (townsfolk.ts): `count` villagers who come in through one town gate and leave by the other.
+   * `first` are built straight away, the rest one every `joinMs`. speed in world units/s, stride in walk
+   * radians per unit; lanes between laneZ0 and laneZ1; a pause of about pauseFor s every pauseEvery s;
+   * awayMin-awayMax s out of sight between trips; `beyond`: how far past the wall they go to vanish.
+   */
+  travellers: {
+    count: 30, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.3, laneZ1: 6.6,
+    pauseEvery: 9, pauseFor: 2.5, awayMin: 4, awayMax: 25, beyond: 0.6,
   },
   /** The inn's name, painted over the board on tavern-*.vox. */
   sign: { x: 0.52, y: 1.24, z: 2.73, width: 0.98, height: 0.5 },
@@ -387,9 +398,15 @@ export const RENDER = {
     wheelRadius: 0.96,
     wheelSpin: 0.6,
   },
+  /**
+   * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
+   * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
+   */
+  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: 0.22, poolAlpha: 0.5, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
-    leftPad: 0.7,
+    /** The left end is a small square before the gate: the road out of the city (gatelight.ts). */
+    leftPad: 2.6,
     rightPad: 0.9,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */
@@ -401,6 +418,9 @@ export const RENDER = {
     gateZ1: 47,
     gateHeight: 30,
     gateDark: 0x15161a,
+    /** Beyond the left gate: bright open road, not darkness. */
+    gateBeyond: 0xf0d8a8,
+    gateBeyondNight: 0x4a5878,
     towerZ: -18,
     towerRadius: 11,
     slate: [0x3e4656, 0x4a5262, 0x353c4a],
@@ -425,12 +445,14 @@ export const RENDER = {
     /** Rows of tall houses behind the street, nearest first. Storeys are counted, sizes in world units. */
     rows: [
       // Hard against the backs of the street buildings, no gap: taller, darker, and blurred so the plots stand out.
-      { z: -4.6, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35 },
-      { z: -6.8, lag: 0.08, seed: 1, depth: 2.2, width: [1.2, 2.2], storeys: [3, 5], towers: 0.08, bridges: 0.35, gap: 0.2, dim: 0.8, litShare: 0.7 },
-      { z: -12.5, lag: 0.2, seed: 2, depth: 2.6, width: [1.4, 2.6], storeys: [3, 5], towers: 0.16, bridges: 0.3, gap: 0.3, dim: 0.9, litShare: 1 },
+      // `model`/`scale`/`tint`: the baked blocks (scripts/arch/backrow.ts) that replace the box houses once loaded.
+      { z: -4.6, lag: 0, seed: 5, depth: 2.4, width: [1.1, 1.9], storeys: [3, 5], towers: 0.05, bridges: 0.25, gap: 0, dim: 0.58, litShare: 0.35, model: 'back', scale: 1, tint: 0.62 },
+      { z: -6.8, lag: 0.08, seed: 1, depth: 2.2, width: [1.2, 2.2], storeys: [3, 5], towers: 0.08, bridges: 0.35, gap: 0.2, dim: 0.8, litShare: 0.7, model: 'back', scale: 1.1, tint: 0.8 },
+      { z: -12.5, lag: 0.2, seed: 2, depth: 2.6, width: [1.4, 2.6], storeys: [3, 5], towers: 0.16, bridges: 0.3, gap: 0.3, dim: 0.9, litShare: 1, model: 'far', scale: 1.35, tint: 0.9 },
     ],
-    wall: { z: -20, lag: 0.34, height: 3.2, towerEvery: 9 },
-    spires: { z: -30, lag: 0.5, spread: 18, height: 5, count: 110 },
+    wall: { z: -20, lag: 0.34, height: 3.2, towerEvery: 9, tint: 0.9 },
+    /** `baked`: how many baked pieces (towers, halls, house blocks) replace the box spires; `tint` dims them. */
+    spires: { z: -30, lag: 0.5, spread: 18, height: 5, count: 110, baked: 40, tint: 0.95 },
     citadel: { z: -90, lag: 0.86, width: 50, rock: 5, tiers: 4, tierHeight: 4.5, stone: [0x8a90a2, 0x7a8092, 0x969cae], caps: [0x5c6278, 0x666c82] },
     storey: 0.72,
     windowSkip: 0.35,

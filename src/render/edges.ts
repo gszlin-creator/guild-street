@@ -148,7 +148,11 @@ function townWall(out: Stamp[], inner: number, side: -1 | 1, night: boolean, see
   }
   put(out, x0 - 0.5, spring + rise, mid - 1.6, t + 1, 3.6, 3.2, spec.stones[2])
   // The way out: darkness beyond the gate, and a portcullis half raised.
-  put(out, side < 0 ? x0 - 0.5 : x0 + t, 0, g0, 0.5, spec.gateHeight, g1 - g0, spec.gateDark, { roughness: 1 })
+  if (side < 0) {
+    // The left gate opens onto the road out of the city: bright beyond, not dark.
+    const beyond = night ? spec.gateBeyondNight : spec.gateBeyond
+    put(out, x0 - 0.5, 0, g0, 0.5, spec.gateHeight, g1 - g0, beyond, { emissive: beyond, intensity: night ? 0.6 : 1.4, roughness: 1 })
+  } else put(out, x0 + t, 0, g0, 0.5, spec.gateHeight, g1 - g0, spec.gateDark, { roughness: 1 })
   const px = x0 + t / 2 - 0.4
   for (let z = g0 + 1.5; z < g1 - 1; z += 3) put(out, px, spring * 0.55, z, 0.8, spring + rise, 0.8, spec.iron, { metalness: 0.4 })
   for (let y = spring * 0.55; y < spec.gateHeight; y += 4) put(out, px, y, g0, 0.8, 0.8, g1 - g0, spec.iron, { metalness: 0.4 })

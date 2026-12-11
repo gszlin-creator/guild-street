@@ -2,6 +2,7 @@ import { hash } from './hash'
 import { RENDER } from './config'
 import { CANAL } from './buildings'
 import { toonMaterial } from './toon'
+import { archModel, archOn } from './arch'
 import {
   BufferAttribute,
   BufferGeometry,
@@ -48,9 +49,24 @@ export function buildCity(length: number, night: boolean): City {
     root.add(group)
     layers.push({ group, lag })
   }
-  for (const row of spec.rows) add(houseRow(length, row, night), row.lag)
-  add(cityWall(length, night), spec.wall.lag)
-  add(spireField(length, night), spec.spires.lag)
+  for (const row of spec.rows) {
+    // The baked blocks in the street's design language; the box houses until they have loaded (or `?arch=0`).
+    const baked = archOn() ? bakedRow(length, row) : null
+    if (baked) {
+      add(baked.paving, row.lag)
+      layers[layers.length - 1].group.add(baked.group)
+    } else add(houseRow(length, row, night), row.lag)
+  }
+  const wall = archOn() ? bakedWall(length) : null
+  if (wall) {
+    root.add(wall)
+    layers.push({ group: wall, lag: spec.wall.lag })
+  } else add(cityWall(length, night), spec.wall.lag)
+  const spires = archOn() ? bakedSpires(length) : null
+  if (spires) {
+    root.add(spires)
+    layers.push({ group: spires, lag: spec.spires.lag })
+  } else add(spireField(length, night), spec.spires.lag)
   // No scene fog on the citadel: it is a cool silhouette, and the post pass hazes it by depth.
   add(citadel(length, night), spec.citadel.lag, false)
   const sky = skyPlane()
@@ -258,6 +274,76 @@ function houseRow(length: number, row: (typeof RENDER.city.rows)[number], night:
   }
   kit.dim(row.dim, row.litShare)
   return kit
+}
+
+/**
+ * A row of baked house blocks (scripts/arch/backrow.ts), strung along the row in a hashed order
+ * so neighbours rarely repeat. Null until every variant has loaded.
+ */
+function bakedRow(length: number, row: (typeof RENDER.city.rows)[number]): { group: Group; paving: Kit } | null {
+  const count = 8
+  const probe = Array.from({ length: count }, (_, v) => archModel(row.model, v + 1, row.tint))
+  if (probe.some((m) => !m)) return null
+  const group = new Group()
+  const paving = new Kit()
+  const from = -40
+  const to = length + 40
+  const gap: [number, number] = row.lag === 0 ? [CANAL.x0 - 0.3, CANAL.gapEnd] : [0, 0]
+  const lanes = row.lag === 0 ? [[from, CANAL.x0 - 0.05], [CANAL.x1 + 0.05, to]] : [[from, to]]
+  for (const [a, b] of lanes) paving.box((a + b) / 2, -0.1, row.z, b - a, 0.2, row.depth + 4, RENDER.city.paving)
+  let x = from
+  let last = -1
+  for (let i = 0; x < to; i++) {
+    let v = Math.floor(hash(i, row.seed + 40) * count)
+    if (v === last) v = (v + 1) % count
+    last = v
+    const model = archModel(row.model, v + 1, row.tint)
+    if (!model) return null
+    const w = model.width * row.scale
+    if (x + w > gap[0] && x < gap[1]) {
+      x = gap[1]
+      continue
+    }
+    model.group.scale.setScalar(row.scale)
+    model.group.position.set(x + model.offset * row.scale, 0, row.z + row.depth / 2)
+    group.add(model.group)
+    x += w + row.gap * hash(i, row.seed + 41)
+  }
+  return { group, paving }
+}
+
+/** The city wall from baked stretches (rubble curtain, towers, ivy, a tree in the wall walk). */
+function bakedWall(length: number): Group | null {
+  const spec = RENDER.city.wall
+  if ([1, 2].some((v) => !archModel('city-wall', v, spec.tint))) return null
+  const group = new Group()
+  let x = -60
+  for (let i = 0; x < length + 60; i++) {
+    const model = archModel('city-wall', 1 + Math.floor(hash(i, 67) * 2), spec.tint)
+    if (!model) return null
+    model.group.position.set(x + model.offset, 0, spec.z + 0.7)
+    group.add(model.group)
+    x += model.width - 0.4
+  }
+  return group
+}
+
+/** Towers, golem stacks, halls and house blocks beyond the wall, there to read as more city in the haze. */
+function bakedSpires(length: number): Group | null {
+  const spec = RENDER.city.spires
+  const pieces = [...[1, 2, 3].map((v) => ['spire', v] as const), ...[1, 2, 4, 6, 8].map((v) => ['far', v] as const)]
+  if (pieces.some(([id, v]) => !archModel(id, v, spec.tint))) return null
+  const group = new Group()
+  for (let i = 0; i < spec.baked; i++) {
+    const [id, v] = pieces[Math.floor(hash(i, 70) * pieces.length)]
+    const model = archModel(id, v, spec.tint)
+    if (!model) return null
+    const scale = (id === 'spire' ? 0.7 : 1.5) * (0.75 + hash(i, 74) * 0.6)
+    model.group.scale.setScalar(scale)
+    model.group.position.set(-60 + hash(i, 71) * (length + 120), 0, spec.z - hash(i, 72) * spec.spread)
+    group.add(model.group)
+  }
+  return group
 }
 
 /** The city wall: a long crenellated curtain with round towers and a gatehouse. */

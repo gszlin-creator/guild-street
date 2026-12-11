@@ -1,3 +1,4 @@
+import { createGateLight, type GateLight } from './gatelight'
 import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import type { BuildingId } from '../data/buildings'
 import type { SeasonId } from '../data/weather'
@@ -41,6 +42,7 @@ export class Street {
   private readonly world = new Group()
   private readonly canal: Canal = createCanal()
   private readonly flames: Flames = createFlames()
+  private readonly gateLight: GateLight = createGateLight()
   private slots: { lamp: PlacedLamp | null; fade: number }[] = []
   private wantedLamps = new Set<PlacedLamp>()
   private waterFrozen = false
@@ -66,7 +68,7 @@ export class Street {
     const look = detectLook()
     this.renderer = createRenderer(canvas, look === 'full', look === 'full')
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
-    this.scene.add(this.world, this.actors, this.canal.group, this.flames.group)
+    this.scene.add(this.world, this.actors, this.canal.group, this.flames.group, this.gateLight.group)
     this.lights = createLights(this.scene)
     this.post = new PostPass(this.renderer, look)
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
@@ -152,6 +154,7 @@ export class Street {
     stepMotes(this.motes, state, dt, night, this.view.cam)
     this.canal.step(now / 1000, night, this.waterFrozen)
     this.flames.step(now / 1000, night)
+    this.gateLight.step(now / 1000, night)
     this.flickerLamps(now / 1000, dt)
     this.view.aim()
     if (this.city) {
@@ -288,7 +291,7 @@ export class Street {
   }
 
   private syncCity(night: boolean): void {
-    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}`
+    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}|${archEpoch()}`
     if (key === this.cityKey && this.city) return
     this.cityKey = key
     if (this.city) this.scene.remove(this.city.root)

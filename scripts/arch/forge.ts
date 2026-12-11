@@ -8,6 +8,7 @@ import {
   noise, opening, pick, planks, rbox, rubble, sack, shade, tileRoof, wallLantern, type Hit,
 } from './kit'
 import { Building, vox } from './building'
+import { dress } from './dress'
 
 const SLATE = [0x4a4e56, 0x42464e, 0x52565c, 0x3c4048, 0x585a5e]
 const BRICK = [0x7a4634, 0x6e3e2e, 0x84503a, 0x643828, 0x8a5640]
@@ -224,6 +225,7 @@ export function forge(level: number): Building {
   g.light(0xff7a30, 2.2, 3.0, 1.0, 0.8, -0.4)
   g.light(0xffa050, 1.0, 2.0, 0.85, 2.75, 0.4)
   g.light(0xffa050, 1.0, 2.0, 2.65, 2.75, 0.4)
+  dress(g, level, { w: Wd, door: [dx0, dx1], ledge: 2.05, seed: 502 })
   if (level >= 2) g.light(0xffa050, 0.9, 1.6, 2.65, 1.35, 0.3)
   if (level >= 3) g.light(0x7ae8e0, 0.6, 1.4, 1.3, 0.4, 0.7)
   return g

@@ -34,11 +34,13 @@ Dungeon panel next: far layers behind the back wall at the coarser density (14-1
 
 ## Open PRs and branches
 
-- Merged 2026-12-10 ~22:30: PR 2 (architecture guide v2 and studies, `docs/art/arch-*.png`), PR 3 (world sheet, `docs/WORLD.md`), PR 4 (sculpted species are the default figures).
-- Street PR from `agent/claude-street-arch` (open, for George's review; do not merge until he says so): the whole street at study detail, built on the street-layout branch. Screens in `/art-mockups/street-arch/` in project files (`whole-street-day-night.png` is the overview).
-  - Offline bake `scripts/arch/` (`npm run arch:build [id ...]`): SDF parts at res 80 (trees, mill, gate 64), sky occlusion + cavity + warm bounce baked into an atlas, the building's own lamps in atlas alpha, greedy-merged quads, written to `public/models/arch/<id>-<level>.bin.gz` (0.05-1.3 MB, 4-200k triangles each).
-  - Loader `src/render/arch.ts`: sun, moon and hemisphere stay live (toon), baked lamp light scales with night; `?arch=0` falls back to the old block models. Knobs in `RENDER.arch`.
-  - Baked: guild, tavern, forge, market, gate (levels 1-3), shrine (golem ruin) and alchemist (rickety stack) at level 1, three gnarled trees, barge, mill + turning wheel, yard props for tavern/forge/alchemist. Street floor is finer and uneven (`RENDER.ground.cobble`; setts carry yaw/tilt in `Stamp`). Plots widened (guild 29, tavern 28, alchemist 34, forge 25, market 28, shrine 26, gate 26 blocks); cellar stair 1.7 and quay 1.8 wide; canal gap 5.0.
+- Merged: PR 2 (architecture guide v2), PR 3 (world sheet), PR 4 (sculpted species default), PR 8 (baked street, 2026-12-11 02:48).
+- Baked street (on main): offline bake `scripts/arch/` (`npm run arch:build [id ...]`): SDF parts at res 80 (trees, mill, gate 64), sky occlusion + cavity + warm bounce in an atlas, own lamps in atlas alpha, greedy quads, written to `public/models/arch/<id>-<level>.bin.gz`. Loader `src/render/arch.ts` (`?arch=0` = old block models; `archModel(id, level, tint)`; knobs in `RENDER.arch`).
+- Street finish PR from `agent/claude-street-finish` (George's 02:58 asks; merge approved once checks pass):
+  - Left gate: small square before it (`RENDER.edges.leftPad`), bright road beyond, light shafts and a pool on the cobbles (`src/render/gatelight.ts`, `RENDER.gateLight`).
+  - Travellers: 30 sculpted villagers come in by one town gate, stroll with pauses and leave by the other, then return later (`src/render/townsfolk.ts`, `RENDER.travellers`). Legacy `RENDER.town` stays for the 2D renderer.
+  - Background city rebuilt in the new language: 8 baked house blocks (`scripts/arch/backrow.ts`: jettied timber, stone, ruin with a tree, slate tower, copper rune dome, covered bridge, laundry, brass pipes) at res 32 (`back`) for the near rows and res 18 (`far`) for the far row; city wall stretches (`city-wall`, res 14) and a far skyline (`spire`: bell tower, golem stack, hall, res 12) mixed with far blocks. `city.ts` strings them along each row (`RENDER.city.rows[].model/scale/tint`); box houses stay as the fallback while loading and with `?arch=0`. Citadel is still boxes (hazed).
+  - Clutter: `scripts/arch/dress.ts` adds heaps of crates/barrels/sacks, a broom, pots, bunting, pigeons and a bird cage around each door at levels 2-3; shrine and alchemist now bake levels 1-3.
 
 ## UI state (2026-12-11, UI thread)
 
@@ -48,9 +50,9 @@ UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or
 
 ## Next steps, in order
 
-1. George reviews the street PR. Likely follow-ups: shrine and alchemist levels 2-3 (clutter passes from `mock/arch.ts` `detailPass*`), baked stair-trench walls (still blocks), per-season tree variants (baking dropped the seasonal leaf tints), and a triangle check on a real phone (about 1.3M triangles in the whole street; only 2-3 buildings are on screen at once).
-2. Dungeon panel: far layers behind the back wall at the coarser density, and stained glass beyond stamps.
-3. Then the economy and 3rd party slot items listed in STATUS.
+1. George reviews the finish PR screens. Likely follow-ups: baked town walls at the street ends and stair-trench walls (still blocks), the citadel in the new language, per-season tree variants, and a triangle/draw-call check on a real phone (street ~1.3M triangles; back rows add ~30k per block, 2-4 blocks on screen).
+2. Fix street blur flashes and walker clipping (separate thread; it adds walker separation, keep travellers compatible).
+3. Dungeon panel far layers at the coarser density; then economy and 3rd party slot items in STATUS.
 
 ## Street flow fixes (2026-12-11, PR agent/claude-street-flow)
 
@@ -60,7 +62,7 @@ UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or
 
 ## Deferred queue (do after art and layout are final)
 
-- A pool of about 30 villager passers-by cycling through both gates instead of bouncing off them.
+- (empty: the villager pool and sinking feet are done)
 
 ## Working rules
 

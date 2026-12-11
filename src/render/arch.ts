@@ -21,8 +21,8 @@ import { toonMaterial, toonRamp } from './toon'
 /** Baked levels per model id: street buildings by id, plus props such as `tree` (levels are variants). */
 export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   tavern: [1, 2, 3],
-  shrine: [1],
-  alchemist: [1],
+  shrine: [1, 2, 3],
+  alchemist: [1, 2, 3],
   forge: [1, 2, 3],
   guild: [1, 2, 3],
   market: [1, 2, 3],
@@ -34,6 +34,11 @@ export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   'yard-alchemist': [1],
   mill: [1],
   wheel: [1],
+  // The city behind the street (variants, not levels): near rows, and the coarser far row.
+  back: [1, 2, 3, 4, 5, 6, 7, 8],
+  far: [1, 2, 3, 4, 5, 6, 7, 8],
+  spire: [1, 2, 3],
+  'city-wall': [1, 2],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */
@@ -51,6 +56,7 @@ export const archUniforms = {
 interface Loaded {
   geometry: BufferGeometry
   material: MeshToonMaterial
+  atlas: DataTexture
   width: number
   /** Shift that puts the model's left edge at the plot's origin. */
   offset: number
@@ -64,8 +70,13 @@ export function archEpoch(): number {
   return epoch
 }
 
-/** A fresh group for the building, or null while it loads (or when there is none). */
-export function archModel(id: string, level: number): { group: Group; width: number; offset: number } | null {
+const tinted = new Map<string, MeshToonMaterial>()
+
+/**
+ * A fresh group for the building, or null while it loads (or when there is none). `tint` darkens
+ * the lit albedo (not glow) for the back rows of the city, so the street in front reads first.
+ */
+export function archModel(id: string, level: number, tint = 1): { group: Group; width: number; offset: number } | null {
   const levels = ARCH_LEVELS[id]
   if (!levels || level <= 0) return null
   const use = [...levels].reverse().find((l) => l <= level) ?? levels[0]
@@ -76,7 +87,14 @@ export function archModel(id: string, level: number): { group: Group; width: num
     return null
   }
   if (hit === null) return null
-  const mesh = new Mesh(hit.geometry, hit.material)
+  let material = hit.material
+  if (tint !== 1) {
+    const tkey = `${key}@${tint.toFixed(3)}`
+    material = tinted.get(tkey) ?? archMaterial(hit.atlas)
+    material.color.setScalar(tint)
+    tinted.set(tkey, material)
+  }
+  const mesh = new Mesh(hit.geometry, material)
   mesh.castShadow = true
   mesh.receiveShadow = true
   const group = new Group()
@@ -185,7 +203,7 @@ export function parseArch(buffer: ArrayBuffer): Loaded {
   tex.generateMipmaps = false
   tex.flipY = false
   tex.needsUpdate = true
-  return { geometry, material: archMaterial(tex), width: maxX - minX, offset: -minX }
+  return { geometry, material: archMaterial(tex), atlas: tex, width: maxX - minX, offset: -minX }
 }
 
 function archMaterial(atlas: DataTexture): MeshToonMaterial {
