@@ -154,10 +154,14 @@ async function drag(page, direction) {
   await page.mouse.up()
 }
 
+const SHOT_TIMEOUT = Number(process.env.PLAYTEST_SHOT_TIMEOUT ?? 60_000)
+
 async function shot(page, file) {
   await mkdir(shotDir, { recursive: true })
   const target = path.join(shotDir, file)
-  await page.screenshot({ path: target, animations: 'disabled' })
+  // CI renders WebGL in software at about one frame a second (less with the baked street), and a
+  // screenshot waits on several frames, so it gets more time than the 20 s default for other steps.
+  await page.screenshot({ path: target, animations: 'disabled', timeout: SHOT_TIMEOUT })
   return target
 }
 
