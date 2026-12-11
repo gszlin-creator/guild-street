@@ -9,6 +9,7 @@ import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
+import { Avoidance, type Walker } from './avoid'
 import { groundStamps, streetLamps } from './ground'
 import { edgeStamps, edgeTrees, torchFlames } from './edges'
 import { createFlames, flicker, type Flames } from './flames'
@@ -40,13 +41,15 @@ export class Street {
   private readonly world = new Group()
   private readonly canal: Canal = createCanal()
   private readonly flames: Flames = createFlames()
-  private lampBase: { intensity: number; phase: number }[] = []
+  private slots: { lamp: PlacedLamp | null; fade: number }[] = []
+  private wantedLamps = new Set<PlacedLamp>()
   private waterFrozen = false
   private readonly actors = new Group()
   private readonly motes: Motes
   private roots = new Map<BuildingId, PlotNode>()
   private heroActors = new Map<string, HeroActor>()
   private readonly towns: Town[]
+  private readonly avoid = new Avoidance()
   private builtKey = ''
   private placedLamps: PlacedLamp[] = []
   private lampNight = false
@@ -143,12 +146,13 @@ export class Street {
     this.aimLamps()
     stepHeroes(this.actors, this.heroActors, state, dt)
     stepTownsfolk(this.towns, dt, this.actors)
+    this.avoid.step(this.walkers(), dt)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
     this.canal.step(now / 1000, night, this.waterFrozen)
     this.flames.step(now / 1000, night)
-    this.flickerLamps(now / 1000)
+    this.flickerLamps(now / 1000, dt)
     this.view.aim()
     if (this.city) {
       for (const layer of this.city.layers) layer.group.position.x = this.view.cam * layer.lag
@@ -158,6 +162,14 @@ export class Street {
     this.renderer.domElement.dataset.art = 'ready'
     this.renderer.domElement.dataset.cam = this.view.cam.toFixed(3)
     this.noteFps(now)
+  }
+
+  /** Everyone who walks the street, heroes and villagers alike, for the sidestep pass. */
+  private walkers(): Walker[] {
+    const out: Walker[] = []
+    for (const [id, actor] of this.heroActors) out.push({ id: `h:${id}`, root: actor.figure.root, free: actor.free, ground: actor.ground })
+    this.towns.forEach((town, i) => out.push({ id: `t:${i}`, root: town.figure.root, free: true, ground: true }))
+    return out
   }
 
   private ensureWorld(state: GameState, night: boolean, season: SeasonId): void {
@@ -213,40 +225,65 @@ export class Street {
     this.lampNight = night
     archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
     this.lampCam = Number.NaN
+    this.slots = []
+    this.wantedLamps = new Set()
     raisePlots(this.roots, state)
   }
 
-  /** Point lights are few, so they go to the lamps nearest the middle of the screen. */
+  /**
+   * Point lights are few, so they go to the lamps nearest the middle of the screen. A light keeps its lamp while
+   * that lamp stays among the nearest; when the camera pans on, the old light fades out and the new lamp's light
+   * fades in on a freed slot, so lamps never switch on or off in one frame (that read as a flash of the whole street).
+   */
   private aimLamps(): void {
     const cam = this.view.cam
     if (Math.abs(cam - this.lampCam) < RENDER.lampReaim) return
     this.lampCam = cam
     const keep = this.post.look === 'full' ? RENDER.fullLampKeep : RENDER.lightLampKeep
-    const gain = this.lampNight ? RENDER.lampGain.night : RENDER.lampGain.day
     const near = [...this.placedLamps].sort((a, b) => Math.abs(a.x - cam) - Math.abs(b.x - cam))
-    this.lampBase = []
-    this.lights.lamps.forEach((light, index) => {
-      const lamp = near[index]
-      if (!lamp || index >= keep) {
-        light.intensity = 0
-        this.lampBase.push({ intensity: 0, phase: 0 })
-        return
-      }
-      this.lampBase.push({ intensity: lamp.intensity * gain, phase: lamp.x * 3.7 + lamp.z })
-      light.color.setHex(lamp.color)
-      light.position.set(lamp.x, lamp.y, lamp.z)
-      light.intensity = lamp.intensity * gain
-      light.distance = lamp.distance
-    })
+    this.wantedLamps = new Set(near.slice(0, keep))
   }
 
-  /** A small waver on each lamp's light, out of step with its neighbours, so the pools breathe like firelight. */
-  private flickerLamps(seconds: number): void {
+  /** Fades lamp lights in and out, and gives each a small waver out of step with its neighbours, so the pools breathe like firelight. */
+  private flickerLamps(seconds: number, dt: number): void {
     const sway = RENDER.flames.lightSway
-    this.lights.lamps.forEach((light, index) => {
-      const base = this.lampBase[index]
-      if (!base || !base.intensity) return
-      light.intensity = base.intensity * (1 + flicker(seconds, base.phase) * sway)
+    const step = dt / RENDER.lampFadeMs
+    const gain = this.lampNight ? RENDER.lampGain.night : RENDER.lampGain.day
+    const slots = this.lights.lamps
+    while (this.slots.length < slots.length) this.slots.push({ lamp: null, fade: 0 })
+    const held = new Set<PlacedLamp>()
+    this.slots.forEach((slot, index) => {
+      if (!slot.lamp) return
+      if (this.wantedLamps.has(slot.lamp)) {
+        slot.fade = Math.min(1, slot.fade + step)
+        held.add(slot.lamp)
+      } else {
+        slot.fade = Math.max(0, slot.fade - step)
+        if (slot.fade === 0) {
+          slot.lamp = null
+          slots[index].intensity = 0
+        }
+      }
+    })
+    const keep = this.post.look === 'full' ? RENDER.fullLampKeep : RENDER.lightLampKeep
+    for (const lamp of this.wantedLamps) {
+      if (held.has(lamp)) continue
+      const index = this.slots.findIndex((slot, i) => i < keep && !slot.lamp)
+      if (index < 0) break
+      const light = slots[index]
+      this.slots[index] = { lamp, fade: 0 }
+      light.color.setHex(lamp.color)
+      light.position.set(lamp.x, lamp.y, lamp.z)
+      light.distance = lamp.distance
+    }
+    this.slots.forEach((slot, index) => {
+      const light = slots[index]
+      if (!slot.lamp) {
+        light.intensity = 0
+        return
+      }
+      const phase = slot.lamp.x * 3.7 + slot.lamp.z
+      light.intensity = slot.lamp.intensity * gain * slot.fade * (1 + flicker(seconds, phase) * sway)
     })
   }
 
