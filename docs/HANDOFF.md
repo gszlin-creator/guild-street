@@ -54,9 +54,15 @@ UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or
 2. Fix street blur flashes and walker clipping (separate thread; it adds walker separation, keep travellers compatible).
 3. Dungeon panel far layers at the coarser density; then economy and 3rd party slot items in STATUS.
 
+## Street flow fixes (2026-12-11, PR agent/claude-street-flow)
+
+- Blur flashes: the depth fade took its focal distance from the depth buffer at one pixel, so it jumped whenever a gap or lamp crossed it while panning. It is now a fixed street-plane distance (`PostPass.focalDistance`). Lamp point lights also used to switch on or off in one frame when the camera moved; they now fade (`RENDER.lampFadeMs`) in `street.ts`.
+- Walkers: `src/render/avoid.ts` sidesteps heroes and villagers around each other and anyone standing (smooth, capped, `RENDER.avoid`). It takes any figure root, so the villager pool just needs to stay in `Town[]` (`street.ts walkers()`). Feet follow the sett under them (`groundHeight` in ground.ts, shared with the stamps), which closes the sinking-feet item.
+- Stair: a party walks the route and the stair as one distance, single file `RENDER.hero.lineGap` apart (was piled on the same tread); `stairWalk(route, t, going, index, count)`.
+
 ## Deferred queue (do after art and layout are final)
 
-- Heroes' feet sink into the street cobbles.
+- (empty: the villager pool and sinking feet are done)
 
 ## Working rules
 

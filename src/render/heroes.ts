@@ -44,6 +44,9 @@ export interface HeroActor {
   outRoute: Vec2[] | null
   backRoute: Vec2[] | null
   seeded: boolean
+  /** Set each frame for the walkers' sidestep and stone-following (avoid.ts): off for anyone on a mark, the stair or the quay. */
+  free: boolean
+  ground: boolean
   props: Record<ActivityKind, Object3D[]>
   fx: Fx
 }
@@ -174,6 +177,8 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
         outRoute: old?.outRoute ?? null,
         backRoute: old?.backRoute ?? null,
         seeded: old?.seeded ?? false,
+        free: true,
+        ground: false,
         props: makeProps(figure),
         fx: makeFx(host),
       }
@@ -194,6 +199,9 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
     fig.root.visible = !place.hidden
     fig.root.position.set(actor.x, RENDER.hero.groundY + actor.lift + place.y, actor.z)
     fig.root.rotation.y = actor.face
+    const onMark = actor.atSpot && actor.station !== null
+    actor.ground = !onMark && place.y === 0 && actor.lift < 0.01 && !place.hidden
+    actor.free = actor.ground
     fig.setStep(actor.phase, place.moving)
     fig.setCarry(place.carry)
     actor.clock += dt
@@ -295,7 +303,7 @@ function placeAway(actor: HeroActor, party: Party, hero: Hero): Step {
   if (party.phase === 'delving' && !FORCED) return { y: 0, dark: 1, hidden: true, carry: false, moving: false }
   const going = FORCED ? FORCED.going : party.phase !== 'returning'
   const t = FORCED ? FORCED.t : party.travelled
-  const place: Placement = stairWalk(going ? out : back, t, going, index)
+  const place: Placement = stairWalk(going ? out : back, t, going, index, party.heroIds.length)
   actor.x = place.x
   actor.z = place.z
   actor.face = place.face

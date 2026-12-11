@@ -10,7 +10,9 @@ import {
   ShaderMaterial,
   Color,
   UnsignedByteType,
+  Raycaster,
   Vector2,
+  Vector3,
   WebGLRenderer,
   WebGLRenderTarget,
   type Camera,
@@ -43,6 +45,10 @@ export class PostPass {
   private checked = false
   private type: TextureDataType = HalfFloatType
   private note = ''
+  private focal = 20
+  private readonly ray = new Raycaster()
+  private readonly focusNdc = new Vector2()
+  private readonly point = new Vector3()
 
   constructor(private readonly renderer: WebGLRenderer, look: Look) {
     this.look = look
@@ -114,10 +120,25 @@ export class PostPass {
     u.mid.value = this.half.texture
     u.soft.value = this.blurA.texture
     u.depth.value = this.full.depthTexture
-    if (camera instanceof PerspectiveCamera) u.clip.value.set(camera.near, camera.far)
+    if (camera instanceof PerspectiveCamera) {
+      u.clip.value.set(camera.near, camera.far)
+      u.focal.value = this.focalDistance(camera)
+    }
     this.quad.material = this.composite
     r.setRenderTarget(null)
     r.render(this.postScene, this.postCam)
+  }
+
+  /** View-space distance to the street plane (y = 0) along the focus line. Constant while the camera pans sideways. */
+  private focalDistance(camera: PerspectiveCamera): number {
+    camera.updateMatrixWorld()
+    this.ray.setFromCamera(this.focusNdc.set(0, RENDER.post.focusY * 2 - 1), camera)
+    const dir = this.ray.ray.direction
+    const t = dir.y < -1e-4 ? -this.ray.ray.origin.y / dir.y : 0
+    if (t <= 0) return this.focal
+    this.point.copy(this.ray.ray.origin).addScaledVector(dir, t)
+    this.focal = Math.max(camera.near, -this.point.applyMatrix4(camera.matrixWorldInverse).z)
+    return this.focal
   }
 
   dispose(): void {
@@ -244,6 +265,7 @@ function compositeMaterial(): ShaderMaterial {
       soft: { value: null },
       depth: { value: null },
       clip: { value: new Vector2(0.1, 240) },
+      focal: { value: 20 },
       haze: { value: new Color(p.haze) },
       tilt: { value: p.tilt },
       bloom: { value: p.fullBloom },
@@ -257,6 +279,7 @@ function compositeMaterial(): ShaderMaterial {
       uniform sampler2D soft;
       uniform sampler2D depth;
       uniform vec2 clip;
+      uniform float focal;
       uniform vec3 haze;
       uniform float tilt;
       uniform float bloom;
@@ -273,8 +296,8 @@ function compositeMaterial(): ShaderMaterial {
         float below = max(${p.focusY.toFixed(3)} - vUv.y, 0.0);
         float amount = smoothstep(${p.focusInner.toFixed(3)}, ${p.focusOuter.toFixed(3)}, below) * tilt;
         vec3 color = mix(sharp, blurred, amount);
-        // Depth fade, measured from whatever sits at the focus point (the street).
-        float focal = distanceAt(vec2(0.5, ${p.focusY.toFixed(3)}));
+        // Depth fade, measured from a fixed focal distance (the street plane at the focus line).
+        // Never sampled from the depth buffer: that jumped whenever a gap or lamp crossed the focus pixel while panning.
         float past = distanceAt(vUv) - focal;
         float near = smoothstep(${p.fadeStart.toFixed(3)}, ${p.fadeMid.toFixed(3)}, past) * fade;
         float far = smoothstep(${p.fadeMid.toFixed(3)}, ${p.fadeEnd.toFixed(3)}, past) * fade;

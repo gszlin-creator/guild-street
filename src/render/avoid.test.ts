@@ -1,0 +1,79 @@
+import { Object3D } from 'three'
+import { describe, expect, it } from 'vitest'
+import { Avoidance, type Walker } from './avoid'
+import { RENDER } from './config'
+import { groundHeight } from './ground'
+import { cellarStair, loiterSpots, routeToStair, stairWalk } from './layout'
+
+function walker(id: string, x: number, z: number, free = true): Walker {
+  const root = new Object3D()
+  root.position.set(x, 0, z)
+  return { id, root, free, ground: false }
+}
+
+describe('walker avoidance', () => {
+  it('splits two walkers heading at each other onto opposite sides, and eases them back once past', () => {
+    const av = new Avoidance()
+    const a = walker('a', 5, 4.75)
+    const b = walker('b', 5.2, 4.75)
+    for (let i = 0; i < 60; i++) {
+      a.root.position.set(5, 0, 4.75)
+      b.root.position.set(5.2, 0, 4.75)
+      av.step([a, b], 16)
+    }
+    expect(Math.abs(a.root.position.z - b.root.position.z)).toBeGreaterThan(0.4)
+    expect(Math.abs(a.root.position.z - 4.75)).toBeLessThanOrEqual(RENDER.avoid.maxZ + 1e-6)
+    for (let i = 0; i < 200; i++) {
+      a.root.position.set(5, 0, 4.75)
+      b.root.position.set(9, 0, 4.75)
+      av.step([a, b], 16)
+    }
+    expect(a.root.position.z).toBeCloseTo(4.75, 2)
+  })
+
+  it('goes round a figure standing on its mark without moving it', () => {
+    const av = new Avoidance()
+    const walk = walker('w', 3, 4.8)
+    const stand = walker('s', 3.1, 4.75, false)
+    for (let i = 0; i < 80; i++) {
+      walk.root.position.set(3, 0, 4.8)
+      stand.root.position.set(3.1, 0, 4.75)
+      av.step([walk, stand], 16)
+    }
+    expect(stand.root.position.z).toBe(4.75)
+    expect(Math.hypot(walk.root.position.x - 3.1, walk.root.position.z - 4.75)).toBeGreaterThan(0.5)
+  })
+})
+
+describe('ground height', () => {
+  it('stays within the sett range the stones are built from', () => {
+    const c = RENDER.ground.cobble
+    for (let i = 0; i < 400; i++) {
+      const h = groundHeight(2 + i * 0.07, 3.5 + (i % 17) * 0.2)
+      expect(h).toBeGreaterThan(0)
+      expect(h).toBeLessThan((c.height + c.heightJitter) * 0.16 + 1e-6)
+    }
+  })
+})
+
+describe('a party on the stair', () => {
+  const stair = cellarStair()
+  const route = routeToStair(loiterSpots()[0], [])
+  it('goes down in single file, a body apart, and is all out of sight when the march ends', () => {
+    const count = 4
+    for (let t = 0; t <= 1; t += 0.02) {
+      const spots = Array.from({ length: count }, (_, i) => stairWalk(route, t, true, i, count))
+      for (let i = 1; i < count; i++) {
+        const gap = Math.hypot(spots[i - 1].x - spots[i].x, spots[i - 1].z - spots[i].z)
+        if (!spots[i - 1].hidden && !spots[i].hidden && spots[i].z !== route[0].z) expect(gap).toBeGreaterThan(0.2)
+      }
+      void stair
+    }
+    for (let i = 0; i < count; i++) expect(stairWalk(route, 1, true, i, count).hidden).toBe(true)
+  })
+  it('comes up with the leader first and the rest still below until it is their turn', () => {
+    const lead = stairWalk(route, 0.95, false, 0, 4)
+    const last = stairWalk(route, 0.95, false, 3, 4)
+    expect(lead.y).toBeGreaterThan(last.y - 1e-9)
+  })
+})
