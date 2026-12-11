@@ -95,23 +95,33 @@ George wants a strong fantasy feel. **Don't anthropomorphise other races or mons
 
 ## Monsters
 
-George's standing rule (2026-12-10): monsters follow the character design language, but pushed **more
-monstrous**. Same kit, density, no outlines, shared shading ramp, keyframed strike and hit clips; different
-attitude. Menace over cuteness.
+George's standing rule (2026-12-10, refined 2026-12-11): monsters follow the character language (sculpted organic
+voxels, no outlines, shared shading ramp, keyframed strike and hit clips, expressive eyes), but they must read as
+**monstrous in silhouette and shape language, not in added features**. Adding teeth to a round body does not do it.
+Heroes are soft and round, so monsters are the opposite.
 
-- Sculpted organic voxels at the same density as heroes (`src/render/sculpt.ts`, runtime builders in
-  `src/render/dungeon/creatures.ts`). Dynamic poses: hunched, lunging, coiled, never standing at attention.
-- **Asymmetry and wrongness**: one ear torn, one arm too long, a lopsided jaw, mismatched eyes, a hump,
-  extra growths (barnacles, fungus, bone). Proportions are off on purpose: oversized heads or maws, wrong
-  limb lengths.
-- **Teeth and claws**: visible, uneven fangs, jagged mouths, hooked claws. Mouths read as open or snarling.
-- **Eyes**: heavy-lidded slit eyes (`eyeSlit`) with a hard glow for most; bead eyes (`eyeBead`) only for
-  tiny skittering things, and set small and cold, not cute. No brows, blush or friendly glints.
-- Fantasy first: creatures, not people in costume. Scars, rot, rust and wet. Warm saturated mid-tones with
-  one hostile accent (glowing eyes, bone, a flame).
-- A wide size range (rats tiny, bosses huge). Bosses are the most wrong of all.
+- **Silhouette first.** Each monster has one distinct, readable shape you could recognise as a black cut-out:
+  not another blob. Check by squinting at the `?monsters` line-up. No two monsters share an outline.
+- **Angular and hard-edged** where heroes are soft: planes, wedges, blades and shards. Use `rbox` with small corner
+  radii, thin tapered capsules ending in points, jagged edges (ragged hems, serrated fins), not ellipsoid bodies.
+- **Gaunt, bony, elongated or hunched.** Narrow trunks, long thin limbs, ribs, spines, stooped necks. Round and
+  squat is reserved for a few that earn it (slime, candle wisp).
+- **Broken symmetry**: one shoulder hiked, one arm far too long, a torn ear, a lopsided jaw. Left and right
+  should never match.
+- **Spikes and growths** that extend the silhouette (barnacle spines, bone combs, antlers of staves), not
+  decoration painted on the surface.
+- Teeth and claws are a detail, thin and needle-like, and never the main idea.
+- **Eyes**: heavy-lidded slit eyes (`eyeSlit`) with a hard glow, small and cold; bead eyes only for tiny
+  skittering things. No brows, blush or friendly glints.
+- Fantasy first: creatures, not people in costume. Scars, rot, rust and wet. Warm saturated mid-tones with one
+  hostile accent (glowing eyes, bone, a flame). Keep them readable on the dark dungeon background: no near-black
+  bodies.
+- A wide size range (rats tiny, bosses huge). Bosses have the strangest silhouettes.
 - Strike clips lean on anticipation and a sudden snap (`strikeEnvelope`); idle motion is twitchy or heavy,
   not bouncy.
+
+Review process: mock old vs new silhouettes in `?monsters&v=2` (see `src/render/dungeon/creatures2.ts` on branch
+`agent/claude-monster-silhouettes`) and get George's nod before remodelling the rest.
 
 ## Cost
 
