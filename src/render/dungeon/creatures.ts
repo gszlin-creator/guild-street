@@ -676,12 +676,14 @@ function warden(): Creature {
 const BUILDERS: Partial<Record<MonsterId, () => Creature>> = { rat, slime, acolyte, candlewisp, pewcrab, bellmimic, abbess, smuggler, eel, wisp, mimic, king, warden }
 
 /** Monsters rebuilt in the new design language. Others still load their old voxel model. */
+import { buildCreature3, hasSculpt3 } from './creatures3'
+
 export function hasSculpt(id: MonsterId): boolean {
-  return id in BUILDERS
+  return hasSculpt3(id) || id in BUILDERS
 }
 
 export function buildCreature(id: MonsterId): Creature | null {
-  return BUILDERS[id]?.() ?? null
+  return buildCreature3(id) ?? BUILDERS[id]?.() ?? null
 }
 
 export { tint }
