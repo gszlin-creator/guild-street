@@ -9,13 +9,13 @@ import { eyesAt, hang, sh, speckle, union, type Creature, type Shape } from './c
  * heroes (a goblin is about 1 tall). Bodies face +z; named joints feed the gait code in monsters.ts.
  */
 
-const smooth = (a: number, b: number, x: number): number => {
+export const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
 
 /** A string of beads hanging between two points with sag, as small spheres. */
-function beads(p: V3, a: V3, b: V3, sag: number, n: number, r: number): number {
+export function beads(p: V3, a: V3, b: V3, sag: number, n: number, r: number): number {
   let d = 1
   for (let i = 0; i <= n; i++) {
     const t = i / n
@@ -29,7 +29,7 @@ function beads(p: V3, a: V3, b: V3, sag: number, n: number, r: number): number {
 
 
 /** Overlapping scalloped plates (fur tufts, scales, feathers): how close to a plate's free edge, and a per-plate id. */
-function plates(s: number, y: number, rowH: number, colW: number): [number, number] {
+export function plates(s: number, y: number, rowH: number, colW: number): [number, number] {
   const r0 = Math.floor(y / rowH)
   for (const r of [r0 + 1, r0]) {
     const cu = s / colW + (r & 1) * 0.5
@@ -41,34 +41,34 @@ function plates(s: number, y: number, rowH: number, colW: number): [number, numb
   return [0, 0]
 }
 
-function hash(a: number, b: number, c: number): number {
+export function hash(a: number, b: number, c: number): number {
   const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453
   return v - Math.floor(v)
 }
 
-function shade(hex: number, f: number): number {
+export function shade(hex: number, f: number): number {
   const r = Math.min(255, Math.round(((hex >> 16) & 255) * f))
   const g = Math.min(255, Math.round(((hex >> 8) & 255) * f))
   const b = Math.min(255, Math.round((hex & 255) * f))
   return (r << 16) | (g << 8) | b
 }
 
-function lerpc(a: number, b: number, t: number): number {
+export function lerpc(a: number, b: number, t: number): number {
   const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255
   const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255
   return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t)
 }
 
 /** A tone from a small palette by noise, so large areas break up into three or four related colours. */
-function pal(p: V3, tones: number[], scale = 26, salt = 0): number {
+export function pal(p: V3, tones: number[], scale = 26, salt = 0): number {
   return tones[Math.floor(speckle([p[0] + salt, p[1], p[2]], scale) * tones.length) % tones.length]
 }
 
 /** Smallest of any number of distances. */
-const lo = (...n: number[]): number => Math.min(...n)
+export const lo = (...n: number[]): number => Math.min(...n)
 
 /** The best (nearest) of some coloured shapes, without blending. */
-function nearest(...shapes: Shape[]): Shape {
+export function nearest(...shapes: Shape[]): Shape {
   let best = shapes[0]
   for (const s of shapes) if (s[0] < best[0]) best = s
   return best
@@ -311,9 +311,7 @@ function eel(): Creature {
     const grate = Math.hypot(Math.hypot(p[0], p[2]) - 0.34, p[1] - 0.03) - 0.045
     const bars = lo(rbox(p, [0, 0.03, 0], [0.34, 0.025, 0.025], 0.01), rbox(p, [0, 0.03, 0], [0.025, 0.025, 0.34], 0.01))
     const [d, c2] = union(0.06, ...shapes)
-    const line = capsule(p, [0.1, 0.6, 0.14], [0.35, 0.05, 0.3], 0.008, 0.008)[0]
-    const sinker = ellipsoid(p, [0.36, 0.04, 0.31], [0.03, 0.025, 0.03])
-    return nearest([d, c2], sh(lo(grate, bars), EEL.iron), sh(line, EEL.line), sh(sinker, EEL.iron))
+    return nearest([d, c2], sh(lo(grate, bars), EEL.iron))
   }
   body.add(sculpt('v3:eel:trunk', trunk, [-0.55, -0.02, -0.5], [0.55, 1.4, 0.45]))
   const head: Field = (p) => {
@@ -331,8 +329,9 @@ function eel(): Creature {
       sh(ellipsoid(p, [0.04, 1.26, 0.58], [0.018, 0.018, 0.018]), EEL.oliveHi),
       sh(capsule(p, [-0.05, 1.0, 0.5], [-0.09, 0.84, 0.58], 0.012, 0.004)[0], EEL.barb),
       sh(capsule(p, [0.05, 1.0, 0.5], [0.09, 0.84, 0.58], 0.012, 0.004)[0], EEL.barb),
-      sh(Math.max(Math.abs(Math.hypot(p[1] - 1.0, p[2] - 0.64) - 0.05) - 0.011, Math.abs(p[0] - 0.15) - 0.012), EEL.hook),
-      sh(capsule(p, [0.17, 1.0, 0.56], [0.3, 0.7, 0.45], 0.008, 0.008)[0], EEL.line),
+      // A rusted iron collar clamped round the neck, with a broken chain hanging from it.
+      sh(Math.max(Math.abs(Math.hypot(p[0], p[2] - 0.12) - 0.19) - 0.022, Math.abs(p[1] - 1.02) - 0.03), EEL.iron),
+      sh(lo(...[0, 1, 2].map((i) => ellipsoid(p, [0.17, 0.95 - i * 0.06, 0.2 + (i % 2) * 0.012], [0.02, 0.032, 0.012]))), EEL.hook),
     ]
     const [d0, c0] = union(0.05, ...shapes)
     const [edge, id] = plates(Math.atan2(p[0], p[1] - 1.2) * 0.14, p[2] * 0.9, 0.06, 0.08)
@@ -373,15 +372,12 @@ function abbess(): Creature {
     const band3 = Math.abs(p[1] - 1.55) < 0.025
     if (band1 || band2 || band3) dB -= 0.016
     const rivet = Math.abs(p[1] - 0.5) < 0.012 && Math.sin(ang * 22) > 0.9
-    const glyph = p[1] > 0.62 && p[1] < 0.95 && Math.sin(ang * 14) > 0.2 && Math.sin(p[1] * 70 + ang * 3) > 0.4
-    if (glyph) dB += 0.008
     // Verdigris streaks running down from the shoulder and the bands, a crack from the lip.
     const streak = speckle([ang * 2, 0, 0], 6) > 0.6
     let col = band1 || band2 || band3 ? ABB.rim : ABB.bronze
-    if (!(band1 || band2 || band3)) col = pal(p, [ABB.bronze, ABB.bronze, ABB.bronzeHi, ABB.bronzeLo], 10)
+    if (!(band1 || band2 || band3)) col = pal(p, [ABB.bronze, ABB.bronze, ABB.bronze, ABB.bronzeHi], 7)
     if (streak && p[1] > 0.3) col = ABB.verd
-    if (p[1] > 1.6) col = pal(p, [ABB.verd, ABB.verd, ABB.verdHi, ABB.verdLo], 10)
-    if (glyph) col = ABB.bronzeLo
+    if (p[1] > 1.6) col = pal(p, [ABB.verd, ABB.verd, ABB.verdHi], 8)
     if (rivet) col = ABB.gold
     if (p[1] < 0.1) col = ABB.rim
     if (Math.abs(p[0] - 0.25 - 0.08 * Math.sin(p[1] * 9)) < 0.012 && p[2] > 0 && p[1] < 1.0) col = ABB.void
