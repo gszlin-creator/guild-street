@@ -166,7 +166,7 @@ export const RENDER = {
     spar: { everyMs: 9000, swingMs: 1300 },
     idleRate: 0.0025,
     /** Distance between members of a marching party, along the route (sculpted bodies are ~0.45 deep). */
-    lineGap: 0.62,
+    lineGap: 0.85,
     faceIdle: 0.2,
     /** Where a hero's soles meet the cobbles (the sett tops are `ground.cobble.height` blocks). */
     groundY: 0.1,
@@ -212,8 +212,16 @@ export const RENDER = {
   },
   /** Fishing quay on the near bank of the canal, and the barge moored beside it. */
   quay: { width: 1.8, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
-  /** Walkers sidestep each other: personal radius (world units), how much a z gap counts, the dead-ahead band, the largest sidestep, and the easing rate (per second), the rate walkers follow the stone height, and a hair of clearance. */
-  avoid: { radius: 0.62, zWeight: 1.4, tie: 0.12, maxZ: 0.52, maxX: 0.18, rate: 7, heightRate: 16, footLift: 0.006 },
+  /**
+   * Walkers sidestep each other (avoid.ts). `radii`: half body width per species in world units (a stonebound is 1.6 wide).
+   * Two walkers keep (ra + rb) * room apart; `sweeps`: relaxation passes per frame; `look`: how far ahead of touching a sidestep starts; `tie`: the z gap inside which both pick a side by id; `give`: how much of the
+   * shortfall each gives; `maxZ` + own radius: the largest sidestep; `rate`: easing per second; `heightRate`: how fast feet
+   * follow the stone height; `footLift`: a hair of clearance.
+   */
+  avoid: {
+    radii: { human: 0.27, burrowkin: 0.3, mirefolk: 0.32, corvi: 0.33, goblin: 0.27, stonebound: 0.55 },
+    room: 1.0, sweeps: 8, look: 1.4, tie: 0.12, give: 1.1, maxZ: 0.9, rate: 12, heightRate: 16, footLift: 0.006,
+  },
   /** Villagers pacing the legacy 2.5D street (src/render2d). The 3D street uses `travellers`. */
   town: {
     z: 4.7,

@@ -14,55 +14,63 @@ export interface Walker {
   root: Object3D
   /** False for a figure that must stay on its mark: at a workstation, on the stair, on the quay, hidden. */
   free: boolean
+  /** Half the body's width in world units (see `RENDER.avoid.radii`): two walkers keep the sum of their radii apart. */
+  radius: number
   /** True while the soles are on the setts (street or yard): the figure then stands on the stone under it. */
   ground: boolean
 }
 
 export class Avoidance {
-  private readonly offset = new Map<string, { x: number; z: number }>()
+  private readonly offset = new Map<string, { z: number }>()
   private readonly height = new Map<string, number>()
 
   /** Call after every figure has been placed this frame. Adds each walker's sidestep to its root position. */
   step(walkers: readonly Walker[], dt: number): void {
     const spec = RENDER.avoid
     // Bases first: where the routes put everyone, before any sidestep is added.
-    const base = new Map<string, { x: number; z: number }>()
-    for (const w of walkers) base.set(w.id, { x: w.root.position.x, z: w.root.position.z })
     const live = walkers.filter((w) => w.root.visible)
+    const baseX = live.map((w) => w.root.position.x)
+    const baseZ = live.map((w) => w.root.position.z)
+    // Solve for the spots they would like to stand on: start from the bases and push overlapping pairs apart in z, a few
+    // sweeps, so a crowd settles on one answer instead of every pair pulling separately. The answer depends only on the
+    // bases, so it cannot feed back on itself; the easing below makes it a walk, not a jump.
+    const z = [...baseZ]
+    for (let sweep = 0; sweep < spec.sweeps; sweep++) {
+      for (let i = 0; i < live.length; i++) {
+        for (let j = i + 1; j < live.length; j++) {
+          const a = live[i]
+          const b = live[j]
+          if (!a.free && !b.free) continue
+          const reach = (a.radius + b.radius) * spec.room
+          // Start early: the sidestep eases in, so it begins `look` before the bodies would touch.
+          const ahead = Math.max(0, Math.abs(baseX[i] - baseX[j]) - spec.look)
+          if (ahead >= reach) continue
+          const need = Math.sqrt(reach * reach - ahead * ahead)
+          const dz = z[i] - z[j]
+          if (Math.abs(dz) >= need) continue
+          const shortfall = (need - Math.abs(dz)) * spec.give
+          const side = Math.abs(dz) < spec.tie ? (a.id < b.id ? 1 : -1) : Math.sign(dz)
+          if (a.free && b.free) {
+            z[i] += (side * shortfall) / 2
+            z[j] -= (side * shortfall) / 2
+          } else if (a.free) z[i] += side * shortfall
+          else z[j] -= side * shortfall
+        }
+      }
+      for (let i = 0; i < live.length; i++) {
+        const lim = spec.maxZ + live[i].radius
+        z[i] = clamp(z[i], baseZ[i] - lim, baseZ[i] + lim)
+      }
+    }
+    const want = new Map<string, number>()
+    live.forEach((w, i) => want.set(w.id, w.free ? z[i] - baseZ[i] : 0))
     const keep = 1 - Math.exp((-spec.rate * dt) / 1000)
     for (const w of walkers) {
-      const off = this.offset.get(w.id) ?? { x: 0, z: 0 }
-      let tx = 0
-      let tz = 0
-      if (w.free && w.root.visible) {
-        const me = base.get(w.id)
-        if (!me) continue
-        for (const o of live) {
-          if (o === w) continue
-          const at = base.get(o.id)
-          if (!at) continue
-          // Bases, not shifted positions: a sidestep that cleared the overlap must not cancel itself.
-          const dx = me.x - at.x
-          const dz = me.z - at.z
-          const gap = Math.hypot(dx, dz * spec.zWeight)
-          if (gap >= spec.radius) continue
-          const share = o.free ? 0.5 : 1
-          const push = ((spec.radius - gap) / spec.radius) * share
-          if (Math.abs(dz) < spec.tie) {
-            // Dead ahead: both step the opposite way, decided by a stable order.
-            const side = w.id < o.id ? 1 : -1
-            tz += side * push * spec.maxZ * 1.6
-          } else tz += Math.sign(dz) * push * spec.maxZ * 1.6
-          tx += Math.sign(dx || 1) * push * spec.maxX
-        }
-        tx = clamp(tx, -spec.maxX, spec.maxX)
-        tz = clamp(tz, -spec.maxZ, spec.maxZ)
-      }
-      off.x += (tx - off.x) * keep
+      const off = this.offset.get(w.id) ?? { z: 0 }
+      const tz = want.get(w.id) ?? 0
       off.z += (tz - off.z) * keep
-      if (Math.abs(off.x) < 1e-4 && Math.abs(off.z) < 1e-4 && tx === 0 && tz === 0) this.offset.delete(w.id)
+      if (Math.abs(off.z) < 1e-4 && Math.abs(tz) < 1e-4) this.offset.delete(w.id)
       else this.offset.set(w.id, off)
-      w.root.position.x += off.x
       w.root.position.z += off.z
       if (w.ground) {
         // Stand on the stone under the feet, eased so a step from one sett to the next is not a pop.

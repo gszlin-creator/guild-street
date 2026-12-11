@@ -1,5 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, Quaternion, Vector3 } from 'three'
 import type { GameState, Hero, Party } from '../sim/types'
+import type { SpeciesId } from '../data/species'
 import { ACTIVITIES, activityPhase } from './activities'
 import { CANAL } from './buildings'
 import { RENDER } from './config'
@@ -47,6 +48,7 @@ export interface HeroActor {
   /** Set each frame for the walkers' sidestep and stone-following (avoid.ts): off for anyone on a mark, the stair or the quay. */
   free: boolean
   ground: boolean
+  species: SpeciesId
   props: Record<ActivityKind, Object3D[]>
   fx: Fx
 }
@@ -179,6 +181,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
         seeded: old?.seeded ?? false,
         free: true,
         ground: false,
+        species: hero.species,
         props: makeProps(figure),
         fx: makeFx(host),
       }
