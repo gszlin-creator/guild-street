@@ -4,29 +4,20 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D street is what loads.
+Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D lit-voxel street is the default; the restyle merged on 2026-12-10. `?r=2d` is legacy. For the current picture (art direction, open PRs, next steps, deferred queue) read `docs/HANDOFF.md`, which is kept up to date.
 
-**Direction changed on 2026-12-10.** George chose lit, chunky voxels rendered in real time over the painted 2.5D street. References: Shadows of Doubt for the night lighting, Octopath Traveler (HD-2D) for the tilt-shift, bloom and warm lights, with chibi heroes. The restyle is on branch `agent/claude-lit-voxels` and not yet merged. `?r=2d` stays as it is until someone decides to retire it.
-
-The sim is playable: one street, eight cellar floors, flares, the larder, the forge, the market nudge, offline catch-up, and a version-1 save. The 2.5D view shows the guild, the inn, the forge, the market, and the cellar gate, with a squat goblin rig and pixel gear on the sockets.
+The sim is playable: one street, the Drowned Cellars and the Sunken Chapel, flares, parties, equipment tiers, offline catch-up, and a version-1 save. The dungeon panel shows the watched party with all 13 monsters sculpted.
 
 ## Known issues
 
-- Cobbles read as horizontal stripes with repeating orange streaks, like rails. They need a real cobble texture, not the current ground painting stretched into rows.
-- Goblins are small and muddy on screen. They need more size and more contrast.
-- The 3D post pass had ghosting from a wide nine-tap blur and skipped tone mapping. Rewritten on `agent/claude-lit-voxels` (HDR target, real blur); verify on a real phone.
-- Night facades get hot spots where a lantern light sits against a wall. Tune `lampGain` and the lantern positions.
+- Heroes' feet sink into the cobbles.
+- Environment is lower fidelity than the sculpted characters; architecture is being redone (see HANDOFF).
+- Night facades can get hot spots where a lantern sits against a wall (`lampGain`, lantern positions).
+- Verify the post pass on a real phone.
 
 ## Next
 
-1. Make 2.5D the default (`?r=2d` without the query).
-2. A cobble texture.
-3. A bigger, clearer goblin.
-4. Painted art for every plot type, then the plots that are still a stake (alchemist, shrine).
-
-## Open decisions
-
-- Retire the 3D renderer, or keep it behind a debug switch once 2.5D is the default?
+See `docs/HANDOFF.md`.
 
 ## Log
 
@@ -397,6 +388,15 @@ Branch `agent/claude-hero-stories`.
 - sim:progress (6 seeds, 21 days), Idle / Regular / Keen: buildings maxed d7.6 / d6.8 / d5.5; level 12 d8.8 / d8.2 / d7.0; tier 5 worn d7.8 / d7.2 / d5.2; Abbess down d10.1 / d10.5 / d7.5; full tier 5 d11.6 / d9.9 / d6.2.
 - Note: stock rows have no item icons at all (text only), so wax and saint-glass are not special.
 
+### 2026-12-10 — buildings and environment design language (claude)
+- `docs/ART-STYLE.md` has a new section, Buildings and environment: the palette (wood, stone, iron, flame-lit dusk, with hex values), rickety construction with the mock's numbers (lean, bow, per-floor offsets, ridge sag, props, sagging bridges, sagging and bulging stone), voxel density by depth (front row 38 per unit, back rows 18–24 and 12–16 with haze, the distant cathedral at 3), lighting, city layering, gates, cobbles and the dungeon. The eye text now allows the bead eye (A) for any character where it fits.
+- References: `docs/art/env-street.png`, `env-dungeon.png`, `env-gate.png`; the mock is `docs/art/town-sculpt.ts` (reference only).
+- Not wired into `src/render` yet. Next: port `house()`, `timber()` and the cobbles into a cached runtime kit, then rebuild the street plots and the dungeon corridor with them.
+
+### 2026-12-10 21:50 — architecture guide v2 (claude)
+- docs/ART-STYLE.md "Buildings and environment" rewritten from George's 19:40-20:05 notes and five voxel references: rugged unevenness from age, damage and accretion instead of a uniform lean; trees and vines only out of stonework (no grass); water and quay; bigger, wider buildings; urban-fantasy accents (golem stone and rune light, brass steam, visitors' architecture) layered in by building upgrades; foreground at character density (64 to 80 per unit); depth-blurred far layers; what a phone can't do.
+- Studies: docs/art/arch-*.png from docs/art/arch-studies.ts. v2 (21:09-22:30, George asked for more detail and okayed baking): res 80, clutter kit per building, baked sky occlusion + one bounce + shadowed lamp and moon light in vertex colours (~8 s bake, ~4.4M triangles before greedy merging). Awaiting George's reaction before the street layout uses it.
+
 ### 2026-12-10 (sculpted heroes and villagers behind a flag)
 
 Branch `agent/claude-sculpted-heroes`, for review (not merged).
@@ -433,3 +433,25 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - `src/render/arch.ts` loads them (gzip sniffed, works with or without Content-Encoding) into a toon material: sun/moon/hemisphere stay live, baked lamp light scales with night. `?arch=0` falls back to the old models.
 - Tavern levels 1-3 done (98-138k tris, ~1-1.2 MB each). Tavern plot widened to 28 blocks so it isn't scaled down. Next: shrine (ruin) and alchemist (stack), wider stair and quay.
 - 22:35: forge, guild hall (gable end to the street, porch, round window, bell turret) and market (arcade, stalls, hoist loft) baked at levels 1-3; sculpted gnarled trees (`tree` 1-3, res 64 since foliage barely merges) replace the block trees at the gates and the quay once loaded. Plots widened to fit (guild 29, market 28, forge 25). Still at old fidelity: gate, mill, barge, yard props.
+
+## 2026-12-10 — Dungeon panel: sculpted fight plane
+- New `src/render/dungeon/sculptEnv.ts`: uneven rounded flagstones (per-stone height, some sunk), brick back wall with deep dark arched doorways (res 32), sculpted pillars, barrels and crate (res 64-72), all via the shared `sculpt()` so lighting and cavity shading match the characters. Floor, wall and pillars replaced the old box stamps in `corridor.ts`; torches, beams, decor and chapel windows are still stamps.
+- Cost: geometry is built once per theme and cached; the first open of a theme builds a few hundred thousand voxels (about a second in headless). Watch this on a real phone.
+- Next: chapel/apse props (pews, stained glass, great bell) at the same density; keyframed attack/hit clips.
+
+## 2026-12-10 — Dungeon panel: clutter, chapel props, baked occlusion
+- `sculptEnv.ts` gains rubble, bones, leaning planks, hanging chains, vines, a broken pew and the cracked great bell, placed per theme (`props`). Wall, floor and pillars have baked occlusion (darker at the foot, under beams, and by the back wall).
+- Chapel stained glass is a finer pane grid with an arched head; the old coarse pew and bell stamps are gone.
+
+## 2026-12-10 — Dungeon monsters: keyframed strike and hit
+- `strikeEnvelope` in `src/render/dungeon/monsters.ts`: wind-up and squash to 0.38, snap to contact at 0.5 (matches the foe's hit on the front hero), recoil with a small overshoot. Every gait uses it (arm slams, claws, lid snaps, lunges). Hit reaction is longer (0.22 s): knock back, tip and squash, then spring back. Unit tests added.
+### 2026-12-10 (balance check, stage 5)
+
+- `npm run sim:traits -- 120 8`: no quirk outside its band. Highest are scavenger +9.2% gold (veteran trio), packrat +7.4%, doorfirst +2.9% gold and +2.4% floors, jumpy +2.1% floors; lampkeeper is the weakest at −2.4% floors. No numbers changed.
+- Keen players (hourly) land the Abbess on day 7.5 and a full tier 5 set on day 6.8, inside the 1–1.5 week target at the low end. No change. `docs/HANDOFF.md` gameplay state refreshed.
+
+## 2026-12-11 — Monster rule and review sheet
+- `docs/ART-STYLE.md` Monsters section rewritten with George's "more monstrous" rule. Added a `?monsters` line-up (`src/render/dungeon/gallery.ts`). Review sheet and a mild first push for rat, slime, acolyte, eel and king are in `/mnt/project-files/dungeon-panel/monsters-v2/`. Waiting on George before remodelling.
+## 2026-12-10 — World sheet proposal (claude)
+- Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
+- 2026-12-11 01:20 (claude): street-arch finished for review: mill + wheel, cellar gate (towers, barbican over the stair, golem guardians), yard props, finer uneven street floor. Tests 113, lint, build, playtest pass; viewports pass on duo-outer, small-bar, fold8u-inner (the full 12-screen run times out in the sandbox with the heavier street). HANDOFF updated.
