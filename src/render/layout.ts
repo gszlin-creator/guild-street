@@ -214,23 +214,28 @@ export interface Placement {
 }
 
 /**
- * Party member `index` on the way down (`going`) or back up, `t` of the way through the march or the walk home.
- * Most of the time is on the street; the last `share` of it is the stair.
+ * Party member `index` of `count` on the way down (`going`) or back up, `t` of the way through the march or the walk home.
+ * Most of the time is on the street; the last `share` of it is the stair. One distance runs the whole way, street then stair,
+ * and each follower hangs `lineGap` behind the one in front, so a party walks in single file down the stair instead of
+ * piling onto one tread. On the march the stair share is stretched so the last in line is also out of sight at the end.
  */
-export function stairWalk(route: Vec2[], t: number, going: boolean, index: number): Placement {
+export function stairWalk(route: Vec2[], t: number, going: boolean, index: number, count = 1): Placement {
   const spec = RENDER.stair
   const stair = cellarStair()
   const share = going ? spec.marchShare : spec.returnShare
-  const progress = going ? t : 1 - t
+  const progress = Math.min(1, Math.max(0, going ? t : 1 - t))
   const streetEnd = 1 - share
   const length = pathLength(route)
-  if (progress < streetEnd) {
-    const gap = (going ? -1 : 1) * index * RENDER.hero.lineGap
-    const here = along(route, (progress / streetEnd) * length + gap)
+  const run = stair.headZ - stair.footZ
+  const gap = RENDER.hero.lineGap
+  const tail = going ? Math.max(0, count - 1) * gap : 0
+  const base = progress < streetEnd ? (progress / streetEnd) * length : length + ((progress - streetEnd) / share) * (run + tail)
+  const d = going ? base - index * gap : base + index * gap
+  if (d <= length) {
+    const here = along(route, d)
     return { x: here.x, y: 0, z: here.z, face: going ? here.face : here.face + Math.PI, dark: 0, hidden: false }
   }
-  const u = Math.min(1, (progress - streetEnd) / share - index * 0.06)
-  const down = Math.max(0, u)
+  const down = Math.min(1, (d - length) / run)
   const dark = Math.min(1, Math.max(0, (down - spec.fadeFrom) / (spec.fadeTo - spec.fadeFrom)))
   const z = stair.headZ + (stair.footZ - stair.headZ) * down
   return {

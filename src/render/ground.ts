@@ -42,19 +42,16 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
     for (let x = -8 + shift; x < cols; x += c.colStep) {
       const worldX = x * U
       if (overCanal(worldX) || overCanal(worldX + c.colStep * U)) continue
-      const a = hash(Math.round(x * 3), row)
-      const b = hash(row, Math.round(x * 5))
+      const { a, b, e, h, dip, t } = settProps(row, x, worldX, z * U)
       // The setts run right up to the town walls at each end.
       if (worldX < bounds.left || worldX + c.colStep * U > bounds.right) continue
       const w = c.colStep - c.gap - a * c.sizeJitter
       const d = c.rowStep - c.gap - b * c.sizeJitter * 0.6
-      const h = c.height + (a - 0.5) * c.heightJitter
       const pickTone = a > 0.66 ? tone.cobbleA : a > 0.33 ? tone.cobbleB : tone.cobbleC
       const worldZ = z * U
       // Nothing over the stair trench.
       if (worldX + c.colStep * U > pit.x0 - 0.1 && worldX < pit.x1 + 0.1 && worldZ + c.rowStep * U > pit.z0 - 0.1 && worldZ < pit.z1 + 0.1) continue
       const flagged = worldZ < yard.kerbZ - 0.2
-      const e = hash(Math.round(x * 7), row + 31)
       const extra = { roughness: wet ? tone.wetRough : tone.cobbleRough, metalness: wet ? tone.wetMetal : tone.cobbleMetal }
       if (e < c.missing) {
         // A lost sett: earth in the hole.
@@ -63,9 +60,6 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
       }
       const base = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : flagged ? yard.flags[Math.floor(a * 3) % 3] : pickTone
       const color = snowy ? base : jitterTone(base, (e - 0.5) * 2 * c.toneJitter)
-      // Slow dips where the street has settled, so it is never quite flat.
-      const dip = c.sag * Math.max(0, Math.sin(worldX * 0.9 + Math.sin(worldZ * 0.7) * 1.3) * Math.sin(worldZ * 1.1 + worldX * 0.2))
-      const t = hash(row + 11, Math.round(x * 3) + 5)
       put(stamps, x + (b - 0.5) * c.posJitter, -dip, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
         ...extra,
         yaw: (t - 0.5) * 2 * c.yaw,
@@ -75,6 +69,36 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
     }
   }
   return stamps
+}
+
+/** Per-sett randoms and the slow dips where the street has settled, so it is never quite flat. Shared by the stamps and `groundHeight`. */
+function settProps(row: number, x: number, worldX: number, worldZ: number): { a: number; b: number; e: number; h: number; dip: number; t: number } {
+  const c = RENDER.ground.cobble
+  const a = hash(Math.round(x * 3), row)
+  const b = hash(row, Math.round(x * 5))
+  const e = hash(Math.round(x * 7), row + 31)
+  const h = c.height + (a - 0.5) * c.heightJitter
+  const dip = c.sag * Math.max(0, Math.sin(worldX * 0.9 + Math.sin(worldZ * 0.7) * 1.3) * Math.sin(worldZ * 1.1 + worldX * 0.2))
+  const t = hash(row + 11, Math.round(x * 3) + 5)
+  return { a, b, e, h, dip, t }
+}
+
+/**
+ * Height of the walking surface (world units) at a point on the street or in the yards: the top of the sett under it,
+ * so heroes' soles sit on the stones instead of sinking into the high ones. Ignores the small yaw and tilt of each stone.
+ */
+export function groundHeight(worldX: number, worldZ: number): number {
+  const c = RENDER.ground.cobble
+  const zStart = RENDER.ground.backZ / U
+  const row = Math.floor((worldZ / U - zStart) / c.rowStep)
+  const shift = (((row % 2) + 2) % 2) * c.colStep * 0.5 + hash(row, 7) * 0.6
+  const xStart = -8 + shift
+  const k = Math.floor((worldX / U - xStart) / c.colStep)
+  const x = xStart + k * c.colStep
+  const z = zStart + row * c.rowStep
+  const { e, h, dip } = settProps(row, x, x * U, z * U)
+  if (e < c.missing) return 0.15 * U
+  return (h - dip) * U
 }
 
 export interface StreetLamp {

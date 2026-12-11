@@ -11,6 +11,8 @@ export const RENDER = {
   lightLampKeep: 4,
   /** How far the camera slides before the point lights are handed to nearer lamps. */
   lampReaim: 0.5,
+  /** A lamp's light fades in or out over this long when the camera pans past it. */
+  lampFadeMs: 450,
   /** Building lanterns hang on the wall. Their light sits this far out (world units) so it does not burn the facade. */
   lanternOut: 0.45,
   nightStart: 18.4,
@@ -161,7 +163,8 @@ export const RENDER = {
     /** Heroes at home practise a swing now and then. */
     spar: { everyMs: 9000, swingMs: 1300 },
     idleRate: 0.0025,
-    lineGap: 0.18,
+    /** Distance between members of a marching party, along the route (sculpted bodies are ~0.45 deep). */
+    lineGap: 0.62,
     faceIdle: 0.2,
     /** Where a hero's soles meet the cobbles (the sett tops are `ground.cobble.height` blocks). */
     groundY: 0.1,
@@ -208,6 +211,8 @@ export const RENDER = {
   },
   /** Fishing quay on the near bank of the canal, and the barge moored beside it. */
   quay: { width: 1.8, z0: 0.2, z1: 3.3, height: 0.14, stone: 0x7a7266, spots: [1.15, 2.05], barge: { z0: -1.9, z1: 0.3 } },
+  /** Walkers sidestep each other: personal radius (world units), how much a z gap counts, the dead-ahead band, the largest sidestep, and the easing rate (per second), the rate walkers follow the stone height, and a hair of clearance. */
+  avoid: { radius: 0.62, zWeight: 1.4, tie: 0.12, maxZ: 0.52, maxX: 0.18, rate: 7, heightRate: 16, footLift: 0.006 },
   town: {
     z: 4.7,
     zStep: 0.4,
