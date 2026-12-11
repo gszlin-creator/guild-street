@@ -244,7 +244,8 @@ export function stairWalk(route: Vec2[], t: number, going: boolean, index: numbe
     z,
     face: going ? Math.PI : 0,
     dark,
-    hidden: down >= 0.995,
+    // Gone once the dark has taken them, well before the barbican's arch.
+    hidden: dark >= 0.999 || down >= 0.995,
   }
 }
 

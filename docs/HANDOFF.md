@@ -48,6 +48,8 @@ Type is Pixelify Sans everywhere (no book face, no italics, scale 12/14/16/20/24
 
 UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or overlap, street band is 190px or more everywhere (smallest: Duo outer with Safari bars, 281px). Follow-ups done: guidance card has a Hide button and starts shrunk on `.app.tiny`; Tavern now has colour per function (verdigris headings, lavender flavour, green good news, rust warnings; brass = pressable); tabs open at their title.
 
+- Gate square PR from `agent/claude-gate-square` (George 12-11 07:52-08:01): the left end is now gate, then an open square for future events (`RENDER.edges.leftPad` 8.2; baked `square` model from `scripts/arch/square.ts`: fountain with a lantern-bearer statue, timber stage, notice board, benches, bunting; cobble rings round the fountain in `ground.ts`), then the guild. The 3D camera's left stop is `RENDER.camera.gateView` from the left wall. The red line was the yard kerb strip: now broken kerb stones. The cellar barbican is much bigger (gate.ts `IN/OUT/CROWN/VAULT/TOP`; stair width 2.5) and heroes fade out earlier (`stair.fadeFrom/fadeTo` 0.08/0.55, hidden once fully dark). The barge quay is baked (`quay`, `quayYard` in scripts/arch/yards.ts).
+
 ## Next steps, in order
 
 1. George reviews the finish PR screens. Likely follow-ups: baked town walls at the street ends and stair-trench walls (still blocks), the citadel in the new language, per-season tree variants, and a triangle/draw-call check on a real phone (street ~1.3M triangles; back rows add ~30k per block, 2-4 blocks on screen).
