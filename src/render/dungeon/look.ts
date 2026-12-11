@@ -3,7 +3,7 @@ export const DUNGEON_LOOK = {
   /** One monster voxel, the same as one goblin voxel (goblin is 28 voxels tall at 1.45). */
   voxel: 1.45 / 28,
   /** Render scale cap. The panel is small, so it never needs full phone density. */
-  pixelRatioCap: 2,
+  pixelRatioCap: 1.5,
   /** Frames per second the panel aims for. Half the street, to stay cheap. */
   fps: 30,
   clear: 0x0a1416,

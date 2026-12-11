@@ -1,12 +1,11 @@
-import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
 import type { GameState } from '../sim/types'
 import { U, stampGroup } from './blocks'
-import { FOOT, PLOTS, buildingModel, scaffoldModel } from './buildings'
+import { PLOTS, buildingLamps, placeholderModel, plotModel, scaffoldModel } from './buildings'
 import { RENDER } from './config'
-import { BUILDING_VOX, instantiate } from './modelFiles'
 import { archModel, archOn } from './arch'
 
 export interface PlotNode {
@@ -23,12 +22,10 @@ export interface PlacedLamp {
   distance: number
 }
 
-/** One frame of the plots: authored .vox when it has loaded, otherwise the procedural fallback. */
+/** The plots: the baked model once it has loaded, an empty plot at level 0, a plain block placeholder until then. */
 export function assemblePlots(
   world: Group,
   state: GameState,
-  night: boolean,
-  winter: boolean,
 ): { roots: Map<BuildingId, PlotNode>; lamps: PlacedLamp[] } {
   const roots = new Map<BuildingId, PlotNode>()
   const lamps: PlacedLamp[] = []
@@ -36,46 +33,30 @@ export function assemblePlots(
     const built = state.buildings[plot.id]
     const rising = built.upgradingTo > 0
     const level = rising ? built.upgradingTo : built.level
-    const model = buildingModel(plot.id, level, night, winter)
     const group = new Group()
     group.position.set(plot.x, 0, -RENDER.yard.setBack)
     const arch = archOn() ? archModel(plot.id, level) : null
-    const authored = arch ? null : placeAuthored(plot.id, level, night)
     if (arch) {
       // Baked buildings are drawn in world units; fit the plot's width.
       const k = Math.min(1, plot.w / arch.width)
       arch.group.scale.setScalar(k)
       arch.group.position.x = arch.offset * k
       group.add(arch.group)
-    } else group.add(authored ? authored.group : stampGroup(model.stamps))
+    } else group.add(stampGroup((level > 0 ? placeholderModel(plot.id) : plotModel(plot.id)).stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
     scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising
     world.add(group, scaffold)
     roots.set(plot.id, { model: group, scaffold })
-    if (authored) {
-      const spec = RENDER.authoredLamp
-      for (const [lx, ly, lz] of authored.lamps) {
-        lamps.push({
-          x: plot.x + lx * authored.scale,
-          y: lz * authored.scale,
-          z: ly * authored.scale + RENDER.lanternOut * 0.5 - RENDER.yard.setBack,
-          color: spec.color,
-          intensity: spec.intensity,
-          distance: spec.distance,
-        })
-      }
-    } else {
-      for (const lamp of model.lamps) {
-        lamps.push({
-          x: plot.x + lamp.x * U,
-          y: lamp.y * U,
-          z: lamp.z * U + RENDER.lanternOut - RENDER.yard.setBack,
-          color: lamp.color,
-          intensity: lamp.intensity,
-          distance: lamp.distance,
-        })
-      }
+    for (const lamp of buildingLamps(plot.id, level)) {
+      lamps.push({
+        x: plot.x + lamp.x * U,
+        y: lamp.y * U,
+        z: lamp.z * U + RENDER.lanternOut - RENDER.yard.setBack,
+        color: lamp.color,
+        intensity: lamp.intensity,
+        distance: lamp.distance,
+      })
     }
     if (plot.id === 'tavern' && level > 0) world.add(signMesh(state.innName, plot.x))
   }
@@ -97,21 +78,6 @@ export function raisePlots(roots: Map<BuildingId, PlotNode>, state: GameState): 
       node.scaffold.visible = false
     }
   }
-}
-
-function placeAuthored(id: BuildingId, level: number, night: boolean): { group: Group; scale: number; lamps: [number, number, number][] } | null {
-  const file = BUILDING_VOX[id]?.[level]
-  if (!file) return null
-  const placed = instantiate(file)
-  if (!placed) return null
-  const scale = (FOOT[id].w * U) / placed.size[0]
-  placed.group.scale.setScalar(scale)
-  if (!night) {
-    placed.group.traverse((node) => {
-      if (node instanceof Mesh && node.material instanceof MeshBasicMaterial) node.material.color.setHex(RENDER.dayGlass)
-    })
-  }
-  return { group: placed.group, scale, lamps: placed.meta.lamps ?? [] }
 }
 
 function signMesh(name: string, plotX: number): Mesh {

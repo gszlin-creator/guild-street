@@ -4,18 +4,15 @@ import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 import { hash } from './hash'
 import { archModel, archOn } from './arch'
-import { instantiate } from './modelFiles'
 import { createWater, type Water } from './water'
 
 /**
  * The canal: it runs from the foreground back past the street, under a stone
  * bridge that carries the street, and on past a watermill whose wheel turns in
- * the current. The mill is scenery for now. It is a .vox from build_town.py
- * (`mill-1`), so it can become a plot later.
+ * the current. The mill is scenery for now: a baked model (scripts/arch/mill.ts),
+ * absent until it loads.
  */
 
-export const MILL_FILE = 'buildings/mill-1.vox'
-export const WHEEL_FILE = 'buildings/mill-wheel.vox'
 
 /** A box in world units, as a stamp. */
 function box(out: Stamp[], x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: number): void {
@@ -144,44 +141,20 @@ export function createCanal(): Canal {
   let wheel: Group | null = null
   let wheelAxis: 'x' | 'z' = 'x'
   let millReady = false
-  const voxel = U / 2
   const tryMill = (): void => {
     if (millReady) return
-    if (archOn()) {
-      // Baked mill and wheel (scripts/arch/mill.ts): front face at z = 0, wheel turning about z.
-      const house = archModel('mill', 1)
-      const turn = archModel('wheel', 1)
-      if (!house || !turn) return
-      millReady = true
-      house.group.position.set(CANAL.x1 + spec.millX, 0, spec.millZ)
-      mill.add(house.group)
-      turn.group.position.set((race.x0 + race.x1) / 2 + 0.1, spec.wheelRadius - 0.3, (race.z0 + race.z1) / 2)
-      mill.add(turn.group)
-      wheel = turn.group
-      wheelAxis = 'z'
-      return
-    }
-    const house = instantiate(MILL_FILE)
-    const turn = instantiate(WHEEL_FILE)
+    if (!archOn()) return
+    // Baked mill and wheel (scripts/arch/mill.ts): front face at z = 0, wheel turning about z.
+    const house = archModel('mill', 1)
+    const turn = archModel('wheel', 1)
     if (!house || !turn) return
     millReady = true
-    house.group.scale.setScalar(voxel)
-    // Front of the mill (high vox y) faces the street, its back reaches into the row behind.
-    const depth = house.size[2] * voxel
-    house.group.position.set(CANAL.x1 + spec.millX, 0, spec.millZ - depth)
+    house.group.position.set(CANAL.x1 + spec.millX, 0, spec.millZ)
     mill.add(house.group)
-    const origin = turn.meta.origin ?? [0, 0, 0]
-    turn.group.position.set(-origin[0], -origin[2], -origin[1])
-    // The wheel file turns about x; stand it in the race facing the street, turning about z.
-    const mount = new Group()
-    mount.rotation.y = Math.PI / 2
-    mount.position.set((race.x0 + race.x1) / 2 + 0.1, spec.wheelRadius - 0.3, (race.z0 + race.z1) / 2)
-    const axle = new Group()
-    axle.scale.setScalar(voxel)
-    axle.add(turn.group)
-    mount.add(axle)
-    mill.add(mount)
-    wheel = axle
+    turn.group.position.set((race.x0 + race.x1) / 2 + 0.1, spec.wheelRadius - 0.3, (race.z0 + race.z1) / 2)
+    mill.add(turn.group)
+    wheel = turn.group
+    wheelAxis = 'z'
   }
   tryMill()
   return {
