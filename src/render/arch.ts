@@ -84,11 +84,18 @@ export function archModel(id: string, level: number): { group: Group; width: num
   return { group, width: hit.width, offset: hit.offset }
 }
 
+let inflight = 0
+
 function request(key: string): void {
   if (pending.has(key)) return
   pending.add(key)
+  inflight += 1
   void load(key).then((loaded) => {
     cache.set(key, loaded)
+    inflight -= 1
+    // The street rebuilds when the epoch changes: bump it once per batch of loads, not once per
+    // model, or a first visit rebuilds the whole street a dozen times while the files arrive.
+    if (inflight > 0) return
     epoch += 1
     window.dispatchEvent(new Event('guild-models'))
   })
