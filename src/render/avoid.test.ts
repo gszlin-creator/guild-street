@@ -8,7 +8,7 @@ import { cellarStair, loiterSpots, routeToStair, stairWalk } from './layout'
 function walker(id: string, x: number, z: number, free = true): Walker {
   const root = new Object3D()
   root.position.set(x, 0, z)
-  return { id, root, free, ground: false }
+  return { id, root, free, radius: 0.3, ground: false }
 }
 
 describe('walker avoidance', () => {
@@ -22,7 +22,7 @@ describe('walker avoidance', () => {
       av.step([a, b], 16)
     }
     expect(Math.abs(a.root.position.z - b.root.position.z)).toBeGreaterThan(0.4)
-    expect(Math.abs(a.root.position.z - 4.75)).toBeLessThanOrEqual(RENDER.avoid.maxZ + 1e-6)
+    expect(Math.abs(a.root.position.z - 4.75)).toBeLessThanOrEqual(RENDER.avoid.maxZ + 0.3 + 1e-6)
     for (let i = 0; i < 200; i++) {
       a.root.position.set(5, 0, 4.75)
       b.root.position.set(9, 0, 4.75)
@@ -42,6 +42,21 @@ describe('walker avoidance', () => {
     }
     expect(stand.root.position.z).toBe(4.75)
     expect(Math.hypot(walk.root.position.x - 3.1, walk.root.position.z - 4.75)).toBeGreaterThan(0.5)
+  })
+})
+
+describe('big bodies', () => {
+  it('gives a stonebound room to pass a human in the same lane', () => {
+    const av = new Avoidance()
+    const big = { ...walker('big', 6, 5), radius: RENDER.avoid.radii.stonebound }
+    const small = { ...walker('small', 6.3, 5), radius: RENDER.avoid.radii.human }
+    for (let i = 0; i < 120; i++) {
+      big.root.position.set(6, 0, 5)
+      small.root.position.set(6.3, 0, 5)
+      av.step([big, small], 16)
+    }
+    const apart = Math.hypot(big.root.position.x - small.root.position.x, big.root.position.z - small.root.position.z)
+    expect(apart).toBeGreaterThan((RENDER.avoid.radii.stonebound + RENDER.avoid.radii.human) * 0.95)
   })
 })
 

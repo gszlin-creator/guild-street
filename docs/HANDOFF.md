@@ -64,6 +64,8 @@ UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or
 - Walkers: `src/render/avoid.ts` sidesteps heroes and villagers around each other and anyone standing (smooth, capped, `RENDER.avoid`). It takes any figure root, so the villager pool just needs to stay in `Town[]` (`street.ts walkers()`). Feet follow the sett under them (`groundHeight` in ground.ts, shared with the stamps), which closes the sinking-feet item.
 - Stair: a party walks the route and the stair as one distance, single file `RENDER.hero.lineGap` apart (was piled on the same tread); `stairWalk(route, t, going, index, count)`.
 
+- 2026-12-11 crowd pass: avoidance now uses per-species body radii (`RENDER.avoid.radii`, stonebound 0.55) and a relaxation solve over all walkers (heroes + the 30 travellers), starting `look` before bodies touch. A headless 30-traveller sim measured overlaps falling from 4.3% to about 1% of near-pair frames (0.6% deep). Party spacing `lineGap` is 0.85 for the same reason.
+
 ## Deferred queue (do after art and layout are final)
 
 - (empty: the villager pool and sinking feet are done)

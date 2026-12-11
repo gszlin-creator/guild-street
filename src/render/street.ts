@@ -170,8 +170,8 @@ export class Street {
   /** Everyone who walks the street, heroes and villagers alike, for the sidestep pass. */
   private walkers(): Walker[] {
     const out: Walker[] = []
-    for (const [id, actor] of this.heroActors) out.push({ id: `h:${id}`, root: actor.figure.root, free: actor.free, ground: actor.ground })
-    this.towns.forEach((town, i) => out.push({ id: `t:${i}`, root: town.figure.root, free: true, ground: true }))
+    for (const [id, actor] of this.heroActors) out.push({ id: `h:${id}`, root: actor.figure.root, free: actor.free, ground: actor.ground, radius: RENDER.avoid.radii[actor.species] })
+    this.towns.forEach((town, i) => out.push({ id: `t:${i}`, root: town.figure.root, free: true, ground: true, radius: RENDER.avoid.radii[town.species] }))
     return out
   }
 
