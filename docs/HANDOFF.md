@@ -44,6 +44,8 @@ Dungeon panel next: far layers behind the back wall at the coarser density (14-1
 
 Type is Pixelify Sans everywhere (no book face, no italics, scale 12/14/16/20/24; the Lettering picker is gone, `?font=book` still works for screenshots). `.app.tiny` (height under 600) compacts the HUD, hides the sheet title, caps the sheet at 32% and shrinks tabs, for iPhone Duo outer with Safari bars (466x540, id `duo-outer-safari` in `scripts/viewports.mjs`). Hero traits, injuries and scars are tappable chips on the Heroes page; the detail shows flavour plus the effect list from `describeEffects` (`src/ui/format.ts`). Viewport run seeds two traits to screenshot them.
 
+UI audit 2026-12-11 (13 viewports plus Stock and Ledger at 466x540): no spill or overlap, street band is 190px or more everywhere (smallest: Duo outer with Safari bars, 281px). Possible later polish: the guidance note card sits above every tab and eats room in full-height mode; per-function colour is strong only in Slate; party card opens scrolled slightly past its title.
+
 ## Next steps, in order
 
 1. George reviews the street PR. Likely follow-ups: shrine and alchemist levels 2-3 (clutter passes from `mock/arch.ts` `detailPass*`), baked stair-trench walls (still blocks), per-season tree variants (baking dropped the seasonal leaf tints), and a triangle check on a real phone (about 1.3M triangles in the whole street; only 2-3 buildings are on screen at once).
