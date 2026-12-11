@@ -28,6 +28,7 @@ export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   market: [1, 2, 3],
   tree: [1, 2, 3],
   barge: [1],
+  gate: [1, 2, 3],
   mill: [1],
   wheel: [1],
 }

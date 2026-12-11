@@ -12,6 +12,7 @@ import { market } from './market'
 import { tree } from './tree'
 import { barge } from './barge'
 import { mill, wheel } from './mill'
+import { gate } from './gate'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
@@ -25,6 +26,8 @@ const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Buil
   tree: { levels: [1, 2, 3], make: tree, res: 64 },
   barge: { levels: [1], make: barge },
   mill: { levels: [1], make: mill, res: 64 },
+  // Round rubble towers merge poorly; 64 keeps the gate near the other buildings' budget.
+  gate: { levels: [1, 2, 3], make: gate, res: 64 },
   wheel: { levels: [1], make: wheel, res: 64 },
 }
 

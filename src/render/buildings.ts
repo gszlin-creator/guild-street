@@ -24,7 +24,7 @@ export const FOOT: Record<BuildingId, Footprint> = {
   forge: { w: 25, d: 12, h: 24 },
   market: { w: 28, d: 12, h: 16 },
   shrine: { w: 26, d: 12, h: 24 },
-  gate: { w: 18, d: 16, h: 20 },
+  gate: { w: 26, d: 16, h: 20 },
 }
 
 export interface PlotSpot {
