@@ -1,6 +1,6 @@
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, type Object3D } from 'three'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
-import { buildCreature, hasSculpt } from './creatures'
+import { buildCreature, hasSculpt, warmCreatures } from './creatures'
 import { instantiateRig, modelState, requestModel } from '../modelFiles'
 import { DUNGEON_LOOK as L } from './look'
 
@@ -51,6 +51,7 @@ export interface Monster {
 }
 
 export function preloadMonsters(ids: MonsterId[]): void {
+  warmCreatures(ids)
   for (const id of ids) {
     const file = MONSTERS[id].file
     if (modelState(file) === 'idle') requestModel(file)

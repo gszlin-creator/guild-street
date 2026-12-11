@@ -69,3 +69,32 @@ export function buildCreature(id: MonsterId): Creature | null {
   return buildCreature3(id) ?? buildCreature4(id)
 }
 
+
+const warmQueue: MonsterId[] = []
+const warmed = new Set<MonsterId>()
+let warming = false
+
+/** Build monsters' sculpted geometry ahead of need, one per idle slot, so a boss never stalls a frame. */
+export function warmCreatures(ids: MonsterId[]): void {
+  for (const id of ids) {
+    if (!warmed.has(id) && !warmQueue.includes(id) && hasSculpt(id)) warmQueue.push(id)
+  }
+  if (warming || warmQueue.length === 0) return
+  warming = true
+  const step = (): void => {
+    const id = warmQueue.shift()
+    if (id) {
+      buildCreature(id)
+      warmed.add(id)
+    }
+    if (warmQueue.length) schedule(step)
+    else warming = false
+  }
+  schedule(step)
+}
+
+function schedule(fn: () => void): void {
+  const ric = (globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  if (ric) ric(fn, { timeout: 1500 })
+  else setTimeout(fn, 50)
+}
