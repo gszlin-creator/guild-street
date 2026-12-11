@@ -1,4 +1,5 @@
 import type { Group } from 'three'
+import type { SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
 import { U } from './blocks'
 import { RENDER } from './config'
@@ -25,6 +26,7 @@ export interface Town {
   nextPause: number
   trips: number
   index: number
+  species: SpeciesId
 }
 
 const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi', 'goblin', 'stonebound'] as const
@@ -63,7 +65,7 @@ function startTrip(town: Town, spreadOnStreet: boolean): void {
 function makeTown(index: number): Town {
   const kind = SPECIES[MIX[index % MIX.length]]
   const figure = makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
-  const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index }
+  const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index, species: kind }
   startTrip(town, true)
   return town
 }

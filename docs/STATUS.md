@@ -472,3 +472,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Boss beats (toughness >= 3: king, warden, Abbess) grow the dungeon view to 1.55:1 (max 38vh; 1.8:1 and 31vh on short/tiny screens) so the camera pulls back; other fights keep 2.4:1. CSS in `src/ui/dungeon.css`.
 ## 2026-12-11 — Street finish (claude)
 - George's 02:58 asks on `agent/claude-street-finish`: left gate moved out with light shafts through it (road out of the city, for later out-of-city quests); 30 travellers in one gate and out the other; background city rebuilt as baked blocks in the new design language (near rows res 32, far row 18, wall 14, skyline 12); clutter pass (`scripts/arch/dress.ts`) on every building at levels 2-3, shrine and alchemist now have levels 2-3. Local software-GL fps 2.5 -> 2.1 with the baked background.
+- 2026-12-11 (street-flow thread): walker avoidance reworked for big bodies and the traveller crowd (per-species radii, solver, lineGap 0.85).
