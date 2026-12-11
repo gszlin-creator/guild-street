@@ -126,8 +126,12 @@ function goalBar(goal: { progress: number; target: number }): HTMLElement {
   return bar
 }
 
+let lastFilledTab: Tab | null = null
+
 export function fillSheet(host: HTMLElement, ui: Ui): void {
-  const scroll = host.scrollTop
+  // A new tab opens at its title; a redraw of the same tab keeps the player's place.
+  const scroll = lastFilledTab === ui.tab ? host.scrollTop : 0
+  lastFilledTab = ui.tab
   host.replaceChildren()
   host.append(head(ui.state, SHEET_TITLES[ui.tab]))
   if (ui.error) host.append(el('p', 'error', ui.error))
@@ -194,6 +198,8 @@ function head(_state: GameState, title: string): HTMLElement {
 }
 
 const hiddenHints = new Set<string>()
+/** Hints the player opened on a very short screen, where they start shrunk. */
+const openedHints = new Set<string>()
 
 function coachCard(ui: Ui): HTMLElement | null {
   const state = ui.state
@@ -238,18 +244,19 @@ function coachCard(ui: Ui): HTMLElement | null {
   const hide = el('button', 'note-hide')
   hide.type = 'button'
   hide.dataset.testid = 'hint-toggle'
-  if (hiddenHints.has(key)) {
+  const shrunk = hiddenHints.has(key) || (!openedHints.has(key) && !!document.querySelector('.app.tiny'))
+  if (shrunk) {
     card.classList.add('mini')
     hide.append(el('span', 'note-mini-label', 'Hint'), el('span', 'note-mini-text', text))
     hide.setAttribute('aria-label', 'Show the hint')
-    hide.addEventListener('click', () => { hiddenHints.delete(key); ui.act() })
+    hide.addEventListener('click', () => { hiddenHints.delete(key); openedHints.add(key); ui.act() })
     card.append(hide)
     if (label && run) card.append(btn(label, 'small', () => run?.()))
     return card
   }
-  hide.textContent = '–'
+  hide.textContent = 'Hide'
   hide.setAttribute('aria-label', 'Shrink the hint')
-  hide.addEventListener('click', () => { hiddenHints.add(key); ui.act() })
+  hide.addEventListener('click', () => { hiddenHints.add(key); openedHints.delete(key); ui.act() })
   card.append(hide, el('p', '', text))
   if (label && run) card.append(btn(label, '', () => run?.()))
   return card

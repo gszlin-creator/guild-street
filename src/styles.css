@@ -57,13 +57,16 @@
   --off-bg: linear-gradient(#5a4a3c, #463829);
   --warn-bg: linear-gradient(#ef5a3e, #b92f1f);
   --warn-panel: linear-gradient(#4a1a10, #2e0f09);
-  --c-head: var(--brass);
+  /* One colour per job, even on warm wood: verdigris headings, cream names,
+     coin yellow, rust-red trouble, lavender voices, leaf green good news.
+     Brass stays for things you can press. */
+  --c-head: #8fd6c2;
   --c-title: var(--brass-hi);
-  --c-name: var(--amber-2);
+  --c-name: #fff1d2;
   --c-gold: #ffd36b;
-  --c-warn: #ff9c86;
-  --c-flavour: #f0c99a;
-  --c-good: var(--good);
+  --c-warn: #ff8f78;
+  --c-flavour: #d4c0f5;
+  --c-good: #b4e07a;
   --c-info: var(--muted);
 
   color: var(--text);
@@ -501,22 +504,26 @@ img, canvas { image-rendering: auto; }
 .card.folded > :not(h3:first-child) { display: none !important; }
 .card.folded .fold-head::after { transform: rotate(-45deg); }
 
-.card.note, .app.short .card.note { position: relative; padding-right: 40px; }
+.card.note, .app.short .card.note { position: relative; padding-right: 52px; }
 .note-hide {
   position: absolute;
   top: 2px;
   right: 2px;
-  width: 36px;
+  width: auto;
+  min-width: 36px;
   height: 36px;
+  padding: 0 6px;
   border: 0;
   background: transparent;
   color: var(--parchment-ink);
+  font-family: var(--font-title);
   font-weight: 700;
-  font-size: 24px;
+  font-size: 14px;
   line-height: 1;
+  text-decoration: underline;
 }
 .card.note.mini { display: flex; align-items: center; gap: 8px; padding: 4px 6px; }
-.card.note.mini .note-hide {
+.card.note.mini .note-hide { text-decoration: none; padding: 0;
   position: static;
   flex: 1;
   min-width: 0;
