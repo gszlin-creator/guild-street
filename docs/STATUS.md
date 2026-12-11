@@ -483,3 +483,8 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-11 — Phone frame rate and legacy cleanup (claude)
 - Street was 2.2M triangles per frame, half of it the shadow pass over the far city. Shadow redraw every 3rd frame, far city out of the shadow pass, MSAA off, render-scale governor, street paced against the dungeon panel (30 fps, alternating ticks), dungeon pixel ratio cap 1.5. Software-GL headless: 63 to 130 frames in 25 s, 2.19M to 0.99M triangles. Real-phone numbers still needed.
 - Removed the old building models (`public/models/buildings`, `build_town.py`, procedural box buildings, `?arch=0` box houses and city fallbacks). Neutral block placeholder while baked models load. Tests 119, lint, build and playtest pass.
+
+## 2026-12-11 — Low-res pixel pass (claude)
+- New Ledger option Pixels: Smooth / Pixel (`src/render/pixel.ts`, `RENDER.pixel`, saved in `guild-street-pixel`, default off until George picks). Street and dungeon panel draw into a backbuffer of one pixel per 2 CSS px (whole device pixels), upscaled nearest-neighbour by CSS (`canvas.pixelated`); post (DOF, bloom, haze) runs at that size. The governor's tiers coarsen the pixel instead of blurring. UI stays native.
+- Test knobs: `?pixel=0|1|<cssPx>`, `?gov=0` pins the governor. `scripts/pixelshots.mjs` takes phone shots with software-GL timings.
+- Software GL, 390x844 @3x, all buildings level 3, governor pinned: smooth 526x1050 ~500 ms/frame, pixel 2 195x389 ~300 ms, pixel 3 ~180 ms; with the dungeon panel open 1650 vs 850 ms. 7.3x fewer pixels; the rest is the ~1.2M-triangle street (vertex-bound in software), which this pass does not touch.

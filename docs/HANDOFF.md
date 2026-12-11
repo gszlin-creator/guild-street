@@ -35,6 +35,9 @@ Dungeon panel next: far layers behind the back wall at the coarser density (14-1
 ## Frame rate on phones (2026-12-11)
 Measured by triangles per frame (`canvas.dataset.calls/tris/fps/tier` on the street canvas): the street drew about 2.2M triangles, half in the sun shadow pass, which redrew the whole far city every frame. Now: shadow map redrawn every 3rd frame (`RENDER.perf.shadowEvery`, `?shadow=0` turns shadows off for a test), the far city casts and receives no shadow, no MSAA on the post-processed canvas, a quality governor in `Street` (`RENDER.perf.scales`: steps the pixel ratio down 1, 0.8, 0.65, 0.5 when frames run long, back up after a calm; `dataset.tier`), and while the dungeon panel is open the street runs at 30 fps and sits out any tick the panel drew on. Dungeon pixel ratio cap 2 to 1.5. Not yet measured on real hardware. Legacy building models are gone: baked arch models only, a plain block placeholder while one loads (`placeholderModel`), `buildingLamps` keeps the lantern light positions. `public/models/buildings` and `build_town.py` deleted; the city draws nothing for a row until its baked blocks load.
 
+## Pixel pass (2026-12-11, branch agent/claude-pixel-pass)
+Ledger > Pixels: Smooth / Pixel. `src/render/pixel.ts` sets the renderer pixel ratio so one virtual pixel is `RENDER.pixel.cssPx` (2) CSS px in whole device pixels, and `canvas.pixelated` upscales nearest-neighbour; street post and dungeon panel follow. Governor tiers coarsen the pixel. Default off (`RENDER.pixel.byDefault`) until George chooses. `?pixel=0|1|<cssPx>`, `?gov=0`, `scripts/pixelshots.mjs`. Bottleneck after it: the ~1.2M-triangle street (heaviest baked buildings 140-220k each).
+
 ## Open PRs and branches
 
 - Merged: PR 2 (architecture guide v2), PR 3 (world sheet), PR 4 (sculpted species default), PR 8 (baked street, 2026-12-11 02:48).
