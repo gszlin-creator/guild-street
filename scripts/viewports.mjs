@@ -18,6 +18,7 @@ export const VIEWPORTS = [
   { id: 'galaxy-bar', label: 'Galaxy S bar phone', width: 384, height: 832, mobile: true },
   { id: 'small-bar', label: 'Small bar phone', width: 375, height: 667, mobile: true },
   { id: 'duo-outer', label: 'iPhone Duo outer', width: 466, height: 678, mobile: true },
+  { id: 'duo-outer-safari', label: 'iPhone Duo outer, Safari bars shown', width: 466, height: 540, mobile: true },
   { id: 'duo-inner', label: 'iPhone Duo inner', width: 626, height: 890, mobile: true },
   { id: 'duo-inner-land', label: 'iPhone Duo inner, landscape', width: 890, height: 626, mobile: true },
   { id: 'fold8-outer', label: 'Z Fold 8 outer', width: 475, height: 751, mobile: true },
@@ -103,9 +104,31 @@ async function run(browser, vp, shots, problems) {
   await page.locator('[data-testid="party-card"]').waitFor()
   await page.waitForTimeout(1200)
   await snap('party')
+  // Give the first hero two traits so the tap-for-effect chips show up.
+  await page.evaluate(() => {
+    for (const ev of ['pagehide', 'beforeunload', 'visibilitychange']) window.addEventListener(ev, (e) => e.stopImmediatePropagation(), true)
+    const key = Object.keys(localStorage).find((k) => k.includes('save'))
+    if (!key) return
+    const save = JSON.parse(localStorage.getItem(key))
+    const st = save.state ?? save
+    if (st.heroes?.[0]) {
+      st.heroes[0].quirks = ['ratwise', 'ratshy']
+      localStorage.setItem(key, JSON.stringify(save))
+    }
+  })
+  await page.reload()
+  await page.waitForFunction(() => Number(document.querySelector('[data-testid="street-canvas"]')?.getAttribute('data-frames') || 0) > 3)
   await page.locator('[data-testid="tab-heroes"]').click()
   await page.evaluate(() => document.querySelector('.sheet-scroll .list-btn')?.click())
   await snap('hero')
+  const tapped = await page.evaluate(() => {
+    const chip = document.querySelector('[data-testid="trait"]')
+    if (!chip) return false
+    chip.scrollIntoView({ block: 'center' })
+    chip.click()
+    return true
+  })
+  if (tapped) await snap('trait')
   await page.evaluate(() => document.querySelector('[data-testid="sheet-grip"]')?.click())
   await snap('lowered')
   if (errors.length) problems.push(`${vp.label}: ${errors.slice(0, 3).join(' | ')}`)

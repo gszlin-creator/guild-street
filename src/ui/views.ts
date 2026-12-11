@@ -52,12 +52,15 @@ import {
 } from '../sim/derive'
 import type { GameState, Hero, Order, Party } from '../sim/types'
 import { btn, el } from './dom'
-import { coins } from './format'
+import { coins, describeEffects } from './format'
 import { kitPanel } from './kit'
 import { REFORGE_COUNT, reforgeInto } from '../sim/gear'
 import { bountyBoard } from './bounties'
 import { svg } from './icons'
 import { look, setLook as setLookPrefs } from './look'
+
+/** The trait chip left open on the Heroes page, kept across redraws. */
+let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
 
@@ -546,17 +549,54 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   kitPanel(card, ui, hero)
 
   const pills = el('div', 'pills')
-  for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill', name.toUpperCase()))
-  for (const id of hero.quirks) pills.append(el('span', QUIRKS[id].flaw ? 'pill flaw' : 'pill', QUIRKS[id].name.toUpperCase()))
-  card.append(pills)
+  for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill ability', name.toUpperCase()))
+  const traits: { key: string; name: string; kind: string; text: string; effect: string }[] = []
   for (const id of hero.quirks) {
-    const turning = QUIRKS[id].becomes
+    const q = QUIRKS[id]
+    const turning = q.becomes
     const left = turning ? turning.days - (hero.turning?.[id] ?? 0) : 0
     const note = turning ? ` Turning into ${QUIRKS[turning.to].name}: ${left} more day${left === 1 ? '' : 's'} of ${turning.boss ? 'beating the King' : 'runs'}.` : ''
-    card.append(el('p', 'dim', `${QUIRKS[id].text}${note}`))
+    traits.push({ key: `q:${id}`, name: q.name, kind: q.flaw ? 'flaw' : '', text: `${q.text}${note}`, effect: describeEffects(q.effects) })
   }
-  for (const id of hero.injuries) card.append(el('p', '', `${INJURIES[id].name}. ${INJURIES[id].text}`))
-  for (const id of hero.scars ?? []) card.append(el('p', 'dim', `${SCARS[id].name} (scar). ${SCARS[id].text}`))
+  for (const id of hero.injuries) traits.push({ key: `i:${id}`, name: INJURIES[id].name, kind: 'hurt', text: INJURIES[id].text, effect: describeEffects(INJURIES[id].effects) })
+  for (const id of hero.scars ?? []) traits.push({ key: `s:${id}`, name: `${SCARS[id].name} (scar)`, kind: 'scar', text: SCARS[id].text, effect: describeEffects(SCARS[id].effects) })
+  const openKey = openTrait.hero === hero.id ? openTrait.key : ''
+  const detail = el('div', 'trait-detail')
+  detail.hidden = true
+  const chips: HTMLButtonElement[] = []
+  for (const t of traits) {
+    const chip = el('button', `pill trait ${t.kind}`.trim(), t.name.toUpperCase())
+    chip.type = 'button'
+    chip.dataset.testid = 'trait'
+    const show = (open: boolean): void => {
+      chip.classList.toggle('on', open)
+      chip.setAttribute('aria-pressed', String(open))
+    }
+    show(false)
+    chip.addEventListener('click', () => {
+      const same = openTrait.hero === hero.id && openTrait.key === t.key
+      openTrait = same ? { hero: '', key: '' } : { hero: hero.id, key: t.key }
+      chips.forEach((c) => c.classList.remove('on'))
+      chips.forEach((c) => c.setAttribute('aria-pressed', 'false'))
+      detail.hidden = same
+      if (!same) {
+        show(true)
+        detail.replaceChildren(el('strong', '', t.name), el('p', '', t.text), ...(t.effect ? [el('p', 'effect', `Effect: ${t.effect}`)] : []))
+      }
+    })
+    if (t.key === openKey) {
+      show(true)
+      detail.hidden = false
+      detail.replaceChildren(el('strong', '', t.name), el('p', '', t.text), ...(t.effect ? [el('p', 'effect', `Effect: ${t.effect}`)] : []))
+    }
+    chips.push(chip)
+    pills.append(chip)
+  }
+  card.append(pills)
+  if (traits.length) {
+    if (detail.hidden) detail.append(el('p', 'hint', 'Tap a trait to see what it does.'))
+    card.append(detail)
+  }
   if (hero.injuries.length && hero.status !== 'dead') {
     const quote = tendQuote(ui.state, hero)
     const label = quote.full ? `Heal at the shrine · ${quote.gold}g` : `Tend at the shrine · ${quote.gold}g`
@@ -937,12 +977,6 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
     ['tavern', 'Tavern', 'Wood and brass'],
     ['slate', 'Slate', 'Grey, colour by job'],
   ], look().theme, (id) => { setLookPrefs({ theme: id }); ui.act() }, 'theme'))
-  settings.append(el('h3', 'gap-top', 'Lettering'))
-  settings.append(choiceRow([
-    ['book', 'Book', 'Serif titles'],
-    ['pixel', 'Pixel titles', 'Pixel heads, book body'],
-    ['pixel-all', 'All pixel', 'Pixel everywhere'],
-  ], look().font, (id) => { setLookPrefs({ font: id }); ui.act() }, 'font'))
   settings.append(el('h3', 'gap-top', 'Save'))
   const row = el('div', 'actions')
   row.append(btn('Export save', 'ghost small', () => ui.exportSave()))
