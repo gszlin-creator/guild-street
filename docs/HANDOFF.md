@@ -32,18 +32,19 @@ Two zones: the Drowned Cellars and the Sunken Chapel (floors 9-14). Balance is t
 Standing rule, written into `docs/ART-STYLE.md` (Monsters): follow the character language but more monstrous (asymmetry, wrong proportions, fangs, claws, menace over cuteness). The 13 monsters on main were built before this rule. A review sheet with per-monster notes is at `/mnt/project-files/dungeon-panel/monsters-v2/review-sheet.png`. **Do not remodel until George has seen it.** A mild first push for five monsters is saved as `creatures-first-monstrous-push.ts.txt` in that folder (not merged; it is too subtle, push much harder). Line-up tool: `?monsters` (add `&only=rat`, `&strike=1`, `&spin=0`), code in `src/render/dungeon/gallery.ts`.
 Dungeon panel next: far layers behind the back wall at the coarser density (14-18 per unit, hazed), then a frame-rate check on the 30 fps cap.
 
-## Open PRs
+## Open PRs and branches
 
-- PR 2: architecture and environment guide. Being rewritten to the direction above. Do not merge as is.
-- PR 3: world sheet (draft). Needs George's read.
-- PR 4: sculpted species as the default in-game figures. CI green, ready to merge once George says so.
+- Merged 2026-12-10 ~22:30: PR 2 (architecture guide v2 and studies, `docs/art/arch-*.png`), PR 3 (world sheet, `docs/WORLD.md`), PR 4 (sculpted species are the default figures).
+- Street PR from `agent/claude-street-arch` (open, for George's review; do not merge until he says so): the whole street at study detail, built on the street-layout branch. Screens in `/art-mockups/street-arch/` in project files (`whole-street-day-night.png` is the overview).
+  - Offline bake `scripts/arch/` (`npm run arch:build [id ...]`): SDF parts at res 80 (trees, mill, gate 64), sky occlusion + cavity + warm bounce baked into an atlas, the building's own lamps in atlas alpha, greedy-merged quads, written to `public/models/arch/<id>-<level>.bin.gz` (0.05-1.3 MB, 4-200k triangles each).
+  - Loader `src/render/arch.ts`: sun, moon and hemisphere stay live (toon), baked lamp light scales with night; `?arch=0` falls back to the old block models. Knobs in `RENDER.arch`.
+  - Baked: guild, tavern, forge, market, gate (levels 1-3), shrine (golem ruin) and alchemist (rickety stack) at level 1, three gnarled trees, barge, mill + turning wheel, yard props for tavern/forge/alchemist. Street floor is finer and uneven (`RENDER.ground.cobble`; setts carry yaw/tilt in `Stamp`). Plots widened (guild 29, tavern 28, alchemist 34, forge 25, market 28, shrine 26, gate 26 blocks); cellar stair 1.7 and quay 1.8 wide; canal gap 5.0.
 
 ## Next steps, in order
 
-1. Finish the architecture guide (PR 2) and do building studies.
-2. New street layout: yards, workstations, the quay and a descending cellar stairway.
-3. Dungeon panel: far layers behind the back wall at the coarser density, and stained glass beyond stamps.
-4. Then the economy and 3rd party slot items listed in STATUS.
+1. George reviews the street PR. Likely follow-ups: shrine and alchemist levels 2-3 (clutter passes from `mock/arch.ts` `detailPass*`), baked stair-trench walls (still blocks), per-season tree variants (baking dropped the seasonal leaf tints), and a triangle check on a real phone (about 1.3M triangles in the whole street; only 2-3 buildings are on screen at once).
+2. Dungeon panel: far layers behind the back wall at the coarser density, and stained glass beyond stamps.
+3. Then the economy and 3rd party slot items listed in STATUS.
 
 ## Deferred queue (do after art and layout are final)
 
