@@ -214,6 +214,23 @@ async function runMode(browser, origin, mode, results) {
       return frames >= 3 && canvas.getAttribute('data-art') === 'ready'
     })
 
+    // Diagnostics for slow runners (CI): frame rate and baked-model loading as the first shot is taken.
+    if (mode !== '2d') {
+      const t0 = Date.now()
+      const frames = async () => Number(await page.locator('[data-testid="street-canvas"]').getAttribute('data-frames', { timeout: 15_000 }))
+      try {
+        for (let i = 0; i < 4; i++) {
+          const a = await frames()
+          await page.waitForTimeout(2000)
+          const b = await frames()
+          const arch = await page.evaluate(() => document.documentElement.dataset.arch ?? 'none', undefined).catch(() => 'no answer')
+          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} arch ${arch}`)
+        }
+      } catch (error) {
+        console.log(`[diag] ${mode} page stopped answering after ${((Date.now() - t0) / 1000).toFixed(1)}s: ${error instanceof Error ? error.message.split('\n')[0] : error}`)
+      }
+    }
+
     await record('loaded', 'Loaded', async () => {
       const box = await page.locator('[data-testid="street-canvas"]').boundingBox()
       if (!box || box.width < 100 || box.height < 100) throw new Error('street canvas is not on screen')

@@ -85,14 +85,21 @@ export function archModel(id: string, level: number): { group: Group; width: num
 }
 
 let inflight = 0
+let loadedCount = 0
+let slowest = 0
 
 function request(key: string): void {
   if (pending.has(key)) return
   pending.add(key)
   inflight += 1
+  const t0 = performance.now()
   void load(key).then((loaded) => {
     cache.set(key, loaded)
     inflight -= 1
+    // For playtests and bug reports: how many baked files have arrived, and the slowest load.
+    loadedCount += 1
+    slowest = Math.max(slowest, performance.now() - t0)
+    document.documentElement.dataset.arch = `${loadedCount}/${pending.size} ${loaded ? 'ok' : 'miss:' + key} slowest ${Math.round(slowest)}ms`
     // The street rebuilds when the epoch changes: bump it once per batch of loads, not once per
     // model, or a first visit rebuilds the whole street a dozen times while the files arrive.
     if (inflight > 0) return
