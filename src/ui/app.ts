@@ -504,6 +504,7 @@ export function start(root: HTMLElement): void {
     app.classList.toggle('wide', wide)
     // Cover screens and phones held sideways: less height than the menus want.
     app.classList.toggle('short', h < 760)
+    app.classList.toggle('tiny', h < 600)
     app.classList.toggle('narrow', w < 360)
     street.resize()
   }
