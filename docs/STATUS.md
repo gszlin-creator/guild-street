@@ -455,3 +455,6 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-10 — World sheet proposal (claude)
 - Added `docs/WORLD.md`: Kesh as a fading port built over Old Kesh (hub of the ancient Ways), why it is fading (the river moved, the rail went round), the six species' place in it, four regions plus wild places with architecture notes, a progress-to-revival table, seasonal events and future zones. Proposal only; awaiting George. No code changed.
 - 2026-12-11 01:20 (claude): street-arch finished for review: mill + wheel, cellar gate (towers, barbican over the stair, golem guardians), yard props, finer uneven street floor. Tests 113, lint, build, playtest pass; viewports pass on duo-outer, small-bar, fold8u-inner (the full 12-screen run times out in the sandbox with the heavier street). HANDOFF updated.
+
+## 2026-12-11 — Monster silhouette direction
+- George: the teeth pass just added teeth, and everything is too round. Monsters section of ART-STYLE.md rewritten around silhouette and shape language. Silhouette mocks (rat, acolyte, eel, Abbess) on branch `agent/claude-monster-silhouettes`; waiting for his nod before remodelling.
