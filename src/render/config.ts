@@ -37,7 +37,7 @@ export const RENDER = {
     dragSlop: 8,
     wheelScale: 0.35,
     pixelDist: 11,
-    minPad: 1.2,
+    minPad: -0.9,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -382,9 +382,15 @@ export const RENDER = {
     wheelRadius: 0.96,
     wheelSpin: 0.6,
   },
+  /**
+   * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
+   * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
+   */
+  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: 0.22, poolAlpha: 0.5, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
-    leftPad: 0.7,
+    /** The left end is a small square before the gate: the road out of the city (gatelight.ts). */
+    leftPad: 2.6,
     rightPad: 0.9,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */
@@ -396,6 +402,9 @@ export const RENDER = {
     gateZ1: 47,
     gateHeight: 30,
     gateDark: 0x15161a,
+    /** Beyond the left gate: bright open road, not darkness. */
+    gateBeyond: 0xf0d8a8,
+    gateBeyondNight: 0x4a5878,
     towerZ: -18,
     towerRadius: 11,
     slate: [0x3e4656, 0x4a5262, 0x353c4a],
