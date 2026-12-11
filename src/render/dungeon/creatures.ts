@@ -17,10 +17,10 @@ export interface Creature {
   size: [number, number, number]
 }
 
-type Shape = [number, number]
+export type Shape = [number, number]
 
 /** Smooth union of coloured shapes: the blend distance k, and the colour of whichever shape is nearest. */
-function union(k: number, ...shapes: Shape[]): Shape {
+export function union(k: number, ...shapes: Shape[]): Shape {
   let d = shapes[0][0]
   let best = shapes[0]
   for (let i = 1; i < shapes.length; i++) {
@@ -30,10 +30,10 @@ function union(k: number, ...shapes: Shape[]): Shape {
   return [d, best[1]]
 }
 
-const sh = (d: number, c: number): Shape => [d, c]
+export const sh = (d: number, c: number): Shape => [d, c]
 
 /** A mesh hung from a joint at `pivot`: the mesh keeps its own coordinates, the joint turns about the pivot. */
-function hang(parent: Group, mesh: Mesh, pivot: V3): Group {
+export function hang(parent: Group, mesh: Mesh, pivot: V3): Group {
   const joint = new Group()
   joint.position.set(pivot[0], pivot[1], pivot[2])
   mesh.position.set(-pivot[0], -pivot[1], -pivot[2])
@@ -168,7 +168,7 @@ function slime(): Creature {
 // --------------------------------------------------------------------------- shared helpers for the chapel set
 
 /** Paint a pair of eyes onto a surface voxel: `fn` is one of the kit's eye functions, centred at (±spread, cy). */
-function eyesAt(p: V3, d: number, c: number, cy: number, spread: number, zMin: number, fn: (ex: number, ey: number, side: number) => number | null): number {
+export function eyesAt(p: V3, d: number, c: number, cy: number, spread: number, zMin: number, fn: (ex: number, ey: number, side: number) => number | null): number {
   if (d > 0.014 || p[2] < zMin) return c
   for (const side of [-1, 1]) {
     const e = fn(p[0] - side * spread, p[1] - cy, side)
@@ -177,7 +177,7 @@ function eyesAt(p: V3, d: number, c: number, cy: number, spread: number, zMin: n
   return c
 }
 
-const speckle = (p: V3, scale = 36): number => hash3(Math.round(p[0] * scale), Math.round(p[1] * scale), Math.round(p[2] * scale))
+export const speckle = (p: V3, scale = 36): number => hash3(Math.round(p[0] * scale), Math.round(p[1] * scale), Math.round(p[2] * scale))
 
 // --------------------------------------------------------------------------- barnacle acolyte
 

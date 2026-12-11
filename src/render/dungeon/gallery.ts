@@ -2,6 +2,7 @@ import { ACESFilmicToneMapping, BoxGeometry, Color, DirectionalLight, Hemisphere
 import { MONSTERS, type MonsterId } from '../../data/monsters'
 import { material } from '../blocks'
 import { RENDER } from '../config'
+import { buildMock } from './creatures2'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
 
 /**
@@ -45,8 +46,18 @@ export function startMonsterGallery(root: HTMLElement): void {
   scene.add(floor)
   preloadMonsters(ids)
 
+  const mock = params.get('v') === '2'
   const monsters: Monster[] = ids.map((id, i) => {
     const m = makeMonster(id)
+    const alt = mock ? buildMock(id) : null
+    if (alt) {
+      // Silhouette mocks stand in for the model: static, same placement and framing.
+      m.root.clear()
+      m.root.add(alt.body)
+      Object.defineProperty(m, 'height', { value: alt.size[2] * (MONSTERS[id].scale > 1.2 ? 1 : 1) })
+      Object.defineProperty(m, 'reach', { value: alt.size[1] / 2 })
+      m.pose = (): void => undefined
+    }
     const col = i % perRow
     const row = Math.floor(i / perRow)
     m.root.position.set((col - (perRow - 1) / 2) * gap, 0, (row - (rowCount - 1) / 2) * 3)
