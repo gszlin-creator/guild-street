@@ -34,16 +34,18 @@ function make(out: Stamp[]) {
 }
 
 /** Props that belong to a building stand only while it does. `built` holds the ids with a level and no works. */
-export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false): { stamps: Stamp[]; lamps: YardLamp[] } {
+export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, baked: ReadonlySet<BuildingId> = new Set()): { stamps: Stamp[]; lamps: YardLamp[] } {
   const out: Stamp[] = []
   const lamps: YardLamp[] = []
   const box = make(out)
   const spec = RENDER.yard
   // A low kerb where each yard meets the street.
   for (const plot of PLOTS) box(plot.x - 0.1, 0, spec.kerbZ - 0.25, plot.x + plot.w + 0.1, 0.05, spec.kerbZ - 0.12, spec.kerb)
-  if (built.has('tavern')) tavernYard(box)
-  if (built.has('forge')) forgeYard(box, lamps)
-  if (built.has('alchemist')) alchemistYard(box, lamps)
+  // A yard whose baked props (scripts/arch/yards.ts) have loaded keeps only its live lamps here.
+  const none = make([])
+  if (built.has('tavern')) tavernYard(baked.has('tavern') ? none : box)
+  if (built.has('forge')) forgeYard(baked.has('forge') ? none : box, lamps)
+  if (built.has('alchemist')) alchemistYard(baked.has('alchemist') ? none : box, lamps)
   quay(box, bakedBarge)
   cellarStairStamps(box, lamps)
   return { stamps: out, lamps }
@@ -135,6 +137,9 @@ function quay(box: Box, bakedBarge: boolean): void {
   box(bx0 + 0.25, wy + 0.4, b.z0 + 0.5, bx1 - 0.25, wy + 0.76, b.z1 - 0.7, 0x9a7a4c)
   box(bx0 + 0.4, wy + 0.76, b.z0 + 0.6, bx1 - 0.4, wy + 0.94, b.z1 - 0.8, 0x7a5a38)
 }
+
+/** Yards that have baked props, by building. */
+export const BAKED_YARDS: readonly BuildingId[] = ['tavern', 'forge', 'alchemist']
 
 /** Where the baked barge sits: mid-canal, along the barge span, its waterline on the water. */
 export function bargeSpot(): { x: number; y: number; z: number } {

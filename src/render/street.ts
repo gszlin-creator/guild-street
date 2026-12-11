@@ -15,7 +15,8 @@ import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
-import { bargeSpot, yardStamps } from './yards'
+import { BAKED_YARDS, bargeSpot, yardStamps } from './yards'
+import { plotCentre } from './layout'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
@@ -193,7 +194,14 @@ export class Street {
     this.world.add(stampGroup(posts.stamps))
     const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
     const barge = archOn() ? archModel('barge', 1) : null
-    const yards = yardStamps(standing, barge !== null)
+    const yardModels = archOn() ? BAKED_YARDS.filter((id) => standing.has(id)).map((id) => ({ id, m: archModel(`yard-${id}`, 1) })) : []
+    const bakedYards = new Set(yardModels.filter((e) => e.m).map((e) => e.id))
+    for (const { id, m } of yardModels) {
+      if (!m) continue
+      m.group.position.set(plotCentre(id), RENDER.hero.groundY - 0.01, 0)
+      this.world.add(m.group)
+    }
+    const yards = yardStamps(standing, barge !== null, bakedYards)
     if (barge) {
       const at = bargeSpot()
       barge.group.position.set(at.x, at.y, at.z)
