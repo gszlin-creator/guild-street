@@ -3,6 +3,7 @@ import { put, U, type Stamp } from './blocks'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 import { hash } from './hash'
+import { archModel, archOn } from './arch'
 import { instantiate } from './modelFiles'
 import { createWater, type Water } from './water'
 
@@ -141,10 +142,25 @@ export function createCanal(): Canal {
   const mill = new Group()
   group.add(mill)
   let wheel: Group | null = null
+  let wheelAxis: 'x' | 'z' = 'x'
   let millReady = false
   const voxel = U / 2
   const tryMill = (): void => {
     if (millReady) return
+    if (archOn()) {
+      // Baked mill and wheel (scripts/arch/mill.ts): front face at z = 0, wheel turning about z.
+      const house = archModel('mill', 1)
+      const turn = archModel('wheel', 1)
+      if (!house || !turn) return
+      millReady = true
+      house.group.position.set(CANAL.x1 + spec.millX, 0, spec.millZ)
+      mill.add(house.group)
+      turn.group.position.set((race.x0 + race.x1) / 2 + 0.1, spec.wheelRadius - 0.3, (race.z0 + race.z1) / 2)
+      mill.add(turn.group)
+      wheel = turn.group
+      wheelAxis = 'z'
+      return
+    }
     const house = instantiate(MILL_FILE)
     const turn = instantiate(WHEEL_FILE)
     if (!house || !turn) return
@@ -174,7 +190,7 @@ export function createCanal(): Canal {
       tryMill()
       water.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
-      if (wheel && !frozen) wheel.rotation.x = seconds * spec.wheelSpin
+      if (wheel && !frozen) wheel.rotation[wheelAxis] = (wheelAxis === 'z' ? -1 : 1) * seconds * spec.wheelSpin
     },
   }
 }

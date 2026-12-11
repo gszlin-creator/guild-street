@@ -17,6 +17,10 @@ export interface BakeLight {
 export class Building {
   parts: Part[] = []
   lights: BakeLight[] = []
+  /** The street floor at y = 0 shades what is below it. Off for models that move (the mill wheel). */
+  floor = true
+  /** Keep faces the street camera never sees (-y, -z): for models that turn. */
+  allFaces = false
   add(part: Part): void {
     this.parts.push(part)
   }

@@ -84,7 +84,7 @@ export function bakeBuilding(b: Building, res = 80): Baked {
       const i = Math.floor((o[0] + d[0] * t - lo[0]) / cs), j = Math.floor((o[1] + d[1] * t - lo[1]) / cs), l = Math.floor((o[2] + d[2] * t - lo[2]) / cs)
       if (i < 0 || j < 0 || l < 0 || i >= cx || j >= cy || l >= cz) {
         // Outside the building: the street floor occludes anything below it.
-        if (o[1] + d[1] * t < 0) return true
+        if (b.floor && o[1] + d[1] * t < 0) return true
         continue
       }
       if (occ[i + cx * (j + cy * l)]) return true
@@ -143,7 +143,7 @@ export function bakeBuilding(b: Building, res = 80): Baked {
   for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     if (!grid[at(x, y, z)]) continue
     for (let f = 0; f < 6; f++) {
-      if (!KEEP[f]) continue
+      if (!KEEP[f] && !b.allFaces) continue
       const n = DIRS[f]
       if (filled(x + n[0], y + n[1], z + n[2])) continue
       const c = colourAt(x, y, z)
