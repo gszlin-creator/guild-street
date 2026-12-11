@@ -324,7 +324,15 @@ export const RENDER = {
     cobbleC: 0x766a5e,
     wet: 0x4a5462,
     wetB: 0x3e4756,
-    cobble: { rowStep: 2.1, colStep: 3.0, gap: 0.32, sizeJitter: 0.5, height: 0.6, heightJitter: 0.25, posJitter: 0.25 },
+    /**
+     * Setts in block units. yaw/tilt: how far each stone has turned and settled (radians); sag: how deep
+     * the slow dips in the street run (blocks); missing: share of stones gone (earth shows);
+     * toneJitter: how far each stone's tone strays from its base.
+     */
+    cobble: {
+      rowStep: 1.35, colStep: 1.9, gap: 0.2, sizeJitter: 0.35, height: 0.6, heightJitter: 0.3, posJitter: 0.15,
+      yaw: 0.12, tilt: 0.06, sag: 0.25, missing: 0.025, toneJitter: 0.12, earth: 0x2a2420,
+    },
     snow: 0xe7eef6,
     slabRough: 0.96,
     curbRough: 0.92,

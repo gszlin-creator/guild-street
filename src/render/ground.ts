@@ -54,10 +54,23 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
       // Nothing over the stair trench.
       if (worldX + c.colStep * U > pit.x0 - 0.1 && worldX < pit.x1 + 0.1 && worldZ + c.rowStep * U > pit.z0 - 0.1 && worldZ < pit.z1 + 0.1) continue
       const flagged = worldZ < yard.kerbZ - 0.2
-      const color = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : flagged ? yard.flags[Math.floor(a * 3) % 3] : pickTone
-      put(stamps, x + (b - 0.5) * c.posJitter, 0, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
-        roughness: wet ? tone.wetRough : tone.cobbleRough,
-        metalness: wet ? tone.wetMetal : tone.cobbleMetal,
+      const e = hash(Math.round(x * 7), row + 31)
+      const extra = { roughness: wet ? tone.wetRough : tone.cobbleRough, metalness: wet ? tone.wetMetal : tone.cobbleMetal }
+      if (e < c.missing) {
+        // A lost sett: earth in the hole.
+        put(stamps, x, 0, z, c.colStep - c.gap, 0.15, c.rowStep - c.gap, c.earth, extra)
+        continue
+      }
+      const base = snowy ? tone.snow : wet ? (a > 0.5 ? tone.wet : tone.wetB) : flagged ? yard.flags[Math.floor(a * 3) % 3] : pickTone
+      const color = snowy ? base : jitterTone(base, (e - 0.5) * 2 * c.toneJitter)
+      // Slow dips where the street has settled, so it is never quite flat.
+      const dip = c.sag * Math.max(0, Math.sin(worldX * 0.9 + Math.sin(worldZ * 0.7) * 1.3) * Math.sin(worldZ * 1.1 + worldX * 0.2))
+      const t = hash(row + 11, Math.round(x * 3) + 5)
+      put(stamps, x + (b - 0.5) * c.posJitter, -dip, z + (a - 0.5) * c.posJitter * 0.5, w, h, d, color, {
+        ...extra,
+        yaw: (t - 0.5) * 2 * c.yaw,
+        tiltX: (e - 0.5) * 2 * c.tilt,
+        tiltZ: (a - b) * c.tilt,
       })
     }
   }
@@ -94,4 +107,13 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
     lamps.push({ x, y: (spec.height + 1.1) * U, z: spec.z, color: spec.light, intensity: spec.intensity, distance: spec.distance })
   }
   return { stamps, lamps, flames }
+}
+
+/** A tone made lighter (k > 0) or darker (k < 0) by up to |k|. */
+function jitterTone(hex: number, k: number): number {
+  const ch = (shift: number): number => {
+    const v = (hex >> shift) & 255
+    return Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k * 0.5 : v * (1 + k))))
+  }
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0)
 }

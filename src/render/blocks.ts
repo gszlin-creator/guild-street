@@ -23,6 +23,10 @@ export interface Stamp {
   intensity?: number
   roughness?: number
   metalness?: number
+  /** Small rotations (radians) about y, then x and z, for setts that have settled unevenly. */
+  yaw?: number
+  tiltX?: number
+  tiltZ?: number
 }
 
 export interface Lamp {
@@ -84,7 +88,7 @@ export function stampGroup(stamps: Stamp[], unit = U): Group {
     list.forEach((stamp, index) => {
       dummy.position.set((stamp.x + stamp.w / 2) * unit, (stamp.y + stamp.h / 2) * unit, (stamp.z + stamp.d / 2) * unit)
       dummy.scale.set(stamp.w * unit, stamp.h * unit, stamp.d * unit)
-      dummy.rotation.set(0, 0, 0)
+      dummy.rotation.set(stamp.tiltX ?? 0, stamp.yaw ?? 0, stamp.tiltZ ?? 0)
       dummy.updateMatrix()
       mesh.setMatrixAt(index, dummy.matrix)
       tint.setHex(stamp.color)
