@@ -21,6 +21,8 @@ export class Building {
   floor = true
   /** Keep faces the street camera never sees (-y, -z): for models that turn. */
   allFaces = false
+  /** Face directions the street never sees for this model (0 +x, 1 -x, 2 +y, 4 +z), e.g. a town wall's outer face. */
+  drop: number[] = []
   add(part: Part): void {
     this.parts.push(part)
   }

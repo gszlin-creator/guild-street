@@ -193,7 +193,16 @@ export class Street {
     // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
     const baked = trees.length > 0 && trees.every((e) => e.m)
-    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked)))
+    // Baked town walls (scripts/arch/townwall.ts) at both street ends once both have loaded.
+    const walls = archOn() ? [archModel('town-wall', 1), archModel('town-wall', 2)] : []
+    const bakedWalls = walls.length === 2 && walls.every((w) => w)
+    if (bakedWalls) {
+      const { left, right } = streetBounds()
+      walls[0]?.group.position.set(left, 0, 0)
+      walls[1]?.group.position.set(right, 0, 0)
+      for (const w of walls) if (w) this.world.add(w.group)
+    }
+    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, bakedWalls)))
     if (baked) for (const { t, m } of trees) {
       if (!m) continue
       m.group.position.set(t.x, 0, t.z)

@@ -40,6 +40,7 @@ export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
   spire: [1, 2, 3],
   square: [1],
   quay: [1],
+  'town-wall': [1, 2],
   'city-wall': [1, 2],
 }
 

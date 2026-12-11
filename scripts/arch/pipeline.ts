@@ -144,6 +144,7 @@ export function bakeBuilding(b: Building, res = 80): Baked {
     if (!grid[at(x, y, z)]) continue
     for (let f = 0; f < 6; f++) {
       if (!KEEP[f] && !b.allFaces) continue
+      if (b.drop.includes(f)) continue
       const n = DIRS[f]
       if (filled(x + n[0], y + n[1], z + n[2])) continue
       const c = colourAt(x, y, z)

@@ -16,6 +16,7 @@ import { gate } from './gate'
 import { alchemistYard, forgeYard, quayYard, tavernYard } from './yards'
 import { BACK_VARIANTS, backRow, spire, wallStretch } from './backrow'
 import { square } from './square'
+import { townWall } from './townwall'
 import type { Building } from './building'
 
 const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Building; res?: number }> = {
@@ -41,6 +42,8 @@ const BUILDERS: Record<string, { levels: number[]; make: (level: number) => Buil
   spire: { levels: [1, 2, 3], make: spire, res: 12 },
   square: { levels: [1], make: () => square(), res: 64 },
   quay: { levels: [1], make: () => quayYard() },
+  // The town walls at the street ends: 1 = left, 2 = right.
+  'town-wall': { levels: [1, 2], make: townWall, res: 32 },
   'city-wall': { levels: [1, 2], make: wallStretch, res: 14 },
 }
 
