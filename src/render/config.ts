@@ -51,11 +51,12 @@ export const RENDER = {
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    // [yaw, downward pitch] in degrees. Keep the road running left to right.
+    offset: { guild: .56, market: 1.25, shrine: -1.12 } as Partial<Record<string, number>>,
+    // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
       west: [34, 26], square: [-19, 32], guild: [23, 31], tavern: [9, 28],
-      alchemist: [-13, 31], canal: [16, 37], forge: [28, 29], market: [11, 32],
-      shrine: [-21, 32], gate: [15, 37],
+      alchemist: [-13, 31], canal: [16, 37], forge: [28, 29], market: [25, 32],
+      shrine: [-27, 32], gate: [15, 37],
     },
   },
   camera: {
@@ -278,7 +279,7 @@ export const RENDER = {
    * awayMin-awayMax s out of sight between trips; `beyond`: how far past the wall they go to vanish.
    */
   travellers: {
-    count: 30, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.13, laneZ1: 5.75,
+    count: 18, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.13, laneZ1: 5.75,
     pauseEvery: 9, pauseFor: 2.5, awayMin: 4, awayMax: 25, beyond: 0.6,
   },
   /** The inn's name, painted over the board on tavern-*.vox. */

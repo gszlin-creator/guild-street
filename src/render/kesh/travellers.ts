@@ -1,13 +1,14 @@
 import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial } from 'three'
 import type { FigureSpec, PoseKind } from '../figures'
 import type { SpeciesId } from '../../data/species'
+import { RENDER } from '../config'
+import { art } from './art'
+
 export type { PoseKind }
 export type Figure = ReturnType<typeof makeFigure>
 export function isCorvi(species: SpeciesId) {
   return species === 'corvi' || species === 'human' || species === 'mirefolk'
 }
-import { RENDER } from '../config'
-import { art } from './art'
 
 // Two placeholder silhouettes with each species' own scale.
 const disk = new CircleGeometry(.37,12)

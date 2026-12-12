@@ -1,17 +1,13 @@
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import type { BuildingId } from '../../data/buildings'
+import { plotCentre } from '../layout'
 
-function centre(id: BuildingId) {
-  const p = PLOTS.find(p => p.id === id)!
-  return p.x + p.w / 2
-}
 const mill = (CANAL.x0 + CANAL.x1) / 2
-const shrine = centre('shrine')
-const market = centre('market')
-const gate = centre('gate')
-const guild = centre('guild')
-const tavern = centre('tavern')
+const shrine = plotCentre('shrine')
+const market = plotCentre('market')
+const gate = plotCentre('gate')
+const guild = plotCentre('guild')
+const tavern = plotCentre('tavern')
 export const brook = (PLOTS.find(p => p.id === 'shrine')!.x - (RENDER.terraces.crossing + .7) / 2)
 export const banks = [brook - 1.32, brook + 1.32] as const
 
@@ -29,9 +25,9 @@ export function levelAt(x: number) {
 // The road folds back on itself in depth. The mill bridge, cellar trench,
 // square and activity yards retain their original local coordinates.
 const bends = [
-  [-8.2,0], [-3,-1.08], [guild+.6,1.26], [tavern+2,-.82],
+  [-RENDER.edges.leftPad,0], [-3,-1.08], [guild+.6,1.26], [tavern+2,-.82],
   [mill-3,1.06], [mill-1.35,0], [mill+1.35,0],
-  [centre('forge')+.7,1.53], [market,-1.02], [brook+1.6,1.24],
+  [plotCentre('forge')+.7,1.53], [market,-1.02], [brook+1.6,1.24],
   [shrine+.45,1.39], [gate,.78], [gate+1.55,.78], [gate+3,0],
 ]
 export function bend(x: number) {

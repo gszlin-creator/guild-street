@@ -1,3 +1,4 @@
+import { banks, brook, levelAt } from './kesh/route'
 import { hd } from './kesh/art'
 import { basin } from './kesh/basin'
 import { Group } from 'three'
@@ -137,7 +138,8 @@ export function createCanal(): Canal {
   if (harbour) group.add(harbour.group)
   const length = spec.near - spec.far
   const water: Water = createWater(CANAL.x1 - CANAL.x0, length, (CANAL.x0 + CANAL.x1) / 2, spec.waterY, (spec.near + spec.far) / 2)
-  group.add(water.mesh)
+  const stream = createWater(banks[1]-banks[0], length, brook, levelAt(brook)+spec.waterY, (spec.near+spec.far)/2)
+  group.add(water.mesh,stream.mesh)
   // The mill race: a short channel off the canal along the mill's front, so the wheel faces the street.
   const race = raceBox()
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
@@ -170,6 +172,7 @@ export function createCanal(): Canal {
       tryMill()
       harbour?.step(seconds, night, frozen)
       water.step(seconds, night, frozen)
+      stream.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
       if (wheel && !frozen) wheel.rotation[wheelAxis] = (wheelAxis === 'z' ? -1 : 1) * seconds * spec.wheelSpin
     },

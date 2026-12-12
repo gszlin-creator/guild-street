@@ -12,7 +12,7 @@ function streetStops(): Stop[] {
     { id: 'square', x: left + RENDER.edges.square.fx },
   ]
   for (const plot of PLOTS) {
-    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + (plot.id === 'guild' ? .56 : 0) })
+    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + (RENDER.glide.offset[plot.id] ?? 0) })
     if (plot.id === RENDER.canal.after) stops.push({ id: 'canal', x: (CANAL.x0 + CANAL.x1) / 2 })
   }
   return stops

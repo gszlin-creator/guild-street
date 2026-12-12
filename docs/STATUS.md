@@ -506,3 +506,5 @@ The root URL uses Kesh with ten camera stops. Retired the renderer switch, sprit
 ## 12 December 2026 · Winding street
 
 Building on 1d30a84, staggered the facades, raised the guild above the square and sloped the road down through two crossings. Matched the camera, walkers, depth focus and lights to the terrain. Replaced legacy voxel actors and portraits with the two approved placeholder sprites and removed voxel asset downloads. Keep character designs and equipment layers pending George’s input.
+
+- 35f8446 added the terrain and sprite changes. c7bb32d passed 123 tests and the ten-stop playtest. Review of the phone shots prompted a closer look at the new timber bridge from Market and Shrine, matching moving water and fewer duplicate travellers.

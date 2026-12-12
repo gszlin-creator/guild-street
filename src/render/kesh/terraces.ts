@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshPhongMaterial, PlaneGeometry } from 'three'
+import type { Group } from 'three'
 import { PLOTS, CANAL } from '../buildings'
 import { RENDER } from '../config'
 import { streetBounds } from '../edges'
@@ -18,7 +18,7 @@ export function terraces() {
     for (const side of [-1,1]) {
       const z=lane(x)+side*RENDER.terraces.width/2
       const end=lane(b)+side*RENDER.terraces.width/2
-      m.quad(t.stone,[x,y(x)+.033,z],[b,y(b)+.033,end],[b,y(b)+.033,end+.13],[x,y(x)+.033,z+.13],side===1?.74:.93)
+      m.quad(t.stone,[x,y(x)+.033,z],[b,y(b)+.033,end],[b,y(b)+.033,end+.13],[x,y(x)+.033,z+.13],side === 1 ? .74 : .93)
     }
   }
 
@@ -47,7 +47,13 @@ export function terraces() {
   // A narrower timber crossing takes the descending road out of Market.
   const floor=y(brook)
   for (const x of banks) {
-    for (let j=0;j<12;j++) m.box(t.masonry,x-.08,floor-1.4,-4.8+j*2.1,.16,1.39,2.1)
+    for (let j=0;j<24;j++) {
+      const z = -5.8+j*1.05
+      m.box(t.masonry,x-.1,floor-1.4,z,.2,1.39,1.05)
+      if (Math.abs(z-.53-lane(x)) < 2.2) continue
+      m.box(t.stone,x-.16,floor-.03,z,.32,.19,1.03)
+      if (j%3===0) m.box(t.masonry,x-.15,floor+.14,z,.3,.35,.31)
+    }
   }
   for (let j=0;j<18;j++) {
     const x=brook-1.62+j*.18, z=lane(x+.09), top=floor+bridgeLift(x+.09)
@@ -58,18 +64,14 @@ export function terraces() {
       if (j%4===0 || j===17) {
         m.box(t.beam,x,top-.15,edge+.08,.16,.79,.17)
         m.box(t.stone,x-.025,top+.61,edge+.1,.21,.07,.21)
+        if (j===0 || j===17) {
+          m.box(t.dormer,x-.045,top+.68,edge+.12,.25,.34,.25)
+          m.box(t.slate,x-.075,top+1,edge+.15,.31,.08,.31)
+        }
       }
       m.box(t.beam,x,top+.47,edge+.05,.195,.085,.11)
     }
   }
-  const group=m.finish()
-  const stream=new Mesh(new PlaneGeometry(banks[1]-banks[0],24),new MeshPhongMaterial({
-    color:0x28667a,emissive:0x0a2736,shininess:48,
-  }))
-  stream.rotation.x=-Math.PI/2
-  stream.position.set(brook,floor-.54,5.2)
-  stream.receiveShadow=true
-  group.add(stream)
-  cached=group
-  return group.clone()
+  cached = m.finish()
+  return cached.clone()
 }
