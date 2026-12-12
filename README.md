@@ -2,7 +2,7 @@
 
 A phone-first idle guild game set in Kesh. Your heroes walk into the Drowned Cellars on their own. You answer the occasional flare, sell what they bring home, and raise the buildings.
 
-Play it: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). Add `?r=2d` for the 2.5D street. A hobby of George Lin. No server, no account. The save stays in the browser.
+Play it: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). Swipe between ten HD-2D views. [Explore the upgraded street](https://gszlin-creator.github.io/guild-street/?showcase) in a disposable session. A hobby of George Lin. No server, no account. The save stays in the browser.
 
 ## Docs
 

@@ -498,3 +498,7 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - a7be60f packaged the preview. Follow-up fixed the offline file URL test and replaced the two baked town walls with textured arches and battlements. Tour now visits the square and western gate too.
 - One river-led composition at the canal. Widened the water locally, retained the bridge and new landing across the basin, and interpolated camera depth on approach. No new routes yet.
 - 1b9925a passed all 124 tests, lint, build, street tour, phone sizes and offline test. Guild and canal screenshot review prompted cooler shadows, brighter fill, a near row of roof tiles, legible goal lettering and a water pattern shared across the basin.
+
+## 12 December 2026 · HD-2D release
+
+The root URL uses Kesh with ten camera stops. Retired the renderer switch, sprite street, free-pan camera and superseded architecture assets. The showcase uses `?showcase` and skips save writes. The regular game retains the existing save format. The full character rebuild awaits George’s decisions.

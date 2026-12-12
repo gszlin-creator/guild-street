@@ -1,6 +1,5 @@
 import { foreground } from './kesh/foreground'
 import { rampart } from './kesh/walls'
-import { hd } from './kesh/art'
 import { paving } from './kesh/paving'
 import { createGateLight, type GateLight } from './gatelight'
 import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
@@ -80,7 +79,7 @@ export class Street {
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     const look = detectLook()
     const shadows = look === 'full' && new URLSearchParams(location.search).get('shadow') !== '0'
-    if (hd) canvas.style.imageRendering = 'pixelated'
+    canvas.style.imageRendering = 'pixelated'
     this.renderer = createRenderer(canvas, false, shadows)
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
     this.scene.add(this.world, this.actors, this.canal.group, this.flames.group, this.gateLight.group)
@@ -149,7 +148,7 @@ export class Street {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const width = Math.max(1, rect.width)
     const height = Math.max(1, rect.height)
-    const ratio = hd ? this.pixelRatio(width, height) : this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * RENDER.perf.scales[this.tier]
+    const ratio = this.pixelRatio(width, height)
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
@@ -248,7 +247,7 @@ export class Street {
     this.shadowTick += 1
     this.renderer.shadowMap.needsUpdate = this.shadowTick % RENDER.perf.shadowEvery === 0
     this.post.render(this.scene, this.camera, this.view.blur)
-    if (hd) this.renderer.domElement.dataset.glide = this.view.blur ? 'moving' : 'still'
+    this.renderer.domElement.dataset.glide = this.view.blur ? 'moving' : 'still'
     this.renderer.domElement.dataset.calls = String(this.renderer.info.render.calls)
     this.renderer.domElement.dataset.tris = String(this.renderer.info.render.triangles)
     this.renderer.domElement.dataset.art = 'ready'
@@ -278,24 +277,14 @@ export class Street {
     }
     this.builtKey = key
     this.world.clear()
-    if (hd) this.world.add(paving(wet || night, snowy), foreground())
-    this.world.add(stampGroup(groundStamps(wet || night, snowy)))
+    this.world.add(paving(wet || night, snowy), foreground())
+    this.world.add(stampGroup(groundStamps()))
     // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
     const baked = trees.length > 0 && trees.every((e) => e.m)
-    // Baked town walls (scripts/arch/townwall.ts) at both street ends once both have loaded.
-    const walls = !hd && archOn() ? [archModel('town-wall', 1), archModel('town-wall', 2)] : []
-    const bakedWalls = walls.length === 2 && walls.every((w) => w)
-    if (hd) {
-      const { left, right } = streetBounds()
-      this.world.add(rampart(-1, left), rampart(1, right))
-    } else if (bakedWalls) {
-      const { left, right } = streetBounds()
-      walls[0]?.group.position.set(left, 0, 0)
-      walls[1]?.group.position.set(right, 0, 0)
-      for (const w of walls) if (w) this.world.add(w.group)
-    }
-    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, hd || bakedWalls)))
+    const { left, right } = streetBounds()
+    this.world.add(rampart(-1, left), rampart(1, right))
+    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, true)))
     if (baked) for (const { t, m } of trees) {
       if (!m) continue
       m.group.position.set(t.x, 0, t.z)
@@ -334,12 +323,10 @@ export class Street {
       const at = bargeSpot()
       barge.group.position.set(at.x, at.y, at.z)
       this.world.add(barge.group)
-      if (hd) {
-        const skiff = barge.group.clone()
-        skiff.rotation.y = Math.PI / 2
-        skiff.position.set(at.x - 1.55, at.y, RENDER.kesh.basin.near + 2.23)
-        this.world.add(skiff)
-      }
+      const skiff = barge.group.clone()
+      skiff.rotation.y = Math.PI / 2
+      skiff.position.set(at.x - 1.55, at.y, RENDER.kesh.basin.near + 2.23)
+      this.world.add(skiff)
     }
     this.world.add(stampGroup(yards.stamps))
     this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]
@@ -414,19 +401,7 @@ export class Street {
     if (key === this.cityKey && this.city) return
     this.cityKey = key
     if (this.city) this.scene.remove(this.city.root)
-    const city = buildCity(STREET_END, night && (hd || this.post.look === 'full'))
-    if (!hd && this.post.look !== 'full') {
-      for (const layer of city.layers) layer.group.visible = false
-    }
-    // The far city sits outside the shadow span but its blocks are big meshes, so culling never drops them:
-    // keep them out of the shadow pass (about half the frame's triangles) and off the receiving side.
-    city.root.traverse((node) => {
-      const mesh = node as { isMesh?: boolean; castShadow: boolean; receiveShadow: boolean }
-      if (mesh.isMesh) {
-        mesh.castShadow = false
-        mesh.receiveShadow = false
-      }
-    })
+    const city = buildCity(STREET_END, night)
     this.scene.add(city.root)
     this.city = city
   }

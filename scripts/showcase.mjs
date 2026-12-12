@@ -20,7 +20,7 @@ export async function showcase(output) {
     configFile: false,
     base: '/',
     publicDir: false,
-    define: { 'location.search': JSON.stringify('?r=hd2d&showcase') },
+    define: { 'location.search': JSON.stringify('?showcase') },
     plugins: [{
       name: 'local-tour-media',
       enforce: 'pre',

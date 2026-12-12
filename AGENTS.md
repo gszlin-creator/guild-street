@@ -10,7 +10,7 @@ George Lin owns the game. The public repo is `gszlin-creator/guild-street`. The 
 
 ## Stack
 
-TypeScript, Vite 6, Vitest. The 3D street uses Three.js. The 2.5D street uses a small WebGL2 sprite batch and Canvas-free drawing in `src/render2d`. ESLint flat config. `npm run build` is `tsc --noEmit` then `vite build`. Vite `base` is `/guild-street/`.
+TypeScript, Vite 6, Vitest. The HD-2D street uses Three.js. ESLint flat config. `npm run build` is `tsc --noEmit` then `vite build`. Vite `base` is `/guild-street/`.
 
 ## Folder map
 
@@ -18,12 +18,9 @@ TypeScript, Vite 6, Vitest. The 3D street uses Three.js. The 2.5D street uses a 
 | --- | --- |
 | `src/sim` | Rules. Time, parties, flares, offline catch-up, saves. No DOM. |
 | `src/data` | Content and balance: heroes, items, buildings, Cellars, weather. |
-| `src/render` | The 3D street (Three.js, `.vox` models). Still the default in the live build. |
-| `src/render2d` | The 2.5D street. Pixel art, parallax, normal-mapped lights. This is the direction. Open it with `?r=2d`. |
+| `src/render` | The HD-2D street, camera and dungeon. |
 | `src/ui` | Menus, tabs, onboarding, the debug panel. |
-| `scripts/sprites` | Paintings in, pixel sprites out. |
 | `scripts/models` | Generates the first MagicaVoxel files. |
-| `public/sprites` | Built 2D art. Do not hand-edit. |
 | `public/models` | `.vox` buildings, the goblin, and gear. |
 | `docs` | Design, status, and renderer notes. |
 
@@ -43,14 +40,14 @@ npm run playtest  # build, then a scripted phone session in Chromium
 
 ## Playtest
 
-`npm run playtest` builds the site and drives Chromium at 390×844 with a mobile user agent. It runs the 2.5D street (`?r=2d&dev=1`) and the 3D street (`?dev=1`): wait for the canvas, drag the street left and right, send the first hero from Parties, then Skip to night, Noon, and Dress the goblin. Shots are `playtest/shots/`. The labelled sheet is `playtest/contact-sheet.png`. Both are gitignored.
+`npm run playtest` builds the site and drives Chromium at 390×844 with a mobile user agent. It runs the default street with `?dev=1`. Wait for the canvas, drag the street left and right, send the first hero from Parties, then Skip to night, Noon, and Dress the goblin. Shots are `playtest/shots/`. The labelled sheet is `playtest/contact-sheet.png`. Both are gitignored.
 
 Run `npm run playtest` before finishing visual work, and attach the contact sheet. Install the browser once with `npx playwright install chromium`. The run fails on any console error, page error, or failed network request. There is no silent allow-list; a benign failure has to be written into `scripts/playtest.mjs` with a reason.
 
 ## Coding rules
 
 - TypeScript strict. No `any`.
-- `src/sim` never imports `src/render`, `src/render2d`, or `src/ui`.
+- `src/sim` never imports `src/render` or `src/ui`.
 - Renderers only read sim state. They do not spend gold, change heroes, or write the save.
 - Tuning numbers live in config: `src/data/balance.ts` for the game, `src/render/config.ts` for the 3D look. Do not bury new magic numbers in a frame loop.
 - Keep modules small and single-purpose.
@@ -59,18 +56,12 @@ Run `npm run playtest` before finishing visual work, and attach the contact shee
 
 ## Art pipeline
 
-Generated paintings go in `scripts/sprites/source/`. Run:
-
-```bash
-python3 scripts/sprites/build_sprites.py
-```
-
-That keys the border colour, crops, quantizes, writes normal maps, and commits the results to `public/sprites/`. Never hand-edit those outputs. Change the source or the script and re-run it. Voxel models are the other pipe: `python3 scripts/models/build_vox.py`, then MagicaVoxel. See `MODELS.md`.
+Street textures live in `public/kesh/` and geometry in `src/render/kesh/`. Build voxel models with `python3 scripts/models/build_vox.py`, then MagicaVoxel. See `MODELS.md`.
 
 ## Definition of done
 
 - `npm test`, `npm run lint`, and `npm run build` pass.
-- A visual change includes screenshots at 390×844 (phone). For the 2.5D street that is `?r=2d` at dusk, noon, night, and the far end of the street. Run `npm run playtest` and attach `playtest/contact-sheet.png`.
+- A visual change includes screenshots at 390×844 (phone). Include the guild and river. Run `npm run playtest` and attach `playtest/contact-sheet.png`.
 - `docs/STATUS.md` is updated before you stop.
 
 ## Collaboration

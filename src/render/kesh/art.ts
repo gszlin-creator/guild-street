@@ -3,7 +3,7 @@ import {
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, type Texture,
 } from 'three'
 
-export const hd = typeof location !== 'undefined' && new URLSearchParams(location.search).get('r') === 'hd2d'
+export const hd = true
 type Page = 'guild' | 'materials' | 'shops' | 'skyline' | 'pair'
 const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {

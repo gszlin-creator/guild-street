@@ -169,10 +169,10 @@ async function shot(page, file) {
 }
 
 async function runMode(browser, origin, mode, results) {
-  const label = mode === '2d' ? '2.5D' : mode === 'hd2d' ? 'HD-2D' : '3D'
+  const label = 'HD-2D'
   // PLAYTEST_QUERY adds page flags to both runs, e.g. PLAYTEST_QUERY=figures=sculpt.
   const extra = process.env.PLAYTEST_QUERY ? `&${process.env.PLAYTEST_QUERY}` : ''
-  const query = `${mode === '3d' ? '?dev=1' : `?r=${mode}&dev=1`}${extra}`
+  const query = '?dev=1' + extra
   const context = await browser.newContext({
     viewport,
     userAgent,
@@ -346,7 +346,7 @@ async function runMode(browser, origin, mode, results) {
       return shot(page, `${mode}-08-kit.png`)
     })
     if (mode === 'hd2d') {
-      await page.goto(origin + '?r=hd2d&showcase', { waitUntil: 'networkidle' })
+      await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
       for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
@@ -359,13 +359,6 @@ async function runMode(browser, origin, mode, results) {
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
-        // Save a phone proof in the run log for reviewers without ZIP access.
-        if ((id === 'guild' || id === 'canal') && from !== 'square' && process.env.GITHUB_ACTIONS) {
-          const proof = await page.screenshot({ type: 'jpeg', quality: 64, timeout: SHOT_TIMEOUT })
-          console.log('::group::Guild hall screenshot (JPEG)')
-          for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + id + ' ' + line)
-          console.log('::endgroup::')
-        }
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
@@ -452,7 +445,7 @@ async function writeSummary(results) {
     '| Renderer | Step | Result |',
     '| --- | --- | --- |',
   ]
-  for (const mode of ['2.5D', '3D', 'HD-2D']) {
+  for (const mode of ['HD-2D']) {
     for (const [id, title] of STEPS) {
       const hit = results.find((item) => item.mode === mode && item.id === id)
       const result = !hit ? 'not run' : hit.ok ? 'pass' : 'fail'
@@ -494,9 +487,9 @@ async function main() {
       executablePath: process.env.PLAYTEST_CHROME || undefined,
       args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
     })
-    for (const mode of ['2d', '3d', 'hd2d']) {
+    for (const mode of ['hd2d']) {
       const shots = await runMode(browser, origin, mode, results)
-      groups.push({ label: mode === '2d' ? '2.5D' : mode === 'hd2d' ? 'HD-2D' : '3D', shots })
+      groups.push({ label: 'HD-2D', shots })
     }
     await contactSheet(browser, groups)
     if (!results.some(item => !item.ok)) {
@@ -525,7 +518,7 @@ async function main() {
     preview.kill('SIGTERM')
     await writeSummary(results)
   }
-  const failed = results.some((item) => !item.ok) || results.length < STEPS.length * 2
+  const failed = results.some((item) => !item.ok) || results.length < STEPS.length
   if (failed) {
     console.error(await readFile(path.join(outDir, 'summary.md'), 'utf8'))
     process.exit(1)
