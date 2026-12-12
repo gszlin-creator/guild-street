@@ -35,13 +35,13 @@ export function buildCity(length: number, night: boolean): City {
   const group = new Group()
   const map = art('skyline')
   map.wrapS = MirroredRepeatWrapping
-  map.repeat.x = 5
-  const backdrop = new Mesh(new PlaneGeometry(160, 16), new MeshBasicMaterial({
+  map.repeat.x = 4.6
+  const backdrop = new Mesh(new PlaneGeometry(220, 30), new MeshBasicMaterial({
     map, color: night ? 0x7167a3 : 0xf5e4df, fog: false,
   }))
-  backdrop.position.set(0, 6, -6.8)
+  backdrop.position.set(0, 7.4, -13.4)
   group.add(backdrop)
-  layers.push({ group, lag: .61 })
+  layers.push({ group, lag: .68 })
   root.add(sky,group)
   return { root, layers, sky, stars }
 }

@@ -1,3 +1,7 @@
+## 12 December 2026 · Lantern quarter
+
+The road, shop pivots, activity yards and camera now share districtZ in kesh/route.ts. The stepped street still uses ten stops. The camera shows the market crossing lengthways from the shrine. Lower shop interiors use the existing atlases with emissive amber and jade glass. Background houses are batched separately from the near roofs. Keep character progression art on hold.
+
 ## 12 December 2026 · Winding Kesh
 
 The street now has a raised guild terrace, staggered fronts, sloping road, mill bridge and a new market footbridge. The road and both camera and pedestrian paths use src/render/kesh/route.ts. Movement stays in local coordinates until avoidance has run. Keep the river basin and landing clear. All heroes, cards and villagers use the pair atlas with species heights. These are temporary stand-ins. George wants a discussion before new variants or progression art. Equipment still affects gameplay but has no individual sprite layers yet. All enemies use their dedicated sculpts.

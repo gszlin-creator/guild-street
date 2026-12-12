@@ -70,3 +70,16 @@ it('opens the river frame continuously and returns to the road', () => {
   ride.tick(1300)
   expect(ride.current.z).toBe(start)
 })
+
+it('turns to look along the bridge and settles on the opposite bank', () => {
+  const ride = new Glide([{ id: 'market', x: 31 }, { id: 'shrine', x: 36 }], 'market')
+  const start = ride.current
+  ride.step(1, 0, false)
+  ride.tick(200)
+  const middle = ride.current
+  ride.tick(400)
+  expect(start.yaw - ride.current.yaw).toBeGreaterThan(60)
+  expect(middle.yaw).toBeLessThan(start.yaw)
+  expect(middle.yaw).toBeGreaterThan(ride.current.yaw)
+  expect(ride.current.z-start.z).toBeGreaterThan(5)
+})

@@ -42,21 +42,21 @@ export const RENDER = {
   },
   terraces: {
     // World units. Setbacks and turns are relative to the centre of each plot.
-    crossing: 3.6, guildRise: 1.02, width: 3.36,
+    crossing: 3.6, guildRise: 1.52, width: 3.06,
     fronts: {
-      guild: [-.84, .18], tavern: [.76, -.19], alchemist: [-.65, .25],
-      forge: [.64, -.18], market: [-.72, .24], shrine: [.89, -.24], gate: [0, 0],
+      guild: [-.67, .22], tavern: [.34, -.43], alchemist: [-.32, .38],
+      forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.51], gate: [0, 0],
     },
   },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    offset: { guild: .56, market: 1.25, shrine: -1.12 } as Partial<Record<string, number>>,
+    offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: .34 } as Partial<Record<string, number>>,
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
-      west: [34, 26], square: [-19, 32], guild: [23, 31], tavern: [9, 28],
-      alchemist: [-13, 31], canal: [16, 37], forge: [28, 29], market: [25, 32],
-      shrine: [-27, 32], gate: [15, 37],
+      west: [39, 24], square: [18, 33], guild: [30, 27], tavern: [-33, 24],
+      alchemist: [29, 32], canal: [-18, 38], forge: [38, 26], market: [17, 40],
+      shrine: [-51, 25], gate: [-5, 37],
     },
   },
   camera: {
@@ -291,10 +291,10 @@ export const RENDER = {
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
     tilt: 0.85,
-    fullBloom: 0.9,
+    fullBloom: 1.14,
     lightBloom: 0.6,
     /** Linear luminance where bloom starts, and how soft the knee is. */
-    threshold: 1.05,
+    threshold: .86,
     knee: 1.2,
     downscale: 4,
     blurPasses: 2,
@@ -307,7 +307,7 @@ export const RENDER = {
     lightDepthFade: 0.6,
     fadeStart: 2.5,
     fadeMid: 6,
-    fadeEnd: 45,
+    fadeEnd: 29,
     midBlur: 0.75,
     farBlur: 0.55,
     hazeStrength: 0.28,
@@ -358,7 +358,7 @@ export const RENDER = {
     torchSize: 0.24,
   },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
-  lampGain: { night: 0.7, day: 0.3 },
+  lampGain: { night: .83, day: .48 },
   motes: {
     rainColor: 0xb7c8dc,
     snowColor: 0xf4f7fb,
