@@ -71,6 +71,45 @@ function shop(m: Mason, id: BuildingId, width: number, h: number, z: number, sil
   }
 }
 
+function spire(m:Mason,x:number,y:number,z:number,r:number,h:number) {
+  const peak:[number,number,number]=[x,y+h,z]
+  const corners:[number,number,number][]=[[x-r,y,z+r],[x+r,y,z+r],[x+r,y,z-r],[x-r,y,z-r]]
+  for (let i=0;i<4;i++) m.quad(t.slate,corners[i],corners[(i+1)%4],peak,peak,i%2 ? .72 : 1)
+  m.box(t.beam,x-.04,y+h-.1,z+.04,.08,.42,.08)
+  m.box(t.amber,x-.068,y+h+.24,z+.068,.136,.14,.136)
+}
+
+// Set the portcullis back from the stair behind a ring of carved stone.
+function vault(m:Mason,w:number,h:number,z:number) {
+  const x=w/2
+  m.box(t.masonry,0,0,z-.86,w,h,z-.22)
+  m.front(t.masonry,x-1.36,0,z-.845,2.72,2.75,.032)
+  m.box(t.masonry,0,2.63,z,w,h-2.63,.87)
+  const point=(i:number,r:number,d:number):[number,number,number] => {
+    const a=i*Math.PI/14
+    return [x-r*Math.cos(a),1.14+r*Math.sin(a),d]
+  }
+  for (let i=0;i<14;i++) {
+    const a=point(i,1.28,z), b=point(i+1,1.28,z)
+    m.quad(t.masonry,a,b,[b[0],2.64,z],[a[0],2.64,z])
+    m.quad(t.masonry,a,b,point(i+1,1.28,z-.86),point(i,1.28,z-.86),.33)
+    m.quad(t.stone,point(i,1.28,z+.05),point(i+1,1.28,z+.05),point(i+1,1.57,z+.05),point(i,1.57,z+.05),i%2 ? .78 : 1)
+  }
+  for (const edge of [0,x+1.28]) {
+    m.box(t.masonry,edge,0,z,x-1.28,2.63,.89)
+    const mid=edge+(x-1.28)/2
+    m.box(t.stone,edge-.04,1.03,z+.12,x-1.2,.17,.84)
+    m.box(t.jade,mid-.09,1.32,z+.22,.18,.49,.2)
+    m.box(t.slate,mid-.17,1.81,z+.29,.34,.11,.35)
+    m.box(t.stone,edge-.06,h-.08,z+.15,x-1.16,.21,1.24)
+    spire(m,mid,h+.13,z-.47,.63,.89)
+  }
+  for (let i=0;i<5;i++) m.box(t.beam,x-.82+i*.4,1.58,z-.61,.06,.86,.09)
+  m.box(t.beam,x-1.08,1.63,z-.58,2.16,.09,.14)
+  m.box(t.stone,x-1.29,h-.16,z+.08,2.58,.16,1.04)
+  m.front(t.jade,x-.085,2.73,z+.12,.17,.29)
+}
+
 export function house(id: BuildingId, level: number, width: number) {
   const key = id + level
   const found = cache.get(key)
@@ -83,6 +122,7 @@ export function house(id: BuildingId, level: number, width: number) {
   const sill = id === 'gate' ? 0 : .26
   const open = id==='market' || id==='tavern' || id==='forge' || id==='alchemist'
   if (open) shop(m,id,width,h,z,sill)
+  else if (id==='gate') vault(m,width,h,z)
   else m.box(t[id],.12,sill,z,width-.24,h-sill,z+.64,wall)
   if (sill) {
     m.box(t.masonry,.08,0,z+.04,width-.16,sill,z+.72)
@@ -101,22 +141,36 @@ export function house(id: BuildingId, level: number, width: number) {
     }
     m.box(t.beam,-.09,h+rise-.04,ridge+.08,width+.18,.12,.16)
     gable(m,x,h-.04,z+.23,width*(id==='guild' ? .28 : .17),rise*.93,z*.68)
+    if (id==='tavern' || id==='guild') {
+      for (const a of [.6,width-.6]) gable(m,a,h-.07,z+.21,.45,.73,1.03)
+    }
+    if (id==='alchemist') {
+      m.box(t.bay,width-1.32,h-.53,ridge+.58,1.14,rise+.79,1.16)
+      m.front(t.jade,width-.91,h+rise-.5,ridge+.59,.27,.44)
+      spire(m,width-.75,h+rise+.26,ridge,.81,1.29)
+    }
     if (id !== 'shrine') {
       const ch = id === 'forge' ? .72 : .36
       m.box(t.masonry,.46,h,ridge+.22,ch,rise+.52,ch)
       m.box(t.stone,.4,h+rise+.46,ridge+.28,ch+.12,.15,ch+.12)
     }
-    if (level >= 2) gable(m,width*.82,h-.04,z+.25,.49,.8,1.15)
-    if (level >= 3 && id !== 'forge' && id !== 'market') {
+    if (level >= 2 && id !== 'tavern' && id !== 'guild' && id !== 'alchemist') gable(m,width*.82,h-.04,z+.25,.49,.8,1.15)
+    if (level >= 3 && id !== 'shrine' && id !== 'forge' && id !== 'market') {
       m.box(t.dormer,x-.39,h+rise-.42,ridge+.44,.78,1.12,.88)
       gable(m,x,h+rise+.7,ridge+.48,.53,.74,1.08)
     }
-  } else {
-    for (const edge of [.05,width-.81]) {
-      m.box(t.masonry,edge,.08,z+.15,.76,h+.76,1.6)
-      m.box(t.stone,edge-.07,h+.75,z+.22,.9,.24,1.74)
+  }
+  if (id==='shrine') {
+    const top=h+rise
+    m.box(t.masonry,x-.63,top-1.32,ridge+.63,1.26,2,1.26)
+    m.box(t.stone,x-.71,top+.53,ridge+.71,1.42,.16,1.42)
+    for (const a of [x-.49,x+.34]) {
+      m.box(t.masonry,a,top+.67,ridge+.56,.15,.84,1.12)
+      m.front(t.amber,a+.027,top-.12,ridge+.65,.092,.43)
     }
-    for (let i=0;i<6;i++) m.box(t.masonry,.19+i*.72,h,z+.02,.38,.36,.56)
+    m.box(t.amber,x-.18,top+.91,ridge+.17,.36,.46,.34)
+    m.box(t.beam,x-.68,top+1.5,ridge+.68,1.36,.12,1.36)
+    spire(m,x,top+1.62,ridge,.89,1.43)
   }
   if (id === 'guild') m.front(t.pennant,x-.55,h*.575,z+.12,1.1,h*.335)
   if (id === 'market' || id === 'tavern') {

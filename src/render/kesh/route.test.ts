@@ -48,3 +48,24 @@ it('takes walkers down a deep lane, out to the mill and back around the shrine',
   const last = plotCentre('gate')
   for (let x=0;x<last;x+=.1) expect(Math.abs(walk(x+.1)-walk(x))).toBeLessThan(.36)
 })
+
+it('keeps plots level and puts walkable stone steps between them', () => {
+  for (const plot of PLOTS) expect(levelAt(plot.x)).toBe(levelAt(plot.x+plot.w))
+  for (const id of ['tavern','forge','shrine']) {
+    const index = PLOTS.findIndex(p=>p.id===id)
+    const start = PLOTS[index].x+PLOTS[index].w
+    const end = PLOTS[index+1].x
+    let last = levelAt(start), count = 0
+    for (let x=start;x<end;x+=.01) {
+      const p = {x,y:0,z:RENDER.yard.laneZ}
+      placeWalker(p)
+      expect(p.y).toBeCloseTo(levelAt(x)+.018)
+      if (levelAt(x)===last) continue
+      expect(last-levelAt(x)).toBeGreaterThan(.1)
+      expect(last-levelAt(x)).toBeLessThan(.17)
+      last = levelAt(x)
+      count++
+    }
+    expect(count).toBeGreaterThanOrEqual(5)
+  }
+})

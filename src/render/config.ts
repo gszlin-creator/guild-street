@@ -45,18 +45,18 @@ export const RENDER = {
     crossing: 3.6, guildRise: 1.52, width: 3.06,
     fronts: {
       guild: [-.67, .22], tavern: [.34, -.43], alchemist: [-.32, .38],
-      forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.51], gate: [0, 0],
+      forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.36], gate: [0, 0],
     },
   },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: .34 } as Partial<Record<string, number>>,
+    offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: -.72 } as Partial<Record<string, number>>,
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
       west: [39, 24], square: [18, 33], guild: [30, 27], tavern: [-33, 24],
       alchemist: [29, 32], canal: [-18, 38], forge: [38, 26], market: [17, 40],
-      shrine: [-51, 25], gate: [-5, 37],
+      shrine: [-51, 25], gate: [-24, 34],
     },
   },
   camera: {
@@ -469,7 +469,7 @@ export const RENDER = {
     gateHeight: 30,
     gateDark: 0x15161a,
     /** Beyond the left gate: bright open road, not darkness. */
-    gateBeyond: 0xf0d8a8,
+    gateBeyond: 0xb28c65,
     gateBeyondNight: 0x4a5878,
     towerZ: -18,
     towerRadius: 11,

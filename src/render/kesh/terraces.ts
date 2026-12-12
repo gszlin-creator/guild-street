@@ -3,7 +3,7 @@ import { PLOTS, CANAL } from '../buildings'
 import { RENDER } from '../config'
 import { streetBounds } from '../edges'
 import { Mason, tiles as t } from './art'
-import { banks, bridgeLift, brook, lane, levelAt } from './route'
+import { banks, bridgeLift, brook, lane, levelAt, steps } from './route'
 
 let cached: Group | undefined
 export function terraces() {
@@ -11,10 +11,24 @@ export function terraces() {
   const m = new Mason()
   const {left,right} = streetBounds()
   const y = (x:number) => levelAt(x)+RENDER.kesh.pavingY
+  // Full-width stone risers, with a lighter projecting lip across the lane.
+  for (const {x,rise} of steps) {
+    const bottom=y(x), top=bottom+rise, centre=lane(x)
+    for (let z=-13;z<19.8;z+=1.6) {
+      m.quad(t.masonry,[x,bottom,z],[x,top+.017,z],[x,top+.017,z+1.6],[x,bottom,z+1.6],.65)
+    }
+    for (let j=-3;j<3;j++) m.box(t.stone,x-.14,top-.045,centre+(j+1)*.58,.17,.075,.573)
+    for (const side of [-1,1]) {
+      const z=centre+side*1.88
+      m.box(t.masonry,x-.26,bottom,z+.16,.3,rise+.18,.32)
+      m.box(t.stone,x-.29,top+.18,z+.19,.36,.07,.38)
+    }
+  }
   // Inlaid stone courses follow the road. Leave the crossings clear.
   for (let x=left;x<right-.36;x+=.36) {
     if ((x>CANAL.x0-.75 && x<CANAL.x1+.38) || Math.abs(x-brook)<1.95) continue
     const b=x+.35
+    if (y(x)!==y(b)) continue
     for (const side of [-1,1]) {
       const z=lane(x)+side*RENDER.terraces.width/2
       const end=lane(b)+side*RENDER.terraces.width/2
