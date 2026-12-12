@@ -512,3 +512,5 @@ Building on 1d30a84, staggered the facades, raised the guild above the square an
 ## 12 December 2026 · Lantern quarter
 
 After 478dd78, deepened the bends and changed camera angles between districts, built open shop interiors, added a second row of homes, festival lights and closer roof framing. Maintained the two approved temporary silhouettes.
+
+Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar. Adjusted those two angles in 501fde4 and checked the west arch, square and cellar again. All 125 tests and the ten-stop browser playtest passed. Physical foldable performance remains unmeasured.
