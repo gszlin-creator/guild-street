@@ -1,3 +1,4 @@
+import { streetStops } from './camera'
 import { describe, expect, it } from 'vitest'
 import { framing, Glide, swipeStep, type Stop } from './glide'
 
@@ -54,7 +55,7 @@ describe('street viewport fit', () => {
 })
 
 it('opens the river frame continuously and returns to the road', () => {
-  const ride = new Glide([{ id: 'alchemist', x: 14 }, { id: 'canal', x: 18 }, { id: 'forge', x: 24 }], 'alchemist')
+  const ride = new Glide(streetStops(), 'alchemist')
   const start = ride.current.z
   ride.step(1, 0, false)
   ride.tick(200)
@@ -72,7 +73,7 @@ it('opens the river frame continuously and returns to the road', () => {
 })
 
 it('turns to look along the bridge and settles on the opposite bank', () => {
-  const ride = new Glide([{ id: 'market', x: 31 }, { id: 'shrine', x: 36 }], 'market')
+  const ride = new Glide(streetStops(), 'market')
   const start = ride.current
   ride.step(1, 0, false)
   ride.tick(200)

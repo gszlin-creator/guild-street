@@ -5,7 +5,7 @@ import { framing, Glide, swipeStep, type Stop } from './glide'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 
-function streetStops(): Stop[] {
+export function streetStops(): Stop[] {
   const left = PLOTS[0].x - RENDER.edges.leftPad
   const stops: Stop[] = [
     { id: 'west', x: left + RENDER.camera.gateView },
