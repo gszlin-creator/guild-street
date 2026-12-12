@@ -290,7 +290,7 @@ export const RENDER = {
     fullBloom: 1.32,
     lightBloom: .88,
     /** Linear luminance where bloom starts, and how soft the knee is. */
-    threshold: .32,
+    threshold: .38,
     knee: .68,
     downscale: 4,
     blurPasses: 2,
@@ -312,7 +312,7 @@ export const RENDER = {
     vignetteNear: .21,
     vignetteX: 1.0,
     vignetteY: 1.15,
-    vignetteFloor: 0.55,
+    vignetteFloor: .46,
     /** Colour grade before tone mapping. Octopath runs warm and saturated. */
     saturation: 1.08,
     warmth: [1.02, .99, 1.04],
@@ -446,7 +446,7 @@ export const RENDER = {
    * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
    * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
    */
-  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: 0.22, poolAlpha: 0.5, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
+  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: .085, poolAlpha: .25, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
     /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */

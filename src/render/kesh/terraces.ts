@@ -1,7 +1,7 @@
 import type { Group } from 'three'
 import { PLOTS, CANAL } from '../buildings'
 import { RENDER } from '../config'
-import { pitRect } from '../layout'
+import { cellarStair, pitRect, stairDrop } from '../layout'
 import { streetBounds } from '../edges'
 import { Mason, tiles as t } from './art'
 import { banks, bridgeLift, brook, lane, levelAt, steps } from './route'
@@ -51,6 +51,14 @@ export function terraces() {
 
   // Dressed cheeks and paired lanterns lead down into the recessed vault.
   const pit=pitRect()
+  const stair=cellarStair()
+  const tread=(stair.headZ-stair.footZ)/stair.steps
+  for (let i=0;i<stair.steps;i++) {
+    const z=stair.headZ-i*tread
+    const h=y(stair.x)-stairDrop(stair,(i+.5)/stair.steps)
+    const a=pit.x0, b=pit.x1
+    m.quad(t.masonry,[a,h,z],[b,h,z],[b,h,z-tread],[a,h,z-tread],1.22*(1-i/stair.steps))
+  }
   for (const x of [pit.x0,pit.x1]) {
     const base=y(x)
     for (let i=0;i<7;i++) {
@@ -72,7 +80,16 @@ export function terraces() {
   for (let j=0;j<9;j++) {
     const w=2.7+j*.18, rise=h*(9-j)/9
     m.box(t.masonry,cx-w/2,base,.94+j*.29,w,rise,.36)
-    m.box(t.stone,cx-w/2-.035,base+rise-.052,1+j*.29,w+.07,.06,.4)
+    // Short courses preserve the grain of the atlas across the fan.
+    const n=5+Math.floor(j/3), block=(w+.07)/n
+    for (let i=0;i<n;i++) {
+      const x=cx-w/2-.035+i*block
+      const z=1+j*.29, top=base+rise+.008
+      const light=1.45+.58*(1-j/9)+.17*((i+j)%3)
+      m.front(t.masonry,x,top-.16,z-.055,block-.009,.11,light*.67)
+      m.front(t.masonry,x,top-.055,z,block-.009,.055,light)
+      m.quad(t.masonry,[x,top,z],[x+block-.009,top,z],[x+block-.009,top,z-.4],[x,top,z-.4],light)
+    }
     if (j%3===0) for (const side of [-1,1]) {
       const x=cx+side*(w/2+.17), z=.89+j*.29
       m.box(t.masonry,x-.17,base,z,.34,rise+.34,.4)

@@ -311,8 +311,8 @@ export class Street {
     const fountain=cutout('fountain',3.2)
     fountain.position.set(left+RENDER.edges.square.fx,levelAt(left)+.1,RENDER.edges.square.fz)
     this.world.add(fountain)
-    const arch=facade('arch',6.46).root
-    arch.position.set(left+.66,levelAt(left)+RENDER.kesh.pavingY,4.1)
+    const arch=facade('arch',5.95).root
+    arch.position.set(left+.03,levelAt(left)+RENDER.kesh.pavingY,4.1)
     this.world.add(arch)
     for (const [x,z,h] of [[left-5.3,.3,4.9],[left-4.3,6.15,4.1],[left+.42,-.38,5.4],[left+4,-2.8,4.3],[left+7,-1.2,3.7]]) {
       const home=facade(z < -2?'red':'homes',h).root

@@ -60,7 +60,11 @@ function painted(page: Page) {
         if (vMapUv.x < 0.) {
           diffuseColor.rgb = vec3(.012);
           vec3 glass = vMapUv.x < -.6 ? vec3(4.8,1.72,.31) : vec3(.26,2.24,1.19);
-          totalEmissiveRadiance = glass * (.45 + .65 * vMapUv.y) * vColor.rgb;
+          // Dark brass frame and a narrow vertical glazing bar.
+          float u = fract(vMapUv.x * 10.);
+          float inset = min(min(u,1.-u),min(vMapUv.y,1.-vMapUv.y));
+          float pane = smoothstep(.085,.14,inset)*smoothstep(.018,.065,abs(u-.5));
+          totalEmissiveRadiance = mix(vec3(.054,.024,.016),glass*(.46+.58*vMapUv.y),pane)*vColor.rgb;
         }
       `)
     }
