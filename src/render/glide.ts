@@ -1,4 +1,4 @@
-import { bend, levelAt } from './kesh/route'
+import { bend, districtZ, levelAt } from './kesh/route'
 import { RENDER } from './config'
 
 const spec = RENDER.glide
@@ -21,8 +21,9 @@ export function framing(aspect: number) {
 
 function pose(stop: Stop): Pose {
   const [yaw, pitch] = spec.shots[stop.id]
-  const z = stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ + bend(stop.x)*.56
-  const y = spec.targetY + levelAt(stop.x) + (stop.id === 'guild' ? .48 : 0)
+  const centre = stop.x - (spec.offset[stop.id] ?? 0)
+  const z = stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ + districtZ(centre) + bend(centre)*.48
+  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? .94 : 0)
   return { x: stop.x, y, z, yaw, pitch }
 }
 
@@ -73,8 +74,8 @@ export class Glide {
     const mix = (a: number, b: number) => a + (b - a) * p
     this.current = {
       x: mix(this.from.x, this.to.x),
-      y: mix(this.from.y, this.to.y) + .22 * Math.sin(Math.PI*p),
-      z: mix(this.from.z, this.to.z) + .62 * Math.sin(Math.PI*p),
+      y: mix(this.from.y, this.to.y) + .43 * Math.sin(Math.PI*p),
+      z: mix(this.from.z, this.to.z) + 1.14 * Math.sin(Math.PI*p),
       yaw: mix(this.from.yaw, this.to.yaw),
       pitch: mix(this.from.pitch, this.to.pitch),
     }

@@ -39,7 +39,21 @@ export function bend(x: number) {
   }
   return 0
 }
-export function lane(x: number) { return RENDER.yard.laneZ + bend(x) }
+// Move whole districts in depth. Keep bridge abutments, activity stations
+// and the cellar mouth on landings rather than shearing rigid models.
+const forge = plotCentre('forge')
+export function districtZ(x: number) {
+  if ((x >= mill-1.52 && x <= forge+.68) || x >= gate-1.58) return 0
+  return 3.65 * ease(x, guild+.9, tavern-.6)
+    - 6.05 * ease(x, tavern+.78, tavern+5.05)
+    + 2.4 * ease(x, tavern+6.26, mill-1.52)
+    - 3.35 * ease(x, forge+.68, market-.76)
+    + 4.05 * ease(x, market+.58, brook-1.68)
+    + 3.1 * ease(x, brook+1.68, shrine-.24)
+    - 3.8 * ease(x, shrine+.56, gate-1.58)
+}
+
+export function lane(x: number) { return RENDER.yard.laneZ + bend(x) + districtZ(x) }
 
 export function bridgeLift(x: number) {
   const u = (x-brook)/1.62
@@ -50,7 +64,7 @@ export function placeWalker(p: {x:number; y:number; z:number}) {
   const x = p.x
   const nearBridge = Math.min(Math.abs(x-mill),Math.abs(x-brook)) < 1.65
   const onRoad = nearBridge && p.z>2.53 ? 1 : ease(p.z,3.46,4.1)
-  p.z += bend(x)*onRoad
+  p.z += districtZ(x) + bend(x)*onRoad
   // Draw traffic into single narrow channels between parapets.
   const neck = Math.max(1-ease(Math.abs(x-mill),1.26,2.35),1-ease(Math.abs(x-brook),1.63,2.5))
   p.z += (lane(x)-p.z)*neck*onRoad*.48

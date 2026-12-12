@@ -1,4 +1,4 @@
-import { pitRect } from '../layout'
+import { pitRect, plotCentre } from '../layout'
 import { expect, it } from 'vitest'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
@@ -32,4 +32,19 @@ it('leaves the cellar stair open beside the last bend', () => {
   for (let x=pit.x0;x<=pit.x1;x+=.05) {
     expect(lane(x)-RENDER.terraces.width/2).toBeGreaterThan(pit.z1)
   }
+})
+
+it('takes walkers down a deep lane, out to the mill and back around the shrine', () => {
+  const walk = (x: number) => {
+    const p = { x, y: 0, z: RENDER.yard.laneZ }
+    placeWalker(p)
+    expect(p.z).toBeCloseTo(lane(x))
+    return p.z
+  }
+  const inn = walk(plotCentre('tavern'))
+  const apothecary = walk(plotCentre('alchemist'))
+  expect(inn-apothecary).toBeGreaterThan(4)
+  expect(walk(plotCentre('shrine'))-walk(plotCentre('market'))).toBeGreaterThan(7)
+  const last = plotCentre('gate')
+  for (let x=0;x<last;x+=.1) expect(Math.abs(walk(x+.1)-walk(x))).toBeLessThan(.36)
 })

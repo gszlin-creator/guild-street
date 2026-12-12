@@ -63,17 +63,17 @@ export function paving(wet: boolean, snow: boolean) {
   const { left, right } = streetBounds()
   const pit = pitRect()
   for (const [a,b] of besideCanal(left,right)) {
-    if (b <= pit.x0 || a >= pit.x1) band(a,b,-6.8,17.28)
+    if (b <= pit.x0 || a >= pit.x1) band(a,b,-13,19.8)
     else {
-      band(a,pit.x0,-6.8,17.28)
-      band(pit.x1,b,-6.8,17.28)
-      band(pit.x0,pit.x1,-6.8,pit.z0)
-      band(pit.x0,pit.x1,pit.z1,17.28)
+      band(a,pit.x0,-13,19.8)
+      band(pit.x1,b,-13,19.8)
+      band(pit.x0,pit.x1,-13,pit.z0)
+      band(pit.x0,pit.x1,pit.z1,19.8)
     }
   }
   // A separate ribbon carries the wear of foot traffic through the bends.
   const road = mat.clone()
-  road.color.multiplyScalar(1.42)
+  road.color.multiplyScalar(1.64)
   road.onBeforeCompile = mat.onBeforeCompile
   road.customProgramCacheKey = mat.customProgramCacheKey
   for (const [a,b] of [[left,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right]]) {

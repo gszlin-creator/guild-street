@@ -1,5 +1,5 @@
 import { terraces } from './kesh/terraces'
-import { levelAt, placeWalker } from './kesh/route'
+import { districtZ, levelAt, placeWalker } from './kesh/route'
 import { U, type Stamp } from './blocks'
 import { foreground } from './kesh/foreground'
 import { rampart } from './kesh/walls'
@@ -39,7 +39,11 @@ export type { Look } from './config'
  * people live in the neighbouring modules.
  */
 function lifted(stamps: Stamp[]) {
-  for (const item of stamps) item.y += levelAt((item.x+item.w/2)*U)/U
+  for (const item of stamps) {
+    const x = (item.x + item.w / 2) * U
+    item.y += levelAt(x) / U
+    item.z += districtZ(x) / U
+  }
   return stampGroup(stamps)
 }
 
@@ -319,7 +323,7 @@ export class Street {
     const bakedYards = new Set(yardModels.filter((e) => e.m).map((e) => e.id))
     for (const { id, m } of yardModels) {
       if (!m) continue
-      m.group.position.set(plotCentre(id), levelAt(plotCentre(id)) + RENDER.hero.groundY - 0.01, 0)
+      m.group.position.set(plotCentre(id), levelAt(plotCentre(id)) + RENDER.hero.groundY - 0.01, districtZ(plotCentre(id)))
       this.world.add(m.group)
     }
     const quayModel = archOn() ? archModel('quay', 1) : null
@@ -345,7 +349,7 @@ export class Street {
       this.world.add(skiff)
     }
     this.world.add(lifted(yards.stamps))
-    const raised = <T extends {x:number; y:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x) })
+    const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
     this.flames.set([...posts.flames, ...torchFlames()].map(raised))
     this.lampNight = night

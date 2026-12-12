@@ -28,12 +28,12 @@ export function terraces() {
   const cx=g.x+g.w/2, base=y(cx), h=RENDER.terraces.guildRise
   m.box(t.masonry,g.x-.62,base-.09,.56,g.w+1.02,h+.07,5.78)
   m.box(t.stone,g.x-.68,base+h-.09,.66,g.w+1.14,.11,5.93)
-  for (let j=0;j<7;j++) {
-    const w=2.7+j*.23, rise=h*(7-j)/7
-    m.box(t.masonry,cx-w/2,base,.94+j*.33,w,rise,.36)
-    m.box(t.stone,cx-w/2-.035,base+rise-.045,1+j*.33,w+.07,.06,.4)
+  for (let j=0;j<9;j++) {
+    const w=2.7+j*.18, rise=h*(9-j)/9
+    m.box(t.masonry,cx-w/2,base,.94+j*.29,w,rise,.36)
+    m.box(t.stone,cx-w/2-.035,base+rise-.052,1+j*.29,w+.07,.06,.4)
     if (j%3===0) for (const side of [-1,1]) {
-      const x=cx+side*(w/2+.17), z=.89+j*.33
+      const x=cx+side*(w/2+.17), z=.89+j*.29
       m.box(t.masonry,x-.17,base,z,.34,rise+.34,.4)
       m.box(t.stone,x-.21,base+rise+.32,z+.04,.42,.09,.48)
       if (j===0) {

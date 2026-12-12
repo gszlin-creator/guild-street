@@ -23,6 +23,9 @@ export function art(page: Page): Texture {
 // Region coordinates start at the top left of the source.
 export type Tile = readonly [Page, number, number, number, number]
 export const tiles = {
+  // Negative U selects solid luminous glass in the same atlas batch.
+  amber: ['guild', -.8, 0, .1, 1],
+  jade: ['guild', -.5, 0, .1, 1],
   guild: ['guild', 0, 0, 1, 1],
   tavern: ['shops', 0, 0, .5, .5],
   alchemist: ['shops', .5, 0, .5, .5],
@@ -52,7 +55,12 @@ function painted(page: Page) {
         vec3 ink = diffuseColor.rgb;
         float warm = smoothstep(.48, .96, ink.r) * smoothstep(.16, .49, ink.g) * (1. - smoothstep(.1, .46, ink.b));
         float green = smoothstep(.45, .94, ink.g) * (1. - smoothstep(.25, .7, ink.r));
-        totalEmissiveRadiance += ink * (.095 + warm * 1.7 + green * .65);
+        totalEmissiveRadiance += ink * (.105 + warm * 2.35 + green * .94);
+        if (vMapUv.x < 0.) {
+          diffuseColor.rgb = vec3(.012);
+          vec3 glass = vMapUv.x < -.6 ? vec3(4.8,1.72,.31) : vec3(.26,2.24,1.19);
+          totalEmissiveRadiance = glass * (.45 + .65 * vMapUv.y) * vColor.rgb;
+        }
       `)
     }
     materials.set(page, mat)
