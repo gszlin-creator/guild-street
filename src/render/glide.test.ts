@@ -1,3 +1,5 @@
+import { levelAt } from './kesh/route'
+import { RENDER } from './config'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { StreetCamera, streetStops } from './camera'
 import { describe, expect, it, vi } from 'vitest'
@@ -116,5 +118,20 @@ it('keeps the painted horizon and verticals stable at every stop and during swip
     view.destroy()
     clock.mockRestore()
     vi.unstubAllGlobals()
+  }
+})
+
+it('keeps the guild chimneys and the street below the stairs in frame on short screens', () => {
+  const pose = new Glide(streetStops(), 'guild').current
+  const base = levelAt(pose.x)
+  const pitch = RENDER.camera.pitchDeg * Math.PI / 180
+  for (const aspect of [390/844, 1, 1.5, 2.4]) {
+    const { distance, fov } = framing(aspect, pose.minHeight)
+    const camera = new PerspectiveCamera(fov, aspect)
+    camera.position.set(pose.x,pose.y+distance*Math.sin(pitch),pose.z+distance*Math.cos(pitch))
+    camera.lookAt(pose.x,pose.y,pose.z)
+    camera.updateMatrixWorld()
+    expect(new Vector3(pose.x,base+9,.58).project(camera).y).toBeLessThan(.85)
+    expect(new Vector3(pose.x,base,RENDER.yard.laneZ+1.26).project(camera).y).toBeGreaterThan(-.8)
   }
 })

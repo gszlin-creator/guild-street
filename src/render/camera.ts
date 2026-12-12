@@ -87,7 +87,7 @@ export class StreetCamera {
   aim(): void {
     const { z: targetZ } = this.glide.current
     const el = RENDER.camera.pitchDeg * Math.PI / 180
-    const { distance, fov } = framing(this.camera.aspect)
+    const { distance, fov } = framing(this.camera.aspect, this.glide.current.minHeight)
     const flat = Math.cos(el) * distance
     const targetY = this.glide.current.y
     this.camera.fov = fov

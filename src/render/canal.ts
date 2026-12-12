@@ -165,7 +165,7 @@ export function createCanal(): Canal {
   mill.position.set(CANAL.x1+spec.millX+.5,RENDER.kesh.pavingY,spec.millZ+.74)
   // The axle centres the lower paddles over the channel.
   const {axle,blades}=millWheel(2*spec.wheelRadius)
-  axle.position.set(-1.62,1.03,1.19)
+  axle.position.set(-.78,spec.wheelRadius-.12,1.19)
   axle.rotation.y=.67
   mill.add(axle)
   group.add(mill)

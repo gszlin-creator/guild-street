@@ -203,11 +203,10 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   box(stair.x - half, -depth - 0.15, pit.z0 - 0.9, stair.x + half, 0.1, stair.footZ - 0.05, spec.dark)
   box(stair.x - half - 0.1, -depth - 0.15, pit.z0 - 0.9, stair.x + half + 0.1, 0.09, pit.z0, spec.dark)
   box(stair.x - half, -depth - 0.15, stair.footZ - 0.05, stair.x + half, -0.1, stair.footZ, spec.dark)
-  // Lantern post at the head and a lantern light down the stair.
-  const px = pit.x0 - 0.1
-  box(px - 0.05, 0.1, pit.z1 - 0.2, px + 0.05, 0.85, pit.z1 - 0.1, 0x23201e)
-  box(px - 0.1, 0.85, pit.z1 - 0.25, px + 0.1, 1.05, pit.z1 - 0.05, 0xffc060, { emissive: 0xffa040, intensity: 3 })
-  lamps.push({ x: px, y: 1.1, z: pit.z1 - 0.15, color: 0xffa850, intensity: 6, distance: 5 })
+  // The two lanterns are part of the terrace coping. Leave the stair mouth clear.
+  for (const x of [pit.x0,pit.x1]) {
+    lamps.push({x,y:.82,z:pit.z1-.15,color:0x8bd9cf,intensity:1.35,distance:2.6})
+  }
 }
 
 /** Where fishers' bobbers float: the water just out from each quay spot. */
