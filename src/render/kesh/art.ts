@@ -10,6 +10,7 @@ export function art(page: Page): Texture {
   let map = textures.get(page)
   if (!map) {
     map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
+      document.documentElement.dataset.streetArt = [...textures].filter(([,t])=>t.image).map(([id])=>id).join(' ')
       if (page === 'pair') window.dispatchEvent(new Event('kesh-portraits'))
     })
     map.colorSpace = SRGBColorSpace
@@ -173,9 +174,9 @@ export function cutout(id:Cut, height:number) {
         if (ink.a < .45) discard;
         float time=clockTime+shop.z;
         float lamp=smoothstep(.46,.94,ink.r)*smoothstep(.12,.52,ink.g)*(1.-smoothstep(.14,.65,ink.b));
-        float shimmer=.15*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
+        float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
         vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.4,.44,.69),dusk);
-        paint+=lamp*vec3(1.,.57,.15)*(.52+dusk*.82+shimmer);
+        paint+=lamp*vec3(1.,.57,.15)*(.77+dusk*.82+shimmer);
         ${counter?`
           // A small shopkeeper passes behind the counter, pausing at either end.
           vec2 q=p-shop.xy;

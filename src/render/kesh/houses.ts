@@ -13,7 +13,7 @@ const smoke = new SpriteMaterial({transparent:true, depthWrite:false, toneMapped
 smoke.onBeforeCompile = shader => {
   shader.uniforms.clockTime=streetTime
   shader.fragmentShader='uniform float clockTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-    vec2 p=floor(vUv*36.)/36.;
+    vec2 p=floor(plumeUV*36.)/36.;
     float alpha=0.;
     for(int i=0;i<5;i++) {
       float life=fract(clockTime*.27+float(i)*.2);
@@ -22,7 +22,7 @@ smoke.onBeforeCompile = shader => {
     }
     diffuseColor=vec4(.89,.69,.56,alpha*.52);
   `)
-  shader.fragmentShader='varying vec2 plumeUV;\n'+shader.fragmentShader.replace('vUv*36.', 'plumeUV*36.')
+  shader.fragmentShader='varying vec2 plumeUV;\n'+shader.fragmentShader
   shader.vertexShader='varying vec2 plumeUV;\n'+shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nplumeUV=uv;')
 }
 
@@ -37,14 +37,16 @@ export function house(id:BuildingId,level:number,width:number) {
   if (id==='gate') face.center.x=.56
   group.add(face)
   const shadow=new Mesh(footprint,shade)
+  shadow.raycast=()=>{}
   shadow.rotation.x=-Math.PI/2
   shadow.position.set(mid,.112,front-.36)
   shadow.scale.set(width*.64,1.24,1)
   group.add(shadow)
   // Anchor each plume relative to the chimney on the same camera-facing plane.
-  const chimney = {guild:[.64,.95],tavern:[.71,.96],market:[.23,.91],forge:[.47,.83],alchemist:[.67,.85]}
-  if (id in chimney) {
-    const [x,y]=chimney[id as keyof typeof chimney]
+  const chimney:Partial<Record<BuildingId,number[]>> = {guild:[.64,.95],tavern:[.71,.96],market:[.23,.91],forge:[.47,.83],alchemist:[.67,.85]}
+  const vent=chimney[id]
+  if (vent) {
+    const [x,y]=vent
     const plume=new Sprite(smoke)
     plume.position.copy(face.position)
     plume.scale.set(2.1,2.5,1)

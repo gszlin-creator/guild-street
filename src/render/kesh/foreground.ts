@@ -30,13 +30,16 @@ export function foreground() {
   const m = new Mason()
   const back = new Mason()
   const layers=new Group()
+  const cargo=cutout('crates',1.17)
+  cargo.position.set(CANAL.x0-1.53,.09+RENDER.quay.height,.67)
+  layers.add(cargo)
   const last = PLOTS[PLOTS.length-1]
   for (let i=0;i<21;i++) {
     const x=-12+i*3.34
     if (x > last.x+7) break
     const z=-7.24-(i*5%4)*.83
     const roof=cutout(i%3===0?'red':i%3===1?'homes':'blue',4.85+(i*7%5)*.61)
-    roof.position.set(x,levelAt(x)-.4,z)
+    roof.position.set(x,levelAt(x)+.06,z)
     layers.add(roof)
   }
   for (const plot of PLOTS) {
@@ -67,6 +70,9 @@ export function foreground() {
       m.box(t.slate,x,2,z+.05,.41,.1,.41)
     }
   }
+  const nearRoof=cutout('blue',3.5)
+  nearRoof.position.set(-1.32,levelAt(-1.32),9.98)
+  layers.add(nearRoof)
   // Staggered roofs, chimney stacks and stalls give the camera a near parallax layer.
   for (const plot of PLOTS) {
     const x = plot.x + plot.w*.83

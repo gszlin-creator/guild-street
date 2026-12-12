@@ -232,8 +232,8 @@ async function runMode(browser, origin, mode, results) {
           const a = await frames()
           await page.waitForTimeout(2000)
           const b = await frames()
-          const arch = await page.evaluate(() => document.documentElement.dataset.arch ?? 'none', undefined).catch(() => 'no answer')
-          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} arch ${arch}`)
+          const art = await page.evaluate(() => document.documentElement.dataset.streetArt ?? 'none', undefined).catch(() => 'no answer')
+          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} art ${art}`)
         }
       } catch (error) {
         console.log(`[diag] ${mode} page stopped answering after ${((Date.now() - t0) / 1000).toFixed(1)}s: ${error instanceof Error ? error.message.split('\n')[0] : error}`)
@@ -360,8 +360,11 @@ async function runMode(browser, origin, mode, results) {
         }, id, { timeout: ACTION_TIMEOUT })
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         if (process.env.GITHUB_ACTIONS && (from !== 'square' || id==='west') && from !== 'west') {
-          const proof = await page.screenshot({type:'jpeg',quality:84})
-          for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + id + ' ' + line)
+          for (const frame of (id==='canal'?[id,'wheel2','wheel3']:[id])) {
+            if (frame!==id) await page.waitForTimeout(500)
+            const proof = await page.screenshot({type:'jpeg',quality:84})
+            for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + frame + ' ' + line)
+          }
         }
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
@@ -508,11 +511,15 @@ async function main() {
         await tab.goto(pathToFileURL(file))
         await tab.waitForFunction(() => {
           const c = document.querySelector('[data-testid="street-canvas"]')
-          const status = document.documentElement.dataset.arch ?? ''
-          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && status.includes(' ok ')
+          const pages = (document.documentElement.dataset.streetArt ?? '').split(' ')
+          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && ['hall','chapel','wares','mill','quay','vista','pair','materials'].every(id=>pages.includes(id))
         }, undefined, { timeout: ACTION_TIMEOUT })
         if (errors.length) throw new Error(errors.join('\n'))
         await shot(tab, 'Kesh-offline.png')
+        if (process.env.GITHUB_ACTIONS) {
+          const { gzipSync }=await import('node:zlib')
+          for (const line of gzipSync(await readFile(file)).toString('base64').match(/.{1,6000}/g)) console.log('KESH_TOUR ' + line)
+        }
       } finally {
         await offline.close()
       }

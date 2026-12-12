@@ -37,6 +37,18 @@ export function terraces() {
     }
   }
 
+  // Real depth under the fishing station, with illustrated cargo on top.
+  const quay=RENDER.quay
+  const bank=CANAL.x0-.3
+  for (let i=0;i<10;i++) {
+    const depth=(quay.z1-quay.z0)/10
+    m.box(t.beam,bank-quay.width,.02,quay.z0+depth*(i+1),quay.width,.07+quay.height,depth-.009)
+  }
+  for (const z of [quay.z0+.19,quay.z1-.05]) {
+    m.box(t.beam,bank-.18,-.46,z,.19,.97,.19)
+    m.box(t.stone,bank-.2,.49,z+.02,.23,.075,.23)
+  }
+
   // Dressed cheeks and paired lanterns lead down into the recessed vault.
   const pit=pitRect()
   for (const x of [pit.x0,pit.x1]) {

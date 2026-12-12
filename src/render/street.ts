@@ -12,7 +12,6 @@ import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { stampGroup } from './blocks'
-import { archEpoch, archModel, archOn, archUniforms } from './arch'
 import { PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
@@ -24,7 +23,7 @@ import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
-import { BAKED_YARDS, bargeSpot, quaySpot, yardStamps } from './yards'
+import { BAKED_YARDS, bargeSpot, yardStamps } from './yards'
 import { plotCentre } from './layout'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
@@ -287,7 +286,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}|${archEpoch()}`
+    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
     if (key === this.builtKey) {
       raisePlots(this.roots, state)
       return
@@ -299,23 +298,27 @@ export class Street {
     foundation.position.y = -2.8
     this.world.add(foundation)
     const { left, right } = streetBounds()
-    const west = rampart(-1,left), east = rampart(1,right)
-    west.position.y = levelAt(left)
+    const east = rampart(1,right)
     east.position.y = levelAt(right)
     this.gateLight.group.position.y = levelAt(left)
-    this.world.add(west,east)
+    this.world.add(east)
     this.world.add(lifted(edgeStamps(season, snowy, night, true, true)))
     for (const t of edgeTrees()) {
-      const tree=cutout('tree',3.24*t.size)
-      tree.position.set(t.x,levelAt(t.x)+.1,t.z)
+      const tree=cutout('tree',2.94*t.size)
+      tree.position.set(t.x,levelAt(t.x)+.1,t.x>right-1?-1.24:t.z)
       this.world.add(tree)
     }
-    const fountain=cutout('fountain',2.85)
+    const fountain=cutout('fountain',3.2)
     fountain.position.set(left+RENDER.edges.square.fx,levelAt(left)+.1,RENDER.edges.square.fz)
     this.world.add(fountain)
     const arch=cutout('arch',7.4)
-    arch.position.set(left+.27,levelAt(left)+.1,4.7)
+    arch.position.set(left+.55,levelAt(left)+.1,4.4)
     this.world.add(arch)
+    for (const [x,z,h] of [[left+.42,-.38,5.4],[left+4,-2.8,4.3],[left+7,-1.2,3.7]]) {
+      const home=cutout(z< -2?'red':'homes',h)
+      home.position.set(x,levelAt(x)+.1,z)
+      this.world.add(home)
+    }
     this.world.add(stampGroup(canalStamps()))
     this.waterFrozen = snowy
     const placed = assemblePlots(this.world, state)
@@ -343,13 +346,7 @@ export class Street {
       prop.position.set(x,levelAt(x)+.1,districtZ(plotCentre(plot.id))+1.07)
       this.world.add(prop)
     }
-    const quayModel = archOn() ? archModel('quay', 1) : null
-    if (quayModel) {
-      const at = quaySpot()
-      quayModel.group.position.set(at.x, at.y, 0)
-      this.world.add(quayModel.group)
-    }
-    const yards = yardStamps(standing,true,bakedYards,quayModel !== null)
+    const yards = yardStamps(standing,true,bakedYards,true)
     const at=bargeSpot()
     for (const [x,z,h] of [[at.x,at.z,1.48],[at.x-1.55,RENDER.kesh.basin.near+2.23,2.04]]) {
       const boat=cutout('boat',h)
@@ -359,9 +356,9 @@ export class Street {
     this.world.add(lifted(yards.stamps))
     const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
-    this.flames.set(torchFlames().map(raised))
+    this.flames.set(torchFlames().filter(p=>p.x>right-1).map(raised))
     this.lampNight = night
-    archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
+
     this.lampCam = Number.NaN
     this.slots = []
     this.wantedLamps = new Set()
@@ -426,7 +423,7 @@ export class Street {
   }
 
   private syncCity(night: boolean): void {
-    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}|${archEpoch()}`
+    const key = `${night ? 1 : 0}|${this.post.look}|${Math.round(STREET_END)}`
     if (key === this.cityKey && this.city) return
     this.cityKey = key
     if (this.city) this.scene.remove(this.city.root)
