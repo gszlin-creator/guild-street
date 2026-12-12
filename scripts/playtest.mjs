@@ -354,19 +354,25 @@ async function runMode(browser, origin, mode, results) {
       await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
+      const review = async key => capture('KESH_JPEG_'+key,await page.screenshot({type:'jpeg',quality:80}))
       for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate', 'east']) {
         const from = await surface.getAttribute('data-scene')
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
+          await page.waitForTimeout(100)
+          if (id!=='square'||from!=='west') await review(id+'mid')
         }
         await page.waitForFunction(scene => {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['tavern','alchemist','forge','market','canal','gate','shrine','guild'].includes(id) && from!=='square') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
-        if (['tavern','alchemist','forge'].includes(id)) {
-          await page.waitForTimeout(780)
-          capture('KESH_JPEG_'+id+'next',await page.screenshot({type:'jpeg',quality:91}))
+        if (from!=='square' || id!=='guild') {
+          if (id!=='square'||from!=='west') await review(id)
+          await page.setViewportSize({width:844,height:490})
+          await page.waitForTimeout(500)
+          if (id!=='square'||from!=='west') await review(id+'wide')
+          await page.setViewportSize(viewport)
+          await page.waitForTimeout(500)
         }
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
