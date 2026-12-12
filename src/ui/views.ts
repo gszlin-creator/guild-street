@@ -426,14 +426,18 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       card.append(el('p', 'dim', need))
       break
     }
+    const other = el('details')
+    other.append(el('summary', 'kit-tier', 'More weapons, ammo and off-hand kit'))
     for (const recipe of group) {
       const cost = recipeCost(state, recipe)
       const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
       const row = el('div', 'row')
       row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
       row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), !canCraft(state, recipe)))
-      card.append(row)
+      const target = ITEMS[recipe.item].family ? other : card
+      target.append(row)
     }
+    card.append(other)
   }
   if (state.stats.crafts >= 5) card.append(el('p', 'dim', 'The smith wastes less ore now.'))
 }

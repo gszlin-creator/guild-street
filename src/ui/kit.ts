@@ -1,5 +1,5 @@
-import { GEAR_SLOTS, ITEMS, TIER_NAMES, gearForSlot, tierOf, type GearSlot, type ItemId, type Tier } from '../data/items'
-import { attackSchool, equip, kitOut, unequip } from '../sim/gear'
+import { GEAR_SLOTS, ITEMS, TIER_NAMES, tierOf, type GearSlot, type ItemId, type Tier } from '../data/items'
+import { attackSchool, magicSchool, stockOptions, twoHanded, equip, kitOut, unequip } from '../sim/gear'
 import { kitStats, setTier, worn } from '../sim/gear'
 import { heroPower } from '../sim/derive'
 import type { GameState, Hero } from '../sim/types'
@@ -11,7 +11,7 @@ export interface KitHost {
   act(result?: { ok: boolean; error?: string } | void): void
 }
 
-const SLOT_LABEL: Record<GearSlot, string> = { weapon: 'Weapon', armour: 'Armour', helm: 'Helm', offhand: 'Off-hand' }
+const SLOT_LABEL: Record<GearSlot, string> = { weapon: 'Main hand', armour: 'Armour', helm: 'Helm', offhand: 'Off-hand' }
 const SLOT_EMPTY: Record<GearSlot, string> = { weapon: 'Bare fists', armour: 'Just a tunic', helm: 'Bare head', offhand: 'Free hand' }
 
 const AFFINITY: Record<Hero['classId'], string> = {
@@ -59,10 +59,12 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
     tile.dataset.testid = `kit-${slot}`
     tile.dataset.tier = String(tierOf(id))
     if (open?.heroId === hero.id && open.slot === slot) tile.classList.add('open')
-    tile.append(el('span', 'kit-label', SLOT_LABEL[slot]+(slot==='weapon' ? ' · '+attackSchool(hero) : '')))
-    tile.append(el('span', 'kit-name', id ? ITEMS[id].name : SLOT_EMPTY[slot]))
+    const locked = slot === 'offhand' && twoHanded(hero)
+    const detail = slot === 'weapon' ? attackSchool(hero) : slot === 'offhand' ? magicSchool(hero) : null
+    tile.append(el('span', 'kit-label', SLOT_LABEL[slot] + (detail ? ' · ' + detail : '')))
+    tile.append(el('span', 'kit-name', locked ? 'Two-handed' : id ? ITEMS[id].name : SLOT_EMPTY[slot]))
     tile.append(pips(tierOf(id)))
-    tile.disabled = !home
+    tile.disabled = !home || locked
     tile.addEventListener('click', () => {
       open = open?.heroId === hero.id && open.slot === slot ? null : { heroId: hero.id, slot }
       ui.act()
@@ -72,21 +74,11 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
   panel.append(grid)
 
   if (open?.heroId === hero.id && home) {
-    if (open.slot==='weapon' && hero.weapon) {
-      const styles=el('div','kit-actions')
-      for (const school of ['physical','ranged','magic'] as const) {
-        const choice=btn(school[0].toUpperCase()+school.slice(1),'small',()=>{
-          hero.attackSchool=school
-          state.rev++
-          ui.act()
-        })
-        choice.setAttribute('aria-pressed',String(school===attackSchool(hero)))
-        choice.disabled=school===attackSchool(hero)
-        styles.append(choice)
-      }
-      panel.append(styles)
+    if (open.slot === 'weapon' || open.slot === 'offhand') {
+      panel.append(el('p', 'dim', 'Bow · arrows / Crossbow · bolts / Throwing knives · coating. Staff or wand · fire orb or frost tome. Blade · shield or dagger. Greatswords use both hands.'))
+      panel.append(el('p', 'dim', 'Ammo and coatings are reusable. Changing weapon returns incompatible kit to stock.'))
     }
-    panel.append(picker(ui, hero, open.slot))
+    if (open.slot !== 'offhand' || !twoHanded(hero)) panel.append(picker(ui, hero, open.slot))
   }
   if (!home) panel.append(el('p', 'dim', 'Kit can only change at home.'))
   else {
@@ -117,8 +109,7 @@ function picker(ui: KitHost, hero: Hero, slot: GearSlot): HTMLElement {
   const state = ui.state
   const list = el('div', 'kit-pick')
   const current = worn(hero, slot)
-  const options = gearForSlot(slot)
-    .filter((id) => state.stock[id] > 0)
+  const options = stockOptions(state, slot, hero)
     .reverse()
   if (current) {
     const row = el('div', 'kit-row')
@@ -127,7 +118,7 @@ function picker(ui: KitHost, hero: Hero, slot: GearSlot): HTMLElement {
     row.append(text, btn('Take off', 'small ghost', () => ui.act(unequip(state, hero.id, slot))))
     list.append(row)
   }
-  if (!options.length) list.append(el('p', 'dim', 'Nothing for this slot on the shelves. The forge makes it, and the Cellars drop it.'))
+  if (!options.length) list.append(el('p', 'dim', 'Nothing compatible with this slot on the shelves. The forge makes it, and the Cellars drop it.'))
   for (const id of options) {
     const row = el('div', 'kit-row')
     row.dataset.tier = String(tierOf(id))

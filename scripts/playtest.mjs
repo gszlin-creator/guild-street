@@ -1,3 +1,7 @@
+import { gzipSync } from 'node:zlib'
+function capture(key,data) {
+  for (const chunk of data.toString('base64').match(/.{1,3000}/g)) console.log(key+' '+chunk)
+}
 import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
@@ -497,6 +501,7 @@ async function main() {
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
       await showcase(file)
+      capture('KESH_TOUR', gzipSync(await readFile(file)))
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []

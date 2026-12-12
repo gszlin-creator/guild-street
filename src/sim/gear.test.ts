@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, tierOf } from '../data/items'
 import { createGame } from './create'
 import { canCraft, heroPower, partyReach, steadyFloor } from './derive'
-import { attackSchool, bestInStock, debugDress, equip, kitOut, kitStats, reforge, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
+import { attackSchool, magicSchool, reforgeInto, bestInStock, debugDress, equip, kitOut, kitStats, reforge, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
 import { parseSave, serialize } from './save'
 
 describe('kit', () => {
@@ -205,4 +205,48 @@ it('keeps a chosen school through a save and uses physical attacks while unarmed
   }
   const restored=parseSave(serialize(state,1000),1000)
   expect(attackSchool(restored!.state.heroes[0])).toBe('magic')
+})
+
+describe('paired equipment', () => {
+  it('accepts only matching gear and returns incompatible gear exactly once', () => {
+    const state = createGame(3)
+    const hero = state.heroes[0]
+    const sides = ['arrows1', 'bolts1', 'coating1', 'book1', 'orb1', 'lid', 'dagger1'] as const
+    for (const id of sides) state.stock[id] = 1
+    for (const [weapon, compatible] of [
+      ['bow1', ['arrows1']], ['crossbow1', ['bolts1']], ['knives1', ['coating1']],
+      ['staff1', ['orb1', 'book1']], ['wand1', ['orb1', 'book1']],
+      ['knife', ['lid', 'dagger1']], ['greatsword1', []],
+    ] as const) {
+      state.stock[weapon] = 1
+      expect(equip(state, hero.id, weapon).ok).toBe(true)
+      for (const id of sides) {
+        const fits = compatible.some((option) => option === id)
+        expect(equip(state, hero.id, id).ok).toBe(fits)
+        for (const side of sides) expect(state.stock[side]).toBe(hero.offhand === side ? 0 : 1)
+      }
+    }
+    kitOut(state)
+    expect(hero.offhand).toBeNull()
+    expect(setTier({ ...hero, helm: 'cap', armour: 'jerkin' })).toBe(1)
+  })
+
+  it('preserves focus through auto-kit, reforging and saves', () => {
+    const state = createGame(5)
+    const hero = state.heroes[0]
+    state.stock.staff1 = state.stock.book1 = state.stock.orb4 = state.stock.book2 = 1
+    equip(state, hero.id, 'staff1')
+    equip(state, hero.id, 'book1')
+    kitOut(state)
+    expect(hero.offhand).toBe('book2')
+    expect(reforgeInto('book2')).toBe('book3')
+    const loaded = parseSave(serialize(state, 1000), 1000)!.state.heroes[0]
+    expect(attackSchool(loaded)).toBe('magic')
+    expect(magicSchool(loaded)).toBe('Frost')
+    equip(state, hero.id, 'orb4')
+    expect(magicSchool(hero)).toBe('Fire')
+    unequip(state, hero.id, 'weapon')
+    expect(state.stock.orb4).toBe(1)
+    expect(hero.offhand).toBeNull()
+  })
 })

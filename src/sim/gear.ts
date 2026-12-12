@@ -1,15 +1,48 @@
 import { dungeonOfFloor } from '../data/dungeon'
 import { GEAR } from '../data/balance'
-import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, isGear, slotOf, tierOf, type GearSlot, type ItemId } from '../data/items'
+import { GEAR_SLOTS, ITEM_IDS, ITEMS, RECIPES, gearForSlot, isGear, slotOf, tierOf, type GearSlot, type ItemId } from '../data/items'
 import { addItem, qty, takeItem } from './economy'
 import { chance, nextRand, pick } from './rng'
 import type { ActionResult } from './flares'
 import type { GameState, Hero } from './types'
 
-/** School changes the weapon clip. The floor roll still uses the equipped stats. */
 export function attackSchool(hero: Hero) {
   if (!hero.weapon) return 'physical'
-  return hero.attackSchool ?? (hero.classId==='scout' ? 'ranged' : hero.classId==='warden' ? 'magic' : 'physical')
+  switch (ITEMS[hero.weapon].family) {
+    case 'staff': case 'wand': return 'magic'
+    case 'bow': case 'crossbow': case 'knives': return 'ranged'
+    case 'greatsword': return 'physical'
+    default: return hero.attackSchool ?? 'physical'
+  }
+}
+
+export function magicSchool(hero: Hero) {
+  if (!hero.offhand || attackSchool(hero) !== 'magic') return null
+  const focus = ITEMS[hero.offhand].family
+  return focus === 'orb' ? 'Fire' : focus === 'book' ? 'Frost' : null
+}
+
+export function twoHanded(hero: Hero): boolean {
+  return !!hero.weapon && ITEMS[hero.weapon].family === 'greatsword'
+}
+
+export function fitsOffhand(hero: Hero, id: ItemId): boolean {
+  const piece = ITEMS[id]
+  if (piece.kind !== 'offhand') return false
+  switch (hero.weapon && ITEMS[hero.weapon].family) {
+    case 'greatsword': return false
+    case 'bow': return piece.family === 'arrows'
+    case 'crossbow': return piece.family === 'bolts'
+    case 'knives': return piece.family === 'coating'
+    case 'staff': case 'wand': return piece.family === 'book' || piece.family === 'orb'
+    default: return !piece.family || (!!hero.weapon && piece.family === 'dagger')
+  }
+}
+
+export function stockOptions(state: GameState, slot: GearSlot, hero?: Hero): ItemId[] {
+  return ITEM_IDS.filter((id) => ITEMS[id].kind === slot && qty(state, id) > 0 &&
+    (slot !== 'offhand' || !hero || fitsOffhand(hero, id)))
+    .sort((a, b) => tierOf(a) - tierOf(b))
 }
 
 export function worn(hero: Hero, slot: GearSlot): ItemId | null {
@@ -23,7 +56,7 @@ export function kitOf(hero: Hero): ItemId[] {
 
 /** The tier every slot shares, or 0 when the kit is mixed or has a gap. */
 export function setTier(hero: Hero): number {
-  const tiers = GEAR_SLOTS.map((slot) => tierOf(worn(hero, slot)))
+  const tiers = GEAR_SLOTS.filter((slot) => slot !== 'offhand' || !twoHanded(hero)).map((slot) => tierOf(worn(hero, slot)))
   return tiers.every((t) => t > 0 && t === tiers[0]) ? tiers[0] : 0
 }
 
@@ -37,7 +70,7 @@ export function kitStats(hero: Hero): { strike: number; guard: number; heart: nu
     let s = ITEMS[id].strike
     let g = ITEMS[id].guard
     if (hero.classId === 'striker' && slot === 'weapon') s *= GEAR.strikerWeapon
-    if (hero.classId === 'warden' && slot === 'offhand') g *= GEAR.wardenOffhand
+    if (hero.classId === 'warden' && slot === 'offhand' && !ITEMS[id].family) g *= GEAR.wardenOffhand
     strike += s
     guard += g
     heart += ITEMS[id].heart ?? 0
@@ -51,6 +84,7 @@ export function kitReach(hero: Hero): number {
   for (const slot of GEAR_SLOTS) {
     const tier = tierOf(worn(hero, slot))
     if (!tier) continue
+    if (slot === 'weapon' && twoHanded(hero)) reach += GEAR.reachSide[0] + GEAR.reachSide[1] * tier
     const [base, per] = slot === 'weapon' || slot === 'armour' ? GEAR.reachMain : GEAR.reachSide
     reach += base + per * tier
     if (hero.classId === 'scout' && (slot === 'helm' || slot === 'armour')) reach += GEAR.scoutReach * tier
@@ -62,6 +96,10 @@ function wear(state: GameState, hero: Hero, slot: GearSlot, id: ItemId | null): 
   const old = worn(hero, slot)
   if (old) addItem(state, old, 1)
   hero[slot] = id
+  if (slot === 'weapon') {
+    delete hero.attackSchool
+    if (hero.offhand && !fitsOffhand(hero, hero.offhand)) wear(state, hero, 'offhand', null)
+  }
 }
 
 export function equip(state: GameState, heroId: string, itemId: ItemId): ActionResult {
@@ -69,6 +107,7 @@ export function equip(state: GameState, heroId: string, itemId: ItemId): ActionR
   if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home to change kit.' }
   const slot = slotOf(itemId)
   if (!slot) return { ok: false, error: 'That is not something to wear.' }
+  if (slot === 'offhand' && !fitsOffhand(hero, itemId)) return { ok: false, error: 'That does not fit the main hand.' }
   if (!takeItem(state, itemId, 1)) return { ok: false, error: 'It is not in the stockroom.' }
   wear(state, hero, slot, itemId)
   state.rev++
@@ -85,8 +124,11 @@ export function unequip(state: GameState, heroId: string, slot: GearSlot): Actio
 }
 
 /** The best piece in the stockroom for a slot, or null. */
-export function bestInStock(state: GameState, slot: GearSlot): ItemId | null {
-  const options = gearForSlot(slot).filter((id) => qty(state, id) > 0)
+export function bestInStock(state: GameState, slot: GearSlot, hero?: Hero): ItemId | null {
+  const options = stockOptions(state, slot, hero).filter((id) => {
+    const current = hero && worn(hero, slot)
+    return !current || (slot !== 'weapon' && slot !== 'offhand') || ITEMS[current].family === ITEMS[id].family
+  })
   return options.length ? options[options.length - 1] : null
 }
 
@@ -105,7 +147,7 @@ export function kitOut(state: GameState, heroIds?: string[]): number {
   for (const slot of GEAR_SLOTS) {
     const order = [...heroes].sort((a, b) => Number(b.classId === fond[slot]) - Number(a.classId === fond[slot]))
     for (const hero of order) {
-      const best = bestInStock(state, slot)
+      const best = bestInStock(state, slot, hero)
       if (!best || tierOf(best) <= tierOf(worn(hero, slot))) continue
       takeItem(state, best, 1)
       wear(state, hero, slot, best)
@@ -147,7 +189,7 @@ export function reforgeInto(id: ItemId): ItemId | null {
   if (!slot) return null
   // Drowned kit needs Chapel pearls and saint-glass at the forge; melting crown kit will not make it.
   if (tierOf(id) + 1 > GEAR.reforgeMaxTier) return null
-  return gearForSlot(slot).find((other) => tierOf(other) === tierOf(id) + 1) ?? null
+  return gearForSlot(slot, ITEMS[id].family).find((other) => tierOf(other) === tierOf(id) + 1) ?? null
 }
 
 /** Melt three pieces of one kind into one piece of the next tier. Uses up spare drops. */
@@ -185,6 +227,6 @@ export function rollKitDrop(state: GameState, floor: number, boss: boolean, mul 
   // Drowned kit only drops in the Sunken Chapel.
   tier = Math.min(dungeonOfFloor(floor) === 'chapel' ? 5 : 4, tier)
   const slot = pick(state, GEAR_SLOTS)
-  const options = gearForSlot(slot).filter((id) => tierOf(id) === tier)
-  return options.length ? options[0] : null
+  const options = ITEM_IDS.filter((id) => ITEMS[id].kind === slot && tierOf(id) === tier)
+  return options.length > 1 ? pick(state, options) : options[0] ?? null
 }

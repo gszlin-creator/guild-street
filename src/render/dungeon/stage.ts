@@ -1,5 +1,5 @@
 import { MONSTERS, type MonsterId } from '../../data/monsters'
-import { attackSchool } from '../../sim/gear'
+import { attackSchool, magicSchool } from '../../sim/gear'
 import type { GameState, Hero, Party } from '../../sim/types'
 import { RENDER } from '../config'
 import { art } from '../kesh/art'
@@ -177,7 +177,8 @@ export class DungeonStage {
         enemyCell(c,effects[school],radius)
         c.restore()
         if (progress===1) {
-          c.fillStyle=school==='magic'?'#e5b8ff':'#fff0ac'
+          const focus=magicSchool(hero)
+          c.fillStyle=focus==='Fire'?'#ff8d40':focus==='Frost'?'#86eeff':school==='magic'?'#e5b8ff':'#fff0ac'
           for (let j=0;j<7;j++) {
             const r=(cycle-.44)*145
             c.fillRect(Math.round(end+Math.cos(j*2.7)*r),Math.round(hitY+Math.sin(j*2.7)*r),2,2)
