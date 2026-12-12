@@ -50,7 +50,7 @@ export function canalStamps(): Stamp[] {
     box(out, wx0, spec.bedY, spec.far, wx1, -0.02, hd ? r.near : spec.near, spec.wall)
     if (hd) box(out, wx0, spec.bedY, r.far, wx1, -.02, spec.near, spec.wall)
     let n = 0
-    for (let z = spec.far; z < spec.near; n++) {
+    for (let z: number = spec.far; z < spec.near; n++) {
       if (hd && z >= r.near && z < r.far) z = r.far
       const len = 0.28 + hash(n, side + 4) * 0.22
       for (let y = spec.waterY + 0.04; y < -0.08; y += 0.12) {
