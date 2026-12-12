@@ -502,3 +502,7 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 12 December 2026 · HD-2D release
 
 The root URL uses Kesh with ten camera stops. Retired the renderer switch, sprite street, free-pan camera and superseded architecture assets. The showcase uses `?showcase` and skips save writes. The regular game retains the existing save format. The full character rebuild awaits George’s decisions.
+
+## 12 December 2026 · Winding street
+
+Building on 1d30a84, staggered the facades, raised the guild above the square and sloped the road down through two crossings. Matched the camera, walkers, depth focus and lights to the terrain. Replaced legacy voxel actors and portraits with the two approved placeholder sprites and removed voxel asset downloads. Keep character designs and equipment layers pending George’s input.

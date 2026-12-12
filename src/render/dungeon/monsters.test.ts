@@ -1,3 +1,5 @@
+import { MONSTERS, type MonsterId } from '../../data/monsters'
+import { hasSculpt } from './creatures'
 import { describe, expect, it } from 'vitest'
 import { strikeEnvelope } from './monsters'
 
@@ -17,4 +19,8 @@ describe('strikeEnvelope', () => {
   it('overshoots slightly on the way back', () => {
     expect(strikeEnvelope(0.55).w).toBeLessThan(0)
   })
+})
+
+it('has a sculpt for every enemy without voxel fallbacks', () => {
+  for (const id of Object.keys(MONSTERS) as MonsterId[]) expect(hasSculpt(id)).toBe(true)
 })

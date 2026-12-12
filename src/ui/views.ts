@@ -1026,14 +1026,10 @@ function choiceRow<T extends string>(options: [T, string, string][], current: T,
 }
 
 function stamp(hero: Hero, full: boolean, width: number): HTMLCanvasElement {
-  const source = portrait(hero, full)
-  const canvas = document.createElement('canvas')
-  canvas.width = source.width
-  canvas.height = source.height
+  const canvas = portrait(hero, full)
   canvas.className = full ? 'full' : 'bust'
   canvas.style.width = `${width}px`
   canvas.style.height = 'auto'
-  canvas.getContext('2d')?.drawImage(source, 0, 0)
   return canvas
 }
 

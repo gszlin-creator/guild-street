@@ -1,0 +1,61 @@
+import { CANAL, PLOTS } from '../buildings'
+import { RENDER } from '../config'
+import type { BuildingId } from '../../data/buildings'
+
+function centre(id: BuildingId) {
+  const p = PLOTS.find(p => p.id === id)!
+  return p.x + p.w / 2
+}
+const mill = (CANAL.x0 + CANAL.x1) / 2
+const shrine = centre('shrine')
+const market = centre('market')
+const gate = centre('gate')
+const guild = centre('guild')
+const tavern = centre('tavern')
+export const brook = (PLOTS.find(p => p.id === 'shrine')!.x - (RENDER.terraces.crossing + .7) / 2)
+export const banks = [brook - 1.32, brook + 1.32] as const
+
+// Cubic easing keeps both ends tangent to the flat landings.
+function ease(x: number, a: number, b: number) {
+  const t = Math.max(0, Math.min(1, (x-a)/(b-a)))
+  return t*t*(3-2*t)
+}
+export function levelAt(x: number) {
+  return .88 * (1-ease(x,tavern+1,tavern+4.7))
+    - .64 * ease(x,market-3.6,market-1.1)
+    - .86 * ease(x,shrine+1,gate-1.62)
+}
+
+// The road folds back on itself in depth. The mill bridge, cellar trench,
+// square and activity yards retain their original local coordinates.
+const bends = [
+  [-8.2,0], [-3,-1.08], [guild+.6,1.26], [tavern+2,-.82],
+  [mill-3,1.06], [mill-1.35,0], [mill+1.35,0],
+  [centre('forge')+.7,1.53], [market,-1.02], [brook+1.6,1.24],
+  [shrine+.45,1.39], [gate,-.46], [gate+3,0],
+]
+export function bend(x: number) {
+  for (let i=1;i<bends.length;i++) {
+    const [b,z] = bends[i]
+    if (x>b) continue
+    const [a,y] = bends[i-1]
+    return y+(z-y)*ease(x,a,b)
+  }
+  return 0
+}
+export function lane(x: number) { return RENDER.yard.laneZ + bend(x) }
+
+export function bridgeLift(x: number) {
+  const u = (x-brook)/1.62
+  return Math.abs(u) < 1 ? .27*(1-u*u) : 0
+}
+
+export function placeWalker(p: {x:number; y:number; z:number}) {
+  const x = p.x
+  const onRoad = ease(p.z,3.46,4.1)
+  p.z += bend(x)*onRoad
+  // Draw traffic into single narrow channels between parapets.
+  const neck = Math.max(1-ease(Math.abs(x-mill),1.26,2.35),1-ease(Math.abs(x-brook),1.63,2.5))
+  p.z += (lane(x)-p.z)*neck*onRoad*.48
+  p.y += levelAt(x)+(bridgeLift(x)+.018)*onRoad
+}

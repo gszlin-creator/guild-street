@@ -1,3 +1,4 @@
+import { levelAt } from './kesh/route'
 import { PerspectiveCamera, Raycaster, Vector2, Vector3, Plane } from 'three'
 import type { BuildingId } from '../data/buildings'
 import { framing, Glide, swipeStep, type Stop } from './glide'
@@ -87,7 +88,7 @@ export class StreetCamera {
     const el = pitch * Math.PI / 180
     const { distance, fov } = framing(this.camera.aspect)
     const flat = Math.cos(el) * distance
-    const { targetY } = RENDER.glide
+    const targetY = this.glide.current.y
     this.camera.fov = fov
     this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * distance, targetZ + Math.cos(az) * flat)
     this.camera.lookAt(this.cam, targetY, targetZ)
@@ -127,6 +128,7 @@ export class StreetCamera {
     this.raycaster.setFromCamera(this.pointer, this.camera)
     const id = this.pickModel(this.raycaster)
     if (id) return this.onSelect(id)
+    this.ground.constant = -levelAt(this.cam)
     if (!this.raycaster.ray.intersectPlane(this.ground, this.hit)) return
     if (this.hit.z >= RENDER.kesh.basin.near) return
     const pad = RENDER.camera.hitPad

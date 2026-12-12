@@ -94,7 +94,7 @@ export class PostPass {
     return this.active ? `${tier} · on · ${this.note || (this.look === 'full' ? 'tilt-shift and bloom' : 'bloom')} · ${hdr}` : `${tier} · ${this.note}`
   }
 
-  render(scene: ThreeScene, camera: Camera, glideBlur = 0): void {
+  render(scene: ThreeScene, camera: Camera, glideBlur = 0, surfaceY = 0): void {
     const r = this.renderer
     if (!this.active) {
       r.setRenderTarget(null)
@@ -123,19 +123,19 @@ export class PostPass {
     u.depth.value = this.full.depthTexture
     if (camera instanceof PerspectiveCamera) {
       u.clip.value.set(camera.near, camera.far)
-      u.focal.value = this.focalDistance(camera)
+      u.focal.value = this.focalDistance(camera, surfaceY)
     }
     this.quad.material = this.composite
     r.setRenderTarget(null)
     r.render(this.postScene, this.postCam)
   }
 
-  /** View-space distance to the street plane (y = 0) along the focus line. Constant while the camera pans sideways. */
-  private focalDistance(camera: PerspectiveCamera): number {
+  /** View-space distance to the local road plane along the focus line. Constant while the camera pans sideways. */
+  private focalDistance(camera: PerspectiveCamera, surfaceY: number): number {
     camera.updateMatrixWorld()
     this.ray.setFromCamera(this.focusNdc.set(0, RENDER.post.focusY * 2 - 1), camera)
     const dir = this.ray.ray.direction
-    const t = dir.y < -1e-4 ? -this.ray.ray.origin.y / dir.y : 0
+    const t = dir.y < -1e-4 ? (surfaceY - this.ray.ray.origin.y) / dir.y : 0
     if (t <= 0) return this.focal
     this.point.copy(this.ray.ray.origin).addScaledVector(dir, t)
     this.focal = Math.max(camera.near, -this.point.applyMatrix4(camera.matrixWorldInverse).z)

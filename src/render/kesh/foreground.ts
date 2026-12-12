@@ -1,7 +1,8 @@
+import { brook, levelAt, bend } from './route'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
 import { Mason, tiles as t } from './art'
-import type { Group } from 'three'
+import { Mesh, type Group } from 'three'
 
 let cached: Group | undefined
 
@@ -11,10 +12,11 @@ export function foreground() {
   const m = new Mason()
   const mid = (CANAL.x0+CANAL.x1)/2
   const { half } = RENDER.kesh.basin
-  for (let j = -2;j<17;j++) {
+  for (let j = -2;j*2.52<PLOTS[PLOTS.length-1].x+4;j++) {
     const x = j * 2.52
     if (x+2.52 > mid-half && x < mid+half) continue
-    const z = 8.22
+    if (Math.abs(x+1.26-brook)<2.65) continue
+    const z = 8.52 + bend(x)*.44
     m.box(t.masonry,x,.06,z,2.51,.51,.38)
     m.box(t.stone,x,.54,z+.04,2.51,.13,.46)
     m.box(t.masonry,x,.1,z+.06,.4,.86,.51)
@@ -29,6 +31,7 @@ export function foreground() {
   for (const plot of PLOTS) {
     const x = plot.x + plot.w*.83
     if (x-1.7 < mid+half && x+1.7 > mid-half) continue
+    if (Math.abs(x+1.55-brook)<2.72) continue
     const z = plot.id === 'guild' ? 10.75 : 11.35
     const w = 3.1
     const y = plot.id === 'guild' ? 1.87 : 1.54
@@ -42,5 +45,11 @@ export function foreground() {
     m.quad(t.awning,[x-1.65,1.07,z+.19],[x,1.07,z+.19],[x,1.5,z-1.2],[x-1.65,1.5,z-1.2])
   }
   cached = m.finish()
+  cached.traverse(o => {
+    if (!('geometry' in o) || !(o instanceof Mesh)) return
+    const p = o.geometry.getAttribute('position')
+    for (let i=0;i<p.count;i++) p.setY(i,p.getY(i)+levelAt(p.getX(i)))
+    o.geometry.computeVertexNormals()
+  })
   return cached.clone()
 }

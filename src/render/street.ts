@@ -1,3 +1,6 @@
+import { terraces } from './kesh/terraces'
+import { levelAt, placeWalker } from './kesh/route'
+import { U, type Stamp } from './blocks'
 import { foreground } from './kesh/foreground'
 import { rampart } from './kesh/walls'
 import { paving } from './kesh/paving'
@@ -35,6 +38,11 @@ export type { Look } from './config'
  * The street view. It only reads GameState. Input, lighting, models, and
  * people live in the neighbouring modules.
  */
+function lifted(stamps: Stamp[]) {
+  for (const item of stamps) item.y += levelAt((item.x+item.w/2)*U)/U
+  return stampGroup(stamps)
+}
+
 export class Street {
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
@@ -228,7 +236,9 @@ export class Street {
     this.aimLamps()
     stepHeroes(this.actors, this.heroActors, state, dt)
     stepTownsfolk(this.towns, dt, this.actors)
-    this.avoid.step(this.walkers(), dt)
+    const walkers = this.walkers()
+    this.avoid.step(walkers, dt)
+    for (const walker of walkers) if (walker.root.visible) placeWalker(walker.root.position)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
@@ -245,8 +255,8 @@ export class Street {
     this.renderer.info.reset()
     // The sun's shadow map follows the camera; redrawing it every frame doubled the street's triangles.
     this.shadowTick += 1
-    this.renderer.shadowMap.needsUpdate = this.shadowTick % RENDER.perf.shadowEvery === 0
-    this.post.render(this.scene, this.camera, this.view.blur)
+    this.renderer.shadowMap.needsUpdate = this.shadowTick === 1 || this.view.blur > 0 || this.shadowTick % RENDER.perf.shadowEvery === 0
+    this.post.render(this.scene, this.camera, this.view.blur, levelAt(this.view.cam))
     this.renderer.domElement.dataset.glide = this.view.blur ? 'moving' : 'still'
     this.renderer.domElement.dataset.calls = String(this.renderer.info.render.calls)
     this.renderer.domElement.dataset.tris = String(this.renderer.info.render.triangles)
@@ -277,17 +287,23 @@ export class Street {
     }
     this.builtKey = key
     this.world.clear()
-    this.world.add(paving(wet || night, snowy), foreground())
-    this.world.add(stampGroup(groundStamps()))
+    this.world.add(paving(wet || night, snowy), foreground(), terraces())
+    const foundation = stampGroup(groundStamps())
+    foundation.position.y = -2.8
+    this.world.add(foundation)
     // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
     const baked = trees.length > 0 && trees.every((e) => e.m)
     const { left, right } = streetBounds()
-    this.world.add(rampart(-1, left), rampart(1, right))
-    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, true)))
+    const west = rampart(-1,left), east = rampart(1,right)
+    west.position.y = levelAt(left)
+    east.position.y = levelAt(right)
+    this.gateLight.group.position.y = levelAt(left)
+    this.world.add(west,east)
+    this.world.add(lifted(edgeStamps(season, snowy, night, baked, true)))
     if (baked) for (const { t, m } of trees) {
       if (!m) continue
-      m.group.position.set(t.x, 0, t.z)
+      m.group.position.set(t.x, levelAt(t.x), t.z)
       m.group.scale.setScalar(t.size * RENDER.arch.treeScale)
       this.world.add(m.group)
     }
@@ -296,14 +312,14 @@ export class Street {
     const placed = assemblePlots(this.world, state)
     this.roots = placed.roots
     const posts = streetLamps(night)
-    this.world.add(stampGroup(posts.stamps))
+    this.world.add(lifted(posts.stamps))
     const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
     const barge = archOn() ? archModel('barge', 1) : null
     const yardModels = archOn() ? BAKED_YARDS.filter((id) => standing.has(id)).map((id) => ({ id, m: archModel(`yard-${id}`, 1) })) : []
     const bakedYards = new Set(yardModels.filter((e) => e.m).map((e) => e.id))
     for (const { id, m } of yardModels) {
       if (!m) continue
-      m.group.position.set(plotCentre(id), RENDER.hero.groundY - 0.01, 0)
+      m.group.position.set(plotCentre(id), levelAt(plotCentre(id)) + RENDER.hero.groundY - 0.01, 0)
       this.world.add(m.group)
     }
     const quayModel = archOn() ? archModel('quay', 1) : null
@@ -316,7 +332,7 @@ export class Street {
     // The gate square's fountain, events stage, notice board and benches (scripts/arch/square.ts).
     const square = archOn() ? archModel('square', 1) : null
     if (square) {
-      square.group.position.set(streetBounds().left, RENDER.hero.groundY - 0.01, 0)
+      square.group.position.set(left, levelAt(left) + RENDER.hero.groundY - 0.01, 0)
       this.world.add(square.group)
     }
     if (barge) {
@@ -328,9 +344,10 @@ export class Street {
       skiff.position.set(at.x - 1.55, at.y, RENDER.kesh.basin.near + 2.23)
       this.world.add(skiff)
     }
-    this.world.add(stampGroup(yards.stamps))
-    this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]
-    this.flames.set([...posts.flames, ...torchFlames()])
+    this.world.add(lifted(yards.stamps))
+    const raised = <T extends {x:number; y:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x) })
+    this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
+    this.flames.set([...posts.flames, ...torchFlames()].map(raised))
     this.lampNight = night
     archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
     this.lampCam = Number.NaN

@@ -1,3 +1,4 @@
+import { bend } from './kesh/route'
 import { put, type Stamp } from './blocks'
 import { CANAL, PLOTS } from './buildings'
 import { U } from './blocks'
@@ -69,7 +70,8 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
   const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.x + plot.w + spec.gapPad)]
   for (const x of spots) {
     const bx = x / U
-    const bz = spec.z / U
+    const z = spec.z + bend(x) - .97
+    const bz = z / U
     put(stamps, bx - 0.4, 0, bz - 0.4, 0.8, spec.height, 0.8, spec.iron)
     put(stamps, bx - 0.9, 0, bz - 0.9, 1.8, 1, 1.8, spec.iron)
     put(stamps, bx - 0.8, spec.height, bz - 0.8, 1.6, 0.4, 1.6, spec.iron)
@@ -77,8 +79,8 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
     for (const [cx, cz] of [[-0.6, -0.6], [0.4, -0.6], [-0.6, 0.4], [0.4, 0.4]]) put(stamps, bx + cx, spec.height + 0.4, bz + cz, 0.2, 1.4, 0.2, spec.iron)
     put(stamps, bx - 0.25, spec.height + 0.4, bz - 0.25, 0.5, 0.35, 0.5, spec.glass, night ? { emissive: spec.glow, intensity: spec.glowStrength * 0.4 } : {})
     put(stamps, bx - 0.9, spec.height + 1.8, bz - 0.9, 1.8, 0.5, 1.8, spec.iron)
-    flames.push({ x, y: (spec.height + 0.75) * U, z: spec.z, size: RENDER.flames.lampSize })
-    lamps.push({ x, y: (spec.height + 1.1) * U, z: spec.z, color: spec.light, intensity: spec.intensity, distance: spec.distance })
+    flames.push({ x, y: (spec.height + 0.75) * U, z, size: RENDER.flames.lampSize })
+    lamps.push({ x, y: (spec.height + 1.1) * U, z, color: spec.light, intensity: spec.intensity, distance: spec.distance })
   }
   return { stamps, lamps, flames }
 }

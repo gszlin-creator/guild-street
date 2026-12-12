@@ -1,3 +1,4 @@
+import { levelAt } from './kesh/route'
 import { hd } from './kesh/art'
 import { Color, DirectionalLight, FogExp2, HemisphereLight, PointLight, Scene, WebGLRenderer } from 'three'
 import type { SeasonId, WeatherId } from '../data/weather'
@@ -95,7 +96,7 @@ export function applyLighting(
   renderer.toneMappingExposure = night ? RENDER.exposure.night : dusk ? RENDER.exposure.dusk : RENDER.exposure.day
   // The sun (or moon) follows the camera so its shadow map only covers what is on screen.
   lights.sun.position.set(camX + (dusk ? RENDER.sun.duskX : RENDER.sun.dayX), night ? RENDER.sun.nightY : RENDER.sun.dayY, RENDER.shadow.targetZ + RENDER.sun.z)
-  lights.sun.target.position.set(camX, 0, RENDER.shadow.targetZ)
+  lights.sun.target.position.set(camX, levelAt(camX), RENDER.shadow.targetZ)
   lights.fill.intensity = night ? RENDER.fill.night : RENDER.fill.day
   lights.fill.position.set(camX, RENDER.fill.y, RENDER.fill.z)
 }

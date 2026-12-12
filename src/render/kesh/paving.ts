@@ -1,3 +1,4 @@
+import { banks, lane, levelAt } from './route'
 import { CANAL } from '../buildings'
 import { RENDER } from '../config'
 import { Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
@@ -33,17 +34,24 @@ export function paving(wet: boolean, snow: boolean) {
   }
   function patch(a: number, b: number, z0: number, z1: number) {
     if (a >= b || z0 >= z1) return
-    const geom = new PlaneGeometry(b-a,z1-z0)
+    const geom = new PlaneGeometry(b-a,z1-z0,Math.ceil((b-a)*6))
     geom.rotateX(-Math.PI/2)
     geom.translate((a+b)/2,RENDER.kesh.pavingY,(z0+z1)/2)
     const p = geom.getAttribute('position')
     const uv = geom.getAttribute('uv')
     for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/2.35,-p.getZ(i)/2.12)
+    for (let i=0;i<p.count;i++) p.setY(i,p.getY(i)+levelAt(p.getX(i)))
+    geom.computeVertexNormals()
     const mesh = new Mesh(geom,mat)
     mesh.receiveShadow = true
     group.add(mesh)
   }
   function band(a: number,b: number,z0: number,z1: number) {
+    if (a < banks[1] && b > banks[0]) {
+      patch(a,banks[0],z0,z1)
+      patch(banks[1],b,z0,z1)
+      return
+    }
     const r = RENDER.kesh.basin
     const mid = (CANAL.x0+CANAL.x1)/2
     if (b <= mid-r.half || a >= mid+r.half) return patch(a,b,z0,z1)
@@ -62,6 +70,25 @@ export function paving(wet: boolean, snow: boolean) {
       band(pit.x0,pit.x1,-6.8,pit.z0)
       band(pit.x0,pit.x1,pit.z1,17.28)
     }
+  }
+  // A separate ribbon carries the wear of foot traffic through the bends.
+  const road = mat.clone()
+  road.color.multiplyScalar(1.42)
+  road.onBeforeCompile = mat.onBeforeCompile
+  road.customProgramCacheKey = mat.customProgramCacheKey
+  for (const [a,b] of [[left,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right]]) {
+    const geo = new PlaneGeometry(b-a,RENDER.terraces.width,Math.ceil((b-a)*8))
+    geo.rotateX(-Math.PI/2)
+    const p = geo.getAttribute('position'), uv = geo.getAttribute('uv')
+    for (let i=0;i<p.count;i++) {
+      const x = (a+b)/2+p.getX(i), z = p.getZ(i)
+      p.setXYZ(i,x,levelAt(x)+RENDER.kesh.pavingY+.016,lane(x)+z)
+      uv.setXY(i,x/1.82,-z/1.72)
+    }
+    geo.computeVertexNormals()
+    const mesh = new Mesh(geo,road)
+    mesh.receiveShadow = true
+    group.add(mesh)
   }
   surfaces.set(key,group)
   return group.clone()
