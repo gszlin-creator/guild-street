@@ -1,3 +1,7 @@
+## 12 December 2026 · Chapel lane (draft PR #23)
+
+RENDER.terraces.stairGap adds clearance to the usual plot gap for all three stair flights. Six steps carry the original .86 drop from chapel to dungeon. The upper garden and recessed roof use existing artwork in kesh/foreground.ts. If changing the spacing, check the route tests, both landings and the view during a swipe. Keep live and the design language unchanged pending approval.
+
 ## 12 December 2026 · Through the gates (draft PR #23)
 
 The dungeon is still gate. Swipe once more to east, the new opposite stop to west. gatelight.ts places the paired arches, tunnel backs and shafts. RENDER.gateLight drives both their angle and the traveller turn after avoidance. The chapel and dungeon use the front of their existing atlas art. The wheel face and timber drum share millTime. Keep live and the design language unchanged until George approves.

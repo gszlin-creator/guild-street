@@ -536,3 +536,7 @@ fcbc8e8 locked the painted walls to their plot axes and set each threshold from 
 ## 12 December 2026 · Gate approaches, chapel and mill
 
 7b34953 aligned the chapel and dungeon, added the east stop and curved the two approaches through angled portals. e3480f1 and f95ebed added the wheel drum, extended paving and checked actual traffic both ways. bda1350 cleared the view past the quay and adjusted the vault threshold. All 130 tests, lint, build and mobile browser playtest passed. Reviewed the two gate crossings, shrine, mill and cellar. Physical phone testing and visual approval pending.
+
+## 12 December 2026 · Chapel lane
+
+cccfd93 reduced the spacing across the three stair flights and brought the chapel and dungeon views together. 47f6e54 limited the extra roof and garden to the chapel and checked tread clearance. Reviewed the phone views and midpoint of the swipe. All 131 tests, lint, build and browser tour passed. Draft PR #23 still awaits visual approval.
