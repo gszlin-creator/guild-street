@@ -7,7 +7,7 @@ import { createGame } from '../../sim/create'
 import { assemblePlots, raisePlots } from '../plots'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import { bend, bridgeLift, brook, lane, levelAt, placeWalker, throughGate } from './route'
+import { bend, bridgeLift, brook, lane, levelAt, placeWalker, steps, throughGate } from './route'
 
 it('winds in both directions and descends towards the cellar', () => {
   const samples = Array.from({length:420},(_,i)=>i/10)
@@ -52,6 +52,19 @@ it('takes walkers down a deep lane, out to the mill and back around the shrine',
   expect(walk(plotCentre('shrine'))-walk(plotCentre('market'))).toBeGreaterThan(7)
   const last = plotCentre('gate')
   for (let x=0;x<last;x+=.1) expect(Math.abs(walk(x+.1)-walk(x))).toBeLessThan(.36)
+})
+
+it('keeps the full chapel descent within the two landings with room for each tread', () => {
+  const shrine=PLOTS.find(p=>p.id==='shrine')!
+  const gate=PLOTS.find(p=>p.id==='gate')!
+  const upper=shrine.x+shrine.w
+  const flight=steps.filter(s=>s.x>upper && s.x<gate.x)
+  expect(levelAt(upper)-levelAt(gate.x)).toBeCloseTo(.86)
+  for (const [i,step] of flight.entries()) {
+    const previous=i ? flight[i-1].x : upper
+    expect(step.x-previous).toBeGreaterThan(.17)
+    expect(lane(step.x)-RENDER.terraces.width/2).toBeGreaterThan(pitRect().z1)
+  }
 })
 
 it('keeps plots level and puts walkable stone steps between them', () => {
