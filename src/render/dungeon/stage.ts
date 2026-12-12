@@ -5,9 +5,7 @@ import { RENDER } from '../config'
 import { art } from '../kesh/art'
 import { travellers } from '../kesh/travellers'
 import { DUNGEON_LOOK as L } from './look'
-import { beatFor, type Beat } from './script'
-import { strikeEnvelope } from './monsters'
-import { themeForFloor } from './corridor'
+import { beatFor, strikeEnvelope, themeForFloor, type Beat } from './script'
 
 // Atlas order is independent of encounter order. Last three cells are attack effects.
 export const bestiary: Record<MonsterId, [number, number]> = {
@@ -111,7 +109,7 @@ export class DungeonStage {
     const scale=Math.min(unit,h*.34,w*.132)
     const foot=Math.round(h*.77)
     const lead=Math.round(w*(beat.foes.length ? .4 : .58))
-    const target=Math.round(w*.61+beat.gap*scale)
+    const target=Math.round(w*.61+(beat.foes.length?beat.gap*scale:0))
     const live=beat.foes.filter(f=>f.fallen<1)
     const counter=fighting ? strikeEnvelope(Math.min(1,(t/L.swing.foePeriod%1)*1.8)).l : 0
     for (let i=live.length-1;i>=0;i--) {
@@ -143,7 +141,7 @@ export class DungeonStage {
       const school=attackSchool(hero)
       const cycle=fighting ? (t/L.swing.period+i/members.length)%1 : 0
       const action=strikeEnvelope(Math.min(1,cycle*1.68))
-      const reach=school==='physical'?scale*.52:scale*.12
+      const reach=school==='physical'?Math.max(0,target-lead-scale*1.12):scale*.12
       const x=Math.round(lead-i*w*.29/Math.max(1,members.length-1)+action.l*reach-action.w*3-(i?0:counter*4))
       const y=foot-(i%2)*5
       const size=Math.round(scale*RENDER.sculpt.height[hero.species]/sheet.ink)

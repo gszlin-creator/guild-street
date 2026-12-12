@@ -1,3 +1,4 @@
+import { strikeEnvelope } from './script'
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, type Object3D } from 'three'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
 import { buildCreature, warmCreatures } from './creatures'
@@ -10,20 +11,7 @@ const BAR_BOSS = new MeshBasicMaterial({ color: 0xf0b040, toneMapped: false })
 const FLASH = new Color(0xffd8b0)
 const BLACK = new Color(0x000000)
 
-/** Strike clip: wind-up (w) to 0.38, snap forward to contact at 0.5 (l), then recoil with a small overshoot. */
-export function strikeEnvelope(t: number): { w: number; l: number } {
-  if (t <= 0) return { w: 0, l: 0 }
-  if (t < 0.38) {
-    const u = t / 0.38
-    return { w: 1 - (1 - u) ** 3, l: 0 }
-  }
-  if (t < 0.5) {
-    const u = (t - 0.38) / 0.12
-    return { w: 1 - u * u, l: u * u }
-  }
-  const u = (t - 0.5) / 0.5
-  return { w: -0.2 * Math.sin(u * Math.PI), l: (1 - u) ** 2 }
-}
+export { strikeEnvelope }
 
 export interface MonsterPose {
   /** Seconds, for idle motion. */

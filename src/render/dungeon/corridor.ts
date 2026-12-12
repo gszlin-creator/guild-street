@@ -1,3 +1,4 @@
+import type { ThemeId } from './script'
 import { hd, Mason, tiles } from '../kesh/art'
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { put, stampGroup, type Stamp } from '../blocks'
@@ -17,7 +18,7 @@ function pickTone(tones: number[], r: number): number {
 
 const MOSS = [0x3f5a36, 0x4a6a3c, 0x36502e]
 
-export type ThemeId = 'cellar' | 'hall' | 'understreet' | 'gate' | 'chapel' | 'apse'
+export type { ThemeId }
 
 export interface CorridorTheme {
   id: ThemeId
@@ -134,14 +135,7 @@ export const THEMES: Record<ThemeId, CorridorTheme> = {
 }
 
 /** Which look each floor gets, from the street down. */
-export function themeForFloor(floor: number): ThemeId {
-  if (floor >= 14) return 'apse'
-  if (floor >= 9) return 'chapel'
-  if (floor === 5) return 'hall'
-  if (floor >= 8) return 'gate'
-  if (floor >= 6) return 'understreet'
-  return 'cellar'
-}
+export { themeForFloor } from './script'
 const TIMBER = 0x3a281a
 const IRON = 0x2c2e30
 

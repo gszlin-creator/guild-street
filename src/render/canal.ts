@@ -1,5 +1,5 @@
 import { banks, brook, levelAt } from './kesh/route'
-import { facade, hd, Mason, millTime, millWheel, tiles } from './kesh/art'
+import { facade, hd, Mason, millTime, millWheel, streetLamp, tiles } from './kesh/art'
 import { basin } from './kesh/basin'
 import { Group } from 'three'
 import { put, U, type Stamp } from './blocks'
@@ -178,6 +178,13 @@ export function createCanal(): Canal {
     stone.box(tiles.beam,bank-.03,base,post,.17,hub+.24-base,.15)
   }
   stone.box(tiles.beam,bank+.08,hub+.29,z+.33,.22,.14,z+.4-front)
+  for (const x of [CANAL.x0-.21,bank+.21]) {
+    for (const end of [spec.bridgeZ0+.1,spec.bridgeZ1-.1]) {
+      const lamp=streetLamp(.58,true)
+      lamp.position.set(x,spec.deckY+spec.parapet+.04,end)
+      group.add(lamp)
+    }
+  }
   group.add(mill,axle,stone.finish(false))
   return {
     group,

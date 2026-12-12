@@ -130,3 +130,28 @@ export function beatFor(party: PartyView): Beat {
     arrive: clamp01(p / BEAT.arrive),
   }
 }
+
+/** Strike clip: wind-up (w) to 0.38, snap forward to contact at 0.5 (l), then recoil with a small overshoot. */
+export function strikeEnvelope(t: number): { w: number; l: number } {
+  if (t <= 0) return { w: 0, l: 0 }
+  if (t < 0.38) {
+    const u = t / 0.38
+    return { w: 1 - (1 - u) ** 3, l: 0 }
+  }
+  if (t < 0.5) {
+    const u = (t - 0.38) / 0.12
+    return { w: 1 - u * u, l: u * u }
+  }
+  const u = (t - 0.5) / 0.5
+  return { w: -0.2 * Math.sin(u * Math.PI), l: (1 - u) ** 2 }
+}
+
+export type ThemeId = 'cellar' | 'hall' | 'understreet' | 'gate' | 'chapel' | 'apse'
+export function themeForFloor(floor: number): ThemeId {
+  if (floor >= 14) return 'apse'
+  if (floor >= 9) return 'chapel'
+  if (floor === 5) return 'hall'
+  if (floor >= 8) return 'gate'
+  if (floor >= 6) return 'understreet'
+  return 'cellar'
+}

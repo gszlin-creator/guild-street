@@ -509,6 +509,50 @@ async function main() {
       const shots = await runMode(browser, origin, mode, results)
       groups.push({ label: 'HD-2D', shots })
     }
+    // Exercise late-floor art without modifying a save or shipping debug state.
+    const {build}=await import('vite')
+    const bundle=await build({configFile:false,base,publicDir:false,build:{
+      write:false,rollupOptions:{input:'src/render/dungeon/stage.ts',preserveEntrySignatures:'strict',output:{name:'Review',format:'iife',inlineDynamicImports:true}}
+    }})
+    const review=await browser.newPage({viewport:{width:840,height:1130}})
+    await review.route(origin+'review.html',route=>route.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#14121c;color:white">'}))
+    await review.goto(origin+'review.html')
+    await review.addScriptTag({content:bundle.output.find(f=>f.type==='chunk').code})
+    await review.evaluate(async()=>{
+      const canvas=document.createElement('canvas')
+      canvas.style.cssText='width:390px;height:166px;position:absolute;left:-500px'
+      document.body.append(canvas)
+      const stage=new window.Review.DungeonStage(canvas)
+      const heroes=['human','corvi','burrowkin','mirefolk','stonebound','goblin'].map((species,i)=>({id:String(i),species,weapon:'chipped',attackSchool:['physical','magic','ranged'][i%3]}))
+      const party={phase:'delving',floor:1,progress:.19,travelled:0,heroIds:heroes.map(h=>h.id)}
+      stage.frame({heroes},party,500,true)
+      await new Promise(resolve=>setTimeout(resolve,850))
+      const seen=new Set()
+      for (let floor=1;floor<=14;floor++){
+        party.floor=floor
+        party.heroIds=heroes.slice(floor%2?0:3,floor%2?3:6).map(h=>h.id)
+        for(let k=0;k<100;k++){
+          party.progress=k/100
+          stage.frame({heroes},party,k*48,true)
+          stage.beat().foes.forEach(f=>seen.add(f.id))
+        }
+        party.progress=[.17,.19,.18,.51,.78,.19,.21,.78,.24,.26,.28,.77,.84,.75][floor-1]
+        stage.frame({heroes},party,1150*.36,true)
+        const img=new Image()
+        img.width=410
+        img.height=160
+        img.style.imageRendering='pixelated'
+        img.src=canvas.toDataURL()
+        document.body.append(img)
+      }
+      if (seen.size!==13) throw new Error('Missing encounters: '+seen.size)
+      stage.dispose()
+    })
+    capture('KESH_JPEG_combat',await review.screenshot({type:'jpeg',quality:94}))
+    await review.goto(origin+'?monsters&strike=1')
+    await review.waitForFunction(()=>Number(document.querySelector('canvas')?.dataset.frames)>18)
+    capture('KESH_JPEG_gallery',await review.screenshot({type:'jpeg',quality:90}))
+    await review.close()
     await contactSheet(browser, groups)
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
