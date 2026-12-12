@@ -94,7 +94,7 @@ export class PostPass {
     return this.active ? `${tier} · on · ${this.note || (this.look === 'full' ? 'tilt-shift and bloom' : 'bloom')} · ${hdr}` : `${tier} · ${this.note}`
   }
 
-  render(scene: ThreeScene, camera: Camera): void {
+  render(scene: ThreeScene, camera: Camera, glideBlur = 0): void {
     const r = this.renderer
     if (!this.active) {
       r.setRenderTarget(null)
@@ -116,6 +116,7 @@ export class PostPass {
       this.pass(this.blur, { src: this.blurB.texture, dir: new Vector2(0, 1) }, this.blurA)
     }
     const u = this.composite.uniforms
+    u.glideBlur.value = glideBlur
     u.base.value = this.full.texture
     u.mid.value = this.half.texture
     u.soft.value = this.blurA.texture
@@ -260,6 +261,7 @@ function compositeMaterial(): ShaderMaterial {
   const p = RENDER.post
   return new ShaderMaterial({
     uniforms: {
+      glideBlur: { value: 0 },
       base: { value: null },
       mid: { value: null },
       soft: { value: null },
@@ -274,6 +276,7 @@ function compositeMaterial(): ShaderMaterial {
     vertexShader: VERT,
     fragmentShader: /* glsl */ `
       #include <packing>
+      uniform float glideBlur;
       uniform sampler2D base;
       uniform sampler2D mid;
       uniform sampler2D soft;
@@ -290,6 +293,13 @@ function compositeMaterial(): ShaderMaterial {
       }
       void main() {
         vec3 sharp = texture2D(base, vUv).rgb;
+        // Five taps along the street only during a glide. The DOM HUD stays sharp.
+        if (glideBlur > 0.0) {
+          vec2 stepUv = vec2(glideBlur * 0.5, -glideBlur * 0.055);
+          sharp = (sharp * 4.0
+            + 2.0 * (texture2D(base, vUv + stepUv).rgb + texture2D(base, vUv - stepUv).rgb)
+            + texture2D(base, vUv + 2.0 * stepUv).rgb + texture2D(base, vUv - 2.0 * stepUv).rgb) * 0.1;
+        }
         vec3 halfBlur = texture2D(mid, vUv).rgb;
         vec3 blurred = texture2D(soft, vUv).rgb;
         // Tilt-shift below the focus line only; above it the depth fade does the work.

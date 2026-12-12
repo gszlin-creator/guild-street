@@ -35,6 +35,21 @@ export const RENDER = {
   duskStart: 16.5,
   duskEnd: 20,
   dawnEnd: 8,
+  kesh: {
+    basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35 },
+    pixelsPerUnit: 33, maxRatio: .85, minRatio: .5, pavingY: .088,
+    visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
+  },
+  glide: {
+    durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
+    blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
+    // [yaw, downward pitch] in degrees. Keep the road running left to right.
+    shots: {
+      west: [34, 26], square: [24, 34], guild: [31, 33], tavern: [22, 27],
+      alchemist: [18, 30], canal: [16, 37], forge: [23, 28], market: [30, 33],
+      shrine: [19, 32], gate: [13, 36],
+    },
+  },
   camera: {
     near: 0.1,
     far: 240,

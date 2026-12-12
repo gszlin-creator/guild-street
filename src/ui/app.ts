@@ -1,6 +1,6 @@
+import { BUILDINGS as streetDefs } from '../data/buildings'
 import type { BuildingId } from '../data/buildings'
 import { Street, type Look } from '../render/street'
-import { Street2D } from '../render2d/street'
 import {
   acknowledgeMeet,
   debugCrown,
@@ -46,9 +46,6 @@ interface StreetHandle {
   frame(state: GameState, now: number, panelDrew?: boolean): boolean | void
 }
 
-function rendererMode(): '2d' | '3d' {
-  return new URLSearchParams(location.search).get('r') === '2d' ? '2d' : '3d'
-}
 
 function mark<T extends HTMLElement>(node: T, testid: string): T {
   node.dataset.testid = testid
@@ -74,7 +71,9 @@ interface Session {
 
 export function start(root: HTMLElement): void {
   const now = Date.now()
-  const saved = readSave(localStorage, now)
+  const params = new URLSearchParams(location.search)
+  const showcase = params.has('showcase')
+  const saved = showcase ? null : readSave(localStorage, now)
   const session: Session = {
     state: saved?.state ?? createGame(now % 1_000_000_000 || 1),
     tab: 'street',
@@ -88,8 +87,13 @@ export function start(root: HTMLElement): void {
     capped: false,
     toast: '',
     drawn: -1,
-    sheetOpen: true,
+    sheetOpen: !showcase,
     sheetFull: false,
+  }
+  if (showcase) {
+    nameInn(session.state, 'The Last Lantern')
+    session.state.weather = 'clear'
+    for (const b of Object.values(streetDefs)) session.state.buildings[b.id].level = b.maxLevel
   }
   if (saved) {
     const plan = offlinePlan(saved.gapMs)
@@ -103,6 +107,7 @@ export function start(root: HTMLElement): void {
   }
 
   const app = el('div', 'app')
+  app.classList.add('adaptive')
   const goals = el('div', 'goals')
   const pane = el('div', 'street-pane')
   let canvas = el('canvas')
@@ -158,6 +163,7 @@ export function start(root: HTMLElement): void {
   panRight.textContent = '›'
   panRight.setAttribute('aria-label', 'Scroll the street right')
   pane.append(canvas, hud, dock, panLeft, panRight)
+  if (showcase) pane.append(el('span', 'preview-status', 'Preview · progress won’t save'))
   const dungeon = mountDungeon(dock)
   const sheetWrap = el('div', 'sheet')
   const gripRow = el('div', 'sheet-bar')
@@ -197,17 +203,17 @@ export function start(root: HTMLElement): void {
     street.focus(id)
     render()
   }
-  function createStreet(mode: '2d' | '3d'): StreetHandle {
+  function createStreet(): StreetHandle {
     const next = el('canvas')
     next.dataset.testid = 'street-canvas'
     next.dataset.frames = '0'
     next.dataset.art = 'loading'
     canvas.replaceWith(next)
     canvas = next
-    const view: StreetHandle = mode === '2d' ? new Street2D(next, onPick) : new Street(next, onPick)
+    const view: StreetHandle = new Street(next, onPick)
     return view
   }
-  let street = createStreet(rendererMode())
+  const street = createStreet()
   panLeft.addEventListener('click', () => street.nudge(-1))
   panRight.addEventListener('click', () => street.nudge(1))
   let taps = 0
@@ -453,18 +459,6 @@ export function start(root: HTMLElement): void {
     box.append(btn('Fill the larder', 'ghost small', () => runDev('stock')))
     box.append(btn('Place the crown', 'ghost small', () => runDev('crown')))
     box.append(mark(btn('Dress the goblin', 'ghost small', () => runDev('dress')), 'debug-dress'))
-    box.append(btn(rendererMode() === '2d' ? '3D street' : '2D street', 'ghost small', () => {
-      const next = rendererMode() === '2d' ? '3d' : '2d'
-      const params = new URLSearchParams(location.search)
-      if (next === '2d') params.set('r', '2d')
-      else params.delete('r')
-      const query = params.toString()
-      history.replaceState(null, '', query ? `${location.pathname}?${query}` : location.pathname)
-      street.destroy()
-      street = createStreet(next)
-      street.resize()
-      render()
-    }))
     return box
   }
 
@@ -496,13 +490,18 @@ export function start(root: HTMLElement): void {
   }
 
   function save(): void {
-    writeSave(localStorage, session.state, Date.now())
+    if (!showcase) writeSave(localStorage, session.state, Date.now())
   }
 
   function applyLayout(): void {
-    const w = window.innerWidth
-    const h = window.innerHeight
-    const wide = w >= 700 && w / h >= 0.78
+    const w = app.clientWidth
+    const h = app.clientHeight
+    // Reserve at least 368 CSS pixels for the street beside a 320px sheet.
+    // Measure inside the safe-area padding, including when running split screen.
+    const style = getComputedStyle(app)
+    const usable = style ? w - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) : w
+    const wide = usable >= 688
+    app.style.setProperty('--menu-width', Math.min(460, Math.max(320, usable * 0.4)) + 'px')
     app.classList.toggle('wide', wide)
     // Cover screens and phones held sideways: less height than the menus want.
     app.classList.toggle('short', h < 760)
@@ -554,9 +553,9 @@ export function start(root: HTMLElement): void {
     }
     save()
   })
-  window.addEventListener('resize', () => {
-    applyLayout()
-  })
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(applyLayout).observe(app)
+  } else window.addEventListener('resize', applyLayout)
   window.setInterval(save, 5000)
   window.addEventListener('guild-models', () => {
     if (session.state.onboard !== 'name') render()

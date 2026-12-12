@@ -1,3 +1,11 @@
+## 12 December 2026 · HD-2D street is the default
+
+The Playtest archive includes a local `shots/Kesh.html` tour for desktop browsers. Open `?showcase` for a disposable dusk session with upgraded buildings or the root URL for the normal save. New architecture, pavers, city backdrop, canal highlights and dungeon surfaces use pixel textures. The first two scenery travellers are temporary goblin and Corvi sprites. George wants the species height differences maintained. Ask him about evolution, variants and progression before working on playable characters. The full character pass is on hold. The mill crossing is the one dedicated river frame, with a wider basin, a skiff and an opposite landing for future expansion. New textured ramparts replace both town wall meshes. Existing props, bridge, mill, square, trees and rigs remain in 3D. After reviewing the 390×844 guild and river shots, tuned daylight contrast, the near roofs, river shader and HUD. Check visual quality on actual phones next.
+
+## 12 December 2026 · Kesh camera
+
+Ten stops cover the street. George chose a wider oblique view and short transitions. **Ask George before rebuilding any characters** so variants, progression and evolution can be agreed together. Keep the current rigs and equipment meanwhile. Viewport checks include iPhone 18, both Fold 8 models, Duo, the short Safari layout and unfolding without changing stops. Next review phone framing, gesture feel and readability.
+
 # Handoff
 
 For an agent picking this project up cold (for example Astra, if George's Claude usage runs out). Written 2026-12-10. This page is a map, not a manual: it points at the docs that hold the detail. Where it disagrees with `docs/STATUS.md`, the newest log entry in STATUS wins, and the "Current state" block at the top of STATUS is stale (it still says the restyle is unmerged; it merged on 2026-12-10).

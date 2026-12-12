@@ -1,3 +1,4 @@
+import { CANAL } from './buildings'
 import { Object3D } from 'three'
 import { describe, expect, it } from 'vitest'
 import { Avoidance, type Walker } from './avoid'
@@ -61,12 +62,23 @@ describe('big bodies', () => {
 })
 
 describe('ground height', () => {
-  it('stays within the sett range the stones are built from', () => {
-    const c = RENDER.ground.cobble
+  it('tracks the paving and the raised crown of the bridge', () => {
+    const c = RENDER.canal
+    const mid = (CANAL.x0 + CANAL.x1) / 2
+    const z = (c.bridgeZ0 + c.bridgeZ1) / 2
+    const crown = c.deckY + .04 + c.hump
+    expect(groundHeight(mid, z)).toBeCloseTo(crown)
+    expect(groundHeight(mid, c.bridgeZ1 + .1)).toBe(RENDER.kesh.pavingY)
     for (let i = 0; i < 400; i++) {
-      const h = groundHeight(2 + i * 0.07, 3.5 + (i % 17) * 0.2)
-      expect(h).toBeGreaterThan(0)
-      expect(h).toBeLessThan((c.height + c.heightJitter) * 0.16 + 1e-6)
+      const x = 2 + i * .07
+      const height = groundHeight(x, z)
+      if (Math.abs(x - mid) > c.width / 2 + .3) {
+        expect(height).toBe(RENDER.kesh.pavingY)
+      } else {
+        expect(height).toBeGreaterThanOrEqual(c.deckY + .04)
+        expect(height).toBeLessThanOrEqual(crown)
+        expect(height).toBeCloseTo(groundHeight(2 * mid - x, z))
+      }
     }
   })
 })

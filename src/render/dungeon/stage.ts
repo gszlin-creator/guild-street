@@ -1,3 +1,4 @@
+import { hd } from '../kesh/art'
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -158,7 +159,8 @@ export class DungeonStage {
     if (w === this.cssW && hgt === this.cssH) return
     this.cssW = w
     this.cssH = hgt
-    this.renderer.setPixelRatio(Math.min(L.pixelRatioCap, window.devicePixelRatio || 1))
+    if (hd) this.canvas.style.imageRendering = 'pixelated'
+    this.renderer.setPixelRatio(hd ? .75 : Math.min(L.pixelRatioCap, window.devicePixelRatio || 1))
     this.renderer.setSize(w, hgt, false)
     this.camera.aspect = w / hgt
     // Keep the corridor's height in frame on narrow panels by pulling back.

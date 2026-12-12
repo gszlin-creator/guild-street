@@ -1,3 +1,4 @@
+import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
  *
@@ -24,6 +25,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { VIEWPORTS } from './screens.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = path.join(root, 'playtest')
@@ -167,10 +169,10 @@ async function shot(page, file) {
 }
 
 async function runMode(browser, origin, mode, results) {
-  const label = mode === '2d' ? '2.5D' : '3D'
+  const label = 'HD-2D'
   // PLAYTEST_QUERY adds page flags to both runs, e.g. PLAYTEST_QUERY=figures=sculpt.
   const extra = process.env.PLAYTEST_QUERY ? `&${process.env.PLAYTEST_QUERY}` : ''
-  const query = `${mode === '2d' ? '?r=2d&dev=1' : '?dev=1'}${extra}`
+  const query = '?dev=1' + extra
   const context = await browser.newContext({
     viewport,
     userAgent,
@@ -247,6 +249,32 @@ async function runMode(browser, origin, mode, results) {
         return ['500 16px "Pixelify Sans"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
       })
       if (fonts.length) throw new Error(`UI fonts not loaded: ${fonts.join(', ')} (check the @fontsource imports in src/main.ts)`)
+      if (mode === 'hd2d') {
+        // Rotate and unfold the same session. Keep the original contact-sheet
+        // dimensions and save additional crops in the downloadable shots.
+        const before = await cam(page)
+        const phones = VIEWPORTS.filter(v => /^(iphone18|duo-|fold8)/.test(v.id))
+        const sizes = [...phones, { id: 'narrow', width: 320, height: 810 },
+          { id: 'landscape', width: 844, height: 390 }, { id: 'reset', ...viewport }]
+        for (const { id, width, height } of sizes) {
+          await page.setViewportSize({ width, height })
+          await page.waitForFunction(() => {
+            const el = document.querySelector('[data-testid="street-canvas"]')
+            if (!el?.clientHeight || !el.height) return false
+            return Math.abs(el.width / el.height - el.clientWidth / el.clientHeight) < 0.025
+          }, undefined, { timeout: ACTION_TIMEOUT })
+          if (await cam(page) !== before) throw new Error('Camera moved on resize')
+          const overflow = await page.evaluate(() => {
+            const visible = [...document.querySelectorAll('.street-hud > *, .tabs .tab, .street-pane')]
+            return visible.filter(n => {
+              const r = n.getBoundingClientRect()
+              return r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
+            }).map(n => n.className)
+          })
+          if (overflow.length) throw new Error(`${id} outside viewport: ${overflow.join(', ')}`)
+          if (id !== 'reset') await shot(page, `hd2d-${id}-${width}x${height}.png`)
+        }
+      }
       return shot(page, `${mode}-01-loaded.png`)
     })
 
@@ -254,6 +282,11 @@ async function runMode(browser, origin, mode, results) {
       const before = await cam(page)
       await drag(page, 'left')
       await settle(page, before)
+      if (mode === 'hd2d') {
+        const scene = await page.locator('[data-testid="street-canvas"]').getAttribute('data-scene')
+        const expected = (await cam(page)) > before ? 'tavern' : 'guild'
+        if (scene !== expected) throw new Error(`Expected ${expected}, got ${scene}`)
+      }
       return shot(page, `${mode}-02-drag-left.png`)
     })
 
@@ -261,6 +294,11 @@ async function runMode(browser, origin, mode, results) {
       const before = await cam(page)
       await drag(page, 'right')
       await settle(page, before)
+      if (mode === 'hd2d') {
+        const scene = await page.locator('[data-testid="street-canvas"]').getAttribute('data-scene')
+        const expected = (await cam(page)) > before ? 'tavern' : 'guild'
+        if (scene !== expected) throw new Error(`Expected ${expected}, got ${scene}`)
+      }
       return shot(page, `${mode}-03-drag-right.png`)
     })
 
@@ -307,6 +345,27 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="kit-weapon"]').scrollIntoViewIfNeeded()
       return shot(page, `${mode}-08-kit.png`)
     })
+    if (mode === 'hd2d') {
+      await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
+      const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
+      const surface = page.locator('[data-testid="street-canvas"]')
+      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
+        const from = await surface.getAttribute('data-scene')
+        if (from !== id && (id !== 'guild' || from === 'square')) {
+          await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
+        }
+        await page.waitForFunction(scene => {
+          const el = document.querySelector('[data-testid="street-canvas"]')
+          return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
+        }, id, { timeout: ACTION_TIMEOUT })
+        await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
+        console.log('[tour]', id, await surface.getAttribute('data-tris'))
+      }
+      if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
+        throw new Error('Showcase changed the stored game')
+      }
+      if (problems.length) throw new Error(problems.join('\n'))
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     if (!results.some((item) => item.mode === label && !item.ok)) {
@@ -386,7 +445,7 @@ async function writeSummary(results) {
     '| Renderer | Step | Result |',
     '| --- | --- | --- |',
   ]
-  for (const mode of ['2.5D', '3D']) {
+  for (const mode of ['HD-2D']) {
     for (const [id, title] of STEPS) {
       const hit = results.find((item) => item.mode === mode && item.id === id)
       const result = !hit ? 'not run' : hit.ok ? 'pass' : 'fail'
@@ -428,17 +487,38 @@ async function main() {
       executablePath: process.env.PLAYTEST_CHROME || undefined,
       args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
     })
-    for (const mode of ['2d', '3d']) {
+    for (const mode of ['hd2d']) {
       const shots = await runMode(browser, origin, mode, results)
-      groups.push({ label: mode === '2d' ? '2.5D' : '3D', shots })
+      groups.push({ label: 'HD-2D', shots })
     }
     await contactSheet(browser, groups)
+    if (!results.some(item => !item.ok)) {
+      const file = path.join(shotDir, 'Kesh.html')
+      await showcase(file)
+      const offline = await browser.newContext({ viewport, offline: true })
+      const tab = await offline.newPage()
+      const errors = []
+      tab.on('pageerror', e => { console.error(e.message); errors.push(e.message) })
+      tab.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+      try {
+        await tab.goto(pathToFileURL(file))
+        await tab.waitForFunction(() => {
+          const c = document.querySelector('[data-testid="street-canvas"]')
+          const status = document.documentElement.dataset.arch ?? ''
+          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && status.includes(' ok ')
+        }, undefined, { timeout: ACTION_TIMEOUT })
+        if (errors.length) throw new Error(errors.join('\n'))
+        await shot(tab, 'Kesh-offline.png')
+      } finally {
+        await offline.close()
+      }
+    }
   } finally {
     if (browser) await browser.close()
     preview.kill('SIGTERM')
     await writeSummary(results)
   }
-  const failed = results.some((item) => !item.ok) || results.length < STEPS.length * 2
+  const failed = results.some((item) => !item.ok) || results.length < STEPS.length
   if (failed) {
     console.error(await readFile(path.join(outDir, 'summary.md'), 'utf8'))
     process.exit(1)

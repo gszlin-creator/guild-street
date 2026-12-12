@@ -483,3 +483,22 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-11 — Phone frame rate and legacy cleanup (claude)
 - Street was 2.2M triangles per frame, half of it the shadow pass over the far city. Shadow redraw every 3rd frame, far city out of the shadow pass, MSAA off, render-scale governor, street paced against the dungeon panel (30 fps, alternating ticks), dungeon pixel ratio cap 1.5. Software-GL headless: 63 to 130 frames in 25 s, 2.19M to 0.99M triangles. Real-phone numbers still needed.
 - Removed the old building models (`public/models/buildings`, `build_town.py`, procedural box buildings, `?arch=0` box houses and city fallbacks). Neutral block placeholder while baked models load. Tests 119, lint, build and playtest pass.
+
+## 2026-12-12 — Kesh camera preview (agent/codex-kesh-camera)
+
+- Based on f2766ab. Opt in with `?r=hd2d`. Ten angled stops, 18% wider framing, timed 400 ms glide, directional blur and reduced motion. Existing geometry, actors, simulation and saves retained.
+- Added glide tests and a third 390×844 playtest pass. Phone review pending. Character work paused for George to decide variants, progression and evolution.
+- 1af5e23 introduced the camera. Follow-up keeps the camera inside the walls and fits the actual street canvas continuously, including the unfolded sidebar. Playtest captures narrow, short, unfolded and landscape sizes in one session.
+- ef55371 added viewport fit. Adaptive UI follow-up shares device presets between the viewport audit and live resize tests. Check the individual hd2d shots in the Playtest artifact. No model detection or character changes.
+
+## 2026-12-12 — HD-2D environment preview
+- Based on 8b98a68. Added pixel-scaled rendering, seven textured buildings with upgrades, street and dungeon surfaces, canal glints, a parallax port and two sample sprite visitors. Render textures under public/kesh are original generated WebP assets for this branch.
+- The showcase uses a fresh session without save writes. Playtest captures a tour and checks save isolation. Physical-device review and character decisions pending.
+- 9b126d8 introduced the art pass. The follow-up adds navy and brass trim plus a standalone HTML tour to the playtest artifact and checks its first render offline.
+- a7be60f packaged the preview. Follow-up fixed the offline file URL test and replaced the two baked town walls with textured arches and battlements. Tour now visits the square and western gate too.
+- One river-led composition at the canal. Widened the water locally, retained the bridge and new landing across the basin, and interpolated camera depth on approach. No new routes yet.
+- 1b9925a passed all 124 tests, lint, build, street tour, phone sizes and offline test. Guild and canal screenshot review prompted cooler shadows, brighter fill, a near row of roof tiles, legible goal lettering and a water pattern shared across the basin.
+
+## 12 December 2026 · HD-2D release
+
+The root URL uses Kesh with ten camera stops. Retired the renderer switch, sprite street, free-pan camera and superseded architecture assets. The showcase uses `?showcase` and skips save writes. The regular game retains the existing save format. The full character rebuild awaits George’s decisions.

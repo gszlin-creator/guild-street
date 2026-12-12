@@ -20,28 +20,15 @@ import { toonMaterial, toonRamp } from './toon'
 /** Levels baked so far; a higher level uses the highest one available. */
 /** Baked levels per model id: street buildings by id, plus props such as `tree` (levels are variants). */
 export const ARCH_LEVELS: Partial<Record<string, number[]>> = {
-  tavern: [1, 2, 3],
-  shrine: [1, 2, 3],
-  alchemist: [1, 2, 3],
-  forge: [1, 2, 3],
-  guild: [1, 2, 3],
-  market: [1, 2, 3],
   tree: [1, 2, 3],
   barge: [1],
-  gate: [1, 2, 3],
   'yard-tavern': [1],
   'yard-forge': [1],
   'yard-alchemist': [1],
   mill: [1],
   wheel: [1],
-  // The city behind the street (variants, not levels): near rows, and the coarser far row.
-  back: [1, 2, 3, 4, 5, 6, 7, 8],
-  far: [1, 2, 3, 4, 5, 6, 7, 8],
-  spire: [1, 2, 3],
   square: [1],
   quay: [1],
-  'town-wall': [1, 2],
-  'city-wall': [1, 2],
 }
 
 /** `?arch=0` turns the baked buildings off for one load (old models instead). */

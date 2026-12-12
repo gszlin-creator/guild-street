@@ -1,12 +1,12 @@
+import { house } from './kesh/houses'
 import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
 import type { GameState } from '../sim/types'
 import { U, stampGroup } from './blocks'
-import { PLOTS, buildingLamps, placeholderModel, plotModel, scaffoldModel } from './buildings'
+import { PLOTS, buildingLamps, plotModel, scaffoldModel } from './buildings'
 import { RENDER } from './config'
-import { archModel, archOn } from './arch'
 
 export interface PlotNode {
   model: Group
@@ -35,14 +35,8 @@ export function assemblePlots(
     const level = rising ? built.upgradingTo : built.level
     const group = new Group()
     group.position.set(plot.x, 0, -RENDER.yard.setBack)
-    const arch = archOn() ? archModel(plot.id, level) : null
-    if (arch) {
-      // Baked buildings are drawn in world units; fit the plot's width.
-      const k = Math.min(1, plot.w / arch.width)
-      arch.group.scale.setScalar(k)
-      arch.group.position.x = arch.offset * k
-      group.add(arch.group)
-    } else group.add(stampGroup((level > 0 ? placeholderModel(plot.id) : plotModel(plot.id)).stamps))
+    if (level > 0) group.add(house(plot.id, level, plot.w))
+    else group.add(stampGroup(plotModel(plot.id).stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
     scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising
