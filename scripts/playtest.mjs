@@ -354,20 +354,11 @@ async function runMode(browser, origin, mode, results) {
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
         }
-        if (process.env.GITHUB_ACTIONS && ['tavern','shrine','forge'].includes(id)) {
-          await page.waitForTimeout(135)
-          const motion=await page.screenshot({type:'jpeg',quality:84})
-          for (const line of motion.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_mid'+id+' '+line)
-        }
         await page.waitForFunction(scene => {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
-        if (process.env.GITHUB_ACTIONS && (from !== 'square' || id === 'west') && from !== 'west') {
-          const proof = await page.screenshot({type:'jpeg',quality:85})
-          for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + id + ' ' + line)
-        }
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
@@ -518,10 +509,6 @@ async function main() {
         }, undefined, { timeout: ACTION_TIMEOUT })
         if (errors.length) throw new Error(errors.join('\n'))
         await shot(tab, 'Kesh-offline.png')
-        if (process.env.GITHUB_ACTIONS) {
-          const { gzipSync }=await import('node:zlib')
-          for (const line of gzipSync(await readFile(file)).toString('base64').match(/.{1,6000}/g)) console.log('KESH_TOUR ' + line)
-        }
       } finally {
         await offline.close()
       }

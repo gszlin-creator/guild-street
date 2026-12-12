@@ -1,3 +1,7 @@
+## 12 December 2026 · Grounded facades (draft PR #23)
+
+The building planes in kesh/art.ts stand upright with their bases along local X. Sill values are source pixel rows. Recheck those rows if the atlas changes. The guild landing and stairs share RENDER.terraces dimensions. Moving characters and small props still use camera-facing sprites. Keep the design language unchanged until George approves.
+
 ## 12 December 2026 · Painted Kesh preview
 
 PR #23 now includes the painted town. No merge or design language edit until George approves. The atlas rectangles and animation uniforms are in kesh/art.ts, buildings in kesh/houses.ts, and the separate wheel in canal.ts. The street uses sprites over the existing 3D walkable surfaces. Each building has one painted view. The offline showcase now packages the WebP sheets and checks that they load. Character progression is still on hold.

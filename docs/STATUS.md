@@ -522,3 +522,8 @@ Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar.
 ## 12 December 2026 · Painted Kesh preview
 
 PR #23 continues on the same branch. baed4da added six original pixel-art sheets, animated shop lights, smoke and an independent wheel. 2272572 replaced the last baked quay and changed the offline test to check the actual street sheets. 760b81b opened the west lane. Browser playtest, offline showcase, lint, build and 126 tests passed. Reviewed all ten phone stops. Physical phone performance is unverified. Await approval before merging or changing the design language.
+
+
+## 12 December 2026 · Grounded facades
+
+fcbc8e8 locked the painted walls to their plot axes and set each threshold from the atlas. 2d76fb2 tuned the forge, tavern, shrine and canal angles. Reviewed the phone tour and checked all 127 tests, including contact with the landing during upgrades. Keep PR #23 unmerged pending visual approval.
