@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Glide, swipeStep, type Stop } from './glide'
+import { framing, Glide, swipeStep, type Stop } from './glide'
 
 const stops: Stop[] = [{ id: 'square', x: -4 }, { id: 'guild', x: 2 }, { id: 'tavern', x: 8 }]
 
@@ -38,5 +38,17 @@ describe('street compositions', () => {
     ride.step(-1, 600, true)
     expect(ride.current.x).toBe(-4)
     expect(ride.blur).toBe(0)
+  })
+})
+
+describe('street viewport fit', () => {
+  it('retains the full scene width and enough height for the street at every aspect', () => {
+    for (const aspect of [320 / 880, 390 / 780, 466 / 480, 626 / 830, 534 / 626, 1, 1.5, 2.4]) {
+      const { distance, fov } = framing(aspect)
+      const height = 2 * distance * Math.tan(fov * Math.PI / 360)
+      expect(height * aspect).toBeGreaterThan(8.96)
+      expect(height).toBeGreaterThan(11.79)
+      expect(distance).toBe(framing(0.5).distance)
+    }
   })
 })

@@ -5,6 +5,19 @@ export type SceneId = keyof typeof spec.shots
 export type Stop = { id: SceneId; x: number }
 type Pose = { x: number; yaw: number; pitch: number }
 
+/**
+ * Frame the actual canvas, which can lose width to the unfolded side panel.
+ * Keep the eye inside the walls at every aspect. Reveal more scenery on the
+ * long axis instead of stepping the camera backwards at device breakpoints.
+ */
+export function framing(aspect: number) {
+  const width = RENDER.camera.spanPhone * spec.zoomOut
+  const distance = width / (2 * Math.tan(RENDER.camera.hFovDeg * Math.PI / 360))
+  const height = Math.max(spec.minHeight, width / aspect)
+  const fov = 360 / Math.PI * Math.atan(height / (2 * distance))
+  return { distance, fov }
+}
+
 function pose(stop: Stop): Pose {
   const [yaw, pitch] = spec.shots[stop.id]
   return { x: stop.x, yaw, pitch }

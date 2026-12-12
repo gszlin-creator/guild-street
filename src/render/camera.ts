@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Raycaster, Vector2, Vector3, Plane } from 'three'
 import type { BuildingId } from '../data/buildings'
-import { Glide, swipeStep, type Stop } from './glide'
+import { framing, Glide, swipeStep, type Stop } from './glide'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 
@@ -106,24 +106,25 @@ export class StreetCamera {
 
   aim(): void {
     const spec = RENDER.camera
+    if (this.glide) {
+      const { yaw, pitch } = this.glide.current
+      const az = yaw * Math.PI / 180
+      const el = pitch * Math.PI / 180
+      const { distance, fov } = framing(this.camera.aspect)
+      const flat = Math.cos(el) * distance
+      const { targetY, targetZ } = RENDER.glide
+      this.camera.fov = fov
+      this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * distance, targetZ + Math.cos(az) * flat)
+      this.camera.lookAt(this.cam, targetY, targetZ)
+      this.camera.updateProjectionMatrix()
+      return
+    }
     const aspect = Math.max(spec.minAspect, this.camera.aspect || 1)
     const hFov = (spec.hFovDeg * Math.PI) / 180
     const vFov = 2 * Math.atan(Math.tan(hFov / 2) / aspect)
     this.camera.fov = (vFov * 180) / Math.PI
     const span = aspect > spec.aspectWide ? spec.spanWide : aspect > spec.aspectMid ? spec.spanMid : spec.spanPhone
     const dist = (span / 2) / Math.tan(hFov / 2)
-    if (this.glide) {
-      const { yaw, pitch } = this.glide.current
-      const az = yaw * Math.PI / 180
-      const el = pitch * Math.PI / 180
-      const radius = dist * RENDER.glide.zoomOut
-      const flat = Math.cos(el) * radius
-      const { targetY, targetZ } = RENDER.glide
-      this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * radius, targetZ + Math.cos(az) * flat)
-      this.camera.lookAt(this.cam, targetY, targetZ)
-      this.camera.updateProjectionMatrix()
-      return
-    }
     const pitch = (spec.pitchDeg * Math.PI) / 180
     this.camera.position.set(this.cam, spec.lookY + Math.sin(pitch) * dist, spec.lookZ + Math.cos(pitch) * dist)
     this.camera.lookAt(this.cam, spec.lookY, spec.lookZ)

@@ -36,7 +36,7 @@ export const RENDER = {
   duskEnd: 20,
   dawnEnd: 8,
   glide: {
-    durationMs: 400, zoomOut: 1.18, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
+    durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.35, targetZ: 2.35,
     // [yaw, downward pitch] in degrees. Keep the road running left to right.
     shots: {

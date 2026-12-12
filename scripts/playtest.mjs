@@ -247,6 +247,21 @@ async function runMode(browser, origin, mode, results) {
         return ['500 16px "Pixelify Sans"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
       })
       if (fonts.length) throw new Error(`UI fonts not loaded: ${fonts.join(', ')} (check the @fontsource imports in src/main.ts)`)
+      if (mode === 'hd2d') {
+        // Rotate and unfold the same session. Keep the original contact-sheet
+        // dimensions and save additional crops in the downloadable shots.
+        const before = await cam(page)
+        for (const [width, height] of [[320, 810], [466, 540], [859, 954], [890, 626], [844, 390], [390, 844]]) {
+          await page.setViewportSize({ width, height })
+          await page.waitForFunction(() => {
+            const el = document.querySelector('[data-testid="street-canvas"]')
+            if (!el?.clientHeight || !el.height) return false
+            return Math.abs(el.width / el.height - el.clientWidth / el.clientHeight) < 0.025
+          }, undefined, { timeout: ACTION_TIMEOUT })
+          if (await cam(page) !== before) throw new Error('Camera moved on resize')
+          if (width !== viewport.width) await shot(page, `hd2d-${width}x${height}.png`)
+        }
+      }
       return shot(page, `${mode}-01-loaded.png`)
     })
 

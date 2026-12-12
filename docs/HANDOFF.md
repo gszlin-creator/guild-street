@@ -1,6 +1,6 @@
 ## 12 December 2026 · Kesh camera preview
 
-On the camera branch, open `?r=hd2d` to try ten stops across the existing live street. Main and `?r=2d` keep their controls. George chose a wider oblique view and short transitions. **Ask George before rebuilding any characters** so variants, progression and evolution can be agreed together. Keep the current rigs and equipment meanwhile. Next review phone framing, gesture feel and readability before replacing environment art.
+On the camera branch, open `?r=hd2d` to try ten stops across the existing live street. Main and `?r=2d` keep their controls. George chose a wider oblique view and short transitions. **Ask George before rebuilding any characters** so variants, progression and evolution can be agreed together. Keep the current rigs and equipment meanwhile. Viewport checks include the short Safari layout and unfolding without changing stops. Next review phone framing, gesture feel and readability before replacing environment art.
 
 # Handoff
 
