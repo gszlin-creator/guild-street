@@ -94,6 +94,7 @@ async function waitForServer(url, child) {
 function watch(page, problems, warnings) {
   page.on('console', (message) => {
     const text = `${message.type()}: ${message.text()}`
+    if (message.type() === 'error') console.error(text.slice(0,1200))
     if (message.type() === 'error') problems.push(`console ${text}`)
     else if (message.type() === 'warning') warnings.push(text)
   })
