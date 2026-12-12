@@ -20,7 +20,7 @@ export const RENDER = {
     calmMs: 20000,
   },
   /** Low-res pixel pass (src/render/pixel.ts). `cssPx`: CSS pixels per virtual pixel, rounded to whole device pixels. */
-  pixel: { key: 'guild-street-pixel', cssPx: 2, byDefault: false },
+  pixel: { key: 'guild-street-pixel', cssPx: 2, byDefault: true },
   lightMoteCount: 28,
   fullMoteCount: 90,
   lampCount: 8,
