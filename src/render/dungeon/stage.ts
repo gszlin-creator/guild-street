@@ -20,6 +20,7 @@ import type { GameState, Hero, Party } from '../../sim/types'
 import { makeFigure, type Figure } from '../figures'
 import { buildCorridor, THEMES, themeForFloor, type Corridor, type ThemeId } from './corridor'
 import { DUNGEON_LOOK as L } from './look'
+import { markPixelCanvas, pixelEpoch, pixelOn, pixelRatio } from '../pixel'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
 import { beatFor, type Beat } from './script'
 
@@ -78,6 +79,7 @@ export class DungeonStage {
   private lastDraw = 0
   private lastPeak: number[] = []
   private cssW = 0
+  private pixelSeen = -1
   private cssH = 0
   private lastBeat: Beat | null = null
   private cameraBase = { x: 0, y: 0, z: 0 }
@@ -155,10 +157,13 @@ export class DungeonStage {
     const rect = this.canvas.getBoundingClientRect()
     const w = Math.max(1, Math.round(rect.width))
     const hgt = Math.max(1, Math.round(rect.height))
-    if (w === this.cssW && hgt === this.cssH) return
+    if (w === this.cssW && hgt === this.cssH && this.pixelSeen === pixelEpoch()) return
     this.cssW = w
     this.cssH = hgt
-    this.renderer.setPixelRatio(Math.min(L.pixelRatioCap, window.devicePixelRatio || 1))
+    this.pixelSeen = pixelEpoch()
+    markPixelCanvas(this.canvas)
+    // Same virtual pixel size as the street, so the two views read as one picture.
+    this.renderer.setPixelRatio(pixelOn() ? pixelRatio() : Math.min(L.pixelRatioCap, window.devicePixelRatio || 1))
     this.renderer.setSize(w, hgt, false)
     this.camera.aspect = w / hgt
     // Keep the corridor's height in frame on narrow panels by pulling back.

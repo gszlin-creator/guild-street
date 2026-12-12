@@ -22,6 +22,7 @@ import { plotCentre } from './layout'
 import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
+import { markPixelCanvas, pixelEpoch, pixelOn, pixelRatio, setPixelOn } from './pixel'
 import { createRenderer } from './scene'
 import { stepHeroes, type HeroActor } from './heroes'
 import { createTownsfolk, stepTownsfolk, type Town } from './townsfolk'
@@ -72,6 +73,7 @@ export class Street {
   private calm: number = RENDER.perf.calmMs
   private shadowTick = 0
   private fpsStamp = 0
+  private pixelSeen = -1
 
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     const look = detectLook()
@@ -112,6 +114,16 @@ export class Street {
     this.resize()
   }
 
+  setPixel(next: boolean): void {
+    setPixelOn(next)
+    this.cssW = 0
+    this.resize()
+  }
+
+  pixelMode(): boolean {
+    return pixelOn()
+  }
+
   lookMode(): Look {
     return this.post.look
   }
@@ -124,7 +136,11 @@ export class Street {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const width = Math.max(1, rect.width)
     const height = Math.max(1, rect.height)
-    const ratio = this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * RENDER.perf.scales[this.tier]
+    const scale = RENDER.perf.scales[this.tier]
+    // Pixel pass: governor tiers coarsen the virtual pixel (whole device pixels) instead of blurring it.
+    const ratio = pixelOn() ? pixelRatio(scale) : this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * scale
+    this.pixelSeen = pixelEpoch()
+    markPixelCanvas(this.renderer.domElement)
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
@@ -168,6 +184,7 @@ export class Street {
   /** Quality governor: steps the render scale down when frames run long, and back up after a long calm. */
   private govern(now: number): void {
     const P = RENDER.perf
+    if (GOV_PINNED) return
     if (this.lastGov) {
       const dt = Math.min(250, now - this.lastGov)
       this.avgMs += (dt - this.avgMs) * 0.08
@@ -195,7 +212,7 @@ export class Street {
     this.lastNow = now
     this.view.tick()
     const rect = this.renderer.domElement.getBoundingClientRect()
-    if (Math.abs(rect.width - this.cssW) > 1 || Math.abs(rect.height - this.cssH) > 1) this.resize()
+    if (Math.abs(rect.width - this.cssW) > 1 || Math.abs(rect.height - this.cssH) > 1 || this.pixelSeen !== pixelEpoch()) this.resize()
     const hour = hourOf(state.timeMs)
     const season = seasonOf(state.timeMs)
     const night = isNightHour(hour)
@@ -405,6 +422,9 @@ export class Street {
     this.fpsStamp = now
   }
 }
+
+/** `?gov=0` freezes the quality governor at tier 0, for like-for-like frame timing in screenshots. */
+const GOV_PINNED = new URLSearchParams(location.search).get('gov') === '0'
 
 function detectLook(): Look {
   try {

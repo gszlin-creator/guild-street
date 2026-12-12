@@ -81,6 +81,8 @@ export interface Ui {
   devAction(id: string): void
   look: 'full' | 'light'
   setLook(look: 'full' | 'light'): void
+  pixel: boolean
+  setPixel(on: boolean): void
 }
 
 export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) => void, pick: (id: BuildingId) => void): void {
@@ -979,6 +981,11 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
     seg.append(option)
   }
   settings.append(seg)
+  settings.append(el('h3', 'gap-top', 'Pixels'))
+  settings.append(choiceRow([
+    ['smooth', 'Smooth', 'Full resolution'],
+    ['pixel', 'Pixel', 'Chunky, much faster'],
+  ], ui.pixel ? 'pixel' : 'smooth', (id) => ui.setPixel(id === 'pixel'), 'pixel'))
   settings.append(el('h3', 'gap-top', 'Colours'))
   settings.append(choiceRow([
     ['tavern', 'Tavern', 'Wood and brass'],

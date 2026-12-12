@@ -37,6 +37,8 @@ interface StreetHandle {
   destroy(): void
   setLook(look: Look): void
   lookMode(): Look
+  setPixel?(on: boolean): void
+  pixelMode?(): boolean
   postReport(): string
   resize(): void
   focus(id: BuildingId): void
@@ -288,6 +290,11 @@ export function start(root: HTMLElement): void {
     look: street.lookMode(),
     setLook(look) {
       street.setLook(look)
+      render()
+    },
+    pixel: street.pixelMode?.() ?? false,
+    setPixel(on) {
+      street.setPixel?.(on)
       render()
     },
   })
