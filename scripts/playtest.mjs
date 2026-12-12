@@ -1,7 +1,3 @@
-import { gzipSync } from 'node:zlib'
-function capture(key,data) {
-  for (const chunk of data.toString('base64').match(/.{1,3000}/g)) console.log(key+' '+chunk)
-}
 import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
@@ -314,14 +310,10 @@ async function runMode(browser, origin, mode, results) {
       // The live dungeon window opens in the street dock and draws on its own canvas.
       await page.waitForFunction(() => {
         const canvas = document.querySelector('[data-testid="dungeon-canvas"]')
-        return Number(canvas?.getAttribute('data-frames') || '0') >= 3
+        const pages = (document.documentElement.dataset.streetArt ?? '').split(' ')
+        return Number(canvas?.getAttribute('data-frames') || '0') >= 3 &&
+          ['pair','folk','foes','depths'].every(id=>pages.includes(id))
       })
-      const readFrames=()=>page.evaluate(()=>['street','dungeon'].map(k=>Number(document.querySelector('[data-testid="'+k+'-canvas"]').dataset.frames)).concat(performance.now()))
-      const before=await readFrames()
-      await page.waitForTimeout(4500)
-      const after=await readFrames()
-      console.log('BENCH',before,after)
-      capture('KESH_JPEG_panel',await page.screenshot({type:'jpeg',quality:90}))
       return shot(page, `${mode}-04-party.png`)
     })
 
@@ -368,14 +360,6 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['alchemist','canal','forge'].includes(id) && from!=='west' && from!=='square') {
-          capture('KESH_JPEG_'+id,await page.screenshot({type:'jpeg',quality:91}))
-          await page.setViewportSize({width:844,height:490})
-          await page.waitForTimeout(720)
-          capture('KESH_JPEG_'+id+'wide',await page.screenshot({type:'jpeg',quality:91}))
-          await page.setViewportSize(viewport)
-          await page.waitForTimeout(500)
-        }
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
@@ -509,55 +493,10 @@ async function main() {
       const shots = await runMode(browser, origin, mode, results)
       groups.push({ label: 'HD-2D', shots })
     }
-    // Exercise late-floor art without modifying a save or shipping debug state.
-    const {build}=await import('vite')
-    const bundle=await build({configFile:false,base,publicDir:false,build:{
-      write:false,rollupOptions:{input:'src/render/dungeon/stage.ts',preserveEntrySignatures:'strict',output:{name:'Review',format:'iife',inlineDynamicImports:true}}
-    }})
-    const review=await browser.newPage({viewport:{width:840,height:1130}})
-    await review.route(origin+'review.html',route=>route.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#14121c;color:white">'}))
-    await review.goto(origin+'review.html')
-    await review.addScriptTag({content:bundle.output.find(f=>f.type==='chunk').code})
-    await review.evaluate(async()=>{
-      const canvas=document.createElement('canvas')
-      canvas.style.cssText='width:390px;height:166px;position:absolute;left:-500px'
-      document.body.append(canvas)
-      const stage=new window.Review.DungeonStage(canvas)
-      const heroes=['human','corvi','burrowkin','mirefolk','stonebound','goblin'].map((species,i)=>({id:String(i),species,weapon:'chipped',attackSchool:['physical','magic','ranged'][i%3]}))
-      const party={phase:'delving',floor:1,progress:.19,travelled:0,heroIds:heroes.map(h=>h.id)}
-      stage.frame({heroes},party,500,true)
-      await new Promise(resolve=>setTimeout(resolve,850))
-      const seen=new Set()
-      for (let floor=1;floor<=14;floor++){
-        party.floor=floor
-        party.heroIds=heroes.slice(floor%2?0:3,floor%2?3:6).map(h=>h.id)
-        for(let k=0;k<100;k++){
-          party.progress=k/100
-          stage.frame({heroes},party,k*48,true)
-          stage.beat().foes.forEach(f=>seen.add(f.id))
-        }
-        party.progress=[.17,.19,.18,.51,.78,.19,.21,.78,.24,.26,.28,.77,.84,.75][floor-1]
-        stage.frame({heroes},party,1150*(.36+(floor%3)/3),true)
-        const img=new Image()
-        img.width=410
-        img.height=160
-        img.style.imageRendering='pixelated'
-        img.src=canvas.toDataURL()
-        document.body.append(img)
-      }
-      if (seen.size!==13) throw new Error('Missing encounters: '+seen.size)
-      stage.dispose()
-    })
-    capture('KESH_JPEG_combat',await review.screenshot({type:'jpeg',quality:94}))
-    await review.goto(origin+'?monsters&strike=1')
-    await review.waitForFunction(()=>Number(document.querySelector('canvas')?.dataset.frames)>18)
-    capture('KESH_JPEG_gallery',await review.screenshot({type:'jpeg',quality:90}))
-    await review.close()
     await contactSheet(browser, groups)
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
       await showcase(file)
-      capture('KESH_TOUR', gzipSync(await readFile(file)))
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []
@@ -568,7 +507,7 @@ async function main() {
         await tab.waitForFunction(() => {
           const c = document.querySelector('[data-testid="street-canvas"]')
           const pages = (document.documentElement.dataset.streetArt ?? '').split(' ')
-          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && ['hall','chapel','wares','mill','quay','vista','pair','materials'].every(id=>pages.includes(id))
+          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && ['hall','chapel','wares','mill','quay','vista','pair','folk','materials'].every(id=>pages.includes(id))
         }, undefined, { timeout: ACTION_TIMEOUT })
         if (errors.length) throw new Error(errors.join('\n'))
         await shot(tab, 'Kesh-offline.png')

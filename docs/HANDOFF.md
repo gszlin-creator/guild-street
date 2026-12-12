@@ -1,3 +1,7 @@
+## 12 December 2026 · Combined live test iteration, PR #23
+
+George authorised preview followed by live testing. The six species use pair.webp and folk.webp. The three backdrops in depths.webp cover six floor themes. Check ?monsters&strike=1 for all 13 foes. Choose the attack school in an equipped hero’s weapon slot at home. Keep evolutions, trees and combat balance out of this iteration. Use the performance numbers in STATUS as software Chromium diagnostics only. Check the channel from the alchemist and bridge, with the wheel turning along Z and its shaft extending into the right bank. Further design-language revisions await visual feedback.
+
 ## 12 December 2026 · Working yards and river (draft PR #23)
 
 RENDER.kesh uses 20 detail pixels per world unit for painted scenery and 28 for travellers. The adaptive framebuffer has its own budget. Keep sprite sampling in local coordinates before flipping or selecting a frame. The tavern, forge and alchemist use reserved stations and the hero activity clips. Check guest capacity when editing seats. Keep the rear falls visible past the wheel from both the mill and the alchemist. Check the guild roof on short screens and the paired lanterns at the dungeon. Keep the live game and design language unchanged pending George’s visual approval.

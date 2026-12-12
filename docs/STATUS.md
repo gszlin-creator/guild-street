@@ -544,3 +544,7 @@ cccfd93 reduced the spacing across the three stair flights and brought the chape
 ## 12 December 2026 · Working yards, pixel scale and clipping
 
 989ef96 added residents, outdoor tables, workshop effects, lighting and rear scenery. ef47e15 and 3a32d48 aligned art density, softened the wheel and added the two spillways. Reviewed all 11 stops in portrait and wide layouts and sampled swipes. 17ba2d1 and dc11b5a cleared the doubled stair lantern, reframed the guild roof and moved the mill to reveal the water behind it. Lint, build, 133 tests and Chromium playtest passed. Removed temporary capture logging. Physical device checks and visual approval remain pending on draft PR #23.
+
+## 12 December 2026 · Guild Street live test iteration
+
+0c3aa1e seated the wheel in the channel. 37e1cd5 added the three atlases and established a dungeon baseline. 39d076f added all six species, the Canvas 2D panel, weapon school selection, plaza and lamp work. 71f3605 brought the gallery and bridge lighting across. 3a9ae54 shifted the mill lens and tightened enemy spacing. Reviewed all 14 floors in Chromium with all 13 monsters and three attack effects. Lint, build, 134 tests and browser tour passed. With the dock open the old software renderer drew two frames in 4.95 s. Three sprite runs drew 49, 56 and 32 in roughly 4.5 s each. The normal tour now checks for the sprite pages and backdrops. Physical phone profiling, evolutions and skill trees remain open.

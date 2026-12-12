@@ -2,7 +2,13 @@
 
 The picture is built in `src/render`. It only reads `GameState`. It never changes gold, heroes, or the save.
 
-## Layout
+## Painted Kesh and dungeon panel · December 2026
+
+The active street uses Three.js and the art in public/kesh. The art sampler in kesh/art.ts derives the local grid from world dimensions before selecting atlas coordinates. See RENDER.kesh for scenery, traveller and adaptive framebuffer scales. streetLamp shares a lit sprite and a flickering halo across foreground posts, background posts and crossings. The canal uses a horizontal lens shift to show the wheel from the bank while keeping the camera pitch and direction stable.
+
+The six species share kesh/travellers.ts row and footprint definitions across street, cards and dungeon. The dungeon dock uses a small Canvas 2D surface with its own frame cap. dungeon/script.ts reads party progress and determines the encounter. dungeon/stage.ts draws the corridor, party, enemies and hit effects. The foes atlas has 13 monster cells and three effects. The weapon picker records an optional attack school on the hero. Without a weapon the hero uses a physical attack. Changing the clip has no effect on damage or the floor roll.
+
+## Earlier layout notes
 
 | Module | Job |
 | --- | --- |
