@@ -518,3 +518,7 @@ Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar.
 ## 12 December 2026 · Stone stairs (draft PR #23)
 
 66f232c separated the shrine and vault, extended paving through the gate arches and cut three stair flights. 28240f8 switched the glide fixtures to the actual stops. ad6e855 framed the belfry and dressed the cellar approach. All 126 tests and the responsive browser tour passed. Phone screenshots reviewed. Await George’s visual approval before merging or updating the design language.
+
+## 12 December 2026 · Painted Kesh preview
+
+PR #23 continues on the same branch. baed4da added six original pixel-art sheets, animated shop lights, smoke and an independent wheel. 2272572 replaced the last baked quay and changed the offline test to check the actual street sheets. 760b81b opened the west lane. Browser playtest, offline showcase, lint, build and 126 tests passed. Reviewed all ten phone stops. Physical phone performance is unverified. Await approval before merging or changing the design language.

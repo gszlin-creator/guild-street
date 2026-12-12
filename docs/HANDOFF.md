@@ -1,3 +1,7 @@
+## 12 December 2026 · Painted Kesh preview
+
+PR #23 now includes the painted town. No merge or design language edit until George approves. The atlas rectangles and animation uniforms are in kesh/art.ts, buildings in kesh/houses.ts, and the separate wheel in canal.ts. The street uses sprites over the existing 3D walkable surfaces. Each building has one painted view. The offline showcase now packages the WebP sheets and checks that they load. Character progression is still on hold.
+
 ## 12 December 2026 · Stone stairs (pending review)
 
 PR #23 is a preview. Keep main and the design language unchanged pending George’s approval. The stair breaks in kesh/route.ts drive walking heights, flat paving cuts and the risers in kesh/terraces.ts. Check the forge, shrine and vault views after changing plot spacing.

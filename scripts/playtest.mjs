@@ -359,13 +359,6 @@ async function runMode(browser, origin, mode, results) {
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
-        if (process.env.GITHUB_ACTIONS && (from !== 'square' || id==='west') && from !== 'west') {
-          for (const frame of (id==='canal'?[id,'wheel2','wheel3']:[id])) {
-            if (frame!==id) await page.waitForTimeout(500)
-            const proof = await page.screenshot({type:'jpeg',quality:84})
-            for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + frame + ' ' + line)
-          }
-        }
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
@@ -516,10 +509,6 @@ async function main() {
         }, undefined, { timeout: ACTION_TIMEOUT })
         if (errors.length) throw new Error(errors.join('\n'))
         await shot(tab, 'Kesh-offline.png')
-        if (process.env.GITHUB_ACTIONS) {
-          const { gzipSync }=await import('node:zlib')
-          for (const line of gzipSync(await readFile(file)).toString('base64').match(/.{1,6000}/g)) console.log('KESH_TOUR ' + line)
-        }
       } finally {
         await offline.close()
       }
