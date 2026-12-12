@@ -1,3 +1,4 @@
+import { hd } from './kesh/art'
 import { Color, DirectionalLight, FogExp2, HemisphereLight, PointLight, Scene, WebGLRenderer } from 'three'
 import type { SeasonId, WeatherId } from '../data/weather'
 import type { City } from './city'
@@ -81,6 +82,14 @@ export function applyLighting(
   lights.hemi.color.setHex(night ? colors.nightHemi : dusk ? colors.duskHemi : colors.dayHemi)
   lights.hemi.groundColor.setHex(RENDER.hemi.ground)
   lights.hemi.intensity = night ? RENDER.hemi.night : dusk ? RENDER.hemi.dusk : RENDER.hemi.day
+  if (hd) {
+    // Cool skylight separates slate, plaster and skin from the golden lamps.
+    lights.hemi.color.setHex(night ? 0x8ca9f5 : 0xcad9ff)
+    lights.hemi.groundColor.setHex(night ? 0x6a6498 : 0xb4a6bb)
+    lights.hemi.intensity = night ? .89 : 1.65
+    lights.fog.color.setHex(night ? 0x202747 : dusk ? 0x988da9 : horizon)
+    if (dusk && !night) sun = 0xffdbb2
+  }
   lights.sun.color.setHex(sun)
   lights.sun.intensity = sunPower
   renderer.toneMappingExposure = night ? RENDER.exposure.night : dusk ? RENDER.exposure.dusk : RENDER.exposure.day

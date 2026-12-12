@@ -66,14 +66,15 @@ export function createWater(width: number, length: number, x: number, y: number,
         float g = hash(cell + floor(time * ${spec.glintRate.toFixed(2)}));
         color += glint * step(0.985, g) * (1.0 - ice);
         #ifdef KESH
-          vec2 p = floor(vWorld * vec2(32., 46.));
-          float ripple = sin(p.y * .83 + time * 3.) * .05 + sin(p.y * .32 - time * 2.) * .06;
-          float stripe = abs(vAcross - .24 - ripple);
-          float sheen = 1. - smoothstep(.01, .11, stripe);
-          float broken = step(.4, hash(vec2(floor(p.x*.3), p.y + floor(time * 3.))));
-          color *= vec3(.38,.84,.98);
-          color += vec3(1.8,.79,.21) * (1. - ice) * broken * (.12 + sheen)
-            * (.55 + .45 * cos(vWorld.y * 1.3)) * (1. - smoothstep(.03,.31,stripe));
+          // All three water planes sample a shared pattern, including the mouth of the mill race.
+          vec2 p = floor(vWorld * vec2(14., 26.));
+          float ripple = sin(p.y*.83 + time*3.)*.11 + sin(p.y*.32 - time*2.)*.15;
+          float wave = hash(vec2(floor(p.x*.21 + ripple),p.y)) + .16*sin(p.y + time*2.);
+          float lantern = abs(fract((vWorld.x + ripple)*.39) - .5);
+          float glimmer = (1. - smoothstep(.01,.16,lantern)) * smoothstep(.55,1.04,wave);
+          color = mix(vec3(.006,.042,.081),vec3(.035,.235,.26),smoothstep(.06,1.1,wave));
+          color += vec3(.14,.28,.35) * smoothstep(.98,1.14,wave);
+          color += vec3(2.2,.86,.17) * glimmer * (.7 + .3*cos(vWorld.y*1.3));
         #endif
         color = mix(color, vec3(0.82, 0.88, 0.95), ice);
         gl_FragColor = vec4(color * light, 1.0);

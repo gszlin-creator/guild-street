@@ -1,3 +1,4 @@
+import { foreground } from './kesh/foreground'
 import { rampart } from './kesh/walls'
 import { hd } from './kesh/art'
 import { paving } from './kesh/paving'
@@ -277,7 +278,7 @@ export class Street {
     }
     this.builtKey = key
     this.world.clear()
-    if (hd) this.world.add(paving(wet || night, snowy))
+    if (hd) this.world.add(paving(wet || night, snowy), foreground())
     this.world.add(stampGroup(groundStamps(wet || night, snowy)))
     // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []

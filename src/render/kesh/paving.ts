@@ -25,7 +25,9 @@ export function paving(wet: boolean, snow: boolean) {
       vec2 tile = vec2(.504) + cell * .492;
       vec3 sett = texture2D(map, tile).rgb;
       float variation = .88 + .12 * sin(vMapUv.x * 4.8 + vMapUv.y * 3.);
-      diffuseColor.rgb *= sett * variation * 1.75;
+      float value = dot(sett,vec3(.29,.58,.13));
+      vec3 cool = value * vec3(.85,.90,1.2);
+      diffuseColor.rgb *= (mix(cool,sett,.33) * 1.65 + vec3(.014,.018,.035)) * variation;
       ${snow ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74,.8,.92), smoothstep(.025,.22,sett.r));' : ''}
     `)
   }
