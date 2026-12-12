@@ -198,7 +198,7 @@ function inkMaterial(id:Cut) {
       shader.fragmentShader = 'uniform vec4 frame; uniform float phase, clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p = pixelUV;
         ${id==='wheel'?`
-          float a=spin;
+          float a=-spin;
           p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p-.5)+.5;
           p=clamp(p,vec2(.001),vec2(.999));
         `:''}
@@ -212,17 +212,6 @@ function inkMaterial(id:Cut) {
         `:''}
         vec2 footprint=frame.zw/artGrid;
         vec4 ink=textureGrad(map,frame.xy+p*frame.zw,vec2(footprint.x,0.),vec2(0.,footprint.y));
-        ${id==='wheel'?`
-          // Broken ribbons of water and soft reflected light at the foot.
-          vec2 w=pixelUV;
-          float drop=.5+.5*sin(w.y*31.+spin*19.+sin(floor(w.x*46.)*6.)*3.);
-          float fall=(1.-smoothstep(.012,.086,abs(w.x-.16-.3*pow(w.y,5.))))*(1.-smoothstep(.64,.83,w.y));
-          float foam=1.-smoothstep(.018,.115,length((w-vec2(.29,.06))*vec2(.42,1.)));
-          float veil=max(fall,foam)*(.45+.55*drop);
-          vec3 spray=mix(vec3(.032,.095,.115),vec3(.29,.49,.54),veil);
-          ink.rgb=mix(ink.a>.44?ink.rgb:spray,spray,veil*.76);
-          ink.a=max(ink.a,veil);
-        `:''}
         ${id==='gate'?`
           if (p.y < .272 && p.x < .61) ink=vec4(.009,.006,.014,1.);
         `:''}
@@ -284,20 +273,35 @@ export function facade(id:Facade,height:number,anchor=.5) {
   return {root,width,base}
 }
 
-export function millWheel(size:number) {
+export function millWheel() {
+  const { wheelRadius:r, wheelWidth:w, paddles }=RENDER.canal
   const wheel=new Mesh(panel,inkMaterial('wheel'))
-  wheel.scale.set(size,size,1)
-  // Rotate the timber between the rims with the painted spokes. Water stays vertical.
+  wheel.scale.set(2*r,2*r,1)
+  const back=wheel.clone()
+  back.position.z=-w
+  // The street sees the ends of the buckets. Build real boards and radial
+  // floats between the two painted rims, leaving gaps between the spokes.
   const drum=new Mason()
-  const point=(i:number,z:number):Point=>{
-    const a=i*Math.PI/16
-    return [Math.cos(a)*size*.456,Math.sin(a)*size*.456,z]
+  const point=(i:number,z:number,radius:number):Point=>{
+    const a=i*2*Math.PI/paddles
+    return [Math.cos(a)*radius,Math.sin(a)*radius,z]
   }
-  for (let i=0;i<32;i++) {
-    drum.quad(tiles.beam,point(i,-.44),point(i,0),point(i+.96,0),point(i+.96,-.44),i%2?.76:1.12)
+  for (let i=0;i<paddles;i++) {
+    const shade=i%2?.86:1.16
+    drum.quad(tiles.beam,point(i,-w,r*.83),point(i,0,r*.83),
+      point(i+1,0,r*.83),point(i+1,-w,r*.83),shade)
+    drum.quad(tiles.beam,point(i,-w,r*.82),point(i,0,r*.82),
+      point(i,0,r),point(i,-w,r),shade*1.32)
+    drum.quad(tiles.beam,point(i,-w,r),point(i,0,r),
+      point(i+.15,0,r),point(i+.15,-w,r),shade*1.65)
+    for (const z of [-w+.07,0]) {
+      drum.quad(tiles.beam,point(i,z-.07,r*.94),point(i+1,z-.07,r*.94),
+        point(i+1,z,r*.94),point(i,z,r*.94),shade)
+    }
   }
+  drum.box(tiles.beam,-.11,-.11,.12,.22,.22,w+.94)
   const blades=drum.finish(false)
   const axle=new Group()
-  axle.add(wheel,blades)
+  axle.add(wheel,back,blades)
   return {axle,blades}
 }

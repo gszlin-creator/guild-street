@@ -54,7 +54,7 @@ export const RENDER = {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, guildHeight: 17.3, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
     // Compose by tracking the street. Every stop shares the painted perspective.
-    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
+    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: -1.12,
       forge: .12, market: .35, shrine: .48, gate: -.46, east: 0 },
   },
   camera: {
@@ -442,7 +442,7 @@ export const RENDER = {
     millZ: -1.3,
     raceLength: 1.3,
     raceWidth: 0.7,
-    wheelRadius: 1.44,
+    wheelRadius: 1.35, wheelWidth: .72, wheelDepth: .26, wheelZ: 1.27, paddles: 16,
     wheelSpin: 0.6,
   },
   /**

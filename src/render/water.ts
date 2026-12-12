@@ -13,8 +13,9 @@ export interface Water {
  * towards the viewer) on a voxel-sized grid, foam gathers at the banks, and
  * glints flicker. No lighting, so it costs almost nothing.
  */
-export function createWater(width: number, length: number, x: number, y: number, z: number, cascade = false): Water {
+export function createWater(width: number, length: number, x: number, y: number, z: number, surface: 'flat' | 'fall' | 'mill' = 'flat'): Water {
   const spec = RENDER.water
+  const cascade = surface==='fall'
   const geo = new PlaneGeometry(width, length)
   if (!cascade) geo.rotateX(-Math.PI / 2)
   const material = new ShaderMaterial({
@@ -87,6 +88,15 @@ export function createWater(width: number, length: number, x: number, y: number,
           color = mix(vec3(.006,.042,.081),vec3(.035,.235,.26),smoothstep(.06,1.1,wave));
           color += vec3(.14,.28,.35) * smoothstep(.98,1.14,wave);
           color += vec3(2.2,.86,.17) * glimmer * (.7 + .3*cos(vWorld.y*1.3));
+          ${surface==='mill'?`
+            // Disturb the water at the two intersections of rim and surface.
+            float reach=sqrt(${(RENDER.canal.wheelDepth*(2*RENDER.canal.wheelRadius-RENDER.canal.wheelDepth)).toFixed(4)});
+            vec2 local=(p+.5)/${RENDER.kesh.environmentPixels.toFixed(1)}-vec2(${x.toFixed(3)},${RENDER.canal.wheelZ.toFixed(3)});
+            float pulse=sin(time*${(RENDER.canal.wheelSpin*RENDER.canal.paddles).toFixed(2)}-local.y*9.);
+            float churn=1.-smoothstep(.08,.43,abs(abs(local.y)-reach)+.066*pulse);
+            churn*=1.-smoothstep(${(RENDER.canal.wheelWidth/2).toFixed(3)},.68,abs(local.x));
+            color=mix(color,vec3(.35,.61,.64),churn*(.38+.54*wave));
+          `:''}
         #endif
         color = mix(color, vec3(0.82, 0.88, 0.95), ice);
         gl_FragColor = vec4(color * light, 1.0);

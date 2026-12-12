@@ -135,7 +135,7 @@ export function createCanal(): Canal {
   const harbour = hd ? basin() : null
   if (harbour) group.add(harbour.group)
   const length = spec.near - spec.far
-  const water: Water = createWater(CANAL.x1 - CANAL.x0, length, (CANAL.x0 + CANAL.x1) / 2, spec.waterY, (spec.near + spec.far) / 2)
+  const water: Water = createWater(CANAL.x1 - CANAL.x0, length, (CANAL.x0 + CANAL.x1) / 2, spec.waterY, (spec.near + spec.far) / 2, 'mill')
   const stream = createWater(banks[1]-banks[0], length, brook, levelAt(brook)+spec.waterY, (spec.near+spec.far)/2)
   group.add(water.mesh,stream.mesh)
   // Raised spillways feed the channels at the back of the street.
@@ -144,7 +144,7 @@ export function createCanal(): Canal {
     const {x,y}=mesh.position
     const width=i===0 ? spec.width : banks[1]-banks[0]
     const z=spec.far+.18
-    const sheet=createWater(width,1.24,x,y+.6,z,true)
+    const sheet=createWater(width,1.24,x,y+.6,z,'fall')
     group.add(sheet.mesh)
     stone.box(tiles.masonry,x-width/2,y,z-.035,width,1.16,.82)
     stone.box(tiles.stone,x-width/2,y+1.16,z-.01,width,.065,.86)
@@ -155,20 +155,30 @@ export function createCanal(): Canal {
     }
     return sheet
   })
-  group.add(stone.finish(false))
-  // The mill race: a short channel off the canal along the mill's front, so the wheel faces the street.
+  // The mill race returns to the main channel behind the stone sill.
   const race = raceBox()
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
   raceWater.mesh.rotation.y = Math.PI / 2
   group.add(raceWater.mesh)
-  const mill=facade('mill',5.54).root
-  mill.position.set(CANAL.x1+spec.millX+1.61,RENDER.kesh.pavingY,spec.millZ+.74)
-  // The axle centres the lower paddles over the channel.
-  const {axle,blades}=millWheel(2*spec.wheelRadius)
-  axle.position.set(-1.78,spec.wheelRadius-.12,1.19)
-  axle.rotation.y=.67
-  mill.add(axle)
-  group.add(mill)
+  const mill=facade('mill',5.34,0).root
+  const bank=CANAL.x1
+  const base=RENDER.kesh.pavingY
+  const front=spec.millZ+.74
+  mill.position.set(bank+spec.millX,base,front)
+  // Local +X follows the current (+Z), local -Z points into the right bank.
+  const {axle,blades}=millWheel()
+  const hub=spec.waterY+spec.wheelRadius-spec.wheelDepth
+  const z=spec.wheelZ
+  axle.position.set((CANAL.x0+bank-spec.wheelWidth)/2,hub,z)
+  axle.rotation.y=-Math.PI/2
+  // Return the painted wall along the bank to the shaft bearing.
+  stone.box(tiles.masonry,bank+.03,spec.waterY,z+.4,.88,hub-spec.waterY+.19,z+.4-front)
+  stone.box(tiles.stone,bank,hub+.19,z+.44,.96,.1,z+.44-front)
+  for (const post of [front+.18,z-.38,z+.24]) {
+    stone.box(tiles.beam,bank-.03,base,post,.17,hub+.24-base,.15)
+  }
+  stone.box(tiles.beam,bank+.08,hub+.29,z+.33,.22,.14,z+.4-front)
+  group.add(mill,axle,stone.finish(false))
   return {
     group,
     step(seconds, night, frozen) {
@@ -178,7 +188,7 @@ export function createCanal(): Canal {
       stream.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
       if (!frozen) millTime.value=seconds*spec.wheelSpin
-      blades.rotation.z=-millTime.value
+      blades.rotation.z=millTime.value
     },
   }
 }
