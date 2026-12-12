@@ -494,3 +494,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-12 — HD-2D environment preview
 - Based on 8b98a68. Added pixel-scaled rendering, seven textured buildings with upgrades, street and dungeon surfaces, canal glints, a parallax port and two sample sprite visitors. Render textures under public/kesh are original generated WebP assets for this branch.
 - The showcase uses a fresh session without save writes. Playtest captures a tour and checks save isolation. Physical-device review and character decisions pending.
+- 9b126d8 introduced the art pass. The follow-up adds navy and brass trim plus a standalone HTML tour to the playtest artifact and checks its first render offline.

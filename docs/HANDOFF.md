@@ -1,6 +1,6 @@
 ## 12 December 2026 · HD-2D street on the preview branch
 
-Open `?r=hd2d&showcase` for a disposable dusk session with upgraded buildings or `?r=hd2d` for the normal save. New architecture, pavers, city backdrop, canal highlights and dungeon surfaces use pixel textures. The first two scenery travellers are temporary goblin and Corvi sprites. George wants the species height differences maintained. Ask him about evolution, variants and progression before working on playable characters. The full character pass is on hold. Existing props, bridge, mill, square, trees, town walls and rigs remain in 3D. Check visual quality on actual phones next.
+The Playtest archive includes a local `shots/Kesh.html` tour for desktop browsers. Open `?r=hd2d&showcase` for a disposable dusk session with upgraded buildings or `?r=hd2d` for the normal save. New architecture, pavers, city backdrop, canal highlights and dungeon surfaces use pixel textures. The first two scenery travellers are temporary goblin and Corvi sprites. George wants the species height differences maintained. Ask him about evolution, variants and progression before working on playable characters. The full character pass is on hold. Existing props, bridge, mill, square, trees, town walls and rigs remain in 3D. Check visual quality on actual phones next.
 
 ## 12 December 2026 · Kesh camera preview
 

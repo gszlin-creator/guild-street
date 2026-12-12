@@ -1,3 +1,4 @@
+import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
  *
@@ -488,6 +489,27 @@ async function main() {
       groups.push({ label: mode === '2d' ? '2.5D' : mode === 'hd2d' ? 'HD-2D' : '3D', shots })
     }
     await contactSheet(browser, groups)
+    if (!results.some(item => !item.ok)) {
+      const file = path.join(shotDir, 'Kesh.html')
+      await showcase(file)
+      const offline = await browser.newContext({ viewport, offline: true })
+      const tab = await offline.newPage()
+      const errors = []
+      tab.on('pageerror', e => errors.push(e.message))
+      tab.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+      try {
+        await tab.goto(pathToFileURL(file).href)
+        await tab.waitForFunction(() => {
+          const c = document.querySelector('[data-testid="street-canvas"]')
+          const status = document.documentElement.dataset.arch ?? ''
+          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && status.includes(' ok ')
+        }, undefined, { timeout: ACTION_TIMEOUT })
+        if (errors.length) throw new Error(errors.join('\n'))
+        await shot(tab, 'Kesh-offline.png')
+      } finally {
+        await offline.close()
+      }
+    }
   } finally {
     if (browser) await browser.close()
     preview.kill('SIGTERM')
