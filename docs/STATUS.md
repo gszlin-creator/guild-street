@@ -527,3 +527,8 @@ PR #23 continues on the same branch. baed4da added six original pixel-art sheets
 ## 12 December 2026 · Grounded facades
 
 fcbc8e8 locked the painted walls to their plot axes and set each threshold from the atlas. 2d76fb2 tuned the forge, tavern, shrine and canal angles. Reviewed the phone tour and checked all 127 tests, including contact with the landing during upgrades. Keep PR #23 unmerged pending visual approval.
+
+
+## 12 December 2026 · One camera angle and lantern light
+
+9cfef0d locked street tracking at 28 degrees down and zero yaw, with warm shopfront spill. e2bf087 refined stair masonry and lanterns. b02a481 aligned the west gate shafts and added a camera sweep test through all stops. All 128 tests, lint, build and browser playtest passed. Reviewed the mobile tour at dusk. Physical devices and visual sign-off are still pending. PR #23 stays in draft.

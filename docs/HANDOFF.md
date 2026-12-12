@@ -1,3 +1,7 @@
+## 12 December 2026 · Fixed street view (draft PR #23)
+
+StreetCamera.aim uses the same pitch on every stop. Glide tracks position with a pullback on swipes. Compose by moving the focus using glide.offset in config.ts. The west arch and its light share gateLight coordinates. The painted doors use a shared spill material, lamps use framed amber glass and post.ts grades the glow. Keep the live build and design language unchanged until George approves. The cellar trench still reads very dark from this angle.
+
 ## 12 December 2026 · Grounded facades (draft PR #23)
 
 The building planes in kesh/art.ts stand upright with their bases along local X. Sill values are source pixel rows. Recheck those rows if the atlas changes. The guild landing and stairs share RENDER.terraces dimensions. Moving characters and small props still use camera-facing sprites. Keep the design language unchanged until George approves.
