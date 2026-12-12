@@ -17,3 +17,18 @@
   .app.adaptive .clock-icon, .app.adaptive .goal-chip .chev { display: none; }
   .app.adaptive .goal-chip { grid-template-columns: minmax(0, 1fr); padding-inline: 4px; }
 }
+
+.preview-status {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--dock-top) + env(safe-area-inset-top) + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #191623dc;
+  color: #ffdda1;
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}

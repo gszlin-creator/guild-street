@@ -1,3 +1,4 @@
+import { BUILDINGS as streetDefs } from '../data/buildings'
 import type { BuildingId } from '../data/buildings'
 import { Street, type Look } from '../render/street'
 import { Street2D } from '../render2d/street'
@@ -74,7 +75,9 @@ interface Session {
 
 export function start(root: HTMLElement): void {
   const now = Date.now()
-  const saved = readSave(localStorage, now)
+  const params = new URLSearchParams(location.search)
+  const showcase = params.get('r') === 'hd2d' && params.has('showcase')
+  const saved = showcase ? null : readSave(localStorage, now)
   const session: Session = {
     state: saved?.state ?? createGame(now % 1_000_000_000 || 1),
     tab: 'street',
@@ -88,8 +91,13 @@ export function start(root: HTMLElement): void {
     capped: false,
     toast: '',
     drawn: -1,
-    sheetOpen: true,
+    sheetOpen: !showcase,
     sheetFull: false,
+  }
+  if (showcase) {
+    nameInn(session.state, 'The Last Lantern')
+    session.state.weather = 'clear'
+    for (const b of Object.values(streetDefs)) session.state.buildings[b.id].level = b.maxLevel
   }
   if (saved) {
     const plan = offlinePlan(saved.gapMs)
@@ -160,6 +168,7 @@ export function start(root: HTMLElement): void {
   panRight.textContent = '›'
   panRight.setAttribute('aria-label', 'Scroll the street right')
   pane.append(canvas, hud, dock, panLeft, panRight)
+  if (showcase) pane.append(el('span', 'preview-status', 'Preview · progress won’t save'))
   const dungeon = mountDungeon(dock)
   const sheetWrap = el('div', 'sheet')
   const gripRow = el('div', 'sheet-bar')
@@ -498,7 +507,7 @@ export function start(root: HTMLElement): void {
   }
 
   function save(): void {
-    writeSave(localStorage, session.state, Date.now())
+    if (!showcase) writeSave(localStorage, session.state, Date.now())
   }
 
   function applyLayout(): void {

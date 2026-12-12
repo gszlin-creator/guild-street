@@ -354,10 +354,10 @@ function props(theme: CorridorTheme): Prop[] {
 }
 
 /** Meshes for one corridor period, local to the tile. */
-export function tileMeshes(theme: CorridorTheme): Mesh[] {
+export function tileMeshes(theme: CorridorTheme, propsOnly = false): Mesh[] {
   const P = L.period
   const wz = L.wallZ
-  const out: Mesh[] = [floor(theme), wall(theme)]
+  const out: Mesh[] = propsOnly ? [] : [floor(theme), wall(theme)]
   for (const px of [0, P / 2]) {
     const m = pillar(theme)
     m.position.x = px

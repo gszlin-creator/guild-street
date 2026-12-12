@@ -1,3 +1,5 @@
+import { hd } from './kesh/art'
+import { house } from './kesh/houses'
 import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
@@ -35,8 +37,9 @@ export function assemblePlots(
     const level = rising ? built.upgradingTo : built.level
     const group = new Group()
     group.position.set(plot.x, 0, -RENDER.yard.setBack)
-    const arch = archOn() ? archModel(plot.id, level) : null
-    if (arch) {
+    const arch = !hd && archOn() ? archModel(plot.id, level) : null
+    if (hd && level > 0) group.add(house(plot.id, level, plot.w))
+    else if (arch) {
       // Baked buildings are drawn in world units; fit the plot's width.
       const k = Math.min(1, plot.w / arch.width)
       arch.group.scale.setScalar(k)

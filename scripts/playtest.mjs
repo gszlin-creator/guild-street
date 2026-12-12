@@ -344,6 +344,24 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="kit-weapon"]').scrollIntoViewIfNeeded()
       return shot(page, `${mode}-08-kit.png`)
     })
+    if (mode === 'hd2d') {
+      await page.goto(origin + '?r=hd2d&showcase', { waitUntil: 'networkidle' })
+      const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
+      const surface = page.locator('[data-testid="street-canvas"]')
+      for (const id of ['guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
+        if (id !== 'guild') await drag(page, 'left')
+        await page.waitForFunction(scene => {
+          const el = document.querySelector('[data-testid="street-canvas"]')
+          return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
+        }, id, { timeout: ACTION_TIMEOUT })
+        await shot(page, `hd2d-tour-${id}.png`)
+        console.log('[tour]', id, await surface.getAttribute('data-tris'))
+      }
+      if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
+        throw new Error('Showcase changed the stored game')
+      }
+      if (problems.length) throw new Error(problems.join('\n'))
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
     if (!results.some((item) => item.mode === label && !item.ok)) {

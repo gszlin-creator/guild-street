@@ -1,3 +1,5 @@
+import { hd } from './kesh/art'
+import { visitor } from './kesh/travellers'
 import type { Group } from 'three'
 import type { SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
@@ -13,7 +15,7 @@ import { hash } from './hash'
  * knows nothing of them.
  */
 export interface Town {
-  figure: Figure
+  figure: Pick<Figure, 'root' | 'setStep' | 'setCarry'>
   x: number
   z: number
   dir: number
@@ -63,10 +65,18 @@ function startTrip(town: Town, spreadOnStreet: boolean): void {
 }
 
 function makeTown(index: number): Town {
-  const kind = SPECIES[MIX[index % MIX.length]]
-  const figure = makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
+  const preview = hd && index < 2
+  const kind = preview ? (index ? 'corvi' : 'goblin') : SPECIES[MIX[index % MIX.length]]
+  const figure = preview ? visitor(index === 1) : makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
   const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index, species: kind }
   startTrip(town, true)
+  if (preview) {
+    town.x = index ? 3.5 : 2.35
+    town.z = index ? 4.35 : 5.26
+    town.dir = index ? -1 : 1
+    town.pause = RENDER.kesh.visitorPause
+    town.speed = RENDER.kesh.visitorSpeed
+  }
   return town
 }
 
@@ -110,6 +120,7 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
       }
       continue
     }
+    town.figure.root.rotation.y = town.dir > 0 ? Math.PI / 2 : -Math.PI / 2
     if (town.pause > 0) {
       town.pause -= secs
       town.figure.setStep(town.phase, false)
@@ -125,7 +136,6 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
     }
     town.figure.setCarry(false)
     town.figure.root.position.set(town.x, liftAt(town.x, town.z), town.z)
-    town.figure.root.rotation.y = town.dir > 0 ? Math.PI / 2 : -Math.PI / 2
     // Through the far gate and out of sight: wait a while, then come back in.
     const done = town.dir > 0 ? town.x > outside(1) : town.x < outside(-1)
     if (done) {

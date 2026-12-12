@@ -1,5 +1,6 @@
+import { hd } from './kesh/art'
 import { put, type Stamp } from './blocks'
-import { PLOTS, STREET_END } from './buildings'
+import { CANAL, PLOTS, STREET_END } from './buildings'
 import { U } from './blocks'
 import { hash } from './hash'
 import { RENDER } from './config'
@@ -32,6 +33,7 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
     put(stamps, a / U, 0, 108, (b - a) / U, 2.6, 2.2, tone.curb, { roughness: tone.curbRough })
     put(stamps, a / U, 0.04, 104, (b - a) / U, 0.4, 2.4, tone.gutter, { roughness: tone.gutterRough })
   }
+  if (hd) return stamps
   // Irregular setts: running bond, each stone a little different in size, height, and tone.
   const c = tone.cobble
   let row = 0
@@ -96,6 +98,12 @@ function settProps(row: number, x: number, worldX: number, worldZ: number): { a:
  * so heroes' soles sit on the stones instead of sinking into the high ones. Ignores the small yaw and tilt of each stone.
  */
 export function groundHeight(worldX: number, worldZ: number): number {
+  if (hd) {
+    const c = RENDER.canal
+    const u = (worldX - (CANAL.x0 + CANAL.x1) / 2) / (c.width / 2 + .3)
+    if (Math.abs(u) <= 1 && worldZ >= c.bridgeZ0 && worldZ <= c.bridgeZ1) return c.deckY + .04 + c.hump * (1 - u*u)
+    return RENDER.kesh.pavingY
+  }
   const c = RENDER.ground.cobble
   const zStart = RENDER.ground.backZ / U
   const row = Math.floor((worldZ / U - zStart) / c.rowStep)

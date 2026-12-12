@@ -1,3 +1,4 @@
+import { hd } from './kesh/art'
 import { Color, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 import { RENDER } from './config'
 
@@ -17,6 +18,7 @@ export function createWater(width: number, length: number, x: number, y: number,
   const geo = new PlaneGeometry(width, length)
   geo.rotateX(-Math.PI / 2)
   const material = new ShaderMaterial({
+    defines: hd ? { KESH: 1 } : {},
     uniforms: {
       time: { value: 0 },
       light: { value: 1 },
@@ -63,6 +65,16 @@ export function createWater(width: number, length: number, x: number, y: number,
         // Glints that blink in and out.
         float g = hash(cell + floor(time * ${spec.glintRate.toFixed(2)}));
         color += glint * step(0.985, g) * (1.0 - ice);
+        #ifdef KESH
+          vec2 p = floor(vWorld * vec2(32., 46.));
+          float ripple = sin(p.y * .83 + time * 3.) * .05 + sin(p.y * .32 - time * 2.) * .06;
+          float stripe = abs(vAcross - .24 - ripple);
+          float sheen = 1. - smoothstep(.01, .11, stripe);
+          float broken = step(.4, hash(vec2(floor(p.x*.3), p.y + floor(time * 3.))));
+          color *= vec3(.38,.84,.98);
+          color += vec3(1.8,.79,.21) * (1. - ice) * broken * (.12 + sheen)
+            * (.55 + .45 * cos(vWorld.y * 1.3)) * (1. - smoothstep(.03,.31,stripe));
+        #endif
         color = mix(color, vec3(0.82, 0.88, 0.95), ice);
         gl_FragColor = vec4(color * light, 1.0);
       }

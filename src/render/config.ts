@@ -35,6 +35,10 @@ export const RENDER = {
   duskStart: 16.5,
   duskEnd: 20,
   dawnEnd: 8,
+  kesh: {
+    pixelsPerUnit: 30, maxRatio: .85, minRatio: .5, pavingY: .088,
+    visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
+  },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.35, targetZ: 2.35,

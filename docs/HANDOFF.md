@@ -1,3 +1,7 @@
+## 12 December 2026 · HD-2D street on the preview branch
+
+Open `?r=hd2d&showcase` for a disposable dusk session with upgraded buildings or `?r=hd2d` for the normal save. New architecture, pavers, city backdrop, canal highlights and dungeon surfaces use pixel textures. The first two scenery travellers are temporary goblin and Corvi sprites. George wants the species height differences maintained. Ask him about evolution, variants and progression before working on playable characters. The full character pass is on hold. Existing props, bridge, mill, square, trees, town walls and rigs remain in 3D. Check visual quality on actual phones next.
+
 ## 12 December 2026 · Kesh camera preview
 
 On the camera branch, open `?r=hd2d` to try ten stops across the existing live street. Main and `?r=2d` keep their controls. George chose a wider oblique view and short transitions. **Ask George before rebuilding any characters** so variants, progression and evolution can be agreed together. Keep the current rigs and equipment meanwhile. Viewport checks include iPhone 18, both Fold 8 models, Duo, the short Safari layout and unfolding without changing stops. Next review phone framing, gesture feel and readability before replacing environment art.

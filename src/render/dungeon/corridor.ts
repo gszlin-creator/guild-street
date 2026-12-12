@@ -1,3 +1,4 @@
+import { hd, Mason, tiles } from '../kesh/art'
 import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, Vector3 } from 'three'
 import { put, stampGroup, type Stamp } from '../blocks'
 import { DUNGEON_LOOK as L } from './look'
@@ -325,11 +326,23 @@ export interface Corridor {
 
 export function buildCorridor(theme: CorridorTheme = THEMES.cellar): Corridor {
   const tile = corridorPeriod(theme)
+  const room = new Mason()
+  if (hd) {
+    const chapel = theme.id === 'chapel' || theme.id === 'apse'
+    const z = L.wallZ, waterEdge = L.waterZ[0], w = L.period / 2
+    for (const start of [0, w]) {
+      room.front(chapel ? tiles.shrine : tiles.gate, start, 0, z-.1, w, 3.4, chapel ? .72 : .48)
+      room.quad(tiles.stone,[start,0,waterEdge],[start+w,0,waterEdge],[start+w,0,z-.11],[start,0,z-.11],.67)
+      room.front(tiles.masonry,start,-.3,waterEdge,w,.3)
+    }
+  }
+  const painted = hd ? room.finish(false) : null
   const group = new Group()
   const torchX: number[] = []
   for (let i = -L.reach; i <= L.reach; i++) {
     const piece = stampGroup(tile.stamps, 1)
-    for (const m of tileMeshes(theme)) piece.add(m)
+    if (painted) piece.add(painted.clone())
+    for (const m of tileMeshes(theme, hd)) piece.add(m)
     piece.position.x = i * L.period
     group.add(piece)
     for (const t of tile.torches) torchX.push(i * L.period + t.x)

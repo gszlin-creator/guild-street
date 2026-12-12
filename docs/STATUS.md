@@ -490,3 +490,7 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Added glide tests and a third 390×844 playtest pass. Phone review pending. Character work paused for George to decide variants, progression and evolution.
 - 1af5e23 introduced the camera. Follow-up keeps the camera inside the walls and fits the actual street canvas continuously, including the unfolded sidebar. Playtest captures narrow, short, unfolded and landscape sizes in one session.
 - ef55371 added viewport fit. Adaptive UI follow-up shares device presets between the viewport audit and live resize tests. Check the individual hd2d shots in the Playtest artifact. No model detection or character changes.
+
+## 2026-12-12 — HD-2D environment preview
+- Based on 8b98a68. Added pixel-scaled rendering, seven textured buildings with upgrades, street and dungeon surfaces, canal glints, a parallax port and two sample sprite visitors. Render textures under public/kesh are original generated WebP assets for this branch.
+- The showcase uses a fresh session without save writes. Playtest captures a tour and checks save isolation. Physical-device review and character decisions pending.

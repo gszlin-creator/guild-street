@@ -1,3 +1,5 @@
+import { hd } from './kesh/art'
+import { paving } from './kesh/paving'
 import { createGateLight, type GateLight } from './gatelight'
 import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import type { BuildingId } from '../data/buildings'
@@ -76,6 +78,7 @@ export class Street {
   constructor(canvas: HTMLCanvasElement, onSelect: (id: BuildingId) => void) {
     const look = detectLook()
     const shadows = look === 'full' && new URLSearchParams(location.search).get('shadow') !== '0'
+    if (hd) canvas.style.imageRendering = 'pixelated'
     this.renderer = createRenderer(canvas, false, shadows)
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
     this.scene.add(this.world, this.actors, this.canal.group, this.flames.group, this.gateLight.group)
@@ -132,11 +135,19 @@ export class Street {
     return this.post.report()
   }
 
+  /** One pixel grid for the entire scene, independent of the screen's native DPR. */
+  private pixelRatio(width: number, height: number): number {
+    const k = RENDER.kesh
+    const visibleHeight = Math.max(RENDER.glide.minHeight, RENDER.camera.spanPhone * RENDER.glide.zoomOut * height / width)
+    const native = k.pixelsPerUnit * visibleHeight / height
+    return Math.max(k.minRatio, Math.min(k.maxRatio, native) * RENDER.perf.scales[this.tier])
+  }
+
   resize(): void {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const width = Math.max(1, rect.width)
     const height = Math.max(1, rect.height)
-    const ratio = this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * RENDER.perf.scales[this.tier]
+    const ratio = hd ? this.pixelRatio(width, height) : this.post.look === 'light' ? 1 : Math.min(RENDER.pixelRatioCap, window.devicePixelRatio || 1) * RENDER.perf.scales[this.tier]
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
@@ -235,6 +246,7 @@ export class Street {
     this.shadowTick += 1
     this.renderer.shadowMap.needsUpdate = this.shadowTick % RENDER.perf.shadowEvery === 0
     this.post.render(this.scene, this.camera, this.view.blur)
+    if (hd) this.renderer.domElement.dataset.glide = this.view.blur ? 'moving' : 'still'
     this.renderer.domElement.dataset.calls = String(this.renderer.info.render.calls)
     this.renderer.domElement.dataset.tris = String(this.renderer.info.render.triangles)
     this.renderer.domElement.dataset.art = 'ready'
@@ -264,6 +276,7 @@ export class Street {
     }
     this.builtKey = key
     this.world.clear()
+    if (hd) this.world.add(paving(wet || night, snowy))
     this.world.add(stampGroup(groundStamps(wet || night, snowy)))
     // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
@@ -390,8 +403,8 @@ export class Street {
     if (key === this.cityKey && this.city) return
     this.cityKey = key
     if (this.city) this.scene.remove(this.city.root)
-    const city = buildCity(STREET_END, night && this.post.look === 'full')
-    if (this.post.look !== 'full') {
+    const city = buildCity(STREET_END, night && (hd || this.post.look === 'full'))
+    if (!hd && this.post.look !== 'full') {
       for (const layer of city.layers) layer.group.visible = false
     }
     // The far city sits outside the shadow span but its blocks are big meshes, so culling never drops them:

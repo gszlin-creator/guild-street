@@ -1,3 +1,5 @@
+import { hd, art } from './kesh/art'
+import { MirroredRepeatWrapping } from 'three'
 import { hash } from './hash'
 import { RENDER } from './config'
 import { CANAL } from './buildings'
@@ -44,6 +46,23 @@ export function buildCity(length: number, night: boolean): City {
   const root = new Group()
   const spec = RENDER.city
   const layers: CityLayer[] = []
+  if (hd) {
+    const sky = skyPlane()
+    const stars = starField(length)
+    sky.add(stars)
+    const group = new Group()
+    const map = art('skyline')
+    map.wrapS = MirroredRepeatWrapping
+    map.repeat.x = 5
+    const backdrop = new Mesh(new PlaneGeometry(160, 16), new MeshBasicMaterial({
+      map, color: night ? 0x7167a3 : 0xf5e4df, fog: false,
+    }))
+    backdrop.position.set(0, 6, -6.8)
+    group.add(backdrop)
+    layers.push({ group, lag: .61 })
+    root.add(sky,group)
+    return { root, layers, sky, stars }
+  }
   const add = (pieces: Kit, lag: number, fog = true): void => {
     const group = pieces.build(night, fog)
     root.add(group)
