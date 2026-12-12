@@ -146,7 +146,8 @@ export class DungeonStage {
       const y=foot-(i%2)*5
       const size=Math.round(scale*RENDER.sculpt.height[hero.species]/sheet.ink)
       const width=Math.round(size*sheet.ratio)
-      const frame=beat.walking?Math.floor(t*7+i)%4:action.l>.25?2:action.w>.5?3:1
+      const pace=hero.species==='stonebound' ? RENDER.hero.stoneboundPace : 1
+      const frame=beat.walking?Math.floor(t*7*pace+i)%4:action.l>.25?2:action.w>.5?3:1
       this.ground(x,y,width)
       this.heads.set(hero.id,{x:x/w,y:(y-size)/h})
       c.save()

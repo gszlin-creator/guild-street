@@ -65,6 +65,17 @@ function at(x: number, z: number): Vec2 {
   return { x, z }
 }
 
+/** The approach stays on the worker's side of the prop, including for wide bodies. */
+export function workshopStation(building: 'forge' | 'alchemist', side: number, resident?: Station['resident'], wide = false): Station {
+  const { z, offset } = RENDER.yard.workshop[building]
+  const x = plotCentre(building) + side * (offset + (wide ? RENDER.yard.stoneboundClearance : 0))
+  return {
+    id: building + (side < 0 ? '-left' : '-right'), building, resident,
+    kind: building === 'forge' ? 'hammer' : 'stir', lift: 0,
+    x, z: z - RENDER.yard.workerSetback, face: -side * Math.PI / 2, access: [at(x, KERB_IN)],
+  }
+}
+
 /** Every workstation, in a fixed order (assignment depends on it). */
 export function buildStations(): Station[] {
   const out: Station[] = []
@@ -82,13 +93,13 @@ export function buildStations(): Station[] {
       x:centre,z:tableZ+.84,face:Math.PI,access:[at(centre,KERB_IN)]})
   }
 
-  const fx = plotCentre('forge')
-  out.push({ id: 'forge-left', resident: 'corvi', kind: 'hammer', building: 'forge', lift: 0, x: fx - 0.72, z: 1.72, face: Math.PI / 2, access: [at(fx - 0.72, KERB_IN)] })
-  out.push({ id: 'forge-right', kind: 'hammer', building: 'forge', lift: 0, x: fx + 0.72, z: 1.72, face: -Math.PI / 2, access: [at(fx + 0.72, KERB_IN)] })
-
-  const ax = plotCentre('alchemist')
-  out.push({ id: 'alchemist-left', kind: 'stir', building: 'alchemist', lift: 0, x: ax - 0.7, z: 1.84, face: Math.PI / 2, access: [at(ax - 0.7, KERB_IN)] })
-  out.push({ id: 'alchemist-right', resident: 'goblin', kind: 'stir', building: 'alchemist', lift: 0, x: ax + 0.7, z: 1.84, face: -Math.PI / 2, access: [at(ax + 0.7, KERB_IN)] })
+  for (const building of ['forge','alchemist'] as const) {
+    const forge = building === 'forge'
+    for (const side of [-1,1]) {
+      const resident = forge ? (side < 0 ? 'corvi' : undefined) : (side > 0 ? 'goblin' : undefined)
+      out.push(workshopStation(building, side, resident))
+    }
+  }
 
   const qx = quayX()
   const [qa, qb] = RENDER.quay.spots

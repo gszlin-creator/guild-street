@@ -4,6 +4,8 @@ import { RENDER } from './config'
 import {
   assignStations,
   buildStations,
+  plotCentre,
+  workshopStation,
   cellarStair,
   loiterSpots,
   pathLength,
@@ -22,6 +24,24 @@ describe('stations', () => {
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length)
     for (const kind of ['drink', 'hammer', 'stir', 'fish'] as const) expect(all.some((s) => s.kind === kind)).toBe(true)
     for (const s of all) if (s.access.length) expect(s.access[0].z).toBeLessThan(RENDER.yard.kerbZ)
+  })
+
+  it('keeps workers and their approach outside the tool bench on either side', () => {
+    for (const building of ['forge','alchemist'] as const) {
+      const centre = plotCentre(building)
+      const prop = RENDER.yard.workshop[building]
+      for (const side of [-1, 1]) {
+        for (const wide of [false, true]) {
+          const station = workshopStation(building, side, undefined, wide)
+          expect(station.z).toBeLessThan(prop.z)
+          expect(Math.sign(station.face)).toBe(-side)
+          for (const point of [...station.access, station]) {
+            const halfBody = wide ? .85 : .52
+            expect((point.x - centre) * side - halfBody).toBeGreaterThan(.55)
+          }
+        }
+      }
+    }
   })
 
   it('leaves the regulars their places and keeps all four guest seats accessible', () => {

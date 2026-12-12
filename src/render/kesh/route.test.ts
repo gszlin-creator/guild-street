@@ -176,3 +176,25 @@ it('brings travellers in and sends them out through both gates during normal str
     loader.mockRestore()
   }
 })
+
+it('gives Stonebound a slower walk and step cycle on the same stretch of road', () => {
+  const loader=vi.spyOn(TextureLoader.prototype,'load').mockImplementation(()=>new Texture())
+  try {
+    const towns=createTownsfolk(), group=new Group()
+    for (let i=0;i<100;i++) stepTownsfolk(towns,50,group)
+    const stone=towns.find(t=>t.species==='stonebound')!
+    const human=towns.find(t=>t.species==='human')!
+    for (const t of [stone,human]) {
+      t.x=plotCentre('guild')
+      t.phase=t.pause=t.away=0
+      t.dir=1
+      t.nextPause=5
+    }
+    stepTownsfolk(towns,100,group)
+    expect(stone.x).toBeGreaterThan(plotCentre('guild'))
+    expect(stone.x).toBeLessThan(human.x)
+    expect(stone.phase).toBeLessThan(human.phase)
+  } finally {
+    loader.mockRestore()
+  }
+})

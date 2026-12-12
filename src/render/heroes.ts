@@ -10,6 +10,7 @@ import {
   along,
   assignStations,
   buildStations,
+  workshopStation,
   loiterSpots,
   pathLength,
   plotCentre,
@@ -232,7 +233,11 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
 }
 
 function want(wants: Map<string, Station | null>, hero: Hero): Station | null {
-  return wants.get(hero.id) ?? null
+  const spot = wants.get(hero.id) ?? null
+  if (hero.species === 'stonebound' && (spot?.building === 'forge' || spot?.building === 'alchemist')) {
+    return workshopStation(spot.building, -Math.sign(spot.face), undefined, true)
+  }
+  return spot
 }
 
 function openStations(state: GameState): Station[] {
@@ -283,7 +288,8 @@ function placeHome(actor: HeroActor, wanted: Station | null, index: number, dt: 
     actor.station = wanted
   }
   if (!actor.atSpot) {
-    actor.pathDist += (spec.walkSpeed * dt) / 1000
+    const pace = actor.species === 'stonebound' ? spec.stoneboundPace : 1
+    actor.pathDist += (spec.walkSpeed * pace * dt) / 1000
     const here = along(actor.path, actor.pathDist)
     actor.x = here.x
     actor.z = here.z
@@ -369,6 +375,7 @@ function work(actor: Worker, station: Station, seed: number): void {
   const hand=actor.figure.wristR
   const height=RENDER.sculpt.height[actor.species]
   const side=station.face<0 ? -1 : 1
+  const reach=actor.species==='stonebound' ? RENDER.yard.stoneboundClearance : 0
   hand.rotation.x=0
   if (station.kind==='drink') {
     const sip=Math.min(1,u/.3,Math.max(0,(.64-u)/.14))
@@ -377,13 +384,13 @@ function work(actor: Worker, station: Station, seed: number): void {
     actor.figure.setPose('cheer',sip*.18)
   } else if (station.kind==='hammer') {
     const strike=Math.sin(Math.PI*u)**6
-    hand.position.set(-side*.38,.98-.24*strike,.31)
+    hand.position.set(-side*.45,.98-.24*strike,.52+reach)
     hand.rotation.x=-2.92+1.64*strike
-    actor.figure.setPose('attack',strike*.45)
+    actor.figure.setPose('attack',strike*.14)
   } else if (station.kind==='stir') {
-    hand.position.set(-side*(.34+.09*swing),.94+.06*swing,.45+.09*Math.cos(2*Math.PI*u))
-    hand.rotation.x=-.61+.22*swing
-    actor.figure.setPose('attack',.1+.08*swing)
+    hand.position.set(-side*(.42+.07*swing),.94+.06*swing,.61+reach+.09*Math.cos(2*Math.PI*u))
+    hand.rotation.x=-.86+.16*swing
+    actor.figure.setPose('attack',.06+.04*swing)
   } else {
     hand.position.set(-.12,height*.59,.32)
     hand.rotation.x=-2.2
@@ -400,7 +407,7 @@ function work(actor: Worker, station: Station, seed: number): void {
     spark.position.set(
       plotCentre('forge') + Math.cos(a) * since * 0.9,
       levelAt(plotCentre('forge')) + RENDER.hero.groundY + .78 + Math.sin(since * 5 + i) * 0.1 + since * 0.5 - since * since * 1.6,
-      2.18 + Math.sin(a) * since * 0.7,
+      RENDER.yard.workshop.forge.z + .18 + Math.sin(a) * since * 0.7,
     )
   })
   const fishing = station.kind === 'fish'

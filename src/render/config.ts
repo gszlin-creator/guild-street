@@ -207,6 +207,7 @@ export const RENDER = {
     groundY: 0.1,
     /** Walking in the yards and on the street: world units per second, and walk-cycle radians per world unit. */
     walkSpeed: 1.05,
+    stoneboundPace: .55,
     stride: 6.5,
     /** Turning to face the workstation or the way of travel, per second (fraction). */
     turnRate: 9,
@@ -226,6 +227,11 @@ export const RENDER = {
     flags: [0x9a8068, 0x8a7058, 0xa68a70],
     /** Idle-activity timing: sparks per hammer hit and how long they fly. */
     sparks: { count: 7, life: 0.45 },
+    workshop: {
+      forge: { z: 1.72, offset: 1.14 },
+      alchemist: { z: 1.84, offset: 1.08 },
+    },
+    workerSetback: .22, stoneboundClearance: .33,
     tables: [-1.09, 1.09], tableZ: 2.06, seatOffset: .81,
   },
   /** The cellar stair: a trench in front of the gate house, running down toward the vault under it. */

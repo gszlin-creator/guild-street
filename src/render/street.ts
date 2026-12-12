@@ -339,7 +339,7 @@ export class Street {
         }
       } else {
         const prop=id==='forge'?cutout('anvil',1.36):cutout('pot',1.38)
-        prop.position.set(x,levelAt(x)+.1,(id==='forge'?1.72:1.84)+districtZ(x))
+        prop.position.set(x,levelAt(x)+.1,RENDER.yard.workshop[id==='forge'?'forge':'alchemist'].z+districtZ(x))
         this.world.add(prop)
       }
     }

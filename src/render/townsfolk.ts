@@ -48,7 +48,7 @@ function startTrip(town: Town, spreadOnStreet: boolean): void {
   const side = rand(town.index, t, 1) < 0.5 ? -1 : 1
   town.dir = -side
   town.z = spec.laneZ0 + rand(town.index, t, 2) * (spec.laneZ1 - spec.laneZ0)
-  town.speed = spec.speed * (0.75 + rand(town.index, t, 3) * 0.5)
+  town.speed = spec.speed * (0.75 + rand(town.index, t, 3) * 0.5) * (town.species === 'stonebound' ? RENDER.hero.stoneboundPace : 1)
   town.nextPause = spec.pauseEvery * (0.5 + rand(town.index, t, 4))
   town.pause = 0
   if (spreadOnStreet) {
