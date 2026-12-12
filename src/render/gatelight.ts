@@ -56,9 +56,13 @@ export function createGateLight(): GateLight {
   const edges = RENDER.edges
   const group = new Group()
   const { left } = streetBounds()
-  const wall = left - edges.wallThick * U
-  const z0 = edges.gateZ0 * U + 0.15
-  const z1 = edges.gateZ1 * U - 0.15
+  // The painted arch opens toward +Z. Build the rays in local space and
+  // rotate the old +X light direction to follow the paving through it.
+  group.position.set(left + spec.x, 0, spec.z)
+  group.rotation.y = -Math.PI / 2
+  const wall = -.36
+  const z0 = -spec.halfWidth
+  const z1 = spec.halfWidth
   const top = edges.gateHeight * U * 0.85
   const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, color: new Color(spec.day) })
   // Shafts: slanted sheets at several depths through the opening, bright at the gate, fading out.
@@ -67,16 +71,16 @@ export function createGateLight(): GateLight {
     const ends = (s + 0.5) / spec.sheets
     const fade = band(ends, 0.3)
     const a = [wall, top, z]
-    const b = [left + spec.reach, 0.02, z]
-    const c = [left + spec.reach * 0.35, 0.02, z]
+    const b = [spec.reach, 0.02, z]
+    const c = [spec.reach * 0.35, 0.02, z]
     const d = [wall, 0.15, z]
-    const geo = gradientQuad(a, b, c, d, 10, 12, (u, v) => spec.sheetAlpha * fade * Math.pow(1 - u, 1.4) * band(v, 0.35) * streak(v, s))
+    const geo = gradientQuad(a, b, c, d, 10, 12, (u, v) => spec.sheetAlpha * fade * band(u, .17) * Math.pow(1 - u, 1.4) * band(v, 0.35) * streak(v, s))
     group.add(new Mesh(geo, material))
   }
   // The pool of light on the cobbles inside the gate.
   const pool = gradientQuad(
-    [wall, 0.12, z0], [left + spec.reach, 0.12, z0], [left + spec.reach, 0.12, z1], [wall, 0.12, z1],
-    10, 6, (u, v) => spec.poolAlpha * Math.pow(1 - u, 1.2) * band(v, 0.3),
+    [wall, 0.12, z0], [spec.reach, 0.12, z0], [spec.reach, 0.12, z1], [wall, 0.12, z1],
+    10, 6, (u, v) => spec.poolAlpha * Math.pow(1 - u, 1.2) * band(u, .17) * band(v, .48),
   )
   group.add(new Mesh(pool, material))
   for (const m of group.children) (m as Mesh).renderOrder = 5

@@ -446,7 +446,7 @@ export const RENDER = {
    * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
    * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
    */
-  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: .085, poolAlpha: .25, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
+  gateLight: { x: .03, z: 4.1, halfWidth: .84, sheets: 7, reach: 3.6, sheetAlpha: .085, poolAlpha: .25, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
     /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */

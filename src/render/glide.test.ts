@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three'
 import { StreetCamera, streetStops } from './camera'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { framing, Glide, swipeStep, type Stop } from './glide'
 
 const stops: Stop[] = [{ id: 'square', x: -4 }, { id: 'guild', x: 2 }, { id: 'tavern', x: 8 }]
@@ -88,19 +88,33 @@ it('tracks across the bridge and settles on the opposite bank', () => {
 })
 
 it('keeps the painted horizon and verticals stable at every stop and during swipes', () => {
-  const stops = streetStops()
-  const ride = new Glide(stops, 'west')
+  const route = streetStops()
   const camera = new PerspectiveCamera()
   const direction = new Vector3()
-  for (const [i, stop] of stops.entries()) {
-    ride.focus(stop.id, i * 500, false)
-    for (const t of [0, 100, 200, 300, 400]) {
-      ride.tick(i * 500 + t)
-      StreetCamera.prototype.aim.call({ camera, glide: ride, cam: ride.current.x })
-      camera.getWorldDirection(direction)
-      expect(direction.x).toBeCloseTo(0)
-      expect(direction.y).toBeCloseTo(-Math.sin(28 * Math.PI / 180))
-      expect(direction.z).toBeLessThan(0)
+  const canvas = Object.assign(new EventTarget(), { style: {}, dataset: {} }) as HTMLCanvasElement
+  let now = 0
+  vi.stubGlobal('location', { search: '?cam=' + route[0].x })
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { matchMedia: () => ({ matches: false }) }))
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const view = new StreetCamera(canvas, camera, () => undefined, () => undefined)
+  try {
+    for (const [i, stop] of route.entries()) {
+      now = i * 500
+      if (i) view.nudge(1)
+      for (const t of [0, 100, 200, 300, 400]) {
+        now = i * 500 + t
+        view.tick()
+        view.aim()
+        camera.getWorldDirection(direction)
+        expect(direction.x).toBeCloseTo(0)
+        expect(direction.y).toBeCloseTo(-Math.sin(28 * Math.PI / 180))
+        expect(direction.z).toBeLessThan(0)
+      }
+      expect(view.cam).toBeCloseTo(stop.x)
     }
+  } finally {
+    view.destroy()
+    clock.mockRestore()
+    vi.unstubAllGlobals()
   }
 })
