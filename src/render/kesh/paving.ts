@@ -48,8 +48,8 @@ export function paving(wet: boolean, snow: boolean) {
   }
   function band(a: number,b: number,z0: number,z1: number) {
     if (a < banks[1] && b > banks[0]) {
-      patch(a,banks[0],z0,z1)
-      patch(banks[1],b,z0,z1)
+      if (a < banks[0]) band(a,banks[0],z0,z1)
+      if (b > banks[1]) band(banks[1],b,z0,z1)
       return
     }
     const r = RENDER.kesh.basin

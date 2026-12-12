@@ -32,7 +32,7 @@ const bends = [
   [-8.2,0], [-3,-1.08], [guild+.6,1.26], [tavern+2,-.82],
   [mill-3,1.06], [mill-1.35,0], [mill+1.35,0],
   [centre('forge')+.7,1.53], [market,-1.02], [brook+1.6,1.24],
-  [shrine+.45,1.39], [gate,-.46], [gate+3,0],
+  [shrine+.45,1.39], [gate,.78], [gate+1.55,.78], [gate+3,0],
 ]
 export function bend(x: number) {
   for (let i=1;i<bends.length;i++) {
@@ -52,10 +52,12 @@ export function bridgeLift(x: number) {
 
 export function placeWalker(p: {x:number; y:number; z:number}) {
   const x = p.x
-  const onRoad = ease(p.z,3.46,4.1)
+  const nearBridge = Math.min(Math.abs(x-mill),Math.abs(x-brook)) < 1.65
+  const onRoad = nearBridge && p.z>2.53 ? 1 : ease(p.z,3.46,4.1)
   p.z += bend(x)*onRoad
   // Draw traffic into single narrow channels between parapets.
   const neck = Math.max(1-ease(Math.abs(x-mill),1.26,2.35),1-ease(Math.abs(x-brook),1.63,2.5))
   p.z += (lane(x)-p.z)*neck*onRoad*.48
+  if (nearBridge && onRoad) p.z = Math.max(lane(x)-.98,Math.min(lane(x)+.98,p.z))
   p.y += levelAt(x)+(bridgeLift(x)+.018)*onRoad
 }

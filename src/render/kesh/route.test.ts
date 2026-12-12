@@ -1,3 +1,4 @@
+import { pitRect } from '../layout'
 import { expect, it } from 'vitest'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
@@ -24,4 +25,11 @@ it('keeps traffic between both pairs of parapets', () => {
   }
   expect(bridgeLift(brook)).toBeGreaterThan(0)
   expect(lane(CANAL.x0)).toBe(RENDER.yard.laneZ)
+})
+
+it('leaves the cellar stair open beside the last bend', () => {
+  const pit = pitRect()
+  for (let x=pit.x0;x<=pit.x1;x+=.05) {
+    expect(lane(x)-RENDER.terraces.width/2).toBeGreaterThan(pit.z1)
+  }
 })
