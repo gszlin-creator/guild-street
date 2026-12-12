@@ -548,3 +548,7 @@ cccfd93 reduced the spacing across the three stair flights and brought the chape
 ## 12 December 2026 · Guild Street live test iteration
 
 0c3aa1e seated the wheel in the channel. 37e1cd5 added the three atlases and established a dungeon baseline. 39d076f added all six species, the Canvas 2D panel, weapon school selection, plaza and lamp work. 71f3605 brought the gallery and bridge lighting across. 3a9ae54 shifted the mill lens and tightened enemy spacing. Reviewed all 14 floors in Chromium with all 13 monsters and three attack effects. Lint, build, 134 tests and browser tour passed. With the dock open the old software renderer drew two frames in 4.95 s. Three sprite runs drew 49, 56 and 32 in roughly 4.5 s each. The normal tour now checks for the sprite pages and backdrops. Physical phone profiling, evolutions and skill trees remain open.
+
+## 12 December 2026 · Stonebound and workshops
+
+d654767 slowed Stonebound, separated hammer and stirring positions from the painted tools, and adjusted reach. Checked phone views of both yards and the mobile browser tour. Lint, build and 136 tests passed. Physical phone feedback and merge approval pending.

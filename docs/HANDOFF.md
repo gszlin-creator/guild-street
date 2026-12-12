@@ -1,3 +1,7 @@
+## 12 December 2026 · Stonebound and workshop clearance
+
+RENDER.hero.stoneboundPace controls street travel and dungeon stepping. Party timings are unchanged. The shared workshop settings in RENDER.yard place the workers behind the props and align kerb approaches. Keep wider bodies clear of the prop when adjusting hand reach. Current changes are on the private preview only. PR #23 remains a draft pending explicit visual approval.
+
 ## 12 December 2026 · Combined live test iteration, PR #23
 
 George authorised preview followed by live testing. The six species use pair.webp and folk.webp. The three backdrops in depths.webp cover six floor themes. Check ?monsters&strike=1 for all 13 foes. Choose the attack school in an equipped hero’s weapon slot at home. Keep evolutions, trees and combat balance out of this iteration. Use the performance numbers in STATUS as software Chromium diagnostics only. Check the channel from the alchemist and bridge, with the wheel turning along Z and its shaft extending into the right bank. Further design-language revisions await visual feedback.
