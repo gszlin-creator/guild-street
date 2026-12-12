@@ -145,9 +145,17 @@ export function createCanal(): Canal {
   group.add(raceWater.mesh)
   const mill=facade('mill',6.24).root
   mill.position.set(CANAL.x1+spec.millX+.5,RENDER.kesh.pavingY,spec.millZ+.74)
-  const wheel=millWheel(3.24)
-  wheel.position.set(-2.03,1.4,.04)
-  mill.add(wheel)
+  // A circular face on a real inclined axle. Depth separates the far rim
+  // from the near one while the paddles dip into the channel.
+  const axle=new Group()
+  axle.position.set(-1.69,1.27,.59)
+  axle.rotation.y=-.59
+  const wheel=millWheel(3.12)
+  wheel.position.z=.21
+  const far=wheel.clone()
+  far.position.z=-.21
+  axle.add(wheel,far)
+  mill.add(axle)
   group.add(mill)
   return {
     group,

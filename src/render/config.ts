@@ -53,7 +53,7 @@ export const RENDER = {
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
     // Compose by tracking the street. Every stop shares the painted perspective.
     offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
-      forge: .12, market: .35, shrine: -.35, gate: -.16 },
+      forge: .12, market: .35, shrine: -.12, gate: .22, east: 0 },
   },
   camera: {
     near: 0.1,
@@ -76,7 +76,7 @@ export const RENDER = {
     pixelDist: 11,
     minPad: -0.9,
     /** The 3D camera's left stop, measured from the left town wall: far enough to frame the gate and the square. */
-    gateView: 1.26,
+    gateView: 1.45,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -446,14 +446,18 @@ export const RENDER = {
    * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
    * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
    */
-  gateLight: { x: .03, z: 4.1, halfWidth: .84, sheets: 7, reach: 3.6, sheetAlpha: .085, poolAlpha: .25, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
+  gateLight: {
+    z: 2.65, height: 6.45, turn: .29, approach: 2.35, halfWidth: .78,
+    sheets: 4, reach: 3.8, sheetAlpha: .84, poolAlpha: .52,
+    day: 0xffcf89, night: 0xa4c8ff, nightGain: .57, shimmer: .08,
+  },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
     /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */
     leftPad: 8.2,
     /** Paving of the gate square (between the left wall and the guild): a ring of darker setts round the fountain. */
     square: { fx: 3.9, fz: 0.9, ring: [1.7, 1.95, 3.3, 3.5], ringTone: 0.72 },
-    rightPad: 0.9,
+    rightPad: 4.45,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */
     wallThick: 9,

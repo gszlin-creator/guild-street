@@ -5,7 +5,7 @@ import { facade, streetTime, twilight } from './art'
 
 const heights:Record<BuildingId,number> = {
   guild:7.6, tavern:5.87, alchemist:6.45, forge:5.42,
-  shrine:8.24, market:5.1, gate:4.88,
+  shrine:8.04, market:5.1, gate:5.44,
 }
 const panel=new PlaneGeometry(1,1)
 const shade=new MeshBasicMaterial({color:0x1b1024,transparent:true,opacity:.82,depthWrite:false})
@@ -48,7 +48,7 @@ export function house(id:BuildingId,level:number,width:number) {
   const height=heights[id]*(1+.028*(level-1))
   const front=id==='gate'?RENDER.stair.modelFront:
     RENDER.yard.setBack+(id==='guild'?RENDER.terraces.guildLip-.08:.18)
-  const anchor = id === 'guild' ? .39 : id === 'gate' ? .56 : .5
+  const anchor = id === 'guild' ? .39 : .5
   const face=facade(id,height,anchor)
   const mid=width/2
   group.position.set(mid,0,front)

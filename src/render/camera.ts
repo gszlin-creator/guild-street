@@ -15,6 +15,8 @@ export function streetStops(): Stop[] {
     stops.push({ id: plot.id, x: plot.x + plot.w / 2 + RENDER.glide.offset[plot.id] })
     if (plot.id === RENDER.canal.after) stops.push({ id: 'canal', x: (CANAL.x0 + CANAL.x1) / 2 })
   }
+  const last = PLOTS[PLOTS.length - 1]
+  stops.push({ id: 'east', x: last.x + last.w + RENDER.edges.rightPad - RENDER.camera.gateView })
   return stops
 }
 

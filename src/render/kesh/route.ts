@@ -85,3 +85,15 @@ export function placeWalker(p: {x:number; y:number; z:number}) {
   if (nearBridge && onRoad) p.z = Math.max(lane(x)-.98,Math.min(lane(x)+.98,p.z))
   p.y += levelAt(x)+(bridgeLift(x)+.018)*onRoad
 }
+
+// A traveller's trip coordinate keeps increasing through the bend. Turn it
+// into a curve tangent to the arch normal, after avoidance has chosen a lane.
+export function throughGate(p: {x:number; z:number}, centre:number, inward:number) {
+  const {approach, turn, z} = RENDER.gateLight
+  const d = (p.x-centre)*inward
+  if (d >= approach) return
+  const u = Math.max(0,d/approach)
+  const forward = Math.sin(turn)
+  p.x = centre + inward*d*(forward+(1-forward)*u*(2-u))
+  p.z = z + Math.cos(turn)*d*(1-u)*(1-u) + (p.z-z)*u*u*(3-2*u)
+}

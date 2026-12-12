@@ -1,8 +1,7 @@
-// Light through the left town gate: the road out of the city. Soft additive shafts slant in from
-// beyond the wall and pool on the cobbles inside, warm by day and cool and faint by night, with a
-// slow shimmer. Out-of-city quests will start here later (docs/HANDOFF.md).
+// Paired gates with a shared light material and inward-facing shafts.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three'
-import { U } from './blocks'
+import { facade } from './kesh/art'
+import { levelAt } from './kesh/route'
 import { RENDER } from './config'
 import { streetBounds } from './edges'
 
@@ -53,37 +52,36 @@ const band = (t: number, edge: number): number => smooth(Math.min(1, Math.min(t,
 
 export function createGateLight(): GateLight {
   const spec = RENDER.gateLight
-  const edges = RENDER.edges
   const group = new Group()
-  const { left } = streetBounds()
-  // The painted arch opens toward +Z. Build the rays in local space and
-  // rotate the old +X light direction to follow the paving through it.
-  group.position.set(left + spec.x, 0, spec.z)
-  group.rotation.y = -Math.PI / 2
-  const wall = -.36
-  const z0 = -spec.halfWidth
-  const z1 = spec.halfWidth
-  const top = edges.gateHeight * U * 0.85
+  const { left, right } = streetBounds()
+  const portal = new Group()
+  portal.add(facade('arch',spec.height).root)
+  // Close the tunnel behind the walkers so they disappear inside the opening.
+  const rear = gradientQuad([-1.22,-.18,-1.17],[1.22,-.18,-1.17],[1.22,2.42,-1.17],[-1.22,2.42,-1.17],1,1,()=>1)
+  portal.add(new Mesh(rear,new MeshBasicMaterial({color:0x30243a,side:DoubleSide})))
   const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide, color: new Color(spec.day) })
-  // Shafts: slanted sheets at several depths through the opening, bright at the gate, fading out.
-  for (let s = 0; s < spec.sheets; s++) {
-    const z = z0 + ((s + 0.5) / spec.sheets) * (z1 - z0)
-    const ends = (s + 0.5) / spec.sheets
-    const fade = band(ends, 0.3)
-    const a = [wall, top, z]
-    const b = [spec.reach, 0.02, z]
-    const c = [spec.reach * 0.35, 0.02, z]
-    const d = [wall, 0.15, z]
-    const geo = gradientQuad(a, b, c, d, 10, 12, (u, v) => spec.sheetAlpha * fade * band(u, .17) * Math.pow(1 - u, 1.4) * band(v, 0.35) * streak(v, s))
-    group.add(new Mesh(geo, material))
+  // Give each shaft visible width across the opening, even looking head-on.
+  for (let s=0;s<spec.sheets;s++) {
+    const x = ((s+.5)/spec.sheets-.5)*spec.halfWidth*1.64
+    const w = s%2 ? .16 : .29
+    const top = 2.28-Math.abs(x)*.46
+    const end = spec.reach*(.78+.07*s)
+    const geo = gradientQuad([x-w,top,-.12],[x+w,top,-.12],
+      [x+1.04+w*2,.04,end],[x+1.04-w*2,.04,end],14,16,
+      (u,v)=>spec.sheetAlpha*band(u,.46)*band(v,.12)*(1-v)*streak(u,s))
+    portal.add(new Mesh(geo,material))
   }
-  // The pool of light on the cobbles inside the gate.
   const pool = gradientQuad(
-    [wall, 0.12, z0], [spec.reach, 0.12, z0], [spec.reach, 0.12, z1], [wall, 0.12, z1],
-    10, 6, (u, v) => spec.poolAlpha * Math.pow(1 - u, 1.2) * band(u, .17) * band(v, .48),
-  )
-  group.add(new Mesh(pool, material))
-  for (const m of group.children) (m as Mesh).renderOrder = 5
+    [-.78,.042,-.36],[.78,.042,-.36],[2.8,.042,spec.reach],[-.84,.042,spec.reach],
+    14,14,(u,v)=>spec.poolAlpha*band(u,.48)*band(v,.21)*(1-v))
+  portal.add(new Mesh(pool,material))
+  for (const [x,inward] of [[left,1],[right,-1]]) {
+    const gate=portal.clone()
+    gate.position.set(x,levelAt(x)+RENDER.kesh.pavingY,spec.z)
+    gate.rotation.y=inward*spec.turn
+    gate.scale.x=inward
+    group.add(gate)
+  }
   const day = new Color(spec.day)
   const night = new Color(spec.night)
   return {

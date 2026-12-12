@@ -131,7 +131,7 @@ export const millTime = { value: 0 }
 const cuts = {
   guild:['hall',47,3,618,617], tavern:['hall',631,3,1239,616],
   alchemist:['hall',40,621,597,1246], forge:['hall',620,621,1245,1244],
-  shrine:['chapel',61,0,543,631], gate:['chapel',625,85,1246,625],
+  shrine:['chapel',202,0,513,631], gate:['chapel',753,85,1246,625],
   market:['chapel',18,640,618,1242], homes:['chapel',647,637,1235,1244],
   arch:['quay',640,0,1250,631], blue:['quay',0,645,621,1252], red:['quay',624,642,1251,1252],
   fountain:['wares',4,5,416,418], tree:['wares',421,0,839,426], lamp:['wares',909,0,1207,419],
@@ -144,7 +144,7 @@ type Cut = keyof typeof cuts
 // transparent pixels below a doorstep are not part of its footprint.
 const sill = {
   guild:598, tavern:580, alchemist:1217, forge:1216, market:1204,
-  shrine:605, gate:587, arch:606, mill:850, homes:1189, red:1180, blue:1180,
+  shrine:617, gate:598, arch:606, mill:850, homes:1189, red:1180, blue:1180,
 }
 type Facade = keyof typeof sill
 const paint = new Map<Cut,SpriteMaterial | MeshBasicMaterial>()
@@ -164,7 +164,7 @@ function inkMaterial(id:Cut) {
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
     const counters:Partial<Record<Cut,[number,number]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
     const counter=counters[id]
-    mat.customProgramCacheKey=()=> 'paint-'+(id==='wheel'?'wheel':id==='fountain'?'fountain':counter?'counter':'street')
+    mat.customProgramCacheKey=()=> 'paint-'+(id==='shrine'||id==='gate'?id:id==='wheel'?'wheel':id==='fountain'?'fountain':counter?'counter':'street')
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
         shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:156)}})
@@ -175,6 +175,11 @@ function inkMaterial(id:Cut) {
           p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p-.5)+.5;
           p=clamp(p,vec2(.001),vec2(.999));
         `:''}
+        // Fold the front elevation about its centreline, excluding the painted side wall.
+        ${id==='shrine'?`
+          float centre=mix(.5,.438,smoothstep(.28,.88,p.y));
+          p.x=centre+abs(p.x-.5);
+        `:id==='gate'?'p.x=.5+abs(p.x-.5);':''}
         p=(floor(p*shop.w)+.5)/shop.w;
         vec4 ink=texture2D(map,frame.xy+p*frame.zw);
         ${id==='wheel'?`
@@ -236,6 +241,6 @@ export function facade(id:Facade,height:number,anchor=.5) {
 
 export function millWheel(size:number) {
   const wheel=new Mesh(panel,inkMaterial('wheel'))
-  wheel.scale.set(size*.69,size,1)
+  wheel.scale.set(size,size,1)
   return wheel
 }

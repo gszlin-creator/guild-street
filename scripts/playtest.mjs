@@ -1,3 +1,7 @@
+import { gzipSync } from 'node:zlib'
+function capture(key, data) {
+  for (const chunk of data.toString('base64').match(/.{1,3000}/g)) console.log(key+' '+chunk)
+}
 import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
@@ -349,7 +353,7 @@ async function runMode(browser, origin, mode, results) {
       await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
-      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
+      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate', 'east']) {
         const from = await surface.getAttribute('data-scene')
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
@@ -358,6 +362,12 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
+        if (['west','square','shrine','canal','gate','east','guild'].includes(id) && from!=='square' && from!=='west') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
+        if (id==='west'||id==='east') {
+          capture('KESH_JPEG_'+id+'first',await page.screenshot({type:'jpeg',quality:90}))
+          await page.waitForTimeout(1900)
+          capture('KESH_JPEG_'+id+'next',await page.screenshot({type:'jpeg',quality:90}))
+        }
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
@@ -495,6 +505,7 @@ async function main() {
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
       await showcase(file)
+      capture('KESH_TOUR', gzipSync(await readFile(file)))
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []

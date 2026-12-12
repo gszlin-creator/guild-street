@@ -3,7 +3,6 @@ import { terraces } from './kesh/terraces'
 import { districtZ, levelAt, placeWalker } from './kesh/route'
 import { U, type Stamp } from './blocks'
 import { foreground } from './kesh/foreground'
-import { rampart } from './kesh/walls'
 import { paving } from './kesh/paving'
 import { createGateLight, type GateLight } from './gatelight'
 import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
@@ -18,7 +17,7 @@ import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
 import { Avoidance, type Walker } from './avoid'
 import { groundStamps, streetLamps } from './ground'
-import { edgeStamps, edgeTrees, streetBounds, torchFlames } from './edges'
+import { edgeStamps, edgeTrees, streetBounds } from './edges'
 import { createFlames, flicker, type Flames } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
@@ -30,7 +29,7 @@ import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plo
 import { PostPass } from './post'
 import { createRenderer } from './scene'
 import { stepHeroes, type HeroActor } from './heroes'
-import { createTownsfolk, stepTownsfolk, type Town } from './townsfolk'
+import { createTownsfolk, stepTownsfolk, turnAtGates, type Town } from './townsfolk'
 
 export type { Look } from './config'
 
@@ -243,6 +242,7 @@ export class Street {
     const walkers = this.walkers()
     this.avoid.step(walkers, dt)
     for (const walker of walkers) if (walker.root.visible) placeWalker(walker.root.position)
+    turnAtGates(this.towns)
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
@@ -298,10 +298,6 @@ export class Street {
     foundation.position.y = -2.8
     this.world.add(foundation)
     const { left, right } = streetBounds()
-    const east = rampart(1,right)
-    east.position.y = levelAt(right)
-    this.gateLight.group.position.y = levelAt(left)
-    this.world.add(east)
     this.world.add(lifted(edgeStamps(season, snowy, night, true, true)))
     for (const t of edgeTrees()) {
       const tree=cutout('tree',2.94*t.size)
@@ -311,10 +307,7 @@ export class Street {
     const fountain=cutout('fountain',3.2)
     fountain.position.set(left+RENDER.edges.square.fx,levelAt(left)+.1,RENDER.edges.square.fz)
     this.world.add(fountain)
-    const arch=facade('arch',5.95).root
-    arch.position.set(left+RENDER.gateLight.x,levelAt(left)+RENDER.kesh.pavingY,RENDER.gateLight.z)
-    this.world.add(arch)
-    for (const [x,z,h] of [[left-5.3,.3,4.9],[left-4.3,6.15,4.1],[left+.42,-.38,5.4],[left+4,-2.8,4.3],[left+7,-1.2,3.7]]) {
+    for (const [x,z,h] of [[left-5.3,.3,4.9],[left-4.3,6.15,4.1],[right-3,-2.5,4.5],[right+4,.22,5.1],[left+.42,-.38,5.4],[left+4,-2.8,4.3],[left+7,-1.2,3.7]]) {
       const home=facade(z < -2?'red':'homes',h).root
       home.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
       this.world.add(home)
@@ -356,7 +349,7 @@ export class Street {
     this.world.add(lifted(yards.stamps))
     const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
-    this.flames.set(torchFlames().filter(p=>p.x>right-1).map(raised))
+    this.flames.set([])
     this.lampNight = night
 
     this.lampCam = Number.NaN

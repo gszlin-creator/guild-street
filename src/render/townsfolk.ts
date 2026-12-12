@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import type { SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
 import { U } from './blocks'
-import { lane } from './kesh/route'
+import { lane, throughGate } from './kesh/route'
 import { RENDER } from './config'
 import { streetBounds } from './edges'
 import { makeFigure, type Figure } from './kesh/travellers'
@@ -72,6 +72,13 @@ function makeTown(index: number): Town {
     town.pause = RENDER.kesh.visitorPause
     town.speed = RENDER.kesh.visitorSpeed
   }
+  // Stagger the first arrivals so both approaches are in use on opening.
+  if (index >= 2 && index < 6) {
+    const {left,right}=streetBounds()
+    const side=index%2 ? 1 : -1
+    town.dir=index<4 ? -side : side
+    town.x=(side<0 ? left : right)+side*(index<4 ? 1.12 : -3.86)
+  }
   return town
 }
 
@@ -106,14 +113,14 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
     parent.add(town.figure.root)
   }
   const secs = dt / 1000
+  const {left,right}=streetBounds()
   for (const town of towns) {
     if (town.away > 0) {
       town.away -= secs
       if (town.away <= 0) {
         startTrip(town, false)
         town.figure.root.visible = true
-      }
-      continue
+      } else continue
     }
     town.figure.root.rotation.y = town.dir > 0 ? Math.PI / 2 : -Math.PI / 2
     if (town.pause > 0) {
@@ -124,7 +131,7 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
       town.x += town.dir * town.speed * secs / Math.hypot(1,slope)
       town.phase += secs * spec.stride * town.speed
       town.nextPause -= secs
-      if (town.nextPause <= 0) {
+      if (town.nextPause <= 0 && Math.min(town.x-left,right-town.x)>RENDER.gateLight.approach) {
         town.pause = spec.pauseFor * (0.5 + rand(town.index, town.trips, 6))
         town.nextPause = spec.pauseEvery * (0.5 + rand(town.index, town.trips, 7))
       }
@@ -138,5 +145,16 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
       town.figure.root.visible = false
       town.away = spec.awayMin + rand(town.index, town.trips, 8) * (spec.awayMax - spec.awayMin)
     }
+  }
+}
+
+/** Only passing traffic continues through the outer walls. */
+export function turnAtGates(towns: Town[]): void {
+  const {left,right}=streetBounds()
+  for (const {figure} of towns) {
+    if (!figure.root.visible) continue
+    const p=figure.root.position
+    if (p.x < left+RENDER.gateLight.approach) throughGate(p,left,1)
+    else if (p.x > right-RENDER.gateLight.approach) throughGate(p,right,-1)
   }
 }

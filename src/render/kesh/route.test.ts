@@ -5,7 +5,7 @@ import { createGame } from '../../sim/create'
 import { assemblePlots, raisePlots } from '../plots'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import { bend, bridgeLift, brook, lane, levelAt, placeWalker } from './route'
+import { bend, bridgeLift, brook, lane, levelAt, placeWalker, throughGate } from './route'
 
 it('winds in both directions and descends towards the cellar', () => {
   const samples = Array.from({length:420},(_,i)=>i/10)
@@ -112,5 +112,25 @@ it('plants painted thresholds on the landing during construction and at full hei
   } finally {
     loader.mockRestore()
     vi.unstubAllGlobals()
+  }
+})
+
+it('takes both walking lanes through the centre of each arch in either direction', () => {
+  for (const inward of [-1,1]) {
+    const {z,turn,approach,halfWidth}=RENDER.gateLight
+    for (const laneZ of [4.13,5.75]) {
+      let prev=-Infinity
+      for (let i=-20;i<=30;i++) {
+        const p={x:inward*i/10,z:laneZ}
+        throughGate(p,0,inward)
+        const along=p.x*inward*Math.sin(turn)+(p.z-z)*Math.cos(turn)
+        const across=p.x*Math.cos(turn)-(p.z-z)*inward*Math.sin(turn)
+        expect(along).toBeGreaterThan(prev)
+        prev=along
+        if (Math.abs(along)<.5) expect(Math.abs(across)).toBeLessThan(halfWidth-.4)
+        if (!i) expect(along).toBeCloseTo(0)
+        if (i/10>=approach) expect(p.z).toBe(laneZ)
+      }
+    }
   }
 })
