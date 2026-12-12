@@ -46,8 +46,9 @@ export function foreground() {
     const x=plot.x, y=levelAt(x)+3.86
     const z=lane(x)-3.74
     if (plot.id==='guild' || plot.id==='market' || plot.id==='alchemist') {
-      garland(back,x-1.84,z,y,plot.w+2.68,-.54)
-      for (const a of [x-1.84,x+plot.w+.84]) {
+      const end=plot.id==='alchemist' ? CANAL.x0-1.62 : x+plot.w+.84
+      garland(back,x-1.84,z,y,end-x+1.84,-.54)
+      for (const a of [x-1.84,end]) {
         const h = a<x ? y : y-.54
         back.box(t.beam,a-.05,levelAt(a),z+(a<x ? 0 : 1.32),.1,h-levelAt(a)+.14,.1)
       }

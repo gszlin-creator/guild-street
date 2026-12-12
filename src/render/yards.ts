@@ -165,7 +165,8 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   for (let k = 0; k < stair.steps; k++) {
     const top = -stair.riser * (k + 1)
     const zFront = stair.headZ - (k + 1) * run
-    box(stair.x-half,top-.035,zFront+run-.04,stair.x+half,top+.008,zFront+run,shade(0xb1a592,spec.dark,k/stair.steps))
+    box(stair.x-half,top-.035,zFront+run-.085,stair.x+half,top+.008,zFront+run,shade(0xb1a592,spec.dark,k/stair.steps),
+      { emissive: 0xe0a978, intensity: .21*(1-k/stair.steps) })
     box(stair.x - half, top - stair.riser, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
   }
   // The shallow street view sees the back wall almost straight on.

@@ -371,6 +371,12 @@ async function runMode(browser, origin, mode, results) {
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
+      await page.goto(origin + '?showcase&cam=999', { waitUntil: 'networkidle' })
+      await page.waitForFunction(()=>Number(document.querySelector('[data-testid="street-canvas"]')?.dataset.frames)>6)
+      for (let i=0;i<4;i++) {
+        capture('KESH_JPEG_trip'+i, await page.screenshot({type:'jpeg',quality:91}))
+        await page.waitForTimeout(750)
+      }
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
       }

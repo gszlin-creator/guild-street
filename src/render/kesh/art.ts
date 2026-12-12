@@ -191,6 +191,9 @@ function inkMaterial(id:Cut) {
           if ((fall>.24 && w.y<.83 && streak>.26) || (foam>.25 && streak>.43))
             ink=vec4(mix(vec3(.08,.39,.6),vec3(.85,.97,1.),streak),1.);
         `:''}
+        ${id==='gate'?`
+          if (p.y < .272 && p.x < .61) ink=vec4(.009,.006,.014,1.);
+        `:''}
         if (ink.a < .45) discard;
         ${id==='fountain'?`
           float drop=fract(p.y*5.+clockTime*2.6+sin(floor(p.x*50.)*6.));
