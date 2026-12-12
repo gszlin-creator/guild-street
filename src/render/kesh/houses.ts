@@ -83,6 +83,9 @@ function spire(m:Mason,x:number,y:number,z:number,r:number,h:number) {
 function vault(m:Mason,w:number,h:number,z:number) {
   const x=w/2
   m.box(t.masonry,0,0,z-.86,w,h,z-.22)
+  m.quad(t.slate,[-.08,h+.02,z-.85],[w+.08,h+.02,z-.85],[w+.08,h+.74,z-2.33],[-.08,h+.74,z-2.33])
+  m.quad(t.slate,[-.08,h+.74,z-2.33],[w+.08,h+.74,z-2.33],[w+.08,h+.02,-.74],[-.08,h+.02,-.74])
+  m.box(t.beam,-.1,h+.7,z-2.22,w+.2,.12,.2)
   m.front(t.masonry,x-1.36,0,z-.845,2.72,2.75,.032)
   m.box(t.masonry,0,2.63,z,w,h-2.63,.87)
   const point=(i:number,r:number,d:number):[number,number,number] => {
@@ -150,7 +153,12 @@ export function house(id: BuildingId, level: number, width: number) {
       spire(m,width-.75,h+rise+.26,ridge,.81,1.29)
     }
     if (id !== 'shrine') {
-      const ch = id === 'forge' ? .72 : .36
+      const ch = id === 'forge' ? .84 : .36
+      if (id==='forge') {
+        m.box(t.masonry,.52,h+rise+.56,ridge+.16,.72,1.26,.72)
+        m.box(t.stone,.41,h+rise+1.76,ridge+.27,.94,.17,.94)
+        for (const a of [.55,.85]) m.front(t.amber,a,h+rise+1.42,ridge+.17,.14,.24)
+      }
       m.box(t.masonry,.46,h,ridge+.22,ch,rise+.52,ch)
       m.box(t.stone,.4,h+rise+.46,ridge+.28,ch+.12,.15,ch+.12)
     }
@@ -179,6 +187,12 @@ export function house(id: BuildingId, level: number, width: number) {
     const cloth = id === 'market' ? t.canopy : t.awning
     m.quad(cloth,[.12,y,z+.88],[w+.12,y,z+.88],[w+.12,y+.4,z],[.12,y+.4,z])
     m.front(cloth,.12,y-.14,z+.88,w,.14)
+    if (id==='market') {
+      for (let i=0;i<9;i++) {
+        const a=.12+i*w/9
+        m.quad(cloth,[a,y-.13,z+.89],[a+w/9,y-.13,z+.89],[a+w/18,y-.29,z+.89],[a+w/18,y-.29,z+.89])
+      }
+    }
     for (const edge of [.14,w+.03]) m.box(t.beam,edge,.08,z+.84,.065,y-.08,.07)
   }
   if (id !== 'gate') {

@@ -1,6 +1,7 @@
 import type { Group } from 'three'
 import { PLOTS, CANAL } from '../buildings'
 import { RENDER } from '../config'
+import { pitRect } from '../layout'
 import { streetBounds } from '../edges'
 import { Mason, tiles as t } from './art'
 import { banks, bridgeLift, brook, lane, levelAt, steps } from './route'
@@ -34,6 +35,20 @@ export function terraces() {
       const end=lane(b)+side*RENDER.terraces.width/2
       m.quad(t.stone,[x,y(x)+.033,z],[b,y(b)+.033,end],[b,y(b)+.033,end+.13],[x,y(x)+.033,z+.13],side === 1 ? .74 : .93)
     }
+  }
+
+  // Dressed cheeks and paired lanterns lead down into the recessed vault.
+  const pit=pitRect()
+  for (const x of [pit.x0,pit.x1]) {
+    const base=y(x)
+    for (let i=0;i<7;i++) {
+      const z=pit.z1-i*.4
+      m.box(t.masonry,x-.14,base,z,.28,.28,.4)
+      m.box(t.stone,x-.17,base+.28,z+.01,.34,.08,.39)
+    }
+    m.box(t.beam,x-.12,base+.36,pit.z1-.02,.24,.14,.24)
+    m.box(t.jade,x-.08,base+.5,pit.z1-.06,.16,.27,.16)
+    m.box(t.slate,x-.14,base+.77,pit.z1,.28,.08,.28)
   }
 
   // The guild terrace overlooks the west fountain. A wide fan of stairs
