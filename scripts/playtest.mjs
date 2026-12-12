@@ -367,6 +367,16 @@ async function runMode(browser, origin, mode, results) {
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
+      await page.locator('[data-testid="tab-street"]').click()
+      const smith = page.locator('[data-testid="plot-forge"]')
+      await smith.click()
+      await page.locator('summary.kit-tier').first().click()
+      const bow = page.getByText('Scrap bow ·', { exact: false }).first()
+      await bow.waitFor({ state: 'visible' })
+      await smith.click()
+      await bow.waitFor({ state: 'visible' })
+      await bow.scrollIntoViewIfNeeded()
+      await shot(page, 'hd2d-forge-weapons.png')
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
       }

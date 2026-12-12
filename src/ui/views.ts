@@ -405,6 +405,8 @@ function tavernBody(card: HTMLElement, ui: Ui): void {
   }
 }
 
+const expandedKit = new Set<number>()
+
 function forgeBody(card: HTMLElement, ui: Ui): void {
   const state = ui.state
   if (state.buildings.forge.level < 1 && !state.buildings.forge.upgradingTo) {
@@ -427,6 +429,11 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       break
     }
     const other = el('details')
+    other.open = expandedKit.has(tier)
+    other.addEventListener('toggle', () => {
+      if (other.open) expandedKit.add(tier)
+      else expandedKit.delete(tier)
+    })
     other.append(el('summary', 'kit-tier', 'More weapons, ammo and off-hand kit'))
     for (const recipe of group) {
       const cost = recipeCost(state, recipe)
