@@ -35,6 +35,16 @@ export const RENDER = {
   duskStart: 16.5,
   duskEnd: 20,
   dawnEnd: 8,
+  glide: {
+    durationMs: 400, zoomOut: 1.18, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
+    blurWidth: 0.009, targetY: 1.35, targetZ: 2.35,
+    // [yaw, downward pitch] in degrees. Keep the road running left to right.
+    shots: {
+      west: [34, 26], square: [24, 34], guild: [29, 31], tavern: [22, 27],
+      alchemist: [18, 30], canal: [25, 35], forge: [23, 28], market: [30, 33],
+      shrine: [19, 32], gate: [13, 36],
+    },
+  },
   camera: {
     near: 0.1,
     far: 240,

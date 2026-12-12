@@ -1,3 +1,7 @@
+## 12 December 2026 · Kesh camera preview
+
+On the camera branch, open `?r=hd2d` to try ten stops across the existing live street. Main and `?r=2d` keep their controls. George chose a wider oblique view and short transitions. **Ask George before rebuilding any characters** so variants, progression and evolution can be agreed together. Keep the current rigs and equipment meanwhile. Next review phone framing, gesture feel and readability before replacing environment art.
+
 # Handoff
 
 For an agent picking this project up cold (for example Astra, if George's Claude usage runs out). Written 2026-12-10. This page is a map, not a manual: it points at the docs that hold the detail. Where it disagrees with `docs/STATUS.md`, the newest log entry in STATUS wins, and the "Current state" block at the top of STATUS is stale (it still says the restyle is unmerged; it merged on 2026-12-10).

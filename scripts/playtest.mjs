@@ -167,10 +167,10 @@ async function shot(page, file) {
 }
 
 async function runMode(browser, origin, mode, results) {
-  const label = mode === '2d' ? '2.5D' : '3D'
+  const label = mode === '2d' ? '2.5D' : mode === 'hd2d' ? 'HD-2D' : '3D'
   // PLAYTEST_QUERY adds page flags to both runs, e.g. PLAYTEST_QUERY=figures=sculpt.
   const extra = process.env.PLAYTEST_QUERY ? `&${process.env.PLAYTEST_QUERY}` : ''
-  const query = `${mode === '2d' ? '?r=2d&dev=1' : '?dev=1'}${extra}`
+  const query = `${mode === '3d' ? '?dev=1' : `?r=${mode}&dev=1`}${extra}`
   const context = await browser.newContext({
     viewport,
     userAgent,
@@ -254,6 +254,11 @@ async function runMode(browser, origin, mode, results) {
       const before = await cam(page)
       await drag(page, 'left')
       await settle(page, before)
+      if (mode === 'hd2d') {
+        const scene = await page.locator('[data-testid="street-canvas"]').getAttribute('data-scene')
+        const expected = (await cam(page)) > before ? 'tavern' : 'guild'
+        if (scene !== expected) throw new Error(`Expected ${expected}, got ${scene}`)
+      }
       return shot(page, `${mode}-02-drag-left.png`)
     })
 
@@ -261,6 +266,11 @@ async function runMode(browser, origin, mode, results) {
       const before = await cam(page)
       await drag(page, 'right')
       await settle(page, before)
+      if (mode === 'hd2d') {
+        const scene = await page.locator('[data-testid="street-canvas"]').getAttribute('data-scene')
+        const expected = (await cam(page)) > before ? 'tavern' : 'guild'
+        if (scene !== expected) throw new Error(`Expected ${expected}, got ${scene}`)
+      }
       return shot(page, `${mode}-03-drag-right.png`)
     })
 
@@ -386,7 +396,7 @@ async function writeSummary(results) {
     '| Renderer | Step | Result |',
     '| --- | --- | --- |',
   ]
-  for (const mode of ['2.5D', '3D']) {
+  for (const mode of ['2.5D', '3D', 'HD-2D']) {
     for (const [id, title] of STEPS) {
       const hit = results.find((item) => item.mode === mode && item.id === id)
       const result = !hit ? 'not run' : hit.ok ? 'pass' : 'fail'
@@ -428,9 +438,9 @@ async function main() {
       executablePath: process.env.PLAYTEST_CHROME || undefined,
       args: ['--use-angle=swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist', '--enable-webgl'],
     })
-    for (const mode of ['2d', '3d']) {
+    for (const mode of ['2d', '3d', 'hd2d']) {
       const shots = await runMode(browser, origin, mode, results)
-      groups.push({ label: mode === '2d' ? '2.5D' : '3D', shots })
+      groups.push({ label: mode === '2d' ? '2.5D' : mode === 'hd2d' ? 'HD-2D' : '3D', shots })
     }
     await contactSheet(browser, groups)
   } finally {

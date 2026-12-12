@@ -84,7 +84,19 @@ export class Street {
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
     this.scene.add(this.motes.points)
     this.towns = createTownsfolk()
-    this.view = new StreetCamera(canvas, this.camera, onSelect)
+    this.view = new StreetCamera(canvas, this.camera, onSelect, ray => {
+      // Ground projection alone misses upper storeys in an oblique view.
+      let nearest = Infinity
+      let picked: BuildingId | undefined
+      for (const [id, root] of this.roots) {
+        const hit = ray.intersectObject(root.model, true)[0]
+        if (hit && hit.distance < nearest) {
+          nearest = hit.distance
+          picked = id
+        }
+      }
+      return picked
+    })
     this.resize()
   }
 
@@ -222,7 +234,7 @@ export class Street {
     // The sun's shadow map follows the camera; redrawing it every frame doubled the street's triangles.
     this.shadowTick += 1
     this.renderer.shadowMap.needsUpdate = this.shadowTick % RENDER.perf.shadowEvery === 0
-    this.post.render(this.scene, this.camera)
+    this.post.render(this.scene, this.camera, this.view.blur)
     this.renderer.domElement.dataset.calls = String(this.renderer.info.render.calls)
     this.renderer.domElement.dataset.tris = String(this.renderer.info.render.triangles)
     this.renderer.domElement.dataset.art = 'ready'

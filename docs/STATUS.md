@@ -483,3 +483,8 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-11 — Phone frame rate and legacy cleanup (claude)
 - Street was 2.2M triangles per frame, half of it the shadow pass over the far city. Shadow redraw every 3rd frame, far city out of the shadow pass, MSAA off, render-scale governor, street paced against the dungeon panel (30 fps, alternating ticks), dungeon pixel ratio cap 1.5. Software-GL headless: 63 to 130 frames in 25 s, 2.19M to 0.99M triangles. Real-phone numbers still needed.
 - Removed the old building models (`public/models/buildings`, `build_town.py`, procedural box buildings, `?arch=0` box houses and city fallbacks). Neutral block placeholder while baked models load. Tests 119, lint, build and playtest pass.
+
+## 2026-12-12 — Kesh camera preview (agent/codex-kesh-camera)
+
+- Based on f2766ab. Opt in with `?r=hd2d`. Ten angled stops, 18% wider framing, timed 400 ms glide, directional blur and reduced motion. Existing geometry, actors, simulation and saves retained.
+- Added glide tests and a third 390×844 playtest pass. Phone review pending. Character work paused for George to decide variants, progression and evolution.

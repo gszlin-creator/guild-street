@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { Glide, swipeStep, type Stop } from './glide'
+
+const stops: Stop[] = [{ id: 'square', x: -4 }, { id: 'guild', x: 2 }, { id: 'tavern', x: 8 }]
+
+describe('street compositions', () => {
+  it('ignores small and vertical gestures', () => {
+    expect([swipeStep(8, 1), swipeStep(55, 60), swipeStep(-45, 4), swipeStep(90, 0)]).toEqual([0, 0, 1, -1])
+  })
+
+  it('moves one stop in 400ms and removes blur even on a dropped frame', () => {
+    const ride = new Glide(stops, 'guild')
+    ride.step(1, 50, false)
+    ride.tick(250)
+    expect(ride.current.x).toBe(5)
+    expect(ride.blur).toBeGreaterThan(0)
+    ride.tick(450)
+    expect(ride.current.x).toBe(8)
+    expect(ride.blur).toBe(0)
+    ride.step(1, 600, false)
+    ride.tick(800)
+    expect(ride.blur).toBe(0)
+    ride.focus('guild', 900, false)
+    ride.tick(5000)
+    expect(ride.current.x).toBe(2)
+    expect(ride.blur).toBe(0)
+  })
+
+  it('reverses from the displayed pose and honours reduced motion', () => {
+    const ride = new Glide(stops, 'guild')
+    ride.step(-1, 0, false)
+    ride.tick(150)
+    const before = ride.current
+    ride.step(1, 150, false)
+    expect(ride.current).toEqual(before)
+    ride.tick(550)
+    expect(ride.current.x).toBe(2)
+    ride.step(-1, 600, true)
+    expect(ride.current.x).toBe(-4)
+    expect(ride.blur).toBe(0)
+  })
+})
