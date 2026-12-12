@@ -5,7 +5,7 @@ import { ACTIVITIES, activityPhase } from './activities'
 import { CANAL } from './buildings'
 import { RENDER } from './config'
 import { setDarkness } from './fade'
-import { makeFigure, type Figure, type PoseKind } from './figures'
+import { makeFigure, type Figure, type PoseKind } from './kesh/travellers'
 import {
   along,
   assignStations,
@@ -21,7 +21,7 @@ import {
   type Station,
   type Vec2,
 } from './layout'
-import { applyPose, sample } from './motion'
+import { levelAt } from './kesh/route'
 import { toonMaterial } from './toon'
 
 export interface HeroActor {
@@ -86,7 +86,7 @@ function prop(parent: Object3D, w: number, h: number, d: number, color: number, 
 /** Held tools, built once and shown only while their activity plays. */
 function makeProps(figure: Figure): Record<ActivityKind, Object3D[]> {
   const c = RENDER.hero.props
-  const { wristR, wristL } = figure.rig.joints
+  const { wristR, wristL } = figure
   return {
     drink: [prop(wristR, 0.07, 0.09, 0.07, c.mug, 0, -0.08, 0.05)],
     hammer: [
@@ -148,6 +148,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
     if (!actor || actor.key !== key) {
       const old = actor
       if (old) {
+        old.figure.dispose()
         host.remove(old.figure.root)
         host.remove(old.fx.group)
       }
@@ -222,6 +223,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
   }
   for (const [id, actor] of actors) {
     if (seen.has(id)) continue
+    actor.figure.dispose()
     host.remove(actor.figure.root)
     host.remove(actor.fx.group)
     actors.delete(id)
@@ -321,8 +323,6 @@ function placeAway(actor: HeroActor, party: Party, hero: Hero): Step {
 /** Show the held tools of this activity and hide the hero's own weapon while they work. */
 function showProps(actor: HeroActor, kind: ActivityKind | null): void {
   for (const [name, list] of Object.entries(actor.props)) for (const item of list) item.visible = name === kind
-  const { wristR, wristL } = actor.figure.rig.joints
-  for (const wrist of [wristR, wristL]) for (const child of wrist.children) if (child.name.startsWith('kit-hand')) child.visible = kind === null
 }
 
 const tip = new Vector3()
@@ -335,8 +335,9 @@ function work(actor: HeroActor, station: Station, hero: Hero): void {
   const clip = ACTIVITIES[station.kind]
   const offset = (hero.seed % 997) / 100
   const { u, since } = activityPhase(clip, actor.clock / 1000 + offset)
-  const s = sample(clip, u)
-  applyPose(actor.figure.rig, s.pose, s.hips)
+  const swing = Math.sin(Math.PI*2*u)
+  actor.figure.wristR.rotation.x = station.kind === 'fish' ? -2.2 : -1.4 + swing*.68
+  actor.figure.setPose(station.kind === 'hammer' ? 'attack' : 'none',u)
   showProps(actor, station.kind)
   const fx = actor.fx
   fx.group.visible = true
@@ -348,7 +349,7 @@ function work(actor: HeroActor, station: Station, hero: Hero): void {
     const a = (i / fx.sparks.length) * Math.PI * 2
     spark.position.set(
       plotCentre('forge') + 0.1 + Math.cos(a) * since * 0.9,
-      RENDER.hero.groundY + 0.48 + Math.sin(since * 5 + i) * 0.1 + since * 0.5 - since * since * 1.6,
+      levelAt(plotCentre('forge')) + RENDER.hero.groundY + 0.48 + Math.sin(since * 5 + i) * 0.1 + since * 0.5 - since * since * 1.6,
       1.72 + Math.sin(a) * since * 0.7,
     )
   })
@@ -358,7 +359,7 @@ function work(actor: HeroActor, station: Station, hero: Hero): void {
   if (!fishing) return
   actor.figure.root.updateMatrixWorld(true)
   tip.set(0, -1.12, 0)
-  actor.figure.rig.joints.wristR.localToWorld(tip)
+  actor.figure.wristR.localToWorld(tip)
   const bite = ((actor.clock / 1000 + offset) % clip.seconds) / clip.seconds
   target.set(CANAL.x0 + 0.6, RENDER.canal.waterY + 0.02, station.z + 0.1)
   target.y += bite > 0.72 && bite < 0.78 ? -0.07 : Math.sin(actor.clock / 420) * 0.012

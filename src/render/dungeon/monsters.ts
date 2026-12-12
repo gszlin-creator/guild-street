@@ -1,7 +1,6 @@
 import { BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshToonMaterial, type Object3D } from 'three'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
-import { buildCreature, hasSculpt, warmCreatures } from './creatures'
-import { instantiateRig, modelState, requestModel } from '../modelFiles'
+import { buildCreature, warmCreatures } from './creatures'
 import { DUNGEON_LOOK as L } from './look'
 
 const BAR_GEO = new BoxGeometry(1, 1, 1)
@@ -52,10 +51,6 @@ export interface Monster {
 
 export function preloadMonsters(ids: MonsterId[]): void {
   warmCreatures(ids)
-  for (const id of ids) {
-    const file = MONSTERS[id].file
-    if (modelState(file) === 'idle') requestModel(file)
-  }
 }
 
 export function makeMonster(id: MonsterId): Monster {
@@ -74,53 +69,21 @@ export function makeMonster(id: MonsterId): Monster {
   fill.position.z = 0.015
   fill.scale.set(L.bar.width, L.bar.height, 0.02)
 
-  let joints: Record<string, Group> = {}
-  let mats: MeshToonMaterial[] = []
-  let height = 0.8
-  let reach = 0.3
-  let built = false
-  const voxel = L.voxel * def.scale
-
-  const tryBuild = (): void => {
-    if (built) return
-    if (hasSculpt(id)) {
-      const creature = buildCreature(id)
-      if (creature) {
-        built = true
-        const [w, d, h] = creature.size
-        const holder = new Group()
-        holder.scale.setScalar(def.scale)
-        holder.add(creature.body)
-        body.add(holder)
-        joints = creature.joints
-        height = h * def.scale
-        const turn = Math.abs(Math.sin(L.foes.turn))
-        reach = (w * turn + d * Math.sqrt(1 - turn * turn)) * def.scale * 0.5
-        return
-      }
-    }
-    const rig = instantiateRig(def.file)
-    if (!rig) {
-      if (modelState(def.file) === 'missing') built = true
-      return
-    }
-    built = true
-    const [sx, sy, sz] = rig.size
-    rig.base.scale.setScalar(voxel)
-    rig.base.position.set(-sx * voxel * 0.5, 0, -sz * voxel * 0.5)
-    body.add(rig.base)
-    joints = rig.joints
-    height = sy * voxel
-    // Half its extent along the corridor, as turned toward the party: width and depth both count.
-    const turn = Math.abs(Math.sin(L.foes.turn))
-    reach = (sx * turn + sz * Math.sqrt(1 - turn * turn)) * voxel * 0.5
-    mats = []
-    rig.base.traverse((node: Object3D) => {
-      const mat = (node as Mesh).material
-      if (mat instanceof MeshToonMaterial) mats.push(mat)
-    })
-  }
-  tryBuild()
+  const creature = buildCreature(id)
+  if (!creature) throw new Error('Missing creature art for ' + id)
+  const [width,depth,h] = creature.size
+  const holder = new Group()
+  holder.scale.setScalar(def.scale)
+  holder.add(creature.body)
+  body.add(holder)
+  const joints = creature.joints
+  const height = h * def.scale
+  const turn = Math.abs(Math.sin(L.foes.turn))
+  const reach = (width*turn + depth*Math.sqrt(1-turn*turn))*def.scale*.5
+  const mats: MeshToonMaterial[] = []
+  holder.traverse(node => {
+    if (node instanceof Mesh && node.material instanceof MeshToonMaterial) mats.push(node.material)
+  })
 
   const monster: Monster = {
     id,
@@ -132,7 +95,6 @@ export function makeMonster(id: MonsterId): Monster {
       return reach
     },
     pose(p) {
-      tryBuild()
       const t = p.time
       const { w, l } = strikeEnvelope(p.strike)
       const wp = Math.max(0, w)

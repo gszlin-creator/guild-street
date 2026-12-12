@@ -16,7 +16,7 @@ import { GEAR_SLOTS, gearForSlot, tierOf, type ItemId } from '../data/items'
 import { SPECIES_IDS } from '../data/species'
 import { material } from './blocks'
 import { RENDER } from './config'
-import { makeFigure, type Figure, type PoseKind } from './figures'
+import { makeFigure, type Figure, type PoseKind } from './kesh/travellers'
 
 /**
  * A line-up of every species in one tier of kit, for checking the models.
@@ -72,7 +72,7 @@ export function startGallery(root: HTMLElement): void {
   }
 
   function build(): void {
-    for (const figure of figures) scene.remove(figure.root)
+    for (const figure of figures) { figure.dispose(); scene.remove(figure.root) }
     figures = []
     const kit = kitAt(tier)
     const only = params.get('species')

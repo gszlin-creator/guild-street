@@ -9,7 +9,9 @@ const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {
   let map = textures.get(page)
   if (!map) {
-    map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp')
+    map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
+      if (page === 'pair') window.dispatchEvent(new Event('kesh-portraits'))
+    })
     map.colorSpace = SRGBColorSpace
     map.magFilter = NearestFilter
     map.minFilter = NearestMipmapLinearFilter

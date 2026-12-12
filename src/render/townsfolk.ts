@@ -1,12 +1,10 @@
-import { hd } from './kesh/art'
-import { visitor } from './kesh/travellers'
 import type { Group } from 'three'
 import type { SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
 import { U } from './blocks'
 import { RENDER } from './config'
 import { streetBounds } from './edges'
-import { makeFigure, type Figure } from './figures'
+import { makeFigure, type Figure } from './kesh/travellers'
 import { hash } from './hash'
 
 /**
@@ -30,10 +28,6 @@ export interface Town {
   index: number
   species: SpeciesId
 }
-
-const SPECIES = ['human', 'burrowkin', 'mirefolk', 'corvi', 'goblin', 'stonebound'] as const
-/** Humans and burrowkin are most of the port's traffic; stonebound are rare. */
-const MIX = [0, 0, 0, 1, 1, 2, 3, 4, 4, 0, 1, 2, 3, 5]
 
 function rand(index: number, trip: number, salt: number): number {
   return hash(index * 31 + salt, trip * 17 + salt * 3)
@@ -65,9 +59,9 @@ function startTrip(town: Town, spreadOnStreet: boolean): void {
 }
 
 function makeTown(index: number): Town {
-  const preview = hd && index < 2
-  const kind = preview ? (index ? 'corvi' : 'goblin') : SPECIES[MIX[index % MIX.length]]
-  const figure = preview ? visitor(index === 1) : makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
+  const preview = index < 2
+  const kind = index % 2 ? 'corvi' : 'goblin'
+  const figure = makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
   const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index, species: kind }
   startTrip(town, true)
   if (preview) {
@@ -92,7 +86,7 @@ function liftAt(x: number, z: number): number {
   return deck + Math.max(0, spec.hump * (1 - u * u))
 }
 
-/** Travellers start empty and join over time in stepTownsfolk (each sculpted body costs ~0.1-0.8 s to build). */
+/** Travellers start empty and join over time in stepTownsfolk. */
 export function createTownsfolk(): Town[] {
   return []
 }

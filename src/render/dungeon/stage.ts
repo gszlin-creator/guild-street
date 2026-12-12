@@ -1,7 +1,6 @@
 import { hd } from '../kesh/art'
 import {
   ACESFilmicToneMapping,
-  Box3,
   BoxGeometry,
   DirectionalLight,
   Fog,
@@ -18,7 +17,7 @@ import {
 } from 'three'
 import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
 import type { GameState, Hero, Party } from '../../sim/types'
-import { makeFigure, type Figure } from '../figures'
+import { makeFigure, type Figure } from '../kesh/travellers'
 import { buildCorridor, THEMES, themeForFloor, type Corridor, type ThemeId } from './corridor'
 import { DUNGEON_LOOK as L } from './look'
 import { makeMonster, preloadMonsters, type Monster } from './monsters'
@@ -173,7 +172,7 @@ export class DungeonStage {
   }
 
   private clearCast(): void {
-    for (const slot of this.heroes) this.cast.remove(slot.holder)
+    for (const slot of this.heroes) { slot.figure.dispose(); this.cast.remove(slot.holder) }
     for (const slot of this.foes) {
       this.cast.remove(slot.monster.root)
       slot.monster.dispose()
@@ -242,7 +241,7 @@ export class DungeonStage {
     const want = members.map((hero) => `${hero.id}|${figureKey(hero)}`).join(',')
     const have = this.heroes.map((slot) => `${slot.id}|${slot.key}`).join(',')
     if (want === have) return
-    for (const slot of this.heroes) this.cast.remove(slot.holder)
+    for (const slot of this.heroes) { slot.figure.dispose(); this.cast.remove(slot.holder) }
     this.heroes = members.map((hero) => {
       const figure = makeFigure({ species: hero.species, seed: hero.seed, weapon: hero.weapon, armour: hero.armour, helm: hero.helm, offhand: hero.offhand, classId: hero.classId })
       const holder = new Group()
@@ -260,12 +259,9 @@ export class DungeonStage {
    */
   private line(): void {
     const P = L.party
-    const box = new Box3()
-    const size = new Vector3()
     const reach = this.heroes.map((slot) => {
       slot.figure.setStep(0, false)
-      box.setFromObject(slot.figure.root).getSize(size)
-      return (Math.max(size.x, size.z) / 2) * P.footprint
+      return slot.figure.width * .5 * P.footprint
     })
     let back = 0
     this.heroes.forEach((slot, i) => {

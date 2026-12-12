@@ -40,14 +40,23 @@ export const RENDER = {
     pixelsPerUnit: 33, maxRatio: .85, minRatio: .5, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },
+  terraces: {
+    // World units. Setbacks and turns are relative to the centre of each plot.
+    crossing: 3.6, guildRise: 1.02, width: 3.36,
+    fronts: {
+      guild: [-.84, .18], tavern: [.76, -.19], alchemist: [-.65, .25],
+      forge: [.64, -.18], market: [-.72, .24], shrine: [.89, -.24], gate: [0, 0],
+    },
+  },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    // [yaw, downward pitch] in degrees. Keep the road running left to right.
+    offset: { guild: .56, market: 1.25, shrine: -1.12 } as Partial<Record<string, number>>,
+    // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
-      west: [34, 26], square: [24, 34], guild: [31, 33], tavern: [22, 27],
-      alchemist: [18, 30], canal: [16, 37], forge: [23, 28], market: [30, 33],
-      shrine: [19, 32], gate: [13, 36],
+      west: [34, 26], square: [-19, 32], guild: [23, 31], tavern: [9, 28],
+      alchemist: [-13, 31], canal: [16, 37], forge: [28, 29], market: [25, 32],
+      shrine: [-27, 32], gate: [15, 37],
     },
   },
   camera: {
@@ -270,7 +279,7 @@ export const RENDER = {
    * awayMin-awayMax s out of sight between trips; `beyond`: how far past the wall they go to vanish.
    */
   travellers: {
-    count: 30, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.3, laneZ1: 6.6,
+    count: 18, first: 4, joinMs: 700, speed: 0.8, stride: 6.5, laneZ0: 4.13, laneZ1: 5.75,
     pauseEvery: 9, pauseFor: 2.5, awayMin: 4, awayMax: 25, beyond: 0.6,
   },
   /** The inn's name, painted over the board on tavern-*.vox. */

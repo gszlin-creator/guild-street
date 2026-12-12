@@ -1,5 +1,6 @@
+import { levelAt } from './kesh/route'
 import { house } from './kesh/houses'
-import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
+import { Vector3, CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
 import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
@@ -40,19 +41,26 @@ export function assemblePlots(
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
     scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising
-    world.add(group, scaffold)
+    const [depth,turn] = RENDER.terraces.fronts[plot.id]
+    const pivot = new Group()
+    const centre = plot.x+plot.w/2
+    pivot.position.set(centre, levelAt(centre)+(plot.id==='guild'?RENDER.terraces.guildRise+.1:0),depth)
+    pivot.rotation.y = turn
+    group.position.x -= centre
+    scaffold.position.x -= centre
+    pivot.add(group,scaffold)
+    world.add(pivot)
     roots.set(plot.id, { model: group, scaffold })
     for (const lamp of buildingLamps(plot.id, level)) {
+      const point = pivot.localToWorld(new Vector3(lamp.x*U-plot.w/2,lamp.y*U,lamp.z*U+RENDER.lanternOut-RENDER.yard.setBack))
       lamps.push({
-        x: plot.x + lamp.x * U,
-        y: lamp.y * U,
-        z: lamp.z * U + RENDER.lanternOut - RENDER.yard.setBack,
+        x: point.x, y: point.y, z: point.z,
         color: lamp.color,
         intensity: lamp.intensity,
         distance: lamp.distance,
       })
     }
-    if (plot.id === 'tavern' && level > 0) world.add(signMesh(state.innName, plot.x))
+    if (plot.id === 'tavern' && level > 0) pivot.add(signMesh(state.innName, -plot.w/2))
   }
   return { roots, lamps }
 }

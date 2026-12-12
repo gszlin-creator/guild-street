@@ -34,6 +34,7 @@ export const PLOTS: PlotSpot[] = (() => {
     const w = FOOT[id].w * U + 0.2
     spots.push({ id, x, w })
     x += w + 0.7
+    if (id === 'market') x += RENDER.terraces.crossing
     // Leave room for the canal and the mill beside it (canal.ts).
     if (id === RENDER.canal.after) x += RENDER.canal.gap
   }

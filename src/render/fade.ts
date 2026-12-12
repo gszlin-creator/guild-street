@@ -1,4 +1,4 @@
-import { Mesh, MeshBasicMaterial, MeshToonMaterial, type Material, type Object3D } from 'three'
+import { Sprite, Mesh, MeshBasicMaterial, MeshToonMaterial, type Material, type Object3D } from 'three'
 
 /**
  * Darkens a figure without touching the shared hero material: each figure that is fading gets
@@ -21,6 +21,10 @@ function copyOf(source: MeshToonMaterial): MeshToonMaterial {
 export function setDarkness(root: Object3D, dark: number): void {
   const level = Math.min(1, Math.max(0, dark))
   root.traverse((node) => {
+    if (node instanceof Sprite) {
+      node.material.color.multiplyScalar(1-level)
+      return
+    }
     if (!(node instanceof Mesh) || node.name === 'outline') return
     const tint = node.userData as Tinted
     if (node.material instanceof MeshBasicMaterial) {
