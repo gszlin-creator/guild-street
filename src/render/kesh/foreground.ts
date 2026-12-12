@@ -66,7 +66,7 @@ export function foreground() {
     m.box(t.stone,x-.04,.94,z+.1,.48,.12,.58)
     if (j%2 === 0) {
       m.box(t.beam,x+.14,1,z-.09,.115,.68,.12)
-      m.box(t.dormer,x+.045,1.62,z,.31,.41,.31)
+      m.box(t.amber,x+.045,1.62,z,.31,.41,.31)
       m.box(t.slate,x,2,z+.05,.41,.1,.41)
     }
   }

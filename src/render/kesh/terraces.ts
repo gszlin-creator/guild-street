@@ -79,7 +79,7 @@ export function terraces() {
       m.box(t.stone,x-.21,base+rise+.32,z+.04,.42,.09,.48)
       if (j===0) {
         m.box(t.beam,x-.05,base+rise+.4,z-.12,.1,.66,.1)
-        m.box(t.dormer,x-.17,base+rise+1,z,.34,.46,.34)
+        m.box(t.amber,x-.17,base+rise+1,z,.34,.46,.34)
         m.box(t.slate,x-.22,base+rise+1.45,z+.04,.44,.1,.42)
       }
     }
@@ -106,7 +106,7 @@ export function terraces() {
         m.box(t.beam,x,top-.15,edge+.08,.16,.79,.17)
         m.box(t.stone,x-.025,top+.61,edge+.1,.21,.07,.21)
         if (j===0 || j===17) {
-          m.box(t.dormer,x-.045,top+.68,edge+.12,.25,.34,.25)
+          m.box(t.amber,x-.045,top+.68,edge+.12,.25,.34,.25)
           m.box(t.slate,x-.075,top+1,edge+.15,.31,.08,.31)
         }
       }

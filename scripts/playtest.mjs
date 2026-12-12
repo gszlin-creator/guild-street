@@ -1,3 +1,7 @@
+import { gzipSync } from 'node:zlib'
+function capture(key, data) {
+  for (const chunk of data.toString('base64').match(/.{1,3000}/g)) console.log(key+' '+chunk)
+}
 import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
@@ -358,6 +362,7 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
+        if (from !== 'square' || id !== 'guild') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
@@ -495,6 +500,7 @@ async function main() {
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
       await showcase(file)
+      capture('KESH_TOUR', gzipSync(await readFile(file)))
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []

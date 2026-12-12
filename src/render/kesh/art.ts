@@ -163,7 +163,7 @@ function inkMaterial(id:Cut) {
     mat.customProgramCacheKey=()=> 'paint-'+(id==='wheel'?'wheel':id==='fountain'?'fountain':counter?'counter':'street')
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
-        shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:140)}})
+        shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:156)}})
       shader.fragmentShader = 'uniform vec4 frame, shop; uniform float clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p = vMapUv;
         ${id==='wheel'?`
@@ -190,8 +190,8 @@ function inkMaterial(id:Cut) {
         float time=clockTime+shop.z;
         float lamp=smoothstep(.46,.94,ink.r)*smoothstep(.12,.52,ink.g)*(1.-smoothstep(.14,.65,ink.b));
         float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
-        vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.4,.44,.69),dusk);
-        paint+=lamp*vec3(1.,.57,.15)*(.77+dusk*.82+shimmer);
+        vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.29,.36,.64),dusk);
+        paint+=lamp*vec3(1.,.48,.115)*(.8+dusk*1.65+shimmer);
         ${counter?`
           // A small shopkeeper passes behind the counter, pausing at either end.
           vec2 q=p-shop.xy;

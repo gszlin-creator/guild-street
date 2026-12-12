@@ -1,7 +1,7 @@
-import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import type { BuildingId } from '../../data/buildings'
 import { RENDER } from '../config'
-import { facade, streetTime } from './art'
+import { facade, streetTime, twilight } from './art'
 
 const heights:Record<BuildingId,number> = {
   guild:7.6, tavern:5.87, alchemist:6.45, forge:5.42,
@@ -16,6 +16,17 @@ shade.onBeforeCompile=shader=>{
   `)
 }
 Object.assign(shade,{defines:{USE_UV:''}})
+// Shared soft spill for painted doors. Only the ground receives this wash.
+const spill=new MeshBasicMaterial({color:0xff9b49,transparent:true,blending:AdditiveBlending,depthWrite:false})
+Object.assign(spill,{defines:{USE_UV:''}})
+spill.onBeforeCompile=shader=>{
+  shader.uniforms.dusk=twilight
+  shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+    vec2 p=(vUv-.5)*2.;
+    float pool=max(0.,1.-dot(p,p));
+    diffuseColor.a*=pool*pool*(.034+.21*dusk);
+  `)
+}
 const smoke = new MeshBasicMaterial({transparent:true, depthWrite:false, toneMapped:false})
 smoke.onBeforeCompile = shader => {
   shader.uniforms.clockTime=streetTime
@@ -48,6 +59,14 @@ export function house(id:BuildingId,level:number,width:number) {
   shadow.position.set(0,.006,-.12)
   shadow.scale.set(width*1.3,2.1,1)
   group.add(shadow)
+  if (id!=='gate' && id!=='guild') {
+    const pool=new Mesh(panel,spill)
+    pool.rotation.x=-Math.PI/2
+    pool.position.set(0,.026,1.12)
+    pool.scale.set(width*.94,3.84,1)
+    pool.raycast=()=>{}
+    group.add(pool)
+  }
   // Use the same local axes as the windows, including during upgrades.
   const chimney:Partial<Record<BuildingId,number[]>> = {guild:[.64,.95],tavern:[.71,.96],market:[.23,.91],forge:[.47,.83],alchemist:[.67,.85]}
   const vent=chimney[id]

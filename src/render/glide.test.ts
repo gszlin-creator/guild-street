@@ -1,4 +1,5 @@
-import { streetStops } from './camera'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { StreetCamera, streetStops } from './camera'
 import { describe, expect, it } from 'vitest'
 import { framing, Glide, swipeStep, type Stop } from './glide'
 
@@ -72,15 +73,34 @@ it('opens the river frame continuously and returns to the road', () => {
   expect(ride.current.z).toBe(start)
 })
 
-it('turns to look along the bridge and settles on the opposite bank', () => {
+it('tracks across the bridge and settles on the opposite bank', () => {
   const ride = new Glide(streetStops(), 'market')
   const start = ride.current
   ride.step(1, 0, false)
   ride.tick(200)
   const middle = ride.current
   ride.tick(400)
-  expect(start.yaw - ride.current.yaw).toBeGreaterThan(60)
-  expect(middle.yaw).toBeLessThan(start.yaw)
-  expect(middle.yaw).toBeGreaterThan(ride.current.yaw)
+  expect(middle.x).toBeGreaterThan(start.x)
+  expect(middle.x).toBeLessThan(ride.current.x)
+  expect(middle.z).toBeGreaterThan(start.z)
+  expect(middle.z).toBeLessThan(ride.current.z)
   expect(ride.current.z-start.z).toBeGreaterThan(5)
+})
+
+it('keeps the painted horizon and verticals stable at every stop and during swipes', () => {
+  const stops = streetStops()
+  const ride = new Glide(stops, 'west')
+  const camera = new PerspectiveCamera()
+  const direction = new Vector3()
+  for (const [i, stop] of stops.entries()) {
+    ride.focus(stop.id, i * 500, false)
+    for (const t of [0, 100, 200, 300, 400]) {
+      ride.tick(i * 500 + t)
+      StreetCamera.prototype.aim.call({ camera, glide: ride, cam: ride.current.x })
+      camera.getWorldDirection(direction)
+      expect(direction.x).toBeCloseTo(0)
+      expect(direction.y).toBeCloseTo(-Math.sin(28 * Math.PI / 180))
+      expect(direction.z).toBeLessThan(0)
+    }
+  }
 })

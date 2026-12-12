@@ -44,32 +44,28 @@ export const RENDER = {
     // World units. Setbacks and turns are relative to the centre of each plot.
     crossing: 3.6, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 3.06,
     fronts: {
-      guild: [0, 0], tavern: [.34, -.23], alchemist: [-.32, .38],
-      forge: [.38, .06], market: [-.2, .31], shrine: [.38, -.48], gate: [0, 0],
+      guild: [0, 0], tavern: [.34, 0], alchemist: [-.32, 0],
+      forge: [.38, 0], market: [-.2, 0], shrine: [.38, 0], gate: [0, 0],
     },
   },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    offset: { guild: .9, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.62, gate: -.72 } as Partial<Record<string, number>>,
-    // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
-    shots: {
-      west: [31, 24], square: [18, 33], guild: [26, 27], tavern: [-24, 26],
-      alchemist: [22, 31], canal: [-12, 36], forge: [30, 27], market: [19, 35],
-      shrine: [-44, 26], gate: [-24, 34],
-    },
+    // Compose by tracking the street. Every stop shares the painted perspective.
+    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
+      forge: .12, market: .35, shrine: -.35, gate: -.16 },
   },
   camera: {
     near: 0.1,
     far: 240,
-    hFovDeg: 34,
+    hFovDeg: 26,
     minAspect: 0.45,
     spanWide: 13,
     spanMid: 10,
     spanPhone: 7.6,
     aspectWide: 1.05,
     aspectMid: 0.8,
-    pitchDeg: 24,
+    pitchDeg: 28,
     lookY: 1.7,
     lookZ: 1.9,
     nudge: 0.35,
@@ -291,11 +287,11 @@ export const RENDER = {
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
     tilt: 0.85,
-    fullBloom: 1.14,
-    lightBloom: 0.6,
+    fullBloom: 1.32,
+    lightBloom: .88,
     /** Linear luminance where bloom starts, and how soft the knee is. */
-    threshold: .72,
-    knee: 1.05,
+    threshold: .32,
+    knee: .68,
     downscale: 4,
     blurPasses: 2,
     blurStep: 1.25,
@@ -306,20 +302,20 @@ export const RENDER = {
     depthFade: 1,
     lightDepthFade: 0.6,
     fadeStart: 2.5,
-    fadeMid: 6,
-    fadeEnd: 23,
+    fadeMid: 5,
+    fadeEnd: 17,
     midBlur: 0.75,
     farBlur: 0.74,
     hazeStrength: 0.28,
     haze: 0xd8c4a4,
-    vignetteFar: 0.95,
-    vignetteNear: 0.35,
+    vignetteFar: .76,
+    vignetteNear: .21,
     vignetteX: 1.0,
     vignetteY: 1.15,
     vignetteFloor: 0.55,
     /** Colour grade before tone mapping. Octopath runs warm and saturated. */
-    saturation: 1.18,
-    warmth: [1.04, 1.0, 0.95],
+    saturation: 1.08,
+    warmth: [1.02, .99, 1.04],
   },
   /** Light ramp for every toon material, 0-255. Fewer steps, flatter faces. */
   toon: { steps: [62, 132, 200, 255] },
@@ -358,7 +354,7 @@ export const RENDER = {
     torchSize: 0.24,
   },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
-  lampGain: { night: .83, day: .48 },
+  lampGain: { night: 1.54, day: .56 },
   motes: {
     rainColor: 0xb7c8dc,
     snowColor: 0xf4f7fb,

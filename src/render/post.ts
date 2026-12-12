@@ -316,7 +316,9 @@ function compositeMaterial(): ShaderMaterial {
         color = mix(color, haze, (near * 0.4 + far * 0.6) * ${p.hazeStrength.toFixed(3)});
         float lum = dot(blurred, vec3(0.2126, 0.7152, 0.0722));
         float knee = smoothstep(${p.threshold.toFixed(3)}, ${(p.threshold + p.knee).toFixed(3)}, lum);
-        color += blurred * knee * bloom;
+        // Warm highlights spill into the cool dusk without lifting the entire street.
+        float amber = max(0., blurred.r - max(blurred.g, blurred.b));
+        color += blurred * knee * bloom + vec3(1., .39, .095) * amber * bloom * .46;
         vec2 v = (vUv - 0.5) * vec2(${p.vignetteX.toFixed(3)}, ${p.vignetteY.toFixed(3)});
         float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
         color = max(mix(vec3(grey), color, ${p.saturation.toFixed(3)}), 0.0) * vec3(${p.warmth.map((n) => n.toFixed(3)).join(', ')});
