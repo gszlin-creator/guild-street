@@ -77,7 +77,7 @@ function makeTown(index: number): Town {
     const {left,right}=streetBounds()
     const side=index%2 ? 1 : -1
     town.dir=index<4 ? -side : side
-    town.nextPause=spec.pauseEvery*2
+    town.nextPause=RENDER.travellers.pauseEvery*2
     town.x=(side<0 ? left : right)+side*(index<4 ? 1.12 : index<6 ? -3.86 : -7.58)
   }
   return town

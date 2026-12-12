@@ -1,3 +1,5 @@
+import { createTownsfolk, stepTownsfolk, turnAtGates } from '../townsfolk'
+import { streetBounds } from '../edges'
 import { pitRect, plotCentre } from '../layout'
 import { expect, it, vi } from 'vitest'
 import { Group, Mesh, Texture, TextureLoader, Vector3 } from 'three'
@@ -132,5 +134,32 @@ it('takes both walking lanes through the centre of each arch in either direction
         if (i/10>=approach) expect(p.z).toBe(laneZ)
       }
     }
+  }
+})
+
+it('brings travellers in and sends them out through both gates without a jump on respawn', () => {
+  const loader=vi.spyOn(TextureLoader.prototype,'load').mockImplementation(()=>new Texture())
+  try {
+    const towns=createTownsfolk(), group=new Group()
+    const {left,right}=streetBounds()
+    const trips=new Set<string>()
+    for (let frame=0;frame<400;frame++) {
+      stepTownsfolk(towns,50,group)
+      for (const {figure} of towns) if (figure.root.visible) placeWalker(figure.root.position)
+      turnAtGates(towns)
+      for (const {figure,x,dir} of towns) {
+        if (!figure.root.visible) continue
+        const p=figure.root.position
+        for (const centre of [left,right]) {
+          if (Math.abs(x-centre)>.04) continue
+          expect(Math.abs(p.x-centre)).toBeLessThan(.04)
+          expect(Math.abs(p.z-RENDER.gateLight.z)).toBeLessThan(.06)
+          trips.add(centre+'/'+dir)
+        }
+      }
+    }
+    expect(trips.size).toBe(4)
+  } finally {
+    loader.mockRestore()
   }
 })
