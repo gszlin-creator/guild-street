@@ -1,5 +1,5 @@
 import {
-  Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
+  MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, type Texture,
 } from 'three'
 
@@ -136,15 +136,26 @@ const cuts = {
   mill:['mill',55,0,859,887], wheel:['mill',998,107,1664,774],
 } as const
 type Cut = keyof typeof cuts
-const paint = new Map<Cut,SpriteMaterial>()
+// Front-edge contact row in the source atlas. Roof overhangs and the
+// transparent pixels below a doorstep are not part of its footprint.
+const sill = {
+  guild:598, tavern:580, alchemist:1217, forge:1216, market:1204,
+  shrine:605, gate:587, arch:606, mill:850, homes:1189, red:1180, blue:1180,
+}
+type Facade = keyof typeof sill
+const paint = new Map<Cut,SpriteMaterial | MeshBasicMaterial>()
+const panel = new PlaneGeometry(1,1)
 
-export function cutout(id:Cut, height:number) {
+function inkMaterial(id:Cut) {
   const [page,x,y,r,b] = cuts[id]
   let mat=paint.get(id)
   if (!mat) {
     const map=art(page)
     map.minFilter=NearestFilter
-    mat=new SpriteMaterial({map,transparent:false,alphaTest:.45,toneMapped:false})
+    const options={map,transparent:false,alphaTest:.45,toneMapped:false}
+    mat=id in sill || id==='wheel'
+      ? new MeshBasicMaterial({...options,side:DoubleSide})
+      : new SpriteMaterial(options)
     const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
     const counters:Partial<Record<Cut,[number,number]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
@@ -194,8 +205,33 @@ export function cutout(id:Cut, height:number) {
     }
     paint.set(id,mat)
   }
-  const sprite=new Sprite(mat)
+  return mat
+}
+
+export function cutout(id:Exclude<Cut,Facade|'wheel'>, height:number) {
+  const [,x,y,r,b] = cuts[id]
+  const sprite=new Sprite(inkMaterial(id) as SpriteMaterial)
   sprite.center.set(.5,.027)
   sprite.scale.set(height*(r-x)/(b-y),height,1)
   return sprite
+}
+
+// Keep the foot of the art on the local X axis. The parent owns elevation
+// and yaw. Neither camera pitch nor screen aspect changes these vertices.
+export function facade(id:Facade,height:number,anchor=.5) {
+  const [,x,y,r,b]=cuts[id]
+  const root=new Group()
+  const mesh=new Mesh(panel,inkMaterial(id))
+  const width=height*(r-x)/(b-y)
+  const base=(b-sill[id])/(b-y)
+  mesh.scale.set(width,height,1)
+  mesh.position.set((.5-anchor)*width,(.5-base)*height,0)
+  root.add(mesh)
+  return {root,width,base}
+}
+
+export function millWheel(size:number) {
+  const wheel=new Mesh(panel,inkMaterial('wheel'))
+  wheel.scale.set(size*.69,size,1)
+  return wheel
 }

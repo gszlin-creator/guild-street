@@ -1,7 +1,7 @@
 import { brook, levelAt, lane } from './route'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import { cutout, Mason, tiles as t } from './art'
+import { cutout, facade, Mason, tiles as t } from './art'
 import { Mesh, Group } from 'three'
 
 let cached: Group | undefined
@@ -38,8 +38,8 @@ export function foreground() {
     const x=-12+i*3.34
     if (x > last.x+7) break
     const z=-7.24-(i*5%4)*.83
-    const roof=cutout(i%3===0?'red':i%3===1?'homes':'blue',4.85+(i*7%5)*.61)
-    roof.position.set(x,levelAt(x)+.06,z)
+    const roof=facade(i%3===0?'red':i%3===1?'homes':'blue',4.85+(i*7%5)*.61).root
+    roof.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
     layers.add(roof)
   }
   for (const plot of PLOTS) {
@@ -70,8 +70,8 @@ export function foreground() {
       m.box(t.slate,x,2,z+.05,.41,.1,.41)
     }
   }
-  const nearRoof=cutout('blue',3.5)
-  nearRoof.position.set(-1.32,levelAt(-1.32),9.98)
+  const nearRoof=facade('blue',3.5).root
+  nearRoof.position.set(-1.32,levelAt(-1.32)+RENDER.kesh.pavingY,9.98)
   layers.add(nearRoof)
   // Staggered roofs, chimney stacks and stalls give the camera a near parallax layer.
   for (const plot of PLOTS) {
@@ -79,8 +79,8 @@ export function foreground() {
     if (x-1.7 < mid+half && x+1.7 > mid-half) continue
     if (Math.abs(x+1.55-brook)<2.72) continue
     const z = Math.max(lane(x),lane(x+1.55),lane(x+3.1)) + 4.64
-    const roof=cutout(plot.id==='market'||plot.id==='tavern'?'red':'blue',3.52)
-    roof.position.set(x+1.52,levelAt(x),z+.66)
+    const roof=facade(plot.id==='market'||plot.id==='tavern'?'red':'blue',3.52).root
+    roof.position.set(x+1.52,levelAt(x+1.52)+RENDER.kesh.pavingY,z+.66)
     layers.add(roof)
   }
   const near = m.finish()

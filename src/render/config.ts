@@ -42,9 +42,9 @@ export const RENDER = {
   },
   terraces: {
     // World units. Setbacks and turns are relative to the centre of each plot.
-    crossing: 3.6, guildRise: 1.52, width: 3.06,
+    crossing: 3.6, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 3.06,
     fronts: {
-      guild: [-.67, .22], tavern: [.34, -.43], alchemist: [-.32, .38],
+      guild: [0, 0], tavern: [.34, -.43], alchemist: [-.32, .38],
       forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.36], gate: [0, 0],
     },
   },

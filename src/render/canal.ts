@@ -1,5 +1,5 @@
 import { banks, brook, levelAt } from './kesh/route'
-import { cutout, hd, millTime } from './kesh/art'
+import { facade, hd, millTime, millWheel } from './kesh/art'
 import { basin } from './kesh/basin'
 import { Group } from 'three'
 import { put, U, type Stamp } from './blocks'
@@ -143,14 +143,12 @@ export function createCanal(): Canal {
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
   raceWater.mesh.rotation.y = Math.PI / 2
   group.add(raceWater.mesh)
-  const mill=cutout('mill',6.24)
-  mill.position.set(CANAL.x1+spec.millX+.5,.12,spec.millZ+.74)
-  const wheel=cutout('wheel',3.24)
-  wheel.position.copy(mill.position)
-  wheel.center.set(1.41,.05)
-  wheel.scale.x*=.69
-  wheel.renderOrder=1
-  group.add(mill,wheel)
+  const mill=facade('mill',6.24).root
+  mill.position.set(CANAL.x1+spec.millX+.5,RENDER.kesh.pavingY,spec.millZ+.74)
+  const wheel=millWheel(3.24)
+  wheel.position.set(-2.03,1.4,.04)
+  mill.add(wheel)
+  group.add(mill)
   return {
     group,
     step(seconds, night, frozen) {

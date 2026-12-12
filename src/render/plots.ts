@@ -35,7 +35,7 @@ export function assemblePlots(
     const rising = built.upgradingTo > 0
     const level = rising ? built.upgradingTo : built.level
     const group = new Group()
-    group.position.set(plot.x, 0, -RENDER.yard.setBack)
+    group.position.set(plot.x, level>0 ? RENDER.kesh.pavingY : 0, -RENDER.yard.setBack)
     if (level > 0) group.add(house(plot.id, level, plot.w))
     else group.add(stampGroup(plotModel(plot.id).stamps))
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
@@ -44,7 +44,7 @@ export function assemblePlots(
     const [depth,turn] = RENDER.terraces.fronts[plot.id]
     const pivot = new Group()
     const centre = plot.x+plot.w/2
-    pivot.position.set(centre, levelAt(centre)+(plot.id==='guild'?RENDER.terraces.guildRise+.1:0),depth + districtZ(centre))
+    pivot.position.set(centre, levelAt(centre)+(plot.id==='guild'?RENDER.terraces.guildRise+RENDER.terraces.guildCap:0),depth + districtZ(centre))
     pivot.rotation.y = turn
     group.position.x -= centre
     scaffold.position.x -= centre

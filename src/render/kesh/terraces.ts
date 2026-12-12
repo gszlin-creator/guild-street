@@ -68,7 +68,7 @@ export function terraces() {
   const g=PLOTS.find(p=>p.id==='guild')!
   const cx=g.x+g.w/2, base=y(cx), h=RENDER.terraces.guildRise
   m.box(t.masonry,g.x-.62,base-.09,.56,g.w+1.02,h+.07,5.78)
-  m.box(t.stone,g.x-.68,base+h-.09,.66,g.w+1.14,.11,5.93)
+  m.box(t.stone,g.x-.68,base+h-.09,RENDER.terraces.guildLip,g.w+1.14,.09+RENDER.terraces.guildCap,5.93)
   for (let j=0;j<9;j++) {
     const w=2.7+j*.18, rise=h*(9-j)/9
     m.box(t.masonry,cx-w/2,base,.94+j*.29,w,rise,.36)
