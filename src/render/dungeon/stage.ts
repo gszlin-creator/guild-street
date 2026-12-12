@@ -1,3 +1,4 @@
+import { RENDER } from '../config'
 import {
   ACESFilmicToneMapping,
   Box3,
@@ -182,7 +183,8 @@ export class DungeonStage {
 
   /** Draws the party if enough time has passed. Returns true when a frame was drawn. */
   frame(state: GameState, party: Party, nowMs: number, force = false): boolean {
-    if (!force && nowMs - this.lastDraw < 1000 / L.fps - 2) return false
+    const fps = party.flare ? Math.min(L.fps, RENDER.perf.flareFps) : L.fps
+    if (!force && nowMs - this.lastDraw < 1000 / fps - 2) return false
     const dt = this.lastDraw ? Math.min(0.1, (nowMs - this.lastDraw) / 1000) : 1 / L.fps
     this.lastDraw = nowMs
     this.resize()

@@ -29,7 +29,7 @@ import {
   upgradeBuilding,
   type ActionResult,
 } from '../sim/actions'
-import { answerFlare, wanted } from '../sim/flares'
+import { answerFlare, buyAndSend, buyAndSendCost, wanted } from '../sim/flares'
 import { bellAskVisible } from '../sim/onboard'
 import { RUN, xpToNext } from '../data/balance'
 import {
@@ -799,6 +799,12 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
     const row = el('div', 'actions choices')
     row.append(btn('Send a cart · free, slow', '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: false })), !have))
     row.append(btn(`Send a runner · ${RUN.runnerCost}g, fast`, '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: true })), !have || state.gold < RUN.runnerCost))
+    const slow = buyAndSendCost(state, flare, false)
+    const quick = buyAndSendCost(state, flare, true)
+    if (!have && slow !== null && quick !== null) {
+      row.append(btn(`Buy & send cart · ${slow}g`, '', () => ui.act(buyAndSend(state, party.id, false)), state.gold < slow))
+      row.append(btn(`Buy & send runner · ${quick}g`, '', () => ui.act(buyAndSend(state, party.id, true)), state.gold < quick))
+    }
     box.append(row)
     box.append(el('p', 'dim', 'Leave it and the haul drops 30%. The cart can miss in bad weather. The runner usually does not.'))
   } else if (flare.kind === 'extraction') {
