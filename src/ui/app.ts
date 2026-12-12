@@ -103,6 +103,8 @@ export function start(root: HTMLElement): void {
   }
 
   const app = el('div', 'app')
+  const adaptive = new URLSearchParams(location.search).get('r') === 'hd2d'
+  app.classList.toggle('adaptive', adaptive)
   const goals = el('div', 'goals')
   const pane = el('div', 'street-pane')
   let canvas = el('canvas')
@@ -500,9 +502,14 @@ export function start(root: HTMLElement): void {
   }
 
   function applyLayout(): void {
-    const w = window.innerWidth
-    const h = window.innerHeight
-    const wide = w >= 700 && w / h >= 0.78
+    const w = adaptive ? app.clientWidth : window.innerWidth
+    const h = adaptive ? app.clientHeight : window.innerHeight
+    // Reserve at least 368 CSS pixels for the street beside a 320px sheet.
+    // Measure inside the safe-area padding, including when running split screen.
+    const style = adaptive ? getComputedStyle(app) : null
+    const usable = style ? w - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) : w
+    const wide = adaptive ? usable >= 688 : w >= 700 && w / h >= 0.78
+    if (adaptive) app.style.setProperty('--menu-width', Math.min(460, Math.max(320, usable * 0.4)) + 'px')
     app.classList.toggle('wide', wide)
     // Cover screens and phones held sideways: less height than the menus want.
     app.classList.toggle('short', h < 760)
@@ -554,9 +561,9 @@ export function start(root: HTMLElement): void {
     }
     save()
   })
-  window.addEventListener('resize', () => {
-    applyLayout()
-  })
+  if (adaptive && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(applyLayout).observe(app)
+  } else window.addEventListener('resize', applyLayout)
   window.setInterval(save, 5000)
   window.addEventListener('guild-models', () => {
     if (session.state.onboard !== 'name') render()

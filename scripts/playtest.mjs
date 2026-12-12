@@ -24,6 +24,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { VIEWPORTS } from './screens.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = path.join(root, 'playtest')
@@ -251,7 +252,10 @@ async function runMode(browser, origin, mode, results) {
         // Rotate and unfold the same session. Keep the original contact-sheet
         // dimensions and save additional crops in the downloadable shots.
         const before = await cam(page)
-        for (const [width, height] of [[320, 810], [466, 540], [859, 954], [890, 626], [844, 390], [390, 844]]) {
+        const phones = VIEWPORTS.filter(v => /^(iphone18|duo-|fold8)/.test(v.id))
+        const sizes = [...phones, { id: 'narrow', width: 320, height: 810 },
+          { id: 'landscape', width: 844, height: 390 }, { id: 'reset', ...viewport }]
+        for (const { id, width, height } of sizes) {
           await page.setViewportSize({ width, height })
           await page.waitForFunction(() => {
             const el = document.querySelector('[data-testid="street-canvas"]')
@@ -259,7 +263,15 @@ async function runMode(browser, origin, mode, results) {
             return Math.abs(el.width / el.height - el.clientWidth / el.clientHeight) < 0.025
           }, undefined, { timeout: ACTION_TIMEOUT })
           if (await cam(page) !== before) throw new Error('Camera moved on resize')
-          if (width !== viewport.width) await shot(page, `hd2d-${width}x${height}.png`)
+          const overflow = await page.evaluate(() => {
+            const visible = [...document.querySelectorAll('.street-hud > *, .tabs .tab, .street-pane')]
+            return visible.filter(n => {
+              const r = n.getBoundingClientRect()
+              return r.width && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
+            }).map(n => n.className)
+          })
+          if (overflow.length) throw new Error(`${id} outside viewport: ${overflow.join(', ')}`)
+          if (id !== 'reset') await shot(page, `hd2d-${id}-${width}x${height}.png`)
         }
       }
       return shot(page, `${mode}-01-loaded.png`)

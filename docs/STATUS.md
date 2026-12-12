@@ -489,3 +489,4 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Based on f2766ab. Opt in with `?r=hd2d`. Ten angled stops, 18% wider framing, timed 400 ms glide, directional blur and reduced motion. Existing geometry, actors, simulation and saves retained.
 - Added glide tests and a third 390×844 playtest pass. Phone review pending. Character work paused for George to decide variants, progression and evolution.
 - 1af5e23 introduced the camera. Follow-up keeps the camera inside the walls and fits the actual street canvas continuously, including the unfolded sidebar. Playtest captures narrow, short, unfolded and landscape sizes in one session.
+- ef55371 added viewport fit. Adaptive UI follow-up shares device presets between the viewport audit and live resize tests. Check the individual hd2d shots in the Playtest artifact. No model detection or character changes.
