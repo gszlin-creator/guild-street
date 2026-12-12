@@ -23,7 +23,7 @@ export interface PlacedLamp {
   distance: number
 }
 
-/** The plots: the baked model once it has loaded, an empty plot at level 0, a plain block placeholder until then. */
+/** Place the artwork, scaffolding and lamps in the same rotated plot frame. */
 export function assemblePlots(
   world: Group,
   state: GameState,

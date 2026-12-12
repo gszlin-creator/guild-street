@@ -44,8 +44,8 @@ export const RENDER = {
     // World units. Setbacks and turns are relative to the centre of each plot.
     crossing: 3.6, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 3.06,
     fronts: {
-      guild: [0, 0], tavern: [.34, -.43], alchemist: [-.32, .38],
-      forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.36], gate: [0, 0],
+      guild: [0, 0], tavern: [.34, -.23], alchemist: [-.32, .38],
+      forge: [.38, .06], market: [-.2, .31], shrine: [.38, -.48], gate: [0, 0],
     },
   },
   glide: {
@@ -55,7 +55,7 @@ export const RENDER = {
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
       west: [31, 24], square: [18, 33], guild: [26, 27], tavern: [-24, 26],
-      alchemist: [22, 31], canal: [-18, 38], forge: [30, 27], market: [19, 35],
+      alchemist: [22, 31], canal: [-12, 36], forge: [30, 27], market: [19, 35],
       shrine: [-44, 26], gate: [-24, 34],
     },
   },

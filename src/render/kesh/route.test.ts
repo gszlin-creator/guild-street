@@ -1,5 +1,8 @@
 import { pitRect, plotCentre } from '../layout'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { Group, Mesh, Texture, TextureLoader, Vector3 } from 'three'
+import { createGame } from '../../sim/create'
+import { assemblePlots, raisePlots } from '../plots'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
 import { bend, bridgeLift, brook, lane, levelAt, placeWalker } from './route'
@@ -67,5 +70,47 @@ it('keeps plots level and puts walkable stone steps between them', () => {
       count++
     }
     expect(count).toBeGreaterThanOrEqual(5)
+  }
+})
+
+it('plants painted thresholds on the landing during construction and at full height', () => {
+  const loader = vi.spyOn(TextureLoader.prototype,'load').mockImplementation(()=>new Texture())
+  vi.stubGlobal('document',{ createElement:()=>({getContext:()=>null}) })
+  try {
+    const state = createGame(42)
+    for (const {id} of PLOTS) state.buildings[id].level=1
+    const world = new Group()
+    const {roots} = assemblePlots(world,state)
+    for (const rising of [true,false]) {
+      for (const {id} of PLOTS) {
+        const built=state.buildings[id]
+        built.upgradingTo=rising ? 2 : 0
+        built.upgradeDoneAt=state.timeMs+30000
+      }
+      raisePlots(roots,state)
+      world.updateMatrixWorld(true)
+      for (const {id} of PLOTS) {
+        const meshes:Mesh[]=[]
+        roots.get(id)!.model.traverse(o=>{
+          if (o instanceof Mesh && !Array.isArray(o.material) && o.material.alphaTest>0) meshes.push(o)
+        })
+        expect(meshes).toHaveLength(1)
+        const wall=meshes[0]
+        const up=new Vector3(0,1,0).transformDirection(wall.matrixWorld)
+        expect(up.y).toBeCloseTo(1)
+        const right=new Vector3(1,0,0).transformDirection(wall.matrixWorld)
+        expect(right.z).toBeCloseTo(-Math.sin(RENDER.terraces.fronts[id][1]))
+        const surface=levelAt(plotCentre(id))+RENDER.kesh.pavingY+
+          (id==='guild'?RENDER.terraces.guildRise+RENDER.terraces.guildCap:0)
+        const bottom=wall.localToWorld(new Vector3(0,-.5,0))
+        const top=wall.localToWorld(new Vector3(0,.5,0))
+        expect(bottom.y).toBeLessThanOrEqual(surface)
+        expect((surface-bottom.y)/(top.y-bottom.y)).toBeLessThan(.09)
+        if (id==='gate') expect(bottom.z).toBeCloseTo(pitRect().z0+.02)
+      }
+    }
+  } finally {
+    loader.mockRestore()
+    vi.unstubAllGlobals()
   }
 })

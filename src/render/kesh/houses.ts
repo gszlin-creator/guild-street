@@ -37,7 +37,7 @@ export function house(id:BuildingId,level:number,width:number) {
   const height=heights[id]*(1+.028*(level-1))
   const front=id==='gate'?RENDER.stair.modelFront:
     RENDER.yard.setBack+(id==='guild'?RENDER.terraces.guildLip-.08:.18)
-  const anchor=id==='guild'?.39:id==='gate'?.56:.5
+  const anchor = id === 'guild' ? .39 : id === 'gate' ? .56 : .5
   const face=facade(id,height,anchor)
   const mid=width/2
   group.position.set(mid,0,front)
@@ -46,7 +46,7 @@ export function house(id:BuildingId,level:number,width:number) {
   shadow.raycast=()=>{}
   shadow.rotation.x=-Math.PI/2
   shadow.position.set(0,.006,-.12)
-  shadow.scale.set(width*1.21,1.68,1)
+  shadow.scale.set(width*1.3,2.1,1)
   group.add(shadow)
   // Use the same local axes as the windows, including during upgrades.
   const chimney:Partial<Record<BuildingId,number[]>> = {guild:[.64,.95],tavern:[.71,.96],market:[.23,.91],forge:[.47,.83],alchemist:[.67,.85]}

@@ -354,6 +354,11 @@ async function runMode(browser, origin, mode, results) {
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
         }
+        if (process.env.GITHUB_ACTIONS && ['tavern','shrine','forge'].includes(id)) {
+          await page.waitForTimeout(135)
+          const motion=await page.screenshot({type:'jpeg',quality:84})
+          for (const line of motion.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_mid'+id+' '+line)
+        }
         await page.waitForFunction(scene => {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
