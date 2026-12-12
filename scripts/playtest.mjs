@@ -366,7 +366,7 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (from!=='square' || id!=='guild') {
+        if (['guild','canal','alchemist','forge'].includes(id) && from!=='square') {
           if (id!=='square'||from!=='west') await review(id)
           await page.setViewportSize({width:844,height:490})
           await page.waitForTimeout(500)

@@ -51,7 +51,7 @@ export const RENDER = {
     },
   },
   glide: {
-    durationMs: 400, zoomOut: 1.18, minHeight: 11.8, guildHeight: 16.6, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
+    durationMs: 400, zoomOut: 1.18, minHeight: 11.8, guildHeight: 17.3, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
     // Compose by tracking the street. Every stop shares the painted perspective.
     offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,

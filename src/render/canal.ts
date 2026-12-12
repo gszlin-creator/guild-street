@@ -161,11 +161,11 @@ export function createCanal(): Canal {
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
   raceWater.mesh.rotation.y = Math.PI / 2
   group.add(raceWater.mesh)
-  const mill=facade('mill',6.24).root
-  mill.position.set(CANAL.x1+spec.millX+.5,RENDER.kesh.pavingY,spec.millZ+.74)
+  const mill=facade('mill',5.54).root
+  mill.position.set(CANAL.x1+spec.millX+1.61,RENDER.kesh.pavingY,spec.millZ+.74)
   // The axle centres the lower paddles over the channel.
   const {axle,blades}=millWheel(2*spec.wheelRadius)
-  axle.position.set(-.78,spec.wheelRadius-.12,1.19)
+  axle.position.set(-1.78,spec.wheelRadius-.12,1.19)
   axle.rotation.y=.67
   mill.add(axle)
   group.add(mill)
