@@ -1,3 +1,4 @@
+import { cutout, streetTime, twilight } from './kesh/art'
 import { terraces } from './kesh/terraces'
 import { districtZ, levelAt, placeWalker } from './kesh/route'
 import { U, type Stamp } from './blocks'
@@ -246,6 +247,8 @@ export class Street {
     applyLighting(this.lights, this.renderer, this.scene, hour, season, state.weather, night, this.city, this.view.cam)
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
+    streetTime.value=now/1000
+    twilight.value=Math.max(0,Math.min(1,Math.abs(hour-12)-5.5))
     this.canal.step(now / 1000, night, this.waterFrozen)
     this.flames.step(now / 1000, night)
     this.gateLight.step(now / 1000, night)
@@ -295,36 +298,50 @@ export class Street {
     const foundation = stampGroup(groundStamps())
     foundation.position.y = -2.8
     this.world.add(foundation)
-    // Baked sculpted trees replace the block ones once they have loaded (the key carries archEpoch).
-    const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
-    const baked = trees.length > 0 && trees.every((e) => e.m)
     const { left, right } = streetBounds()
     const west = rampart(-1,left), east = rampart(1,right)
     west.position.y = levelAt(left)
     east.position.y = levelAt(right)
     this.gateLight.group.position.y = levelAt(left)
     this.world.add(west,east)
-    this.world.add(lifted(edgeStamps(season, snowy, night, baked, true)))
-    if (baked) for (const { t, m } of trees) {
-      if (!m) continue
-      m.group.position.set(t.x, levelAt(t.x), t.z)
-      m.group.scale.setScalar(t.size * RENDER.arch.treeScale)
-      this.world.add(m.group)
+    this.world.add(lifted(edgeStamps(season, snowy, night, true, true)))
+    for (const t of edgeTrees()) {
+      const tree=cutout('tree',3.24*t.size)
+      tree.position.set(t.x,levelAt(t.x)+.1,t.z)
+      this.world.add(tree)
     }
+    const fountain=cutout('fountain',2.85)
+    fountain.position.set(left+RENDER.edges.square.fx,levelAt(left)+.1,RENDER.edges.square.fz)
+    this.world.add(fountain)
+    const arch=cutout('arch',7.4)
+    arch.position.set(left+.27,levelAt(left)+.1,4.7)
+    this.world.add(arch)
     this.world.add(stampGroup(canalStamps()))
     this.waterFrozen = snowy
     const placed = assemblePlots(this.world, state)
     this.roots = placed.roots
     const posts = streetLamps(night)
-    this.world.add(lifted(posts.stamps))
+    for (const p of posts.lamps) {
+      const lamp=cutout('lamp',2.9)
+      lamp.center.x=.35
+      lamp.position.set(p.x,levelAt(p.x)+.1,p.z+districtZ(p.x))
+      this.world.add(lamp)
+    }
     const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
-    const barge = archOn() ? archModel('barge', 1) : null
-    const yardModels = archOn() ? BAKED_YARDS.filter((id) => standing.has(id)).map((id) => ({ id, m: archModel(`yard-${id}`, 1) })) : []
-    const bakedYards = new Set(yardModels.filter((e) => e.m).map((e) => e.id))
-    for (const { id, m } of yardModels) {
-      if (!m) continue
-      m.group.position.set(plotCentre(id), levelAt(plotCentre(id)) + RENDER.hero.groundY - 0.01, districtZ(plotCentre(id)))
-      this.world.add(m.group)
+    const bakedYards = new Set(BAKED_YARDS)
+    for (const id of bakedYards) {
+      if (!standing.has(id)) continue
+      const prop=id==='tavern'?cutout('bench',1.29):id==='forge'?cutout('anvil',1.36):cutout('pot',1.07)
+      const x=plotCentre(id)
+      prop.position.set(x,levelAt(x)+.1,1.84+districtZ(x))
+      this.world.add(prop)
+    }
+    for (const plot of PLOTS) {
+      if (!standing.has(plot.id) || plot.id==='gate') continue
+      const x=plot.x+.42
+      const prop=cutout(plot.id==='guild'||plot.id==='forge'?'crates':'flowers',.91)
+      prop.position.set(x,levelAt(x)+.1,districtZ(plotCentre(plot.id))+1.07)
+      this.world.add(prop)
     }
     const quayModel = archOn() ? archModel('quay', 1) : null
     if (quayModel) {
@@ -332,26 +349,17 @@ export class Street {
       quayModel.group.position.set(at.x, at.y, 0)
       this.world.add(quayModel.group)
     }
-    const yards = yardStamps(standing, barge !== null, bakedYards, quayModel !== null)
-    // The gate square's fountain, events stage, notice board and benches (scripts/arch/square.ts).
-    const square = archOn() ? archModel('square', 1) : null
-    if (square) {
-      square.group.position.set(left, levelAt(left) + RENDER.hero.groundY - 0.01, 0)
-      this.world.add(square.group)
-    }
-    if (barge) {
-      const at = bargeSpot()
-      barge.group.position.set(at.x, at.y, at.z)
-      this.world.add(barge.group)
-      const skiff = barge.group.clone()
-      skiff.rotation.y = Math.PI / 2
-      skiff.position.set(at.x - 1.55, at.y, RENDER.kesh.basin.near + 2.23)
-      this.world.add(skiff)
+    const yards = yardStamps(standing,true,bakedYards,quayModel !== null)
+    const at=bargeSpot()
+    for (const [x,z,h] of [[at.x,at.z,1.48],[at.x-1.55,RENDER.kesh.basin.near+2.23,2.04]]) {
+      const boat=cutout('boat',h)
+      boat.position.set(x,at.y,z)
+      this.world.add(boat)
     }
     this.world.add(lifted(yards.stamps))
     const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
-    this.flames.set([...posts.flames, ...torchFlames()].map(raised))
+    this.flames.set(torchFlames().map(raised))
     this.lampNight = night
     archUniforms.archLamp.value = night ? RENDER.arch.lampNight : RENDER.arch.lampDay
     this.lampCam = Number.NaN

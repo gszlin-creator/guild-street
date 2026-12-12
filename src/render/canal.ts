@@ -1,19 +1,17 @@
 import { banks, brook, levelAt } from './kesh/route'
-import { hd } from './kesh/art'
+import { cutout, hd, millTime } from './kesh/art'
 import { basin } from './kesh/basin'
 import { Group } from 'three'
 import { put, U, type Stamp } from './blocks'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 import { hash } from './hash'
-import { archModel, archOn } from './arch'
 import { createWater, type Water } from './water'
 
 /**
  * The canal: it runs from the foreground back past the street, under a stone
  * bridge that carries the street, and on past a watermill whose wheel turns in
- * the current. The mill is scenery for now: a baked model (scripts/arch/mill.ts),
- * absent until it loads.
+ * the current. The wheel turns independently in the projected plane of its axle.
  */
 
 
@@ -145,36 +143,22 @@ export function createCanal(): Canal {
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
   raceWater.mesh.rotation.y = Math.PI / 2
   group.add(raceWater.mesh)
-  const mill = new Group()
-  group.add(mill)
-  let wheel: Group | null = null
-  let wheelAxis: 'x' | 'z' = 'x'
-  let millReady = false
-  const tryMill = (): void => {
-    if (millReady) return
-    if (!archOn()) return
-    // Baked mill and wheel (scripts/arch/mill.ts): front face at z = 0, wheel turning about z.
-    const house = archModel('mill', 1)
-    const turn = archModel('wheel', 1)
-    if (!house || !turn) return
-    millReady = true
-    house.group.position.set(CANAL.x1 + spec.millX, 0, spec.millZ)
-    mill.add(house.group)
-    turn.group.position.set((race.x0 + race.x1) / 2 + 0.1, spec.wheelRadius - 0.3, (race.z0 + race.z1) / 2)
-    mill.add(turn.group)
-    wheel = turn.group
-    wheelAxis = 'z'
-  }
-  tryMill()
+  const mill=cutout('mill',6.24)
+  mill.position.set(CANAL.x1+spec.millX+.5,.12,spec.millZ+.74)
+  const wheel=cutout('wheel',3.24)
+  wheel.position.copy(mill.position)
+  wheel.center.set(1.41,.05)
+  wheel.scale.x*=.69
+  wheel.renderOrder=1
+  group.add(mill,wheel)
   return {
     group,
     step(seconds, night, frozen) {
-      tryMill()
       harbour?.step(seconds, night, frozen)
       water.step(seconds, night, frozen)
       stream.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
-      if (wheel && !frozen) wheel.rotation[wheelAxis] = (wheelAxis === 'z' ? -1 : 1) * seconds * spec.wheelSpin
+      if (!frozen) millTime.value=seconds*spec.wheelSpin
     },
   }
 }

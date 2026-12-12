@@ -37,7 +37,7 @@ export const RENDER = {
   dawnEnd: 8,
   kesh: {
     basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35 },
-    pixelsPerUnit: 33, maxRatio: .85, minRatio: .5, pavingY: .088,
+    pixelsPerUnit: 31, maxRatio: 1, minRatio: .61, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },
   terraces: {
@@ -51,12 +51,12 @@ export const RENDER = {
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: -.72 } as Partial<Record<string, number>>,
+    offset: { guild: .9, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.62, gate: -.72 } as Partial<Record<string, number>>,
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
-      west: [39, 24], square: [18, 33], guild: [30, 27], tavern: [-33, 24],
-      alchemist: [29, 32], canal: [-18, 38], forge: [38, 26], market: [17, 40],
-      shrine: [-51, 25], gate: [-24, 34],
+      west: [39, 24], square: [18, 33], guild: [26, 27], tavern: [-24, 26],
+      alchemist: [22, 31], canal: [-18, 38], forge: [30, 27], market: [19, 35],
+      shrine: [-44, 26], gate: [-24, 34],
     },
   },
   camera: {

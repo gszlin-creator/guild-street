@@ -1,10 +1,10 @@
 import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
+  Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, type Texture,
 } from 'three'
 
 export const hd = true
-type Page = 'guild' | 'materials' | 'shops' | 'skyline' | 'pair'
+type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair'
 const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {
   let map = textures.get(page)
@@ -116,4 +116,81 @@ export class Mason {
     }
     return group
   }
+}
+
+// All painted cutouts share their atlas. The UV rectangle is in source
+// pixels, so a neighbouring sprite cannot bleed into a transparent border.
+export const streetTime = { value: 0 }
+export const twilight = { value: 0 }
+export const millTime = { value: 0 }
+const cuts = {
+  guild:['hall',47,3,618,617], tavern:['hall',631,3,1239,616],
+  alchemist:['hall',40,621,597,1246], forge:['hall',620,621,1245,1244],
+  shrine:['chapel',61,0,543,631], gate:['chapel',625,85,1246,625],
+  market:['chapel',18,640,618,1242], homes:['chapel',647,637,1235,1244],
+  arch:['quay',640,0,1250,631], blue:['quay',0,645,621,1252], red:['quay',624,642,1251,1252],
+  fountain:['wares',4,5,416,418], tree:['wares',421,0,839,426], lamp:['wares',909,0,1207,419],
+  bench:['wares',9,453,401,811], crates:['wares',419,437,825,805], pot:['wares',888,420,1213,805],
+  boat:['wares',6,840,420,1246], anvil:['wares',433,816,825,1247], flowers:['wares',834,879,1248,1238],
+  mill:['mill',55,0,859,887], wheel:['mill',998,107,1664,774],
+} as const
+type Cut = keyof typeof cuts
+const paint = new Map<Cut,SpriteMaterial>()
+
+export function cutout(id:Cut, height:number) {
+  const [page,x,y,r,b] = cuts[id]
+  let mat=paint.get(id)
+  if (!mat) {
+    const map=art(page)
+    map.minFilter=NearestFilter
+    mat=new SpriteMaterial({map,transparent:false,alphaTest:.45,toneMapped:false})
+    const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
+    const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
+    const counters:Partial<Record<Cut,number[]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
+    const counter=counters[id]
+    mat.customProgramCacheKey=()=> 'paint-'+(id==='wheel'?'wheel':counter?'counter':'street')
+    mat.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
+        shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:140)}})
+      shader.fragmentShader = 'uniform vec4 frame, shop; uniform float clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p = vMapUv;
+        ${id==='wheel'?`
+          float a=spin;
+          p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p-.5)+.5;
+          p=clamp(p,vec2(.001),vec2(.999));
+        `:''}
+        p=(floor(p*shop.w)+.5)/shop.w;
+        vec4 ink=texture2D(map,frame.xy+p*frame.zw);
+        ${id==='wheel'?`
+          // Water falls vertically in screen space, independent of the spokes.
+          vec2 w=vMapUv;
+          float streak=fract(w.y*4.+spin*3.+sin(floor(w.x*38.)*12.));
+          float fall=1.-smoothstep(.02,.086,abs(w.x-.16-.3*pow(w.y,5.)));
+          float foam=1.-smoothstep(.02,.115,length((w-vec2(.29,.06))*vec2(.42,1.)));
+          if ((fall>.24 && w.y<.83 && streak>.26) || (foam>.25 && streak>.43))
+            ink=vec4(mix(vec3(.08,.39,.6),vec3(.85,.97,1.),streak),1.);
+        `:''}
+        if (ink.a < .45) discard;
+        float time=clockTime+shop.z;
+        float lamp=smoothstep(.46,.94,ink.r)*smoothstep(.12,.52,ink.g)*(1.-smoothstep(.14,.65,ink.b));
+        float shimmer=.15*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
+        vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.4,.44,.69),dusk);
+        paint+=lamp*vec3(1.,.57,.15)*(.52+dusk*.82+shimmer);
+        ${counter?`
+          // A small shopkeeper passes behind the counter, pausing at either end.
+          vec2 q=p-shop.xy;
+          q.x-=.061*clamp(1.3*sin(time*.92),-1.,1.);
+          q.y+=.005*sin(time*7.);
+          if (length(q-vec2(0.,.031))<.024 || (q.y>-.03 && q.y<.012 && abs(q.x)<.033))
+            paint=mix(paint,vec3(.047,.019,.034),.86);
+        `:''}
+        diffuseColor *= vec4(paint,ink.a);
+      `)
+    }
+    paint.set(id,mat)
+  }
+  const sprite=new Sprite(mat)
+  sprite.center.set(.5,.027)
+  sprite.scale.set(height*(r-x)/(b-y),height,1)
+  return sprite
 }

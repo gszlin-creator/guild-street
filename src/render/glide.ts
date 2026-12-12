@@ -23,7 +23,7 @@ function pose(stop: Stop): Pose {
   const [yaw, pitch] = spec.shots[stop.id]
   const centre = stop.x - (spec.offset[stop.id] ?? 0)
   const z = stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ + districtZ(centre) + bend(centre)*.48
-  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? 1.2 : stop.id === 'shrine' ? 2.02 : 0)
+  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? 1.2 : stop.id === 'shrine' ? 1.45 : 0)
   return { x: stop.x, y, z, yaw, pitch }
 }
 
