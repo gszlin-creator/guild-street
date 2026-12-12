@@ -3,7 +3,7 @@ import { RENDER } from './config'
 const spec = RENDER.glide
 export type SceneId = keyof typeof spec.shots
 export type Stop = { id: SceneId; x: number }
-type Pose = { x: number; yaw: number; pitch: number }
+type Pose = { x: number; z: number; yaw: number; pitch: number }
 
 /**
  * Frame the actual canvas, which can lose width to the unfolded side panel.
@@ -20,7 +20,7 @@ export function framing(aspect: number) {
 
 function pose(stop: Stop): Pose {
   const [yaw, pitch] = spec.shots[stop.id]
-  return { x: stop.x, yaw, pitch }
+  return { x: stop.x, z: stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ, yaw, pitch }
 }
 
 export function swipeStep(dx: number, dy: number): number {
@@ -70,6 +70,7 @@ export class Glide {
     const mix = (a: number, b: number) => a + (b - a) * p
     this.current = {
       x: mix(this.from.x, this.to.x),
+      z: mix(this.from.z, this.to.z),
       yaw: mix(this.from.yaw, this.to.yaw),
       pitch: mix(this.from.pitch, this.to.pitch),
     }

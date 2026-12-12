@@ -1,3 +1,4 @@
+import { rampart } from './kesh/walls'
 import { hd } from './kesh/art'
 import { paving } from './kesh/paving'
 import { createGateLight, type GateLight } from './gatelight'
@@ -282,15 +283,18 @@ export class Street {
     const trees = archOn() ? edgeTrees().map((t) => ({ t, m: archModel('tree', t.variant) })) : []
     const baked = trees.length > 0 && trees.every((e) => e.m)
     // Baked town walls (scripts/arch/townwall.ts) at both street ends once both have loaded.
-    const walls = archOn() ? [archModel('town-wall', 1), archModel('town-wall', 2)] : []
+    const walls = !hd && archOn() ? [archModel('town-wall', 1), archModel('town-wall', 2)] : []
     const bakedWalls = walls.length === 2 && walls.every((w) => w)
-    if (bakedWalls) {
+    if (hd) {
+      const { left, right } = streetBounds()
+      this.world.add(rampart(-1, left), rampart(1, right))
+    } else if (bakedWalls) {
       const { left, right } = streetBounds()
       walls[0]?.group.position.set(left, 0, 0)
       walls[1]?.group.position.set(right, 0, 0)
       for (const w of walls) if (w) this.world.add(w.group)
     }
-    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, bakedWalls)))
+    this.world.add(stampGroup(edgeStamps(season, snowy, night, baked, hd || bakedWalls)))
     if (baked) for (const { t, m } of trees) {
       if (!m) continue
       m.group.position.set(t.x, 0, t.z)
@@ -329,6 +333,12 @@ export class Street {
       const at = bargeSpot()
       barge.group.position.set(at.x, at.y, at.z)
       this.world.add(barge.group)
+      if (hd) {
+        const skiff = barge.group.clone()
+        skiff.rotation.y = Math.PI / 2
+        skiff.position.set(at.x - 1.55, at.y, RENDER.kesh.basin.near + 2.23)
+        this.world.add(skiff)
+      }
     }
     this.world.add(stampGroup(yards.stamps))
     this.placedLamps = [...placed.lamps, ...posts.lamps, ...yards.lamps]

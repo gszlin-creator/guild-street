@@ -107,12 +107,12 @@ export class StreetCamera {
   aim(): void {
     const spec = RENDER.camera
     if (this.glide) {
-      const { yaw, pitch } = this.glide.current
+      const { yaw, pitch, z: targetZ } = this.glide.current
       const az = yaw * Math.PI / 180
       const el = pitch * Math.PI / 180
       const { distance, fov } = framing(this.camera.aspect)
       const flat = Math.cos(el) * distance
-      const { targetY, targetZ } = RENDER.glide
+      const { targetY } = RENDER.glide
       this.camera.fov = fov
       this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * distance, targetZ + Math.cos(az) * flat)
       this.camera.lookAt(this.cam, targetY, targetZ)
@@ -192,6 +192,7 @@ export class StreetCamera {
       if (id) return this.onSelect(id)
     }
     if (!this.raycaster.ray.intersectPlane(this.ground, this.hit)) return
+    if (this.glide && this.hit.z >= RENDER.kesh.basin.near) return
     const pad = RENDER.camera.hitPad
     const plot = PLOTS.find((spot) => this.hit.x >= spot.x - pad && this.hit.x <= spot.x + spot.w + pad)
     if (plot) this.onSelect(plot.id)

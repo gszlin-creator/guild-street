@@ -52,3 +52,17 @@ describe('street viewport fit', () => {
     }
   })
 })
+
+it('opens the river frame continuously and returns to the road', () => {
+  const ride = new Glide([{ id: 'alchemist', x: 14 }, { id: 'canal', x: 18 }, { id: 'forge', x: 24 }], 'alchemist')
+  const start = ride.current.z
+  ride.step(1, 0, false)
+  ride.tick(200)
+  const half = ride.current.z
+  ride.tick(400)
+  expect(half).toBeGreaterThan(start)
+  expect(ride.current.z).toBeGreaterThan(half)
+  ride.step(1, 400, false)
+  ride.tick(800)
+  expect(ride.current.z).toBe(start)
+})

@@ -1,3 +1,4 @@
+import { CANAL } from '../buildings'
 import { RENDER } from '../config'
 import { Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
 import { besideCanal } from '../canal'
@@ -28,7 +29,7 @@ export function paving(wet: boolean, snow: boolean) {
       ${snow ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74,.8,.92), smoothstep(.025,.22,sett.r));' : ''}
     `)
   }
-  function band(a: number, b: number, z0: number, z1: number) {
+  function patch(a: number, b: number, z0: number, z1: number) {
     if (a >= b || z0 >= z1) return
     const geom = new PlaneGeometry(b-a,z1-z0)
     geom.rotateX(-Math.PI/2)
@@ -40,14 +41,23 @@ export function paving(wet: boolean, snow: boolean) {
     mesh.receiveShadow = true
     group.add(mesh)
   }
+  function band(a: number,b: number,z0: number,z1: number) {
+    const r = RENDER.kesh.basin
+    const mid = (CANAL.x0+CANAL.x1)/2
+    if (b <= mid-r.half || a >= mid+r.half) return patch(a,b,z0,z1)
+    patch(a,b,z0,r.near)
+    patch(a,mid-r.half,r.near,r.far)
+    patch(mid+r.half,b,r.near,r.far)
+    patch(a,b,r.far,z1)
+  }
   const { left, right } = streetBounds()
   const pit = pitRect()
   for (const [a,b] of besideCanal(left,right)) {
-    if (b <= pit.x0 || a >= pit.x1) band(a,b,-3.6,17.28)
+    if (b <= pit.x0 || a >= pit.x1) band(a,b,-6.8,17.28)
     else {
-      band(a,pit.x0,-3.6,17.28)
-      band(pit.x1,b,-3.6,17.28)
-      band(pit.x0,pit.x1,-3.6,pit.z0)
+      band(a,pit.x0,-6.8,17.28)
+      band(pit.x1,b,-6.8,17.28)
+      band(pit.x0,pit.x1,-6.8,pit.z0)
       band(pit.x0,pit.x1,pit.z1,17.28)
     }
   }

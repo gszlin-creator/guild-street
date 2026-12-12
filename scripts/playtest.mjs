@@ -349,13 +349,23 @@ async function runMode(browser, origin, mode, results) {
       await page.goto(origin + '?r=hd2d&showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
-      for (const id of ['guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
-        if (id !== 'guild') await drag(page, 'left')
+      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
+        const from = await surface.getAttribute('data-scene')
+        if (from !== id && (id !== 'guild' || from === 'square')) {
+          await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
+        }
         await page.waitForFunction(scene => {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        await shot(page, `hd2d-tour-${id}.png`)
+        await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
+        // Save a phone proof in the run log for reviewers without ZIP access.
+        if ((id === 'guild' || id === 'canal') && from !== 'square' && process.env.GITHUB_ACTIONS) {
+          const proof = await page.screenshot({ type: 'jpeg', quality: 64, timeout: SHOT_TIMEOUT })
+          console.log('::group::Guild hall screenshot (JPEG)')
+          for (const line of proof.toString('base64').match(/.{1,3000}/g)) console.log('KESH_JPEG_' + id + ' ' + line)
+          console.log('::endgroup::')
+        }
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
@@ -495,10 +505,10 @@ async function main() {
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []
-      tab.on('pageerror', e => errors.push(e.message))
+      tab.on('pageerror', e => { console.error(e.message); errors.push(e.message) })
       tab.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
       try {
-        await tab.goto(pathToFileURL(file).href)
+        await tab.goto(pathToFileURL(file))
         await tab.waitForFunction(() => {
           const c = document.querySelector('[data-testid="street-canvas"]')
           const status = document.documentElement.dataset.arch ?? ''

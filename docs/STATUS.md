@@ -495,3 +495,5 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 - Based on 8b98a68. Added pixel-scaled rendering, seven textured buildings with upgrades, street and dungeon surfaces, canal glints, a parallax port and two sample sprite visitors. Render textures under public/kesh are original generated WebP assets for this branch.
 - The showcase uses a fresh session without save writes. Playtest captures a tour and checks save isolation. Physical-device review and character decisions pending.
 - 9b126d8 introduced the art pass. The follow-up adds navy and brass trim plus a standalone HTML tour to the playtest artifact and checks its first render offline.
+- a7be60f packaged the preview. Follow-up fixed the offline file URL test and replaced the two baked town walls with textured arches and battlements. Tour now visits the square and western gate too.
+- One river-led composition at the canal. Widened the water locally, retained the bridge and new landing across the basin, and interpolated camera depth on approach. No new routes yet.

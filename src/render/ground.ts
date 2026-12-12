@@ -20,8 +20,19 @@ export function groundStamps(wet: boolean, snowy: boolean): Stamp[] {
   for (const [a, b] of besideCanal(bounds.left, bounds.right)) {
     // The slab has a hole where the cellar stair goes down.
     const pit = pitRect()
-    const slab = (x0: number, x1: number, z0: number, z1: number): void => {
+    const rectangle = (x0: number, x1: number, z0: number, z1: number): void => {
       if (x1 > x0 && z1 > z0) put(stamps, x0 / U, -0.9, z0 / U, (x1 - x0) / U, 0.9, (z1 - z0) / U, tone.slab, { roughness: tone.slabRough, metalness: 0 })
+    }
+    const slab = (x0: number, x1: number, z0: number, z1: number) => {
+      const r = RENDER.kesh.basin
+      const mid = (CANAL.x0 + CANAL.x1) / 2
+      if (!hd || x1 <= mid-r.half || x0 >= mid+r.half || z1 <= r.near || z0 >= r.far) {
+        return rectangle(x0,x1,z0,z1)
+      }
+      rectangle(x0,x1,z0,r.near)
+      rectangle(x0,mid-r.half,r.near,r.far)
+      rectangle(mid+r.half,x1,r.near,r.far)
+      rectangle(x0,x1,r.far,z1)
     }
     const inPit = pit.x1 > a && pit.x0 < b
     if (inPit) {

@@ -10,7 +10,7 @@ export async function showcase(output) {
     for (const name of await readdir(parent, { recursive: true })) {
       const key = folder + '/' + name.split(path.sep).join('/')
       if (!/\.(webp|vox|json|bin\.gz)$/.test(key)) continue
-      if (key.startsWith('models/arch/') && !/\/arch\/(tree|town-wall|barge|quay|square|mill|wheel|yard-.*)-\d+\.bin\.gz$/.test(key)) continue
+      if (key.startsWith('models/arch/') && !/\/arch\/(tree|barge|quay|square|mill|wheel|yard-.*)-\d+\.bin\.gz$/.test(key)) continue
       const data = await readFile(path.join(parent, name))
       const type = key.endsWith('.webp') ? 'image/webp' : 'application/octet-stream'
       assets[key] = 'data:' + type + ';base64,' + data.toString('base64')

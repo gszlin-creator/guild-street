@@ -1,3 +1,5 @@
+import { hd } from './kesh/art'
+import { basin } from './kesh/basin'
 import { Group } from 'three'
 import { put, U, type Stamp } from './blocks'
 import { CANAL, PLOTS } from './buildings'
@@ -44,9 +46,12 @@ export function canalStamps(): Stamp[] {
   box(out, x0 - 0.3, spec.bedY - 0.2, spec.far, x1 + 0.3, spec.bedY, spec.near, spec.bed)
   // Bank walls: coursed stone from the bed to the street, with a coping of bigger blocks.
   for (const [wx0, wx1, side] of [[x0 - 0.3, x0, 0], [x1, x1 + 0.3, 1]] as const) {
-    box(out, wx0, spec.bedY, spec.far, wx1, -0.02, spec.near, spec.wall)
+    const r = RENDER.kesh.basin
+    box(out, wx0, spec.bedY, spec.far, wx1, -0.02, hd ? r.near : spec.near, spec.wall)
+    if (hd) box(out, wx0, spec.bedY, r.far, wx1, -.02, spec.near, spec.wall)
     let n = 0
     for (let z = spec.far; z < spec.near; n++) {
+      if (hd && z >= r.near && z < r.far) z = r.far
       const len = 0.28 + hash(n, side + 4) * 0.22
       for (let y = spec.waterY + 0.04; y < -0.08; y += 0.12) {
         const inset = hash(n * 7 + y * 10, side) * 0.02
@@ -128,6 +133,8 @@ export interface Canal {
 export function createCanal(): Canal {
   const spec = RENDER.canal
   const group = new Group()
+  const harbour = hd ? basin() : null
+  if (harbour) group.add(harbour.group)
   const length = spec.near - spec.far
   const water: Water = createWater(CANAL.x1 - CANAL.x0, length, (CANAL.x0 + CANAL.x1) / 2, spec.waterY, (spec.near + spec.far) / 2)
   group.add(water.mesh)
@@ -161,6 +168,7 @@ export function createCanal(): Canal {
     group,
     step(seconds, night, frozen) {
       tryMill()
+      harbour?.step(seconds, night, frozen)
       water.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
       if (wheel && !frozen) wheel.rotation[wheelAxis] = (wheelAxis === 'z' ? -1 : 1) * seconds * spec.wheelSpin
