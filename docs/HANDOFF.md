@@ -1,3 +1,7 @@
+## 12 December 2026 · Working yards and river (draft PR #23)
+
+RENDER.kesh uses 20 detail pixels per world unit for painted scenery and 28 for travellers. The adaptive framebuffer has its own budget. Keep sprite sampling in local coordinates before flipping or selecting a frame. The tavern, forge and alchemist use reserved stations and the hero activity clips. Check guest capacity when editing seats. Keep the rear falls visible past the wheel from both the mill and the alchemist. Check the guild roof on short screens and the paired lanterns at the dungeon. Keep the live game and design language unchanged pending George’s visual approval.
+
 ## 12 December 2026 · Chapel lane (draft PR #23)
 
 RENDER.terraces.stairGap adds clearance to the usual plot gap for all three stair flights. Six steps carry the original .86 drop from chapel to dungeon. The upper garden and recessed roof use existing artwork in kesh/foreground.ts. If changing the spacing, check the route tests, both landings and the view during a swipe. Keep live and the design language unchanged pending approval.

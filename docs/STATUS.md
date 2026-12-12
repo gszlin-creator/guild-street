@@ -540,3 +540,7 @@ fcbc8e8 locked the painted walls to their plot axes and set each threshold from 
 ## 12 December 2026 · Chapel lane
 
 cccfd93 reduced the spacing across the three stair flights and brought the chapel and dungeon views together. 47f6e54 limited the extra roof and garden to the chapel and checked tread clearance. Reviewed the phone views and midpoint of the swipe. All 131 tests, lint, build and browser tour passed. Draft PR #23 still awaits visual approval.
+
+## 12 December 2026 · Working yards, pixel scale and clipping
+
+989ef96 added residents, outdoor tables, workshop effects, lighting and rear scenery. ef47e15 and 3a32d48 aligned art density, softened the wheel and added the two spillways. Reviewed all 11 stops in portrait and wide layouts and sampled swipes. 17ba2d1 and dc11b5a cleared the doubled stair lantern, reframed the guild roof and moved the mill to reveal the water behind it. Lint, build, 133 tests and Chromium playtest passed. Removed temporary capture logging. Physical device checks and visual approval remain pending on draft PR #23.

@@ -1,7 +1,3 @@
-import { gzipSync } from 'node:zlib'
-function capture(key, data) {
-  for (const chunk of data.toString('base64').match(/.{1,3000}/g)) console.log(key+' '+chunk)
-}
 import { showcase } from './showcase.mjs'
 /**
  * Phone-sized playtest of the built site.
@@ -94,7 +90,6 @@ async function waitForServer(url, child) {
 function watch(page, problems, warnings) {
   page.on('console', (message) => {
     const text = `${message.type()}: ${message.text()}`
-    if (message.type() === 'error') console.error(text.slice(0,1200))
     if (message.type() === 'error') problems.push(`console ${text}`)
     else if (message.type() === 'warning') warnings.push(text)
   })
@@ -354,26 +349,15 @@ async function runMode(browser, origin, mode, results) {
       await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
-      const review = async key => capture('KESH_JPEG_'+key,await page.screenshot({type:'jpeg',quality:80}))
       for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate', 'east']) {
         const from = await surface.getAttribute('data-scene')
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
-          await page.waitForTimeout(100)
-          if (id!=='square'||from!=='west') await review(id+'mid')
         }
         await page.waitForFunction(scene => {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['guild','canal','alchemist','forge'].includes(id) && from!=='square') {
-          if (id!=='square'||from!=='west') await review(id)
-          await page.setViewportSize({width:844,height:490})
-          await page.waitForTimeout(500)
-          if (id!=='square'||from!=='west') await review(id+'wide')
-          await page.setViewportSize(viewport)
-          await page.waitForTimeout(500)
-        }
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
@@ -511,7 +495,6 @@ async function main() {
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
       await showcase(file)
-      capture('KESH_TOUR', gzipSync(await readFile(file)))
       const offline = await browser.newContext({ viewport, offline: true })
       const tab = await offline.newPage()
       const errors = []
