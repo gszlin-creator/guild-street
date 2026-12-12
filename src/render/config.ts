@@ -34,7 +34,7 @@ export const RENDER = {
   duskEnd: 20,
   dawnEnd: 8,
   kesh: {
-    basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35 },
+    basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35, eyeOffset: 7.8 },
     // Painted detail per world unit, independent of the adaptive render target.
     environmentPixels: 20, characterPixels: 28,
     pixelsPerUnit: 31, maxRatio: 1, minRatio: .61, pavingY: .088,
@@ -52,7 +52,7 @@ export const RENDER = {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, guildHeight: 17.3, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
     // Compose by tracking the street. Every stop shares the painted perspective.
-    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: -1.12,
+    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
       forge: .12, market: .35, shrine: .48, gate: -.46, east: 0 },
   },
   camera: {

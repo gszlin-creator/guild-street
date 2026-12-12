@@ -91,8 +91,12 @@ export class StreetCamera {
     const flat = Math.cos(el) * distance
     const targetY = this.glide.current.y
     this.camera.fov = fov
-    this.camera.position.set(this.cam, targetY + Math.sin(el) * distance, targetZ + flat)
-    this.camera.lookAt(this.cam, targetY, targetZ)
+    // Track from the bank with a shifted lens. Keep the bridge on axis
+    // and the facades parallel while revealing the wheel's upstream side.
+    const offset=this.glide.current.offset
+    this.camera.filmOffset=offset*this.camera.getFilmWidth()/(distance+2)
+    this.camera.position.set(this.cam-offset, targetY + Math.sin(el) * distance, targetZ + flat)
+    this.camera.lookAt(this.cam-offset, targetY, targetZ)
     this.camera.updateProjectionMatrix()
   }
 

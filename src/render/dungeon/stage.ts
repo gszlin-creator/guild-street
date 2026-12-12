@@ -117,7 +117,7 @@ export class DungeonStage {
       const size=Math.round(scale*height)
       const bob=Math.sin(t*(def.gait==='scurry'?13:4)+i)
       const hover=(def.hover??0)*scale+(def.gait==='hop'?Math.max(0,bob)*4:bob*1.3)
-      const x=Math.round(target+i*w*.29/Math.max(1,live.length-1)-(f.engaged?counter*scale*.65:0))
+      const x=Math.round(target+i*w*.255/Math.max(1,live.length-1)-(f.engaged?counter*scale*.65:0))
       const y=foot-(i%2)*5
       if (x>w+size) continue
       this.ground(x,y,size)

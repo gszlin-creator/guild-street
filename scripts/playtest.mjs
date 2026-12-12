@@ -368,7 +368,7 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['alchemist','canal','forge','square','shrine','tavern','market','guild'].includes(id) && from!=='west' && from!=='square') {
+        if (['alchemist','canal','forge'].includes(id) && from!=='west' && from!=='square') {
           capture('KESH_JPEG_'+id,await page.screenshot({type:'jpeg',quality:91}))
           await page.setViewportSize({width:844,height:490})
           await page.waitForTimeout(720)
@@ -537,7 +537,7 @@ async function main() {
           stage.beat().foes.forEach(f=>seen.add(f.id))
         }
         party.progress=[.17,.19,.18,.51,.78,.19,.21,.78,.24,.26,.28,.77,.84,.75][floor-1]
-        stage.frame({heroes},party,1150*.36,true)
+        stage.frame({heroes},party,1150*(.36+(floor%3)/3),true)
         const img=new Image()
         img.width=410
         img.height=160
