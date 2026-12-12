@@ -483,3 +483,8 @@ Branch `agent/claude-sculpted-heroes`, for review (not merged).
 ## 2026-12-11 — Phone frame rate and legacy cleanup (claude)
 - Street was 2.2M triangles per frame, half of it the shadow pass over the far city. Shadow redraw every 3rd frame, far city out of the shadow pass, MSAA off, render-scale governor, street paced against the dungeon panel (30 fps, alternating ticks), dungeon pixel ratio cap 1.5. Software-GL headless: 63 to 130 frames in 25 s, 2.19M to 0.99M triangles. Real-phone numbers still needed.
 - Removed the old building models (`public/models/buildings`, `build_town.py`, procedural box buildings, `?arch=0` box houses and city fallbacks). Neutral block placeholder while baked models load. Tests 119, lint, build and playtest pass.
+
+## 2026-12-12 — Flares answerable under load, buy from the flare window (claude)
+- Cause: with the street and dungeon panel both drawing, frames ran 2-5 fps in software GL and taps queued behind renders. The flare clock itself was already safe (sim dt caps at 250 ms per frame and flare time is capped to 3x), so it was input lag, not a fast timer.
+- While any flare is open the street and the dungeon panel both draw at `RENDER.perf.flareFps` (12). Normal rates return when it is answered.
+- Supply flares now offer "Buy & send cart / runner" when the stockroom lacks the item (meal or tonic; spare gear can't be bought). `buyAndSend` in `src/sim/flares.ts`, tests in `src/sim/flarebuy.test.ts`. Tests 123, lint, build, playtest pass. Real-phone numbers still missing.

@@ -10,6 +10,8 @@ export const RENDER = {
     shadowEvery: 3,
     /** Street frame rate while the dungeon panel is open and drawing. */
     panelFps: 30,
+    /** While a flare is open the street and panel drop to this rate so taps and the countdown stay responsive. */
+    flareFps: 12,
     /** The street never skips longer than this after the panel drew, so a slow device still gets frames. */
     maxSkipMs: 45,
     /** Render scale tiers applied to the pixel ratio cap; the governor walks down when frames run long. */

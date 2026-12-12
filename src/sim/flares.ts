@@ -4,8 +4,8 @@ import type { ItemId } from '../data/items'
 import { BARKS } from '../data/lines'
 import { ARCHETYPES } from '../data/personalities'
 import { ITEMS } from '../data/items'
-import { courierMs, livingParty, rescueCost } from './derive'
-import { qty, spareGear, spendGold, takeItem } from './economy'
+import { buyPrice, courierMs, livingParty, rescueCost } from './derive'
+import { addItem, qty, spareGear, spendGold, takeItem } from './economy'
 import { findHero } from './heroes'
 import { chatter, pushCoped, say } from './journal'
 import { talk } from './talk'
@@ -343,4 +343,37 @@ function resolveSupport(
   syncOnboard(state)
   state.rev++
   return { ok: true }
+}
+
+/** What the market sells for a supply call, or null when it only comes from the stockroom (spare gear). */
+export function marketItem(want: SupplyWant): ItemId | null {
+  if (want === 'food') return 'meal'
+  if (want === 'potion') return 'tonic'
+  return null
+}
+
+/** Total gold for buying the asked item (if the stockroom lacks it) and sending it, or null if it cannot be bought. */
+export function buyAndSendCost(state: GameState, flare: Flare, fast: boolean): number | null {
+  const id = marketItem(flare.want)
+  if (!id) return null
+  const buy = wanted(state, flare.want).id ? 0 : buyPrice(state, id)
+  return buy + (fast ? RUN.runnerCost : 0)
+}
+
+/** Buy the asked-for supply at the market (if needed) and send it, all from the flare window. */
+export function buyAndSend(state: GameState, partyId: string, fast: boolean, recap?: Recap): ActionResult {
+  const party = state.parties.find((p) => p.id === partyId)
+  const flare = party?.flare
+  if (!party || !flare) return { ok: false, error: 'That flare has already gone out.' }
+  if (flare.kind !== 'supply') return { ok: false, error: 'They did not ask for supplies.' }
+  const cost = buyAndSendCost(state, flare, fast)
+  const id = marketItem(flare.want)
+  if (cost === null || !id) return { ok: false, error: 'The market does not stock that.' }
+  if (state.gold < cost) return { ok: false, error: `That costs ${cost} gold.` }
+  const need = wanted(state, flare.want).id ? 0 : buyPrice(state, id)
+  if (need > 0) {
+    if (!spendGold(state, need)) return { ok: false, error: 'Not enough gold.' }
+    addItem(state, id, 1)
+  }
+  return sendSupply(state, party, flare, fast, recap ?? null, false)
 }

@@ -63,6 +63,7 @@ export class Street {
   private lastNow = 0
   private fpsFrames = 0
   private panelOpen = false
+  private flareOpen = false
   private lastDraw = 0
   private lastGov = 0
   private govStamp = 0
@@ -153,7 +154,13 @@ export class Street {
     this.panelOpen = open
   }
 
+  /** A flare is waiting on the player: draw rarely so the main thread stays free for taps. */
+  setFlareOpen(open: boolean): void {
+    this.flareOpen = open
+  }
+
   frame(state: GameState, now: number, panelDrew = false): boolean {
+    if (this.flareOpen && this.lastDraw && now - this.lastDraw < 1000 / RENDER.perf.flareFps - 2) return false
     if (this.panelOpen && this.lastDraw) {
       const since = now - this.lastDraw
       const gap = 1000 / RENDER.perf.panelFps - 2
