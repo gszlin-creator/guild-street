@@ -28,7 +28,7 @@ export function paving(wet: boolean, snow: boolean) {
       vec3 sett = texture2D(map, tile).rgb;
       float variation = .88 + .12 * sin(vMapUv.x * 4.8 + vMapUv.y * 3.);
       float value = dot(sett,vec3(.29,.58,.13));
-      vec3 cool = value * vec3(.85,.90,1.2);
+      vec3 cool = value * vec3(.9,.93,1.17);
       diffuseColor.rgb *= (mix(cool,sett,.33) * 1.65 + vec3(.014,.018,.035)) * variation;
       ${snow ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74,.8,.92), smoothstep(.025,.22,sett.r));' : ''}
     `)
@@ -81,7 +81,7 @@ export function paving(wet: boolean, snow: boolean) {
   }
   const { left, right } = streetBounds()
   const depth = RENDER.edges.wallThick*U
-  patch(left-depth,left,-13,19.8)
+  patch(left-RENDER.edges.reach,left,-13,19.8)
   patch(right,right+depth,-13,19.8)
   const pit = pitRect()
   for (const [a,b] of besideCanal(left,right)) {
@@ -95,11 +95,11 @@ export function paving(wet: boolean, snow: boolean) {
   }
   // A separate ribbon carries the wear of foot traffic through the bends.
   const road = mat.clone()
-  road.color.multiplyScalar(1.29)
+  road.color.multiplyScalar(1.44)
   road.onBeforeCompile = mat.onBeforeCompile
   road.customProgramCacheKey = mat.customProgramCacheKey
   const half = RENDER.terraces.width/2
-  for (const [a,b] of [[left-depth,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right+depth]]) {
+  for (const [a,b] of [[left-RENDER.edges.reach,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right+depth]]) {
     patch(a,b,-half,half,road)
   }
   surfaces.set(key,group)

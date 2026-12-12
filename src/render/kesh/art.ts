@@ -147,9 +147,9 @@ export function cutout(id:Cut, height:number) {
     mat=new SpriteMaterial({map,transparent:false,alphaTest:.45,toneMapped:false})
     const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
-    const counters:Partial<Record<Cut,number[]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
+    const counters:Partial<Record<Cut,[number,number]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
     const counter=counters[id]
-    mat.customProgramCacheKey=()=> 'paint-'+(id==='wheel'?'wheel':counter?'counter':'street')
+    mat.customProgramCacheKey=()=> 'paint-'+(id==='wheel'?'wheel':id==='fountain'?'fountain':counter?'counter':'street')
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
         shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:140)}})
@@ -172,6 +172,10 @@ export function cutout(id:Cut, height:number) {
             ink=vec4(mix(vec3(.08,.39,.6),vec3(.85,.97,1.),streak),1.);
         `:''}
         if (ink.a < .45) discard;
+        ${id==='fountain'?`
+          float drop=fract(p.y*5.+clockTime*2.6+sin(floor(p.x*50.)*6.));
+          if (ink.b>ink.r && drop>.56) ink.rgb+=vec3(.12,.27,.36)*drop;
+        `:''}
         float time=clockTime+shop.z;
         float lamp=smoothstep(.46,.94,ink.r)*smoothstep(.12,.52,ink.g)*(1.-smoothstep(.14,.65,ink.b));
         float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);

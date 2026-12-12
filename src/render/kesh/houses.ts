@@ -4,7 +4,7 @@ import { RENDER } from '../config'
 import { cutout, streetTime } from './art'
 
 const heights:Record<BuildingId,number> = {
-  guild:7.16, tavern:5.87, alchemist:6.45, forge:5.42,
+  guild:7.6, tavern:5.87, alchemist:6.45, forge:5.42,
   shrine:8.24, market:5.1, gate:4.88,
 }
 const shade = new MeshBasicMaterial({color:0x23162a,transparent:true,opacity:.54,depthWrite:false})
@@ -12,7 +12,7 @@ const footprint = new CircleGeometry(1,20)
 const smoke = new SpriteMaterial({transparent:true, depthWrite:false, toneMapped:false})
 smoke.onBeforeCompile = shader => {
   shader.uniforms.clockTime=streetTime
-  shader.fragmentShader='uniform float clockTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+  shader.fragmentShader='varying vec2 plumeUV; uniform float clockTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     vec2 p=floor(plumeUV*36.)/36.;
     float alpha=0.;
     for(int i=0;i<5;i++) {
@@ -22,7 +22,6 @@ smoke.onBeforeCompile = shader => {
     }
     diffuseColor=vec4(.89,.69,.56,alpha*.52);
   `)
-  shader.fragmentShader='varying vec2 plumeUV;\n'+shader.fragmentShader
   shader.vertexShader='varying vec2 plumeUV;\n'+shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nplumeUV=uv;')
 }
 

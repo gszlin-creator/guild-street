@@ -54,7 +54,7 @@ export const RENDER = {
     offset: { guild: .9, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.62, gate: -.72 } as Partial<Record<string, number>>,
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
-      west: [39, 24], square: [18, 33], guild: [26, 27], tavern: [-24, 26],
+      west: [31, 24], square: [18, 33], guild: [26, 27], tavern: [-24, 26],
       alchemist: [22, 31], canal: [-18, 38], forge: [30, 27], market: [19, 35],
       shrine: [-44, 26], gate: [-24, 34],
     },
@@ -80,7 +80,7 @@ export const RENDER = {
     pixelDist: 11,
     minPad: -0.9,
     /** The 3D camera's left stop, measured from the left town wall: far enough to frame the gate and the square. */
-    gateView: 1.7,
+    gateView: 1.26,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -469,7 +469,7 @@ export const RENDER = {
     gateHeight: 30,
     gateDark: 0x15161a,
     /** Beyond the left gate: bright open road, not darkness. */
-    gateBeyond: 0x94725b,
+    gateBeyond: 0xf0d8a8,
     gateBeyondNight: 0x4a5878,
     towerZ: -18,
     towerRadius: 11,

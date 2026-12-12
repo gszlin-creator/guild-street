@@ -274,7 +274,7 @@ export function edgeStamps(season: SeasonId, snowy: boolean, night = false, bake
   put(out, rb, 0, -90, far, 0.35, 220, spec.earth, { roughness: 1 })
   // The yards behind the street.
   if (!hd) flagstones(out, lb, rb, -40, 12, 6)
-  townWall(out, lb, -1, night, 11, bakedWalls)
+  if (!hd) townWall(out, lb, -1, night, 11, bakedWalls)
   townWall(out, rb, 1, night, 21, bakedWalls)
   // Gnarled trees in the cracked cobbles inside each gate, and one on the mill quay.
   if (!bakedTrees) for (const t of edgeTrees()) gnarledTree(out, t.x / U, t.z / U, spec.treeSize * t.size, t.seed, leaves)
