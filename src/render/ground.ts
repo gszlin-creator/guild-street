@@ -67,7 +67,7 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
   const stamps: Stamp[] = []
   const lamps: StreetLamp[] = []
   const flames: FlameSpot[] = []
-  const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.x + plot.w + spec.gapPad)]
+  const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.id === RENDER.canal.after ? CANAL.x0 - 1.62 : plot.x + plot.w + spec.gapPad)]
   for (const x of spots) {
     const bx = x / U
     const z = spec.z + bend(x) - .97

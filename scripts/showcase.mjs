@@ -5,16 +5,11 @@ import path from 'node:path'
 
 export async function showcase(output) {
   const assets = {}
-  for (const folder of ['models', 'kesh']) {
-    const parent = path.join('public', folder)
-    for (const name of await readdir(parent, { recursive: true })) {
-      const key = folder + '/' + name.split(path.sep).join('/')
-      if (!/\.(webp|vox|json|bin\.gz)$/.test(key)) continue
-      if (key.startsWith('models/arch/') && !/\/arch\/(tree|barge|quay|square|mill|wheel|yard-.*)-\d+\.bin\.gz$/.test(key)) continue
-      const data = await readFile(path.join(parent, name))
-      const type = key.endsWith('.webp') ? 'image/webp' : 'application/octet-stream'
-      assets[key] = 'data:' + type + ';base64,' + data.toString('base64')
-    }
+  const parent = path.join('public','kesh')
+  for (const name of await readdir(parent)) {
+    if (!name.endsWith('.webp') || name === 'skyline.webp') continue
+    const data = await readFile(path.join(parent,name))
+    assets['kesh/' + name] = 'data:image/webp;base64,' + data.toString('base64')
   }
   const result = await build({
     configFile: false,

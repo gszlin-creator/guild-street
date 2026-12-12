@@ -1,7 +1,7 @@
-import { banks, lane, levelAt } from './route'
+import { banks, lane, levelAt, steps } from './route'
 import { CANAL } from '../buildings'
 import { RENDER } from '../config'
-import { Group, Mesh, MeshStandardMaterial, PlaneGeometry } from 'three'
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
 import { besideCanal } from '../canal'
 import { streetBounds } from '../edges'
 import { pitRect } from '../layout'
@@ -27,22 +27,40 @@ export function paving(wet: boolean, snow: boolean) {
       vec3 sett = texture2D(map, tile).rgb;
       float variation = .88 + .12 * sin(vMapUv.x * 4.8 + vMapUv.y * 3.);
       float value = dot(sett,vec3(.29,.58,.13));
-      vec3 cool = value * vec3(.85,.90,1.2);
+      vec3 cool = value * vec3(.9,.93,1.17);
       diffuseColor.rgb *= (mix(cool,sett,.33) * 1.65 + vec3(.014,.018,.035)) * variation;
       ${snow ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74,.8,.92), smoothstep(.025,.22,sett.r));' : ''}
     `)
   }
-  function patch(a: number, b: number, z0: number, z1: number) {
+  // Duplicate vertices at each break so the treads have flat normals.
+  // World-space UVs keep the same stone scale throughout tight turns.
+  function patch(a:number, b:number, z0:number, z1:number, surface=mat) {
     if (a >= b || z0 >= z1) return
-    const geom = new PlaneGeometry(b-a,z1-z0,Math.ceil((b-a)*6))
-    geom.rotateX(-Math.PI/2)
-    geom.translate((a+b)/2,RENDER.kesh.pavingY,(z0+z1)/2)
-    const p = geom.getAttribute('position')
-    const uv = geom.getAttribute('uv')
-    for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/2.35,-p.getZ(i)/2.12)
-    for (let i=0;i<p.count;i++) p.setY(i,p.getY(i)+levelAt(p.getX(i)))
+    const road = surface !== mat
+    const positions:number[] = [], uv:number[] = [], indices:number[] = []
+    const cuts = steps.filter(s=>s.x>a && s.x<b).map(s=>s.x)
+    let start = a
+    for (const end of [...cuts,b]) {
+      const n = road ? Math.ceil((end-start)*8) : 1
+      const y = levelAt((start+end)/2)+RENDER.kesh.pavingY+(road ? .016 : 0)
+      for (let i=0;i<=n;i++) {
+        const x = start+(end-start)*i/n
+        const k = positions.length/3
+        const shift = road ? lane(x) : 0
+        for (const z of [z0+shift,z1+shift]) {
+          positions.push(x,y,z)
+          uv.push(x/2.35,-z/2.12)
+        }
+        if (i<n) indices.push(k,k+1,k+2,k+2,k+1,k+3)
+      }
+      start = end
+    }
+    const geom = new BufferGeometry()
+    geom.setAttribute('position',new Float32BufferAttribute(positions,3))
+    geom.setAttribute('uv',new Float32BufferAttribute(uv,2))
+    geom.setIndex(indices)
     geom.computeVertexNormals()
-    const mesh = new Mesh(geom,mat)
+    const mesh = new Mesh(geom,surface)
     mesh.receiveShadow = true
     group.add(mesh)
   }
@@ -61,6 +79,9 @@ export function paving(wet: boolean, snow: boolean) {
     patch(a,b,r.far,z1)
   }
   const { left, right } = streetBounds()
+  const depth = RENDER.edges.reach
+  patch(left-RENDER.edges.reach,left,-13,19.8)
+  patch(right,right+depth,-13,19.8)
   const pit = pitRect()
   for (const [a,b] of besideCanal(left,right)) {
     if (b <= pit.x0 || a >= pit.x1) band(a,b,-13,19.8)
@@ -73,22 +94,12 @@ export function paving(wet: boolean, snow: boolean) {
   }
   // A separate ribbon carries the wear of foot traffic through the bends.
   const road = mat.clone()
-  road.color.multiplyScalar(1.64)
+  road.color.multiplyScalar(1.44)
   road.onBeforeCompile = mat.onBeforeCompile
   road.customProgramCacheKey = mat.customProgramCacheKey
-  for (const [a,b] of [[left,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right]]) {
-    const geo = new PlaneGeometry(b-a,RENDER.terraces.width,Math.ceil((b-a)*8))
-    geo.rotateX(-Math.PI/2)
-    const p = geo.getAttribute('position'), uv = geo.getAttribute('uv')
-    for (let i=0;i<p.count;i++) {
-      const x = (a+b)/2+p.getX(i), z = p.getZ(i)
-      p.setXYZ(i,x,levelAt(x)+RENDER.kesh.pavingY+.016,lane(x)+z)
-      uv.setXY(i,x/1.82,-z/1.72)
-    }
-    geo.computeVertexNormals()
-    const mesh = new Mesh(geo,road)
-    mesh.receiveShadow = true
-    group.add(mesh)
+  const half = RENDER.terraces.width/2
+  for (const [a,b] of [[left-RENDER.edges.reach,CANAL.x0],[CANAL.x1,banks[0]],[banks[1],right+depth]]) {
+    patch(a,b,-half,half,road)
   }
   surfaces.set(key,group)
   return group.clone()

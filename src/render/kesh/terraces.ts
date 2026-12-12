@@ -1,9 +1,10 @@
 import type { Group } from 'three'
 import { PLOTS, CANAL } from '../buildings'
 import { RENDER } from '../config'
+import { pitRect } from '../layout'
 import { streetBounds } from '../edges'
 import { Mason, tiles as t } from './art'
-import { banks, bridgeLift, brook, lane, levelAt } from './route'
+import { banks, bridgeLift, brook, lane, levelAt, steps } from './route'
 
 let cached: Group | undefined
 export function terraces() {
@@ -11,10 +12,24 @@ export function terraces() {
   const m = new Mason()
   const {left,right} = streetBounds()
   const y = (x:number) => levelAt(x)+RENDER.kesh.pavingY
+  // Full-width stone risers, with a lighter projecting lip across the lane.
+  for (const {x,rise} of steps) {
+    const bottom=y(x), top=bottom+rise, centre=lane(x)
+    for (let z=-13;z<19.8;z+=1.6) {
+      m.quad(t.masonry,[x,bottom,z],[x,top+.017,z],[x,top+.017,z+1.6],[x,bottom,z+1.6],.65)
+    }
+    for (let j=-3;j<3;j++) m.box(t.stone,x-.14,top-.045,centre+(j+1)*.58,.17,.075,.573)
+    for (const side of [-1,1]) {
+      const z=centre+side*1.88
+      m.box(t.masonry,x-.26,bottom,z+.16,.3,rise+.18,.32)
+      m.box(t.stone,x-.29,top+.18,z+.19,.36,.07,.38)
+    }
+  }
   // Inlaid stone courses follow the road. Leave the crossings clear.
   for (let x=left;x<right-.36;x+=.36) {
     if ((x>CANAL.x0-.75 && x<CANAL.x1+.38) || Math.abs(x-brook)<1.95) continue
     const b=x+.35
+    if (y(x)!==y(b)) continue
     for (const side of [-1,1]) {
       const z=lane(x)+side*RENDER.terraces.width/2
       const end=lane(b)+side*RENDER.terraces.width/2
@@ -22,23 +37,59 @@ export function terraces() {
     }
   }
 
+  // Real depth under the fishing station, with illustrated cargo on top.
+  const quay=RENDER.quay
+  const bank=CANAL.x0-.3
+  for (let i=0;i<10;i++) {
+    const depth=(quay.z1-quay.z0)/10
+    m.box(t.beam,bank-quay.width,.02,quay.z0+depth*(i+1),quay.width,.07+quay.height,depth-.009)
+  }
+  for (const z of [quay.z0+.19,quay.z1-.05]) {
+    m.box(t.beam,bank-.18,-.46,z,.19,.97,.19)
+    m.box(t.stone,bank-.2,.49,z+.02,.23,.075,.23)
+  }
+
+  // Dressed cheeks and paired lanterns lead down into the recessed vault.
+  const pit=pitRect()
+  for (const x of [pit.x0,pit.x1]) {
+    const base=y(x)
+    const n=RENDER.stair.steps, depth=(pit.z1-pit.z0)/n
+    for (let i=0;i<n;i++) {
+      const z=pit.z1-i*depth
+      m.box(t.masonry,x-.14,base,z,.28,.28,depth)
+      m.box(t.stone,x-.17,base+.28,z+.01,.34,.08,depth-.01)
+    }
+    m.box(t.beam,x-.12,base+.36,pit.z1-.02,.24,.14,.24)
+    m.box(t.jade,x-.08,base+.5,pit.z1-.06,.16,.27,.16)
+    m.box(t.slate,x-.14,base+.77,pit.z1,.28,.08,.28)
+  }
+
   // The guild terrace overlooks the west fountain. A wide fan of stairs
   // descends to the plaza with carved cheeks and paired brass lamps.
   const g=PLOTS.find(p=>p.id==='guild')!
   const cx=g.x+g.w/2, base=y(cx), h=RENDER.terraces.guildRise
   m.box(t.masonry,g.x-.62,base-.09,.56,g.w+1.02,h+.07,5.78)
-  m.box(t.stone,g.x-.68,base+h-.09,.66,g.w+1.14,.11,5.93)
+  m.box(t.stone,g.x-.68,base+h-.09,RENDER.terraces.guildLip,g.w+1.14,.09+RENDER.terraces.guildCap,5.93)
   for (let j=0;j<9;j++) {
     const w=2.7+j*.18, rise=h*(9-j)/9
     m.box(t.masonry,cx-w/2,base,.94+j*.29,w,rise,.36)
-    m.box(t.stone,cx-w/2-.035,base+rise-.052,1+j*.29,w+.07,.06,.4)
+    // Short courses preserve the grain of the atlas across the fan.
+    const n=5+Math.floor(j/3), block=(w+.07)/n
+    for (let i=0;i<n;i++) {
+      const x=cx-w/2-.035+i*block
+      const z=1+j*.29, top=base+rise+.008
+      const light=1.45+.58*(1-j/9)+.17*((i+j)%3)
+      m.front(t.masonry,x,top-.16,z-.055,block-.009,.11,light*.67)
+      m.front(t.stone,x,top-.055,z,block-.009,.055,light)
+      m.quad(t.masonry,[x,top,z],[x+block-.009,top,z],[x+block-.009,top,z-.4],[x,top,z-.4],light)
+    }
     if (j%3===0) for (const side of [-1,1]) {
       const x=cx+side*(w/2+.17), z=.89+j*.29
       m.box(t.masonry,x-.17,base,z,.34,rise+.34,.4)
       m.box(t.stone,x-.21,base+rise+.32,z+.04,.42,.09,.48)
       if (j===0) {
         m.box(t.beam,x-.05,base+rise+.4,z-.12,.1,.66,.1)
-        m.box(t.dormer,x-.17,base+rise+1,z,.34,.46,.34)
+        m.box(t.amber,x-.17,base+rise+1,z,.34,.46,.34)
         m.box(t.slate,x-.22,base+rise+1.45,z+.04,.44,.1,.42)
       }
     }
@@ -65,7 +116,7 @@ export function terraces() {
         m.box(t.beam,x,top-.15,edge+.08,.16,.79,.17)
         m.box(t.stone,x-.025,top+.61,edge+.1,.21,.07,.21)
         if (j===0 || j===17) {
-          m.box(t.dormer,x-.045,top+.68,edge+.12,.25,.34,.25)
+          m.box(t.amber,x-.045,top+.68,edge+.12,.25,.34,.25)
           m.box(t.slate,x-.075,top+1,edge+.15,.31,.08,.31)
         }
       }

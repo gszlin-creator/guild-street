@@ -165,8 +165,23 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   for (let k = 0; k < stair.steps; k++) {
     const top = -stair.riser * (k + 1)
     const zFront = stair.headZ - (k + 1) * run
-    box(stair.x - half, top - 0.1, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
+    box(stair.x-half,top-.035,zFront+run-.085,stair.x+half,top+.008,zFront+run,shade(0xb1a592,spec.dark,k/stair.steps),
+      { emissive: 0xe0a978, intensity: .21*(1-k/stair.steps) })
+    box(stair.x - half, top - stair.riser, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
   }
+  // The shallow street view sees the back wall almost straight on.
+  // Recess the dark throat between damp courses of stone.
+  for (let row=0;row<6;row++) {
+    const y=-.16-row*.17
+    for (const side of [-1,1]) {
+      const edge=stair.x+side*half
+      const inner=stair.x+side*(.55+.06*(row%2))
+      box(Math.min(edge,inner),y,stair.footZ,Math.max(edge,inner),y+.16,stair.footZ+.04,
+        shade(spec.wall,spec.dark,.18+row*.13))
+    }
+  }
+  // Continue the approach to the first tread and catch the light along each edge.
+  box(stair.x-half,-.12,stair.headZ,stair.x+half,0,pit.z1,spec.tread[0])
   // Walls with a coping, from the trench floor to just above the street.
   for (const [a, b] of [[pit.x0, stair.x - half], [stair.x + half, pit.x1]] as const) {
     box(a, -depth - 0.15, pit.z0, b, 0.1, pit.z1, spec.wall)
@@ -174,7 +189,7 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   }
   // Under the gate house: dark all the way down, and a doorway panel at its foot.
   box(stair.x - half, -depth - 0.15, pit.z0 - 0.9, stair.x + half, 0.1, stair.footZ - 0.05, spec.dark)
-  box(stair.x - half - 0.1, -depth - 0.15, pit.z0 - 0.9, stair.x + half + 0.1, 0.1, pit.z0, spec.wall)
+  box(stair.x - half - 0.1, -depth - 0.15, pit.z0 - 0.9, stair.x + half + 0.1, 0.09, pit.z0, spec.dark)
   box(stair.x - half, -depth - 0.15, stair.footZ - 0.05, stair.x + half, -0.1, stair.footZ, spec.dark)
   // Lantern post at the head and a lantern light down the stair.
   const px = pit.x0 - 0.1

@@ -5,16 +5,18 @@ import { framing, Glide, swipeStep, type Stop } from './glide'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 
-function streetStops(): Stop[] {
+export function streetStops(): Stop[] {
   const left = PLOTS[0].x - RENDER.edges.leftPad
   const stops: Stop[] = [
     { id: 'west', x: left + RENDER.camera.gateView },
     { id: 'square', x: left + RENDER.edges.square.fx },
   ]
   for (const plot of PLOTS) {
-    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + (RENDER.glide.offset[plot.id] ?? 0) })
+    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + RENDER.glide.offset[plot.id] })
     if (plot.id === RENDER.canal.after) stops.push({ id: 'canal', x: (CANAL.x0 + CANAL.x1) / 2 })
   }
+  const last = PLOTS[PLOTS.length - 1]
+  stops.push({ id: 'east', x: last.x + last.w + RENDER.edges.rightPad - RENDER.camera.gateView })
   return stops
 }
 
@@ -83,14 +85,13 @@ export class StreetCamera {
   }
 
   aim(): void {
-    const { yaw, pitch, z: targetZ } = this.glide.current
-    const az = yaw * Math.PI / 180
-    const el = pitch * Math.PI / 180
+    const { z: targetZ } = this.glide.current
+    const el = RENDER.camera.pitchDeg * Math.PI / 180
     const { distance, fov } = framing(this.camera.aspect)
     const flat = Math.cos(el) * distance
     const targetY = this.glide.current.y
     this.camera.fov = fov
-    this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * distance, targetZ + Math.cos(az) * flat)
+    this.camera.position.set(this.cam, targetY + Math.sin(el) * distance, targetZ + flat)
     this.camera.lookAt(this.cam, targetY, targetZ)
     this.camera.updateProjectionMatrix()
   }

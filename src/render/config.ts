@@ -37,39 +37,35 @@ export const RENDER = {
   dawnEnd: 8,
   kesh: {
     basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35 },
-    pixelsPerUnit: 33, maxRatio: .85, minRatio: .5, pavingY: .088,
+    pixelsPerUnit: 31, maxRatio: 1, minRatio: .61, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },
   terraces: {
     // World units. Setbacks and turns are relative to the centre of each plot.
-    crossing: 3.6, guildRise: 1.52, width: 3.06,
+    crossing: 3.6, stairGap: 1.26, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 3.06,
     fronts: {
-      guild: [-.67, .22], tavern: [.34, -.43], alchemist: [-.32, .38],
-      forge: [.38, .4], market: [-.2, .31], shrine: [.38, -.51], gate: [0, 0],
+      guild: [0, 0], tavern: [.34, 0], alchemist: [-.32, 0],
+      forge: [.38, 0], market: [-.2, 0], shrine: [-.52, 0], gate: [0, 0],
     },
   },
   glide: {
     durationMs: 400, zoomOut: 1.18, minHeight: 11.8, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
     blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
-    offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: .34 } as Partial<Record<string, number>>,
-    // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
-    shots: {
-      west: [39, 24], square: [18, 33], guild: [30, 27], tavern: [-33, 24],
-      alchemist: [29, 32], canal: [-18, 38], forge: [38, 26], market: [17, 40],
-      shrine: [-51, 25], gate: [-5, 37],
-    },
+    // Compose by tracking the street. Every stop shares the painted perspective.
+    offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
+      forge: .12, market: .35, shrine: .48, gate: -.46, east: 0 },
   },
   camera: {
     near: 0.1,
     far: 240,
-    hFovDeg: 34,
+    hFovDeg: 26,
     minAspect: 0.45,
     spanWide: 13,
     spanMid: 10,
     spanPhone: 7.6,
     aspectWide: 1.05,
     aspectMid: 0.8,
-    pitchDeg: 24,
+    pitchDeg: 28,
     lookY: 1.7,
     lookZ: 1.9,
     nudge: 0.35,
@@ -80,7 +76,7 @@ export const RENDER = {
     pixelDist: 11,
     minPad: -0.9,
     /** The 3D camera's left stop, measured from the left town wall: far enough to frame the gate and the square. */
-    gateView: 1.7,
+    gateView: 1.45,
     maxPad: 1.4,
     hitPad: 0.3,
     fallbackX: 4,
@@ -234,10 +230,10 @@ export const RENDER = {
   /** The cellar stair: a trench in front of the gate house, running down toward the vault under it. */
   stair: {
     /** Front of the gate house model before the yards push it back (world z). */
-    modelFront: 3.68,
+    modelFront: 2.88,
     steps: 8,
-    riser: 0.14,
-    width: 2.5,
+    riser: .106,
+    width: 1.52,
     headZ: 3.45,
     wall: 0x6a645a,
     tread: [0x78726a, 0x6a645a],
@@ -291,11 +287,11 @@ export const RENDER = {
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
     tilt: 0.85,
-    fullBloom: 1.14,
-    lightBloom: 0.6,
+    fullBloom: 1.32,
+    lightBloom: .88,
     /** Linear luminance where bloom starts, and how soft the knee is. */
-    threshold: .86,
-    knee: 1.2,
+    threshold: .38,
+    knee: .68,
     downscale: 4,
     blurPasses: 2,
     blurStep: 1.25,
@@ -306,20 +302,20 @@ export const RENDER = {
     depthFade: 1,
     lightDepthFade: 0.6,
     fadeStart: 2.5,
-    fadeMid: 6,
-    fadeEnd: 29,
+    fadeMid: 5,
+    fadeEnd: 17,
     midBlur: 0.75,
-    farBlur: 0.55,
+    farBlur: 0.74,
     hazeStrength: 0.28,
     haze: 0xd8c4a4,
-    vignetteFar: 0.95,
-    vignetteNear: 0.35,
+    vignetteFar: .76,
+    vignetteNear: .21,
     vignetteX: 1.0,
     vignetteY: 1.15,
-    vignetteFloor: 0.55,
+    vignetteFloor: .46,
     /** Colour grade before tone mapping. Octopath runs warm and saturated. */
-    saturation: 1.18,
-    warmth: [1.04, 1.0, 0.95],
+    saturation: 1.08,
+    warmth: [1.02, .99, 1.04],
   },
   /** Light ramp for every toon material, 0-255. Fewer steps, flatter faces. */
   toon: { steps: [62, 132, 200, 255] },
@@ -358,7 +354,7 @@ export const RENDER = {
     torchSize: 0.24,
   },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
-  lampGain: { night: .83, day: .48 },
+  lampGain: { night: 1.54, day: .56 },
   motes: {
     rainColor: 0xb7c8dc,
     snowColor: 0xf4f7fb,
@@ -443,21 +439,25 @@ export const RENDER = {
     millZ: -1.3,
     raceLength: 1.3,
     raceWidth: 0.7,
-    wheelRadius: 0.96,
+    wheelRadius: 1.44,
     wheelSpin: 0.6,
   },
   /**
    * Light through the left gate onto the street (gatelight.ts): sheets of additive light slanting in,
    * reaching `reach` past the wall onto a pool on the cobbles. Tints by day and night; slow shimmer.
    */
-  gateLight: { sheets: 7, reach: 3.6, sheetAlpha: 0.22, poolAlpha: 0.5, day: 0xffd49a, night: 0x9ab8ff, nightGain: 0.35, shimmer: 0.08 },
+  gateLight: {
+    z: 2.65, height: 6.45, turn: .29, approach: 2.35, halfWidth: .78,
+    sheets: 4, reach: 3.8, sheetAlpha: .56, poolAlpha: .52,
+    day: 0xffcf89, night: 0xa4c8ff, nightGain: .57, shimmer: .08,
+  },
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
     /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */
     leftPad: 8.2,
     /** Paving of the gate square (between the left wall and the guild): a ring of darker setts round the fountain. */
     square: { fx: 3.9, fz: 0.9, ring: [1.7, 1.95, 3.3, 3.5], ringTone: 0.72 },
-    rightPad: 0.9,
+    rightPad: 4.45,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */
     wallThick: 9,

@@ -514,3 +514,29 @@ Building on 1d30a84, staggered the facades, raised the guild above the square an
 After 478dd78, deepened the bends and changed camera angles between districts, built open shop interiors, added a second row of homes, festival lights and closer roof framing. Maintained the two approved temporary silhouettes.
 
 Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar. Adjusted those two angles in 501fde4 and checked the west arch, square and cellar again. All 125 tests and the ten-stop browser playtest passed. Physical foldable performance remains unmeasured.
+
+## 12 December 2026 · Stone stairs (draft PR #23)
+
+66f232c separated the shrine and vault, extended paving through the gate arches and cut three stair flights. 28240f8 switched the glide fixtures to the actual stops. ad6e855 framed the belfry and dressed the cellar approach. All 126 tests and the responsive browser tour passed. Phone screenshots reviewed. Await George’s visual approval before merging or updating the design language.
+
+## 12 December 2026 · Painted Kesh preview
+
+PR #23 continues on the same branch. baed4da added six original pixel-art sheets, animated shop lights, smoke and an independent wheel. 2272572 replaced the last baked quay and changed the offline test to check the actual street sheets. 760b81b opened the west lane. Browser playtest, offline showcase, lint, build and 126 tests passed. Reviewed all ten phone stops. Physical phone performance is unverified. Await approval before merging or changing the design language.
+
+
+## 12 December 2026 · Grounded facades
+
+fcbc8e8 locked the painted walls to their plot axes and set each threshold from the atlas. 2d76fb2 tuned the forge, tavern, shrine and canal angles. Reviewed the phone tour and checked all 127 tests, including contact with the landing during upgrades. Keep PR #23 unmerged pending visual approval.
+
+
+## 12 December 2026 · One camera angle and lantern light
+
+9cfef0d locked street tracking at 28 degrees down and zero yaw, with warm shopfront spill. e2bf087 refined stair masonry and lanterns. b02a481 aligned the west gate shafts and added a camera sweep test through all stops. All 128 tests, lint, build and browser playtest passed. Reviewed the mobile tour at dusk. Physical devices and visual sign-off are still pending. PR #23 stays in draft.
+
+## 12 December 2026 · Gate approaches, chapel and mill
+
+7b34953 aligned the chapel and dungeon, added the east stop and curved the two approaches through angled portals. e3480f1 and f95ebed added the wheel drum, extended paving and checked actual traffic both ways. bda1350 cleared the view past the quay and adjusted the vault threshold. All 130 tests, lint, build and mobile browser playtest passed. Reviewed the two gate crossings, shrine, mill and cellar. Physical phone testing and visual approval pending.
+
+## 12 December 2026 · Chapel lane
+
+cccfd93 reduced the spacing across the three stair flights and brought the chapel and dungeon views together. 47f6e54 limited the extra roof and garden to the chapel and checked tread clearance. Reviewed the phone views and midpoint of the swipe. All 131 tests, lint, build and browser tour passed. Draft PR #23 still awaits visual approval.

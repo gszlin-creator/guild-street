@@ -2,9 +2,9 @@ import { bend, districtZ, levelAt } from './kesh/route'
 import { RENDER } from './config'
 
 const spec = RENDER.glide
-export type SceneId = keyof typeof spec.shots
+export type SceneId = keyof typeof spec.offset
 export type Stop = { id: SceneId; x: number }
-type Pose = { x: number; y: number; z: number; yaw: number; pitch: number }
+type Pose = { x: number; y: number; z: number }
 
 /**
  * Frame the actual canvas, which can lose width to the unfolded side panel.
@@ -20,11 +20,10 @@ export function framing(aspect: number) {
 }
 
 function pose(stop: Stop): Pose {
-  const [yaw, pitch] = spec.shots[stop.id]
-  const centre = stop.x - (spec.offset[stop.id] ?? 0)
+  const centre = stop.x - spec.offset[stop.id]
   const z = stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ + districtZ(centre) + bend(centre)*.48
-  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? .94 : 0)
-  return { x: stop.x, y, z, yaw, pitch }
+  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? 1.2 : stop.id === 'shrine' ? 1.45 : 0)
+  return { x: stop.x, y, z }
 }
 
 export function swipeStep(dx: number, dy: number): number {
@@ -76,8 +75,6 @@ export class Glide {
       x: mix(this.from.x, this.to.x),
       y: mix(this.from.y, this.to.y) + .43 * Math.sin(Math.PI*p),
       z: mix(this.from.z, this.to.z) + 1.14 * Math.sin(Math.PI*p),
-      yaw: mix(this.from.yaw, this.to.yaw),
-      pitch: mix(this.from.pitch, this.to.pitch),
     }
     this.blur = 4 * t * (1 - t) * spec.blurWidth
   }
