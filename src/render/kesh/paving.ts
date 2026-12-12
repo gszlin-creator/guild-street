@@ -1,7 +1,6 @@
 import { banks, lane, levelAt, steps } from './route'
 import { CANAL } from '../buildings'
 import { RENDER } from '../config'
-import { U } from '../blocks'
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
 import { besideCanal } from '../canal'
 import { streetBounds } from '../edges'
@@ -80,7 +79,7 @@ export function paving(wet: boolean, snow: boolean) {
     patch(a,b,r.far,z1)
   }
   const { left, right } = streetBounds()
-  const depth = RENDER.edges.wallThick*U
+  const depth = RENDER.edges.reach
   patch(left-RENDER.edges.reach,left,-13,19.8)
   patch(right,right+depth,-13,19.8)
   const pit = pitRect()

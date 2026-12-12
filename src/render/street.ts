@@ -18,7 +18,7 @@ import { RENDER, type Look } from './config'
 import { Avoidance, type Walker } from './avoid'
 import { groundStamps, streetLamps } from './ground'
 import { edgeStamps, edgeTrees, streetBounds } from './edges'
-import { createFlames, flicker, type Flames } from './flames'
+import { flicker } from './flames'
 import { canalStamps, createCanal, type Canal } from './canal'
 import { applyLighting, createLights, isNightHour, type StreetLights } from './lighting'
 import { modelEpoch } from './modelFiles'
@@ -55,7 +55,6 @@ export class Street {
   private readonly post: PostPass
   private readonly world = new Group()
   private readonly canal: Canal = createCanal()
-  private readonly flames: Flames = createFlames()
   private readonly gateLight: GateLight = createGateLight()
   private slots: { lamp: PlacedLamp | null; fade: number }[] = []
   private wantedLamps = new Set<PlacedLamp>()
@@ -93,7 +92,7 @@ export class Street {
     canvas.style.imageRendering = 'pixelated'
     this.renderer = createRenderer(canvas, false, shadows)
     this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
-    this.scene.add(this.world, this.actors, this.canal.group, this.flames.group, this.gateLight.group)
+    this.scene.add(this.world, this.actors, this.canal.group, this.gateLight.group)
     this.lights = createLights(this.scene)
     this.post = new PostPass(this.renderer, look)
     this.motes = createMotes(look === 'full' ? RENDER.fullMoteCount : RENDER.lightMoteCount)
@@ -249,7 +248,6 @@ export class Street {
     streetTime.value=now/1000
     twilight.value=Math.max(0,Math.min(1,Math.abs(hour-12)-5.5))
     this.canal.step(now / 1000, night, this.waterFrozen)
-    this.flames.step(now / 1000, night)
     this.gateLight.step(now / 1000, night)
     this.flickerLamps(now / 1000, dt)
     this.view.aim()
@@ -349,7 +347,6 @@ export class Street {
     this.world.add(lifted(yards.stamps))
     const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
-    this.flames.set([])
     this.lampNight = night
 
     this.lampCam = Number.NaN

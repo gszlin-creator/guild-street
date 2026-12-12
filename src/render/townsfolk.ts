@@ -73,11 +73,12 @@ function makeTown(index: number): Town {
     town.speed = RENDER.kesh.visitorSpeed
   }
   // Stagger the first arrivals so both approaches are in use on opening.
-  if (index >= 2 && index < 6) {
+  if (index >= 2 && index < 8) {
     const {left,right}=streetBounds()
     const side=index%2 ? 1 : -1
     town.dir=index<4 ? -side : side
-    town.x=(side<0 ? left : right)+side*(index<4 ? 1.12 : -3.86)
+    town.nextPause=spec.pauseEvery*2
+    town.x=(side<0 ? left : right)+side*(index<4 ? 1.12 : index<6 ? -3.86 : -7.58)
   }
   return town
 }

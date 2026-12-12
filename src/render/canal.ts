@@ -147,14 +147,9 @@ export function createCanal(): Canal {
   mill.position.set(CANAL.x1+spec.millX+.5,RENDER.kesh.pavingY,spec.millZ+.74)
   // A circular face on a real inclined axle. Depth separates the far rim
   // from the near one while the paddles dip into the channel.
-  const axle=new Group()
-  axle.position.set(-1.69,1.27,.59)
-  axle.rotation.y=-.59
-  const wheel=millWheel(3.12)
-  wheel.position.z=.21
-  const far=wheel.clone()
-  far.position.z=-.21
-  axle.add(wheel,far)
+  const {axle,blades}=millWheel(2*spec.wheelRadius)
+  axle.position.set(-1.98,1.04,1.14)
+  axle.rotation.y=.76
   mill.add(axle)
   group.add(mill)
   return {
@@ -165,6 +160,7 @@ export function createCanal(): Canal {
       stream.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
       if (!frozen) millTime.value=seconds*spec.wheelSpin
+      blades.rotation.z=-millTime.value
     },
   }
 }

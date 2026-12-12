@@ -230,10 +230,10 @@ export const RENDER = {
   /** The cellar stair: a trench in front of the gate house, running down toward the vault under it. */
   stair: {
     /** Front of the gate house model before the yards push it back (world z). */
-    modelFront: 3.68,
+    modelFront: 2.88,
     steps: 8,
-    riser: 0.14,
-    width: 2.5,
+    riser: .106,
+    width: 1.52,
     headZ: 3.45,
     wall: 0x6a645a,
     tread: [0x78726a, 0x6a645a],
@@ -439,7 +439,7 @@ export const RENDER = {
     millZ: -1.3,
     raceLength: 1.3,
     raceWidth: 0.7,
-    wheelRadius: 0.96,
+    wheelRadius: 1.44,
     wheelSpin: 0.6,
   },
   /**
@@ -448,7 +448,7 @@ export const RENDER = {
    */
   gateLight: {
     z: 2.65, height: 6.45, turn: .29, approach: 2.35, halfWidth: .78,
-    sheets: 4, reach: 3.8, sheetAlpha: .84, poolAlpha: .52,
+    sheets: 4, reach: 3.8, sheetAlpha: .56, poolAlpha: .52,
     day: 0xffcf89, night: 0xa4c8ff, nightGain: .57, shimmer: .08,
   },
   edges: {

@@ -53,10 +53,11 @@ export function terraces() {
   const pit=pitRect()
   for (const x of [pit.x0,pit.x1]) {
     const base=y(x)
-    for (let i=0;i<7;i++) {
-      const z=pit.z1-i*.4
-      m.box(t.masonry,x-.14,base,z,.28,.28,.4)
-      m.box(t.stone,x-.17,base+.28,z+.01,.34,.08,.39)
+    const n=RENDER.stair.steps, depth=(pit.z1-pit.z0)/n
+    for (let i=0;i<n;i++) {
+      const z=pit.z1-i*depth
+      m.box(t.masonry,x-.14,base,z,.28,.28,depth)
+      m.box(t.stone,x-.17,base+.28,z+.01,.34,.08,depth-.01)
     }
     m.box(t.beam,x-.12,base+.36,pit.z1-.02,.24,.14,.24)
     m.box(t.jade,x-.08,base+.5,pit.z1-.06,.16,.27,.16)

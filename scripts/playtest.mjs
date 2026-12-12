@@ -365,7 +365,7 @@ async function runMode(browser, origin, mode, results) {
         if (['west','square','shrine','canal','gate','east','guild'].includes(id) && from!=='square' && from!=='west') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
         if (id==='west'||id==='east') {
           capture('KESH_JPEG_'+id+'first',await page.screenshot({type:'jpeg',quality:90}))
-          await page.waitForTimeout(1900)
+          await page.waitForTimeout(1500)
           capture('KESH_JPEG_'+id+'next',await page.screenshot({type:'jpeg',quality:90}))
         }
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)

@@ -177,7 +177,7 @@ function inkMaterial(id:Cut) {
         `:''}
         // Fold the front elevation about its centreline, excluding the painted side wall.
         ${id==='shrine'?`
-          float centre=mix(.5,.438,smoothstep(.28,.88,p.y));
+          float centre=mix(.5,.444,smoothstep(.28,.88,p.y));
           p.x=centre+abs(p.x-.5);
         `:id==='gate'?'p.x=.5+abs(p.x-.5);':''}
         p=(floor(p*shop.w)+.5)/shop.w;
@@ -242,5 +242,17 @@ export function facade(id:Facade,height:number,anchor=.5) {
 export function millWheel(size:number) {
   const wheel=new Mesh(panel,inkMaterial('wheel'))
   wheel.scale.set(size,size,1)
-  return wheel
+  // Rotate the timber between the rims with the painted spokes. Water stays vertical.
+  const drum=new Mason()
+  const point=(i:number,z:number):Point=>{
+    const a=i*Math.PI/16
+    return [Math.cos(a)*size*.456,Math.sin(a)*size*.456,z]
+  }
+  for (let i=0;i<32;i++) {
+    drum.quad(tiles.beam,point(i,-.44),point(i,0),point(i+.96,0),point(i+.96,-.44),i%2?1.6:2.5)
+  }
+  const blades=drum.finish(false)
+  const axle=new Group()
+  axle.add(wheel,blades)
+  return {axle,blades}
 }
