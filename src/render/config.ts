@@ -54,9 +54,9 @@ export const RENDER = {
     offset: { guild: 1.02, tavern: -.78, alchemist: .82, forge: 1.05, market: 1.38, shrine: -1.96, gate: .34 } as Partial<Record<string, number>>,
     // [yaw, downward pitch] in degrees. Frame the footbridge from both banks.
     shots: {
-      west: [39, 24], square: [-30, 33], guild: [30, 27], tavern: [-33, 24],
+      west: [39, 24], square: [18, 33], guild: [30, 27], tavern: [-33, 24],
       alchemist: [29, 32], canal: [-18, 38], forge: [38, 26], market: [17, 40],
-      shrine: [-51, 25], gate: [19, 37],
+      shrine: [-51, 25], gate: [-5, 37],
     },
   },
   camera: {
