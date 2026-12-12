@@ -1,7 +1,7 @@
 import { brook, levelAt, lane } from './route'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import { cutout, facade, Mason, tiles as t } from './art'
+import { cutout, facade, Mason, streetLamp, tiles as t } from './art'
 import { Mesh, Group } from 'three'
 
 let cached: Group | undefined
@@ -95,7 +95,7 @@ export function foreground() {
   }
   const mid = (CANAL.x0+CANAL.x1)/2
   const { half } = RENDER.kesh.basin
-  for (let j = -2;j*2.52<PLOTS[PLOTS.length-1].x+4;j++) {
+  for (let j = -4;j*2.52<PLOTS[PLOTS.length-1].x+4;j++) {
     const x = j * 2.52
     if (x+2.52 > mid-half && x < mid+half) continue
     if (Math.abs(x+1.26-brook)<2.65) continue
@@ -105,9 +105,9 @@ export function foreground() {
     m.box(t.masonry,x,.1,z+.06,.4,.86,.51)
     m.box(t.stone,x-.04,.94,z+.1,.48,.12,.58)
     if (j%2 === 0) {
-      m.box(t.beam,x+.14,1,z-.09,.115,.68,.12)
-      m.box(t.amber,x+.045,1.62,z,.31,.41,.31)
-      m.box(t.slate,x,2,z+.05,.41,.1,.41)
+      const lamp=streetLamp(1.54)
+      lamp.position.set(x+.2,levelAt(x+.2)+1,z-.06)
+      layers.add(lamp)
     }
   }
   const nearRoof=facade('blue',3.5).root

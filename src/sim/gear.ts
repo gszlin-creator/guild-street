@@ -6,6 +6,12 @@ import { chance, nextRand, pick } from './rng'
 import type { ActionResult } from './flares'
 import type { GameState, Hero } from './types'
 
+/** School changes the weapon clip. The floor roll still uses the equipped stats. */
+export function attackSchool(hero: Hero) {
+  if (!hero.weapon) return 'physical'
+  return hero.attackSchool ?? (hero.classId==='scout' ? 'ranged' : hero.classId==='warden' ? 'magic' : 'physical')
+}
+
 export function worn(hero: Hero, slot: GearSlot): ItemId | null {
   return hero[slot] ?? null
 }

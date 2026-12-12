@@ -1,4 +1,4 @@
-import { cutout, facade, streetTime, twilight } from './kesh/art'
+import { cutout, facade, streetLamp, streetTime, twilight } from './kesh/art'
 import { terraces } from './kesh/terraces'
 import { districtZ, levelAt, placeWalker } from './kesh/route'
 import { U, type Stamp } from './blocks'
@@ -179,20 +179,16 @@ export class Street {
     this.view.nudge(dir)
   }
 
-  /**
-   * Frame pacing. The dungeon panel draws on its own canvas; while it is open both canvases share one GPU, so
-   * the street drops to `RENDER.perf.panelFps` and skips any tick the panel just drew on. Returns false when the
-   * street skipped the tick (the sim still ran in the caller).
-   */
+  /** Pace the street independently of the small dungeon canvas. */
   setPanelOpen(open: boolean): void {
     this.panelOpen = open
   }
 
-  frame(state: GameState, now: number, panelDrew = false): boolean {
+  frame(state: GameState, now: number): boolean {
     if (this.panelOpen && this.lastDraw) {
       const since = now - this.lastDraw
       const gap = 1000 / RENDER.perf.panelFps - 2
-      if (since < gap || (panelDrew && since < RENDER.perf.maxSkipMs)) return false
+      if (since < gap) return false
     }
     this.lastDraw = now
     this.govern(now)
@@ -304,9 +300,17 @@ export class Street {
       tree.position.set(t.x,levelAt(t.x)+.1,t.x>right-1?-1.24:t.z)
       this.world.add(tree)
     }
-    const fountain=cutout('fountain',3.2)
+    const fountain=cutout('fountain',3.55)
     fountain.position.set(left+RENDER.edges.square.fx,levelAt(left)+.1,RENDER.edges.square.fz)
     this.world.add(fountain)
+    for (const side of [-1,1]) {
+      const x=fountain.position.x+side*2.56
+      const seat=cutout('bench',1.23)
+      seat.position.set(x,levelAt(x)+.1,1.27)
+      const lamp=streetLamp(2.65)
+      lamp.position.set(x+side*.78,levelAt(x)+.1,1.04)
+      this.world.add(seat,lamp)
+    }
     for (const [x,z,h] of [[left-5.3,.3,4.9],[left-4.3,6.15,4.1],[right-3,-2.5,4.5],[right+4,.22,5.1],[left+.42,-.38,5.4],[left+4,-2.8,4.3],[left+7,-1.2,3.7]]) {
       const home=facade(z < -2?'red':'homes',h).root
       home.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
@@ -318,8 +322,7 @@ export class Street {
     this.roots = placed.roots
     const posts = streetLamps(night)
     for (const p of posts.lamps) {
-      const lamp=cutout('lamp',2.9)
-      lamp.center.x=.35
+      const lamp=streetLamp(2.9)
       lamp.position.set(p.x,levelAt(p.x)+.1,p.z+districtZ(p.x))
       this.world.add(lamp)
     }

@@ -48,6 +48,7 @@ export interface Hero {
   voice: string
   /** Ids of this hero's last few lines, so they do not repeat themselves. Words only. */
   recentLines?: number[]
+  attackSchool?: 'physical' | 'ranged' | 'magic'
   weapon: ItemId | null
   armour: ItemId | null
   helm: ItemId | null

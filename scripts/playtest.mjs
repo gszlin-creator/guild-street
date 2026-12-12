@@ -368,7 +368,7 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['alchemist','canal','forge'].includes(id)) {
+        if (['alchemist','canal','forge','square','shrine','tavern','market','guild'].includes(id) && from!=='west' && from!=='square') {
           capture('KESH_JPEG_'+id,await page.screenshot({type:'jpeg',quality:91}))
           await page.setViewportSize({width:844,height:490})
           await page.waitForTimeout(720)

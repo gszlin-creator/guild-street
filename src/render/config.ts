@@ -10,8 +10,6 @@ export const RENDER = {
     shadowEvery: 3,
     /** Street frame rate while the dungeon panel is open and drawing. */
     panelFps: 30,
-    /** The street never skips longer than this after the panel drew, so a slow device still gets frames. */
-    maxSkipMs: 45,
     /** Render scale tiers applied to the pixel ratio cap; the governor walks down when frames run long. */
     scales: [1, 0.8, 0.65, 0.5],
     govEveryMs: 1500,
@@ -457,9 +455,9 @@ export const RENDER = {
   edges: {
     /** Street ends: the inner face of each town wall, past the first and last plot. World units. */
     /** The left end is the gate square (fountain, events stage; scripts/arch/square.ts) before the gate and the road out of the city (gatelight.ts). */
-    leftPad: 8.2,
+    leftPad: 12.6,
     /** Paving of the gate square (between the left wall and the guild): a ring of darker setts round the fountain. */
-    square: { fx: 3.9, fz: 0.9, ring: [1.7, 1.95, 3.3, 3.5], ringTone: 0.72 },
+    square: { fx: 6.4, fz: 0.9, ring: [1.7, 1.95, 3.3, 3.5], ringTone: 0.72 },
     rightPad: 4.45,
     reach: 14,
     /** Town walls across each street end, in blocks (U). The street runs out through an arched gate. */

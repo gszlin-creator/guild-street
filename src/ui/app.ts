@@ -43,7 +43,7 @@ interface StreetHandle {
   nudge(dir: number): void
   setPanelOpen?(open: boolean): void
   /** False when the renderer skipped the tick to pace against the dungeon panel. */
-  frame(state: GameState, now: number, panelDrew?: boolean): boolean | void
+  frame(state: GameState, now: number): boolean | void
 }
 
 
@@ -522,10 +522,9 @@ export function start(root: HTMLElement): void {
       if (recap.levels.length || recap.homes.length || recap.deaths.length) note(recap)
       if (session.state.rev !== session.drawn) render()
     }
-    // The dungeon draws first; the street then sits out that tick so the two canvases never share a frame.
-    const panelDrew = dungeon.frame(session.state, nowMs)
+    dungeon.frame(session.state, nowMs)
     street.setPanelOpen?.(dungeon.drawing())
-    if (street.frame(session.state, nowMs, panelDrew) !== false) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
+    if (street.frame(session.state, nowMs) !== false) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
     paintClock()
     requestAnimationFrame(frame)

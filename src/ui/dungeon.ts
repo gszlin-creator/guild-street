@@ -275,8 +275,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   return {
     frame(state, nowMs) {
       const party = choose(state.parties)
-      dock.hidden = !party
-      panel.hidden = !party
+      if (dock.hidden !== !party) dock.hidden = !party
+      if (panel.hidden !== !party) panel.hidden = !party
       if (!party) {
         shown = ''
         open = false
@@ -298,10 +298,6 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       paintPick(state.parties, party)
       open = !collapsed && !document.hidden
       if (!open) return false
-      const heroes = party.heroIds
-        .map((id) => state.heroes.find((h) => h.id === id))
-        .filter((h): h is Hero => Boolean(h))
-      paintHp(heroes)
       if (!stage && !failed) {
         try {
           stage = new DungeonStage(canvas)
@@ -311,6 +307,11 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         }
       }
       const drew = Boolean(stage && stage.frame(state, party, nowMs))
+      if (!drew && stage) return false
+      const heroes = party.heroIds
+        .map((id) => state.heroes.find((h) => h.id === id))
+        .filter((h): h is Hero => Boolean(h))
+      paintHp(heroes)
       if (drew) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       listen(state, party, nowMs)
       paintBubble(nowMs)

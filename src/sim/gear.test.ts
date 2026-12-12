@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { GEAR_SLOTS, ITEMS, RECIPES, gearForSlot, tierOf } from '../data/items'
 import { createGame } from './create'
 import { canCraft, heroPower, partyReach, steadyFloor } from './derive'
-import { bestInStock, debugDress, equip, kitOut, kitStats, reforge, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
+import { attackSchool, bestInStock, debugDress, equip, kitOut, kitStats, reforge, rollKitDrop, salvage, salvageYield, setTier, unequip } from './gear'
 import { parseSave, serialize } from './save'
 
 describe('kit', () => {
@@ -193,4 +193,16 @@ describe('class affinity', () => {
     expect(warden.guard).toBeGreaterThan(scout.guard)
     expect(partyReach([{ ...base, classId: 'scout' }])).toBeGreaterThan(partyReach([{ ...base, classId: 'warden' }]))
   })
+})
+
+it('keeps a chosen school through a save and uses physical attacks while unarmed', () => {
+  const state=createGame(3)
+  const hero=state.heroes[0]
+  for (const school of ['physical','ranged','magic'] as const) {
+    hero.attackSchool=school
+    expect(attackSchool(hero)).toBe(school)
+    expect(attackSchool({...hero,weapon:null})).toBe('physical')
+  }
+  const restored=parseSave(serialize(state,1000),1000)
+  expect(attackSchool(restored!.state.heroes[0])).toBe('magic')
 })

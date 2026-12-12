@@ -1,5 +1,5 @@
 import type { Group } from 'three'
-import type { SpeciesId } from '../data/species'
+import { SPECIES_IDS, type SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
 import { U } from './blocks'
 import { lane, throughGate } from './kesh/route'
@@ -61,7 +61,7 @@ function startTrip(town: Town, spreadOnStreet: boolean): void {
 
 function makeTown(index: number): Town {
   const preview = index < 2
-  const kind = index % 2 ? 'corvi' : 'goblin'
+  const kind = SPECIES_IDS[index % SPECIES_IDS.length]
   const figure = makeFigure({ species: kind, seed: index * 7 + 3, weapon: null, armour: null, classId: 'scout', town: true })
   const town: Town = { figure, x: 0, z: 0, dir: 1, speed: 0, phase: index, away: 0, pause: 0, nextPause: 0, trips: 0, index, species: kind }
   startTrip(town, true)

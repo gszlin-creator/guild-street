@@ -1,5 +1,5 @@
 import { GEAR_SLOTS, ITEMS, TIER_NAMES, gearForSlot, tierOf, type GearSlot, type ItemId, type Tier } from '../data/items'
-import { equip, kitOut, unequip } from '../sim/gear'
+import { attackSchool, equip, kitOut, unequip } from '../sim/gear'
 import { kitStats, setTier, worn } from '../sim/gear'
 import { heroPower } from '../sim/derive'
 import type { GameState, Hero } from '../sim/types'
@@ -59,7 +59,7 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
     tile.dataset.testid = `kit-${slot}`
     tile.dataset.tier = String(tierOf(id))
     if (open?.heroId === hero.id && open.slot === slot) tile.classList.add('open')
-    tile.append(el('span', 'kit-label', SLOT_LABEL[slot]))
+    tile.append(el('span', 'kit-label', SLOT_LABEL[slot]+(slot==='weapon' ? ' · '+attackSchool(hero) : '')))
     tile.append(el('span', 'kit-name', id ? ITEMS[id].name : SLOT_EMPTY[slot]))
     tile.append(pips(tierOf(id)))
     tile.disabled = !home
@@ -71,7 +71,23 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
   }
   panel.append(grid)
 
-  if (open?.heroId === hero.id && home) panel.append(picker(ui, hero, open.slot))
+  if (open?.heroId === hero.id && home) {
+    if (open.slot==='weapon' && hero.weapon) {
+      const styles=el('div','kit-actions')
+      for (const school of ['physical','ranged','magic'] as const) {
+        const choice=btn(school[0].toUpperCase()+school.slice(1),'small',()=>{
+          hero.attackSchool=school
+          state.rev++
+          ui.act()
+        })
+        choice.setAttribute('aria-pressed',String(school===attackSchool(hero)))
+        choice.disabled=school===attackSchool(hero)
+        styles.append(choice)
+      }
+      panel.append(styles)
+    }
+    panel.append(picker(ui, hero, open.slot))
+  }
   if (!home) panel.append(el('p', 'dim', 'Kit can only change at home.'))
   else {
     const row = el('div', 'kit-actions')

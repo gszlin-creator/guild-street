@@ -1,19 +1,19 @@
 import {
-  MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
+  AdditiveBlending, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, type Texture,
 } from 'three'
 
 import { RENDER } from '../config'
 
 export const hd = true
-type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair'
+type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair' | 'folk' | 'foes' | 'depths'
 const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {
   let map = textures.get(page)
   if (!map) {
     map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
       document.documentElement.dataset.streetArt = [...textures].filter(([,t])=>t.image).map(([id])=>id).join(' ')
-      if (page === 'pair') window.dispatchEvent(new Event('kesh-portraits'))
+      if (page === 'pair' || page === 'folk') window.dispatchEvent(new Event('kesh-'+page))
     })
     map.colorSpace = SRGBColorSpace
     map.magFilter = NearestFilter
@@ -147,7 +147,7 @@ const cuts = {
   shrine:['chapel',202,0,513,631], gate:['chapel',753,85,1246,625],
   market:['chapel',18,640,618,1242], homes:['chapel',647,637,1235,1244],
   arch:['quay',640,0,1250,631], blue:['quay',0,645,621,1252], red:['quay',624,642,1251,1252],
-  fountain:['wares',4,5,416,418], tree:['wares',421,0,839,426], lamp:['wares',909,0,1207,419],
+  fountain:['wares',4,5,416,418], tree:['wares',421,0,839,426], lantern:['wares',958,0,1068,144], lamp:['wares',909,0,1207,419],
   bench:['wares',9,453,401,811], crates:['wares',419,437,825,805], pot:['wares',888,420,1213,805],
   boat:['wares',6,840,420,1246], anvil:['wares',433,816,825,1247], flowers:['wares',834,879,1248,1238],
   mill:['mill',55,0,859,887], wheel:['mill',998,107,1664,774],
@@ -249,6 +249,39 @@ function inkMaterial(id:Cut) {
     paint.set(id,mat)
   }
   return mat
+}
+
+// One shared corona material for the post, parapet and bridge variants.
+// The flame remains visible outside the point-light pool.
+const corona = new SpriteMaterial({transparent:true,depthWrite:false,blending:AdditiveBlending,toneMapped:false})
+corona.onBeforeCompile=shader=>{
+  shader.uniforms.clockTime=streetTime
+  shader.uniforms.dusk=twilight
+  shader.vertexShader='varying vec2 halo; varying float seed;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+    halo=uv-.5;
+    seed=modelMatrix[3].x*3.7+modelMatrix[3].z;
+  `)
+  shader.fragmentShader='varying vec2 halo; varying float seed; uniform float clockTime,dusk;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    float d=length(halo);
+    float flicker=.86+.17*sin(clockTime*6.+seed)+.09*sin(clockTime*13.2+seed*2.);
+    float flame=1.-smoothstep(.022,.12*flicker,d);
+    float bloom=pow(max(0.,1.-2.*d),2.);
+    diffuseColor=vec4(1.,.48,.12,(flame*.74+bloom*(.34+.47*dusk))*flicker);
+  `)
+}
+
+export function streetLamp(height:number,headOnly=false) {
+  const lamp=cutout(headOnly?'lantern':'lamp',height)
+  lamp.center.x=headOnly?.5:.35
+  const glow=new Sprite(corona)
+  const diameter=headOnly?3.25:1.08
+  glow.scale.setScalar(diameter)
+  glow.scale.x*=lamp.scale.y/lamp.scale.x
+  glow.center.set(.5,.5-(headOnly?.66:.72)/diameter)
+  glow.position.z=.045
+  glow.raycast=()=>{}
+  lamp.add(glow)
+  return lamp
 }
 
 export function cutout(id:Exclude<Cut,Facade|'wheel'>, height:number) {

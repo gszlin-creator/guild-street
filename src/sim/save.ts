@@ -73,6 +73,7 @@ function repair(state: GameState): GameState {
   state.flags.autoKit ??= true
   state.stats.abbess ??= false
   for (const hero of [...state.heroes, ...state.recruits]) {
+    if (!['physical','ranged','magic'].includes(hero.attackSchool ?? '')) delete hero.attackSchool
     hero.helm ??= null
     hero.offhand ??= null
     hero.record = { ...emptyRecord(), ...hero.record }
