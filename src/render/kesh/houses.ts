@@ -24,7 +24,7 @@ spill.onBeforeCompile=shader=>{
   shader.fragmentShader='uniform float dusk;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
     vec2 p=(vUv-.5)*2.;
     float pool=max(0.,1.-dot(p,p));
-    diffuseColor.a*=pool*pool*(.034+.21*dusk);
+    diffuseColor.a*=pool*pool*(.056+.32*dusk);
   `)
 }
 const smoke = new MeshBasicMaterial({transparent:true, depthWrite:false, toneMapped:false})

@@ -21,7 +21,7 @@ import {
   type Station,
   type Vec2,
 } from './layout'
-import { levelAt } from './kesh/route'
+import { levelAt, placeWalker } from './kesh/route'
 import { toonMaterial } from './toon'
 
 export interface HeroActor {
@@ -88,13 +88,13 @@ function makeProps(figure: Figure): Record<ActivityKind, Object3D[]> {
   const c = RENDER.hero.props
   const { wristR, wristL } = figure
   return {
-    drink: [prop(wristR, 0.07, 0.09, 0.07, c.mug, 0, -0.08, 0.05)],
+    drink: [prop(wristR,.14,.17,.14,c.mug,0,0,0),prop(wristR,.15,.04,.15,0xffedc6,0,.085,0)],
     hammer: [
-      prop(wristR, 0.05, 0.22, 0.05, c.wood, 0, -0.1, 0.02),
-      prop(wristR, 0.14, 0.09, 0.09, c.iron, 0, -0.22, 0.02),
+      prop(wristR, 0.055, 0.4, 0.055, c.wood, 0, -0.2, 0.02),
+      prop(wristR, 0.16, 0.13, 0.23, c.iron, 0, -0.4, 0.02),
       prop(wristL, 0.03, 0.26, 0.03, c.tongs, 0, -0.14, 0.04),
     ],
-    stir: [prop(wristR, 0.035, 0.34, 0.035, c.spoon, 0, -0.14, 0.03)],
+    stir: [prop(wristR, 0.048, 0.58, 0.048, c.spoon, 0, -0.19, 0.03)],
     fish: [prop(wristR, 0.035, 1.1, 0.035, c.rod, 0, -0.55, 0)],
   }
 }
@@ -104,7 +104,8 @@ function makeFx(host: Group): Fx {
   const sparks: Mesh[] = []
   for (let i = 0; i < RENDER.yard.sparks.count; i++) {
     const spark = new Mesh(SPARK, new MeshBasicMaterial({ color: 0xffc060, toneMapped: false }))
-    spark.scale.setScalar(0.03)
+    spark.scale.setScalar(.058)
+    spark.material.color.multiplyScalar(3)
     spark.visible = false
     group.add(spark)
     sparks.push(spark)
@@ -212,7 +213,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
     const away = hero.status === 'away'
     if (actor.wasAway && !away) actor.cheerUntil = actor.clock + RENDER.hero.cheerMs
     actor.wasAway = away
-    if (!place.moving && !away && actor.atSpot && actor.station) work(actor, actor.station, hero)
+    if (!place.moving && !away && actor.atSpot && actor.station) work(actor, actor.station, hero.seed)
     else {
       showProps(actor, null)
       actor.fx.group.visible = false
@@ -321,7 +322,36 @@ function placeAway(actor: HeroActor, party: Party, hero: Hero): Step {
 }
 
 /** Show the held tools of this activity and hide the hero's own weapon while they work. */
-function showProps(actor: HeroActor, kind: ActivityKind | null): void {
+type Worker = Pick<HeroActor, 'figure' | 'clock' | 'props' | 'fx' | 'species'>
+
+/** The same workstation clips drive local craftspeople and visiting heroes. */
+export function createRegulars(host: Group) {
+  const locals = STATIONS.flatMap((station,i)=>{
+    const species=station.resident
+    if (!species || !station.building) return []
+    const seed=137*(i+1)
+    const figure=makeFigure({species,seed,weapon:null,armour:null,classId:'scout',town:true})
+    host.add(figure.root)
+    figure.root.rotation.y=station.face
+    figure.root.position.set(station.x,RENDER.hero.groundY,station.z)
+    placeWalker(figure.root.position)
+    const actor={figure,species,clock:0,props:makeProps(figure),fx:makeFx(host)}
+    return [{actor,station,seed,building:station.building}]
+  })
+  return (state:GameState,dt:number)=>{
+    for (const {actor,station,seed,building} of locals) {
+      const built=state.buildings[building]
+      const open=built.level>0 && !built.upgradingTo
+      actor.figure.root.visible=actor.fx.group.visible=open
+      if (!open) continue
+      actor.clock+=dt
+      actor.figure.setStep(0,false)
+      work(actor,station,seed)
+    }
+  }
+}
+
+function showProps(actor: Worker, kind: ActivityKind | null): void {
   for (const [name, list] of Object.entries(actor.props)) for (const item of list) item.visible = name === kind
 }
 
@@ -331,13 +361,33 @@ const dir = new Vector3()
 const turned = new Quaternion()
 
 /** The workstation clip, the held tools, and the effects that go with them (sparks at the anvil, a line to the bobber). */
-function work(actor: HeroActor, station: Station, hero: Hero): void {
+function work(actor: Worker, station: Station, seed: number): void {
   const clip = ACTIVITIES[station.kind]
-  const offset = (hero.seed % 997) / 100
+  const offset = (seed % 997) / 100
   const { u, since } = activityPhase(clip, actor.clock / 1000 + offset)
   const swing = Math.sin(Math.PI*2*u)
-  actor.figure.wristR.rotation.x = station.kind === 'fish' ? -2.2 : -1.4 + swing*.68
-  actor.figure.setPose(station.kind === 'hammer' ? 'attack' : 'none',u)
+  const hand=actor.figure.wristR
+  const height=RENDER.sculpt.height[actor.species]
+  const side=station.face<0 ? -1 : 1
+  hand.rotation.x=0
+  if (station.kind==='drink') {
+    const sip=Math.min(1,u/.3,Math.max(0,(.64-u)/.14))
+    hand.position.set(-side*.28,height*(.48+.27*sip),.39-.14*sip)
+    hand.rotation.x=sip*.69
+    actor.figure.setPose('cheer',sip*.18)
+  } else if (station.kind==='hammer') {
+    const strike=Math.sin(Math.PI*u)**6
+    hand.position.set(-side*.38,.98-.24*strike,.31)
+    hand.rotation.x=-2.92+1.64*strike
+    actor.figure.setPose('attack',strike*.45)
+  } else if (station.kind==='stir') {
+    hand.position.set(-side*(.34+.09*swing),.94+.06*swing,.45+.09*Math.cos(2*Math.PI*u))
+    hand.rotation.x=-.61+.22*swing
+    actor.figure.setPose('attack',.1+.08*swing)
+  } else {
+    hand.position.set(-.12,height*.59,.32)
+    hand.rotation.x=-2.2
+  }
   showProps(actor, station.kind)
   const fx = actor.fx
   fx.group.visible = true
@@ -348,9 +398,9 @@ function work(actor: HeroActor, station: Station, hero: Hero): void {
     if (!sparkOn) return
     const a = (i / fx.sparks.length) * Math.PI * 2
     spark.position.set(
-      plotCentre('forge') + 0.1 + Math.cos(a) * since * 0.9,
-      levelAt(plotCentre('forge')) + RENDER.hero.groundY + 0.48 + Math.sin(since * 5 + i) * 0.1 + since * 0.5 - since * since * 1.6,
-      1.72 + Math.sin(a) * since * 0.7,
+      plotCentre('forge') + Math.cos(a) * since * 0.9,
+      levelAt(plotCentre('forge')) + RENDER.hero.groundY + .78 + Math.sin(since * 5 + i) * 0.1 + since * 0.5 - since * since * 1.6,
+      2.18 + Math.sin(a) * since * 0.7,
     )
   })
   const fishing = station.kind === 'fish'

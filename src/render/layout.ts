@@ -18,6 +18,7 @@ export interface Vec2 {
 export type ActivityKind = 'drink' | 'hammer' | 'stir' | 'fish'
 
 export interface Station extends Vec2 {
+  resident?: 'goblin' | 'corvi'
   id: string
   kind: ActivityKind
   /** The building that must stand (and not be under works) for this to be open. Null: always open. */
@@ -68,21 +69,26 @@ function at(x: number, z: number): Vec2 {
 export function buildStations(): Station[] {
   const out: Station[] = []
   const tx = plotCentre('tavern')
-  const seat = (id: string, x: number, z: number, face: number, access: Vec2[]): void => {
-    out.push({ id, kind: 'drink', building: 'tavern', lift: 0, x, z, face, access })
+  const {tables, tableZ, seatOffset}=RENDER.yard
+  for (const [i,dx] of tables.entries()) {
+    const centre=tx+dx
+    for (const side of [-1,1]) {
+      const x=centre+side*seatOffset
+      out.push({id:'tavern-'+i+'-'+side,kind:'drink',building:'tavern',lift:0,x,z:tableZ,
+        face:-side*Math.PI/2,access:[at(x,KERB_IN)],
+        resident:i===0 ? (side<0?'goblin':'corvi') : undefined})
+    }
+    out.push({id:'tavern-front-'+i,kind:'drink',building:'tavern',lift:0,
+      x:centre,z:tableZ+.84,face:Math.PI,access:[at(centre,KERB_IN)]})
   }
-  seat('tavern-bench-a', tx - 0.2, 0.98, 0, [at(tx - 1.0, KERB_IN), at(tx - 1.0, 0.98)])
-  seat('tavern-bench-b', tx + 0.55, 0.98, 0, [at(tx + 0.95, KERB_IN), at(tx + 0.95, 0.98)])
-  seat('tavern-stool', tx - 1.55, 1.69, Math.PI / 2, [at(tx - 1.55, KERB_IN)])
-  seat('tavern-front', tx + 0.1, 2.38, Math.PI, [at(tx + 0.1, KERB_IN)])
 
   const fx = plotCentre('forge')
-  out.push({ id: 'forge-left', kind: 'hammer', building: 'forge', lift: 0, x: fx - 0.72, z: 1.72, face: Math.PI / 2, access: [at(fx - 0.72, KERB_IN)] })
+  out.push({ id: 'forge-left', resident: 'corvi', kind: 'hammer', building: 'forge', lift: 0, x: fx - 0.72, z: 1.72, face: Math.PI / 2, access: [at(fx - 0.72, KERB_IN)] })
   out.push({ id: 'forge-right', kind: 'hammer', building: 'forge', lift: 0, x: fx + 0.72, z: 1.72, face: -Math.PI / 2, access: [at(fx + 0.72, KERB_IN)] })
 
   const ax = plotCentre('alchemist')
   out.push({ id: 'alchemist-left', kind: 'stir', building: 'alchemist', lift: 0, x: ax - 0.7, z: 1.84, face: Math.PI / 2, access: [at(ax - 0.7, KERB_IN)] })
-  out.push({ id: 'alchemist-right', kind: 'stir', building: 'alchemist', lift: 0, x: ax + 0.7, z: 1.84, face: -Math.PI / 2, access: [at(ax + 0.7, KERB_IN)] })
+  out.push({ id: 'alchemist-right', resident: 'goblin', kind: 'stir', building: 'alchemist', lift: 0, x: ax + 0.7, z: 1.84, face: -Math.PI / 2, access: [at(ax + 0.7, KERB_IN)] })
 
   const qx = quayX()
   const [qa, qb] = RENDER.quay.spots
@@ -116,6 +122,7 @@ export function assignStations(
   open: Station[],
   held: ReadonlyMap<string, string> = new Map(),
 ): Map<string, Station | null> {
+  open = open.filter(station => !station.resident)
   const spec = RENDER.hero
   const taken = new Set<string>()
   const out = new Map<string, Station | null>()

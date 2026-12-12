@@ -28,7 +28,7 @@ import { createMotes, stepMotes, type Motes } from './particles'
 import { assemblePlots, raisePlots, type PlacedLamp, type PlotNode } from './plots'
 import { PostPass } from './post'
 import { createRenderer } from './scene'
-import { stepHeroes, type HeroActor } from './heroes'
+import { createRegulars, stepHeroes, type HeroActor } from './heroes'
 import { createTownsfolk, stepTownsfolk, turnAtGates, type Town } from './townsfolk'
 
 export type { Look } from './config'
@@ -60,6 +60,7 @@ export class Street {
   private wantedLamps = new Set<PlacedLamp>()
   private waterFrozen = false
   private readonly actors = new Group()
+  private readonly stepRegulars = createRegulars(this.actors)
   private readonly motes: Motes
   private roots = new Map<BuildingId, PlotNode>()
   private heroActors = new Map<string, HeroActor>()
@@ -236,6 +237,7 @@ export class Street {
     this.ensureWorld(state, night, season)
     this.syncCity(night)
     this.aimLamps()
+    this.stepRegulars(state, dt)
     stepHeroes(this.actors, this.heroActors, state, dt)
     stepTownsfolk(this.towns, dt, this.actors)
     const walkers = this.walkers()
@@ -325,10 +327,18 @@ export class Street {
     const bakedYards = new Set(BAKED_YARDS)
     for (const id of bakedYards) {
       if (!standing.has(id)) continue
-      const prop=id==='tavern'?cutout('bench',1.29):id==='forge'?cutout('anvil',1.36):cutout('pot',1.07)
       const x=plotCentre(id)
-      prop.position.set(x,levelAt(x)+.1,1.84+districtZ(x))
-      this.world.add(prop)
+      if (id==='tavern') {
+        for (const dx of RENDER.yard.tables) {
+          const table=cutout('bench',1.43)
+          table.position.set(x+dx,levelAt(x)+.1,RENDER.yard.tableZ+districtZ(x+dx))
+          this.world.add(table)
+        }
+      } else {
+        const prop=id==='forge'?cutout('anvil',1.36):cutout('pot',1.38)
+        prop.position.set(x,levelAt(x)+.1,(id==='forge'?1.72:1.84)+districtZ(x))
+        this.world.add(prop)
+      }
     }
     for (const plot of PLOTS) {
       if (!standing.has(plot.id) || plot.id==='gate') continue

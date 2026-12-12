@@ -162,12 +162,11 @@ function inkMaterial(id:Cut) {
       : new SpriteMaterial(options)
     const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
-    const counters:Partial<Record<Cut,[number,number]>> = {guild:[.39,.21],tavern:[.44,.22],market:[.48,.23],alchemist:[.48,.25]}
-    const counter=counters[id]
-    mat.customProgramCacheKey=()=> 'paint-'+(id==='shrine'||id==='gate'?id:id==='wheel'?'wheel':id==='fountain'?'fountain':counter?'counter':'street')
+    const pixels=id==='wheel'?62:page==='wares'?68:156
+    mat.customProgramCacheKey=()=> 'paint-'+(id in sill && id!=='shrine' && id!=='gate'?'street':id)
     mat.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
-        shop:{value:new Vector4(counter?.[0]??0,counter?.[1]??0,x*.053+y*.039,page==='wares'?68:156)}})
+        shop:{value:new Vector4(0,0,x*.053+y*.039,pixels)}})
       shader.fragmentShader = 'uniform vec4 frame, shop; uniform float clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         vec2 p = vMapUv;
         ${id==='wheel'?`
@@ -180,19 +179,29 @@ function inkMaterial(id:Cut) {
           float centre=mix(.5,.444,smoothstep(.28,.88,p.y));
           p.x=centre+abs(p.x-.5);
         `:id==='gate'?'p.x=.5+abs(p.x-.5);':''}
+        ${id==='pot'?`
+          p.x+=.067*sin(p.y*17.-clockTime*3.)*smoothstep(.69,1.,p.y);
+        `:''}
         p=(floor(p*shop.w)+.5)/shop.w;
         vec4 ink=texture2D(map,frame.xy+p*frame.zw);
         ${id==='wheel'?`
           // Water falls vertically in screen space, independent of the spokes.
-          vec2 w=vMapUv;
+          vec2 w=floor(vMapUv*62.)/62.;
           float streak=fract(w.y*4.+spin*3.+sin(floor(w.x*38.)*12.));
           float fall=1.-smoothstep(.02,.086,abs(w.x-.16-.3*pow(w.y,5.)));
           float foam=1.-smoothstep(.02,.115,length((w-vec2(.29,.06))*vec2(.42,1.)));
           if ((fall>.24 && w.y<.83 && streak>.26) || (foam>.25 && streak>.43))
-            ink=vec4(mix(vec3(.08,.39,.6),vec3(.85,.97,1.),streak),1.);
+            ink=vec4(mix(vec3(.045,.21,.24),vec3(.41,.65,.65),streak),1.);
         `:''}
         ${id==='gate'?`
           if (p.y < .272 && p.x < .61) ink=vec4(.009,.006,.014,1.);
+        `:''}
+        ${id==='pot'?`
+          for(int i=0;i<5;i++){
+            float life=fract(clockTime*.64+float(i)*.2);
+            vec2 centre=vec2(.51+.19*sin(float(i)*4.+life*2.),.65+.32*life);
+            if (length(p-centre)<.028*(1.-life*.65)) ink=vec4(.36,1.,.22,1.);
+          }
         `:''}
         if (ink.a < .45) discard;
         ${id==='fountain'?`
@@ -204,13 +213,16 @@ function inkMaterial(id:Cut) {
         float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
         vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.29,.36,.64),dusk);
         paint+=lamp*vec3(1.,.48,.115)*(.8+dusk*1.65+shimmer);
-        ${counter?`
-          // A small shopkeeper passes behind the counter, pausing at either end.
-          vec2 q=p-shop.xy;
-          q.x-=.061*clamp(1.3*sin(time*.92),-1.,1.);
-          q.y+=.005*sin(time*7.);
-          if (length(q-vec2(0.,.031))<.024 || (q.y>-.03 && q.y<.012 && abs(q.x)<.033))
-            paint=mix(paint,vec3(.047,.019,.034),.86);
+        ${id==='pot'?`
+          // Keep the iron lip still as bubbles rise through the painted vapour.
+          vec2 brew=(p-vec2(.53,.65))*vec2(1.,3.5);
+          float ripple=.5+.5*sin(length(brew)*36.-time*5.);
+          if (length(brew)<.23 && ink.g>ink.r) paint+=vec3(.17,1.2,.26)*(.42+ripple);
+          if (p.y>.68 && ink.g>ink.r*1.65) paint+=ink.rgb*(.7+.44*sin(time*3.+p.y*22.));
+        `:''}
+        ${id==='wheel'?`
+          float timber=step(ink.b,ink.r);
+          paint=mix(paint,ink.rgb*vec3(.48,.39,.42)+vec3(.012,.007,.018),timber);
         `:''}
         diffuseColor *= vec4(paint,ink.a);
       `)
@@ -252,7 +264,7 @@ export function millWheel(size:number) {
     return [Math.cos(a)*size*.456,Math.sin(a)*size*.456,z]
   }
   for (let i=0;i<32;i++) {
-    drum.quad(tiles.beam,point(i,-.44),point(i,0),point(i+.96,0),point(i+.96,-.44),i%2?1.6:2.5)
+    drum.quad(tiles.beam,point(i,-.44),point(i,0),point(i+.96,0),point(i+.96,-.44),i%2?.76:1.12)
   }
   const blades=drum.finish(false)
   const axle=new Group()

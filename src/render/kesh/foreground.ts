@@ -44,6 +44,16 @@ export function foreground() {
   }
   for (const [i,plot] of PLOTS.entries()) {
     const x=plot.x, y=levelAt(x)+3.86
+    if (plot.id==='tavern') {
+      const edge=x+plot.w, next=PLOTS[i+1].x
+      const loft=facade('homes',5.34).root
+      loft.position.set(edge+.28,levelAt(next)+RENDER.kesh.pavingY,-3.36)
+      const tree=cutout('tree',3.68)
+      tree.position.set(edge-.18,levelAt(edge)+RENDER.kesh.pavingY,.72)
+      const stock=cutout('crates',1.42)
+      stock.position.set(next+.23,levelAt(next)+RENDER.kesh.pavingY,-.45)
+      layers.add(loft,tree,stock)
+    }
     if (plot.id==='shrine') {
       // Keep the garden on the upper landing and the roof behind both doors.
       const edge=x+plot.w, lower=PLOTS[i+1].x

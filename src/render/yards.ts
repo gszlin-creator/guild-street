@@ -41,7 +41,12 @@ export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, b
   // No kerb where the yards meet the street: the cobbles just run on (George, 12-11).
   // A yard whose baked props (scripts/arch/yards.ts) have loaded keeps only its live lamps here.
   const none = make([])
-  if (built.has('tavern')) tavernYard(baked.has('tavern') ? none : box)
+  if (built.has('tavern')) {
+    if (!baked.has('tavern')) tavernYard(box)
+    for (const dx of RENDER.yard.tables) {
+      lamps.push({x:plotCentre('tavern')+dx,y:.82,z:RENDER.yard.tableZ,color:0xffab49,intensity:3.2,distance:2.7})
+    }
+  }
   if (built.has('forge')) forgeYard(baked.has('forge') ? none : box, lamps)
   if (built.has('alchemist')) alchemistYard(baked.has('alchemist') ? none : box, lamps)
   quay(box, bakedBarge, bakedQuay)
@@ -107,7 +112,7 @@ function alchemistYard(box: Box, lamps: YardLamp[]): void {
   box(ax - 1.5, 0, 0.9, ax - 1.44, 0.9, 0.96, 0x4a3220)
   box(ax - 1.5, 0.84, 0.9, ax - 0.9, 0.9, 0.96, 0x4a3220)
   for (let k = 0; k < 4; k++) box(ax - 1.45 + k * 0.14, 0.55, 0.92, ax - 1.4 + k * 0.14, 0.84, 0.94, k % 2 ? 0x4a7a3a : 0x7a8a3a)
-  lamps.push({ x: ax, y: 0.9, z: 1.9, color: 0x60ff9a, intensity: 3.5, distance: 3.2 })
+  lamps.push({ x: ax, y: 0.9, z: 1.9, color: 0x60ff9a, intensity: 5.4, distance: 3.4 })
 }
 
 /** The quay on the near bank: flagstones, bollards, crates, a net, a barrel, and a barge moored in the canal. */

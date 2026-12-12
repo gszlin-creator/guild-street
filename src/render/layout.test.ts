@@ -24,6 +24,18 @@ describe('stations', () => {
     for (const s of all) if (s.access.length) expect(s.access[0].z).toBeLessThan(RENDER.yard.kerbZ)
   })
 
+  it('leaves the regulars their places and keeps all four guest seats accessible', () => {
+    const seats=all.filter(s=>s.kind==='drink' && !s.resident)
+    expect(seats).toHaveLength(4)
+    const full=assignStations(heroes,0,all)
+    for (const s of full.values()) expect(s?.resident).toBeFalsy()
+    for (const guest of seats) {
+      expect(guest.z).toBeLessThan(RENDER.yard.kerbZ)
+      for (const other of all.filter(s=>s.kind==='drink' && s!==guest))
+        expect(Math.hypot(other.x-guest.x,other.z-guest.z)).toBeGreaterThan(.52)
+    }
+  })
+
   it('never gives two heroes the same station', () => {
     for (let t = 0; t < 40; t++) {
       const got = assignStations(heroes, t * 37_000, all)

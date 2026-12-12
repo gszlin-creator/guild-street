@@ -226,6 +226,7 @@ export const RENDER = {
     flags: [0x9a8068, 0x8a7058, 0xa68a70],
     /** Idle-activity timing: sparks per hammer hit and how long they fly. */
     sparks: { count: 7, life: 0.45 },
+    tables: [-1.09, 1.09], tableZ: 2.06, seatOffset: .81,
   },
   /** The cellar stair: a trench in front of the gate house, running down toward the vault under it. */
   stair: {
@@ -287,10 +288,10 @@ export const RENDER = {
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
     tilt: 0.85,
-    fullBloom: 1.32,
-    lightBloom: .88,
+    fullBloom: 1.55,
+    lightBloom: 1.12,
     /** Linear luminance where bloom starts, and how soft the knee is. */
-    threshold: .38,
+    threshold: .32,
     knee: .68,
     downscale: 4,
     blurPasses: 2,
@@ -354,7 +355,7 @@ export const RENDER = {
     torchSize: 0.24,
   },
   /** Scales every window, lantern, and forge light. Night is when the street is lit by them. */
-  lampGain: { night: 1.54, day: .56 },
+  lampGain: { night: 1.88, day: .69 },
   motes: {
     rainColor: 0xb7c8dc,
     snowColor: 0xf4f7fb,
