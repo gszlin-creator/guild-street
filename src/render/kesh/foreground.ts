@@ -42,8 +42,25 @@ export function foreground() {
     roof.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
     layers.add(roof)
   }
-  for (const plot of PLOTS) {
+  // Recess a second row behind the stair flights. The street itself
+  // stays clear for walkers, with the roofs visible between landmarks.
+  for (const [i,plot] of PLOTS.entries()) {
     const x=plot.x, y=levelAt(x)+3.86
+    const next=PLOTS[i+1]
+    if (next && levelAt(x)>levelAt(next.x)) {
+      const mid=(x+plot.w+next.x)/2
+      const roof=facade(plot.id==='shrine'?'blue':plot.id==='forge'?'homes':'red',4.62).root
+      roof.position.set(mid,levelAt(next.x)+RENDER.kesh.pavingY,Math.min(lane(x+plot.w),lane(next.x))-7.1)
+      layers.add(roof)
+      if (plot.id==='shrine') {
+        const tree=cutout('tree',3.25)
+        tree.position.set(x+plot.w,levelAt(x)+RENDER.kesh.pavingY,3.01)
+        layers.add(tree)
+        const flowers=cutout('flowers',.92)
+        flowers.position.set(x+plot.w-.18,tree.position.y,3.55)
+        layers.add(flowers)
+      }
+    }
     const z=lane(x)-3.74
     if (plot.id==='guild' || plot.id==='market' || plot.id==='alchemist') {
       const end=plot.id==='alchemist' ? CANAL.x0-1.62 : x+plot.w+.84

@@ -35,8 +35,7 @@ export const PLOTS: PlotSpot[] = (() => {
     spots.push({ id, x, w })
     x += w + 0.7
     // Room for the three stair flights between level plots.
-    if (id === 'tavern' || id === 'forge') x += 1.86
-    if (id === 'shrine') x += 3.16
+    if (id === 'tavern' || id === 'forge' || id === 'shrine') x += RENDER.terraces.stairGap
     if (id === 'market') x += RENDER.terraces.crossing
     // Leave room for the canal and the mill beside it (canal.ts).
     if (id === RENDER.canal.after) x += RENDER.canal.gap

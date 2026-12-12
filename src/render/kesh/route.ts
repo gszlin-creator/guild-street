@@ -23,7 +23,7 @@ const apothecary = plotCentre('alchemist')
 export const steps = [
   { start:tavern+2.65, end:apothecary-2.81, count:6, drop:.88 },
   { start:forge+2.22, end:market-2.46, count:5, drop:.64 },
-  { start:shrine+2.67, end:gate-2.38, count:7, drop:.86 },
+  { start:shrine+2.46, end:gate-2.34, count:6, drop:.86 },
 ].flatMap(({start,end,count,drop}) => Array.from({length:count},(_,i)=>({
   x:start+(end-start)*i/(count-1), rise:drop/count,
 })))
