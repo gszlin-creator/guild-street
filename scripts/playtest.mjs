@@ -316,6 +316,12 @@ async function runMode(browser, origin, mode, results) {
         const canvas = document.querySelector('[data-testid="dungeon-canvas"]')
         return Number(canvas?.getAttribute('data-frames') || '0') >= 3
       })
+      const readFrames=()=>page.evaluate(()=>['street','dungeon'].map(k=>Number(document.querySelector('[data-testid="'+k+'-canvas"]').dataset.frames)).concat(performance.now()))
+      const before=await readFrames()
+      await page.waitForTimeout(4500)
+      const after=await readFrames()
+      console.log('BENCH',before,after)
+      capture('KESH_JPEG_panel',await page.screenshot({type:'jpeg',quality:90}))
       return shot(page, `${mode}-04-party.png`)
     })
 
