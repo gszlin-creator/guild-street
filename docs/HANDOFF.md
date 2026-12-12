@@ -1,3 +1,7 @@
+## 12 December 2026 · Paired weapons
+
+The forge offers additional weapons and matching gear in each tier. The original blade and shield ladders supply recipe costs and gates. Use stockOptions and fitsOffhand for the picker and automatic upgrades. Auto-kit stays within an equipped family. A greatsword counts for both hands for reach and set bonuses. Ammo and coatings are reusable. Fire and Frost currently change focus stats and hit colours. No elemental weaknesses or skill trees yet. Legacy attack choices last until the next weapon swap. Preview only. PR #23 is still a draft.
+
 ## 12 December 2026 · Stonebound and workshop clearance
 
 RENDER.hero.stoneboundPace controls street travel and dungeon stepping. Party timings are unchanged. The shared workshop settings in RENDER.yard place the workers behind the props and align kerb approaches. Keep wider bodies clear of the prop when adjusting hand reach. Current changes are on the private preview only. PR #23 remains a draft pending explicit visual approval.

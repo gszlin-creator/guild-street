@@ -552,3 +552,7 @@ cccfd93 reduced the spacing across the three stair flights and brought the chape
 ## 12 December 2026 · Stonebound and workshops
 
 d654767 slowed Stonebound, separated hammer and stirring positions from the painted tools, and adjusted reach. Checked phone views of both yards and the mobile browser tour. Lint, build and 136 tests passed. Physical phone feedback and merge approval pending.
+
+## 12 December 2026 · Weapon pairings
+
+53a73bb added five tiers of paired equipment, weapon-driven attacks, focus colours and offhand checks. b7738d5 kept expanded recipes open and added a phone forge check. 138 tests, lint, build and mobile browser tour passed. Awaiting play feedback on balancing and visual approval before merge.
