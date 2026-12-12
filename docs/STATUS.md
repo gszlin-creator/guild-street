@@ -514,3 +514,7 @@ Building on 1d30a84, staggered the facades, raised the guild above the square an
 After 478dd78, deepened the bends and changed camera angles between districts, built open shop interiors, added a second row of homes, festival lights and closer roof framing. Maintained the two approved temporary silhouettes.
 
 Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar. Adjusted those two angles in 501fde4 and checked the west arch, square and cellar again. All 125 tests and the ten-stop browser playtest passed. Physical foldable performance remains unmeasured.
+
+## 12 December 2026 · Stone stairs (draft PR #23)
+
+66f232c separated the shrine and vault, extended paving through the gate arches and cut three stair flights. 28240f8 switched the glide fixtures to the actual stops. ad6e855 framed the belfry and dressed the cellar approach. All 126 tests and the responsive browser tour passed. Phone screenshots reviewed. Await George’s visual approval before merging or updating the design language.

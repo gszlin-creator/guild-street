@@ -1,3 +1,7 @@
+## 12 December 2026 · Stone stairs (pending review)
+
+PR #23 is a preview. Keep main and the design language unchanged pending George’s approval. The stair breaks in kesh/route.ts drive walking heights, flat paving cuts and the risers in kesh/terraces.ts. Check the forge, shrine and vault views after changing plot spacing.
+
 ## 12 December 2026 · Lantern quarter
 
 The road, shop pivots, activity yards and camera now share districtZ in kesh/route.ts. The stepped street still uses ten stops. The camera shows the market crossing lengthways from the shrine. Lower shop interiors use the existing atlases with emissive amber and jade glass. Background houses are batched separately from the near roofs. Keep character progression art on hold.
