@@ -170,9 +170,16 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   for (let k = 0; k < stair.steps; k++) {
     const top = -stair.riser * (k + 1)
     const zFront = stair.headZ - (k + 1) * run
-    box(stair.x-half,top-.035,zFront+run-.085,stair.x+half,top+.008,zFront+run,shade(0xb1a592,spec.dark,k/stair.steps),
-      { emissive: 0xe0a978, intensity: .21*(1-k/stair.steps) })
-    box(stair.x - half, top - stair.riser, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
+    const shadow = k / stair.steps
+    const slab = stair.width / 3
+    for (let i=0;i<3;i++) {
+      const x=stair.x-half+i*slab
+      box(x,top-stair.riser,zFront,x+slab,top,zFront+run,
+        shade(spec.tread[(k+i)%2],spec.dark,shadow*.85))
+      // The far edge remains visible above the nearer tread in the low camera.
+      box(x+.008,top-.024,zFront,x+slab-.008,top+.012,zFront+.095,
+        shade(0xc5a07d,spec.dark,shadow),{emissive:0xf8a45c,intensity:.16*(1-shadow)})
+    }
   }
   // The shallow street view sees the back wall almost straight on.
   // Recess the dark throat between damp courses of stone.
@@ -190,7 +197,7 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   // Walls with a coping, from the trench floor to just above the street.
   for (const [a, b] of [[pit.x0, stair.x - half], [stair.x + half, pit.x1]] as const) {
     box(a, -depth - 0.15, pit.z0, b, 0.1, pit.z1, spec.wall)
-    for (let z = pit.z0; z < pit.z1 - 0.1; z += 0.28) box(a - 0.02, 0.1, z, b + 0.02, 0.15, z + 0.2, 0x7a746a)
+    for (let z = pit.z0; z < pit.z1 - 0.1; z += 0.45) box(a - 0.02, 0.1, z, b + 0.02, 0.17, Math.min(z + .43,pit.z1), 0x7a746a)
   }
   // Under the gate house: dark all the way down, and a doorway panel at its foot.
   box(stair.x - half, -depth - 0.15, pit.z0 - 0.9, stair.x + half, 0.1, stair.footZ - 0.05, spec.dark)

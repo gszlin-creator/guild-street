@@ -44,6 +44,21 @@ export function foreground() {
   }
   for (const [i,plot] of PLOTS.entries()) {
     const x=plot.x, y=levelAt(x)+3.86
+    if (plot.id==='tavern' || plot.id==='forge') {
+      // Fill both oblique sightlines with a second row behind the working yard.
+      const inn=plot.id==='tavern'
+      const rear=inn ? .12 : -3.12
+      for (const side of [-1,1]) {
+        const at=x+plot.w/2+side*(inn?2.58:2.1)
+        const home=facade(side<0?'blue':'red',side<0?5.45:4.9).root
+        home.position.set(at,levelAt(at)+RENDER.kesh.pavingY,rear+side*.42)
+        layers.add(home)
+      }
+      const tree=cutout('tree',3.18)
+      const at=inn ? x+.12 : x+plot.w-.06
+      tree.position.set(at,levelAt(at)+RENDER.kesh.pavingY,rear+1.65)
+      layers.add(tree)
+    }
     if (plot.id==='tavern') {
       const edge=x+plot.w, next=PLOTS[i+1].x
       const loft=facade('homes',5.34).root

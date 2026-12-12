@@ -362,7 +362,7 @@ async function runMode(browser, origin, mode, results) {
           const el = document.querySelector('[data-testid="street-canvas"]')
           return el?.dataset.scene === scene && el.dataset.glide === 'still' && Number(el.dataset.frames) >= 4
         }, id, { timeout: ACTION_TIMEOUT })
-        if (['tavern','alchemist','forge','market','canal','guild'].includes(id) && from!=='square') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
+        if (['tavern','alchemist','forge','market','canal','gate','shrine','guild'].includes(id) && from!=='square') capture('KESH_JPEG_'+id, await page.screenshot({type:'jpeg',quality:91}))
         if (['tavern','alchemist','forge'].includes(id)) {
           await page.waitForTimeout(780)
           capture('KESH_JPEG_'+id+'next',await page.screenshot({type:'jpeg',quality:91}))

@@ -3,6 +3,8 @@ import {
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, type Texture,
 } from 'three'
 
+import { RENDER } from '../config'
+
 export const hd = true
 type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair'
 const textures = new Map<Page, Texture>()
@@ -52,7 +54,12 @@ function painted(page: Page) {
     mat = new MeshLambertMaterial({ map: art(page), side: DoubleSide, vertexColors: true })
     // Isolate bright glass and lantern cores in linear space. Stone stays moonlit.
     mat.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+      shader.vertexShader='attribute vec4 grid; varying vec4 tileGrid;\n'+shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n tileGrid=grid;')
+      shader.fragmentShader='varying vec4 tileGrid;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+        vec2 stepUV=tileGrid.zw;
+        vec2 cell=tileGrid.xy+(floor((vMapUv-tileGrid.xy)/stepUV)+.5)*stepUV;
+        diffuseColor*=textureGrad(map,cell,vec2(stepUV.x,0.),vec2(0.,stepUV.y));
+      `).replace('#include <emissivemap_fragment>', `
         vec3 ink = diffuseColor.rgb;
         float warm = smoothstep(.48, .96, ink.r) * smoothstep(.16, .49, ink.g) * (1. - smoothstep(.1, .46, ink.b));
         float green = smoothstep(.45, .94, ink.g) * (1. - smoothstep(.25, .7, ink.r));
@@ -73,7 +80,7 @@ function painted(page: Page) {
   return mat
 }
 type Point = [number, number, number]
-type Batch = { points: number[]; uv: number[]; shades: number[] }
+type Batch = { grid: number[]; points: number[]; uv: number[]; shades: number[] }
 
 /** Batch by atlas page, including trim, so added architectural detail costs no extra draws. */
 export class Mason {
@@ -82,13 +89,18 @@ export class Mason {
     const [page, x, y, w, h] = tile
     let batch = this.batches.get(page)
     if (!batch) {
-      batch = { points: [], uv: [], shades: [] }
+      batch = { grid: [], points: [], uv: [], shades: [] }
       this.batches.set(page, batch)
     }
     const l = x + .003, r = x + w - .003, top = 1 - y - .003, bot = 1 - y - h + .003
     batch.points.push(...a, ...b, ...c, ...a, ...c, ...d)
     batch.uv.push(l, bot, r, bot, r, top, l, bot, r, top, l, top)
-    for (let i = 0; i < 6; i++) batch.shades.push(shade, shade, shade)
+    const cells = (p:Point) => Math.max(1,Math.round(RENDER.kesh.environmentPixels*Math.hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])))
+    const du=(r-l)/cells(b), dv=(top-bot)/cells(d)
+    for (let i = 0; i < 6; i++) {
+      batch.shades.push(shade, shade, shade)
+      batch.grid.push(l,bot,du,dv)
+    }
   }
 
   front(tile: Tile, x: number, y: number, z: number, w: number, h: number, shade = 1) {
@@ -112,6 +124,7 @@ export class Mason {
       const geo = new BufferGeometry()
       geo.setAttribute('position', new Float32BufferAttribute(b.points, 3))
       geo.setAttribute('uv', new Float32BufferAttribute(b.uv, 2))
+      geo.setAttribute('grid', new Float32BufferAttribute(b.grid, 4))
       geo.setAttribute('color', new Float32BufferAttribute(b.shades, 3))
       geo.computeVertexNormals()
       const mesh = new Mesh(geo, painted(page))
@@ -150,25 +163,40 @@ type Facade = keyof typeof sill
 const paint = new Map<Cut,SpriteMaterial | MeshBasicMaterial>()
 const panel = new PlaneGeometry(1,1)
 
+// Quantise local coordinates before atlas transforms, so flipping a walk
+// cycle or turning the wheel never moves the grid across the artwork.
+export function pixelMap(shader:Parameters<SpriteMaterial['onBeforeCompile']>[0], density:number) {
+  shader.vertexShader='varying vec2 artGrid,artUV;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    artUV=uv;
+    vec2 extent=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));
+    artGrid=max(vec2(1.),floor(extent*${density.toFixed(1)}+.5));
+  `)
+  shader.fragmentShader='varying vec2 artGrid,artUV; uniform mat3 mapTransform;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    vec2 cellUV=(min(floor(artUV*artGrid),artGrid-1.)+.5)/artGrid;
+    vec2 pixelUV=(mapTransform*vec3(cellUV,1.)).xy;
+    #include <map_fragment>
+  `)
+}
+
 function inkMaterial(id:Cut) {
   const [page,x,y,r,b] = cuts[id]
   let mat=paint.get(id)
   if (!mat) {
     const map=art(page)
-    map.minFilter=NearestFilter
     const options={map,transparent:false,alphaTest:.45,toneMapped:false}
     mat=id in sill || id==='wheel'
       ? new MeshBasicMaterial({...options,side:DoubleSide})
       : new SpriteMaterial(options)
     const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
-    const pixels=id==='wheel'?62:page==='wares'?68:156
-    mat.customProgramCacheKey=()=> 'paint-'+(id in sill && id!=='shrine' && id!=='gate'?'street':id)
+    mat.customProgramCacheKey=()=> 'paint-'+(['shrine','gate','wheel','pot','fountain'].includes(id)?id:'street')
     mat.onBeforeCompile=shader=>{
+      pixelMap(shader,RENDER.kesh.environmentPixels)
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
-        shop:{value:new Vector4(0,0,x*.053+y*.039,pixels)}})
-      shader.fragmentShader = 'uniform vec4 frame, shop; uniform float clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-        vec2 p = vMapUv;
+        phase:{value:x*.053+y*.039}})
+      shader.fragmentShader = 'uniform vec4 frame; uniform float phase, clockTime, dusk, spin;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        vec2 p = pixelUV;
         ${id==='wheel'?`
           float a=spin;
           p=mat2(cos(a),sin(a),-sin(a),cos(a))*(p-.5)+.5;
@@ -182,16 +210,18 @@ function inkMaterial(id:Cut) {
         ${id==='pot'?`
           p.x+=.067*sin(p.y*17.-clockTime*3.)*smoothstep(.69,1.,p.y);
         `:''}
-        p=(floor(p*shop.w)+.5)/shop.w;
-        vec4 ink=texture2D(map,frame.xy+p*frame.zw);
+        vec2 footprint=frame.zw/artGrid;
+        vec4 ink=textureGrad(map,frame.xy+p*frame.zw,vec2(footprint.x,0.),vec2(0.,footprint.y));
         ${id==='wheel'?`
-          // Water falls vertically in screen space, independent of the spokes.
-          vec2 w=floor(vMapUv*62.)/62.;
-          float streak=fract(w.y*4.+spin*3.+sin(floor(w.x*38.)*12.));
-          float fall=1.-smoothstep(.02,.086,abs(w.x-.16-.3*pow(w.y,5.)));
-          float foam=1.-smoothstep(.02,.115,length((w-vec2(.29,.06))*vec2(.42,1.)));
-          if ((fall>.24 && w.y<.83 && streak>.26) || (foam>.25 && streak>.43))
-            ink=vec4(mix(vec3(.045,.21,.24),vec3(.41,.65,.65),streak),1.);
+          // Broken ribbons of water and soft reflected light at the foot.
+          vec2 w=pixelUV;
+          float drop=.5+.5*sin(w.y*31.+spin*19.+sin(floor(w.x*46.)*6.)*3.);
+          float fall=(1.-smoothstep(.012,.086,abs(w.x-.16-.3*pow(w.y,5.))))*(1.-smoothstep(.64,.83,w.y));
+          float foam=1.-smoothstep(.018,.115,length((w-vec2(.29,.06))*vec2(.42,1.)));
+          float veil=max(fall,foam)*(.45+.55*drop);
+          vec3 spray=mix(vec3(.032,.095,.115),vec3(.29,.49,.54),veil);
+          ink.rgb=mix(ink.a>.44?ink.rgb:spray,spray,veil*.76);
+          ink.a=max(ink.a,veil);
         `:''}
         ${id==='gate'?`
           if (p.y < .272 && p.x < .61) ink=vec4(.009,.006,.014,1.);
@@ -208,7 +238,7 @@ function inkMaterial(id:Cut) {
           float drop=fract(p.y*5.+clockTime*2.6+sin(floor(p.x*50.)*6.));
           if (ink.b>ink.r && drop>.56) ink.rgb+=vec3(.12,.27,.36)*drop;
         `:''}
-        float time=clockTime+shop.z;
+        float time=clockTime+phase;
         float lamp=smoothstep(.46,.94,ink.r)*smoothstep(.12,.52,ink.g)*(1.-smoothstep(.14,.65,ink.b));
         float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
         vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.29,.36,.64),dusk);
@@ -222,7 +252,7 @@ function inkMaterial(id:Cut) {
         `:''}
         ${id==='wheel'?`
           float timber=step(ink.b,ink.r);
-          paint=mix(paint,ink.rgb*vec3(.48,.39,.42)+vec3(.012,.007,.018),timber);
+          paint=mix(paint,ink.rgb*vec3(.43,.40,.45)+vec3(.026,.015,.025),timber);
         `:''}
         diffuseColor *= vec4(paint,ink.a);
       `)

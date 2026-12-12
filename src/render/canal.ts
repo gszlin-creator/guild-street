@@ -1,5 +1,5 @@
 import { banks, brook, levelAt } from './kesh/route'
-import { facade, hd, millTime, millWheel } from './kesh/art'
+import { facade, hd, Mason, millTime, millWheel, tiles } from './kesh/art'
 import { basin } from './kesh/basin'
 import { Group } from 'three'
 import { put, U, type Stamp } from './blocks'
@@ -138,6 +138,24 @@ export function createCanal(): Canal {
   const water: Water = createWater(CANAL.x1 - CANAL.x0, length, (CANAL.x0 + CANAL.x1) / 2, spec.waterY, (spec.near + spec.far) / 2)
   const stream = createWater(banks[1]-banks[0], length, brook, levelAt(brook)+spec.waterY, (spec.near+spec.far)/2)
   group.add(water.mesh,stream.mesh)
+  // Raised spillways feed the channels at the back of the street.
+  const stone = new Mason()
+  const falls = [water,stream].map(({mesh},i)=>{
+    const {x,y}=mesh.position
+    const width=i===0 ? spec.width : banks[1]-banks[0]
+    const z=spec.far+.18
+    const sheet=createWater(width,1.24,x,y+.6,z,true)
+    group.add(sheet.mesh)
+    stone.box(tiles.masonry,x-width/2,y,z-.035,width,1.16,.82)
+    stone.box(tiles.stone,x-width/2,y+1.16,z-.01,width,.065,.86)
+    for (const side of [-1,1]) {
+      const edge=x+side*(width/2+.17)
+      stone.box(tiles.masonry,edge-.18,y,z+.54,.36,1.42,1.56)
+      stone.box(tiles.stone,edge-.22,y+1.42,z+.58,.44,.12,1.64)
+    }
+    return sheet
+  })
+  group.add(stone.finish(false))
   // The mill race: a short channel off the canal along the mill's front, so the wheel faces the street.
   const race = raceBox()
   const raceWater: Water = createWater(race.z1 - race.z0, race.x1 - race.x0, (race.x0 + race.x1) / 2, 0.06, (race.z0 + race.z1) / 2)
@@ -156,6 +174,7 @@ export function createCanal(): Canal {
     step(seconds, night, frozen) {
       harbour?.step(seconds, night, frozen)
       water.step(seconds, night, frozen)
+      for (const fall of falls) fall.step(seconds,night,frozen)
       stream.step(seconds, night, frozen)
       raceWater.step(seconds * 1.6, night, frozen)
       if (!frozen) millTime.value=seconds*spec.wheelSpin

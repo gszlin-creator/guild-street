@@ -13,12 +13,12 @@ export interface Water {
  * towards the viewer) on a voxel-sized grid, foam gathers at the banks, and
  * glints flicker. No lighting, so it costs almost nothing.
  */
-export function createWater(width: number, length: number, x: number, y: number, z: number): Water {
+export function createWater(width: number, length: number, x: number, y: number, z: number, cascade = false): Water {
   const spec = RENDER.water
   const geo = new PlaneGeometry(width, length)
-  geo.rotateX(-Math.PI / 2)
+  if (!cascade) geo.rotateX(-Math.PI / 2)
   const material = new ShaderMaterial({
-    defines: hd ? { KESH: 1 } : {},
+    defines: hd ? { KESH: 1, CASCADE: cascade ? 1 : 0 } : {},
     uniforms: {
       time: { value: 0 },
       light: { value: 1 },
@@ -33,7 +33,11 @@ export function createWater(width: number, length: number, x: number, y: number,
       varying float vAcross;
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
-        vWorld = world.xz;
+        #if CASCADE
+          vWorld = world.xy;
+        #else
+          vWorld = world.xz;
+        #endif
         vAcross = uv.x;
         gl_Position = projectionMatrix * viewMatrix * world;
       }
@@ -67,7 +71,7 @@ export function createWater(width: number, length: number, x: number, y: number,
         color += glint * step(0.985, g) * (1.0 - ice);
         #ifdef KESH
           // All three water planes sample a shared pattern, including the mouth of the mill race.
-          vec2 p = floor(vWorld * vec2(14., 26.));
+          vec2 p = floor(vWorld * ${RENDER.kesh.environmentPixels.toFixed(1)});
           float ripple = sin(p.y*.83 + time*3.)*.11 + sin(p.y*.32 - time*2.)*.15;
           float wave = hash(vec2(floor(p.x*.21 + ripple),p.y)) + .16*sin(p.y + time*2.);
           float lantern = abs(fract((vWorld.x + ripple)*.39) - .5);
@@ -75,6 +79,14 @@ export function createWater(width: number, length: number, x: number, y: number,
           color = mix(vec3(.006,.042,.081),vec3(.035,.235,.26),smoothstep(.06,1.1,wave));
           color += vec3(.14,.28,.35) * smoothstep(.98,1.14,wave);
           color += vec3(2.2,.86,.17) * glimmer * (.7 + .3*cos(vWorld.y*1.3));
+        #endif
+        #if CASCADE
+          float h=(p.y+.5)/${RENDER.kesh.environmentPixels.toFixed(1)}-(${y.toFixed(3)});
+          float strands=hash(vec2(p.x,1.));
+          float flow=.5+.5*sin(h*10.+time*6.+strands*5.);
+          float froth=smoothstep(.38,.62,abs(h)+.13*flow);
+          color=mix(vec3(.018,.083,.135),vec3(.095,.32,.35),strands*.56+flow*.44);
+          color+=vec3(.32,.48,.46)*froth*(.45+.55*strands);
         #endif
         color = mix(color, vec3(0.82, 0.88, 0.95), ice);
         gl_FragColor = vec4(color * light, 1.0);

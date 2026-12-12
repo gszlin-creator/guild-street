@@ -2,7 +2,7 @@ import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial 
 import type { FigureSpec, PoseKind } from '../figures'
 import type { SpeciesId } from '../../data/species'
 import { RENDER } from '../config'
-import { art } from './art'
+import { art, pixelMap } from './art'
 
 export type { PoseKind }
 export type Figure = ReturnType<typeof makeFigure>
@@ -19,6 +19,11 @@ export function makeFigure({species}: FigureSpec) {
   const map = source.clone()
   let facing = 1
   const sprite = new Sprite(new SpriteMaterial({ map, alphaTest: .4, transparent: false, toneMapped: false }))
+  sprite.material.onBeforeCompile=shader=>{
+    pixelMap(shader,RENDER.kesh.characterPixels)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
+      'diffuseColor *= textureGrad(map,pixelUV,vec2(mapTransform[0].x/artGrid.x,0.),vec2(0.,mapTransform[1].y/artGrid.y));')
+  }
   // The ink occupies 90% and 96% of the cells respectively. Preserve the
   // rig heights, giving the goblin a wider silhouette relative to its height.
   const height = RENDER.sculpt.height[species]

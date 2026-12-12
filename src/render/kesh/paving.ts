@@ -22,9 +22,10 @@ export function paving(wet: boolean, snow: boolean) {
   mat.customProgramCacheKey = () => 'kesh-road-' + key
   mat.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-      vec2 cell = fract(vMapUv);
+      vec2 grid = vec2(2.35,2.12)*${RENDER.kesh.environmentPixels.toFixed(1)};
+      vec2 cell = fract((floor(vMapUv*grid)+.5)/grid);
       vec2 tile = vec2(.504) + cell * .492;
-      vec3 sett = texture2D(map, tile).rgb;
+      vec3 sett = textureGrad(map,tile,vec2(.492/grid.x,0.),vec2(0.,.492/grid.y)).rgb;
       float variation = .88 + .12 * sin(vMapUv.x * 4.8 + vMapUv.y * 3.);
       float value = dot(sett,vec3(.29,.58,.13));
       vec3 cool = value * vec3(.9,.93,1.17);
