@@ -1,3 +1,7 @@
+## 12 December 2026 · Through the gates (draft PR #23)
+
+The dungeon is still gate. Swipe once more to east, the new opposite stop to west. gatelight.ts places the paired arches, tunnel backs and shafts. RENDER.gateLight drives both their angle and the traveller turn after avoidance. The chapel and dungeon use the front of their existing atlas art. The wheel face and timber drum share millTime. Keep live and the design language unchanged until George approves.
+
 ## 12 December 2026 · Fixed street view (draft PR #23)
 
 StreetCamera.aim uses the same pitch on every stop. Glide tracks position with a pullback on swipes. Compose by moving the focus using glide.offset in config.ts. The west arch and its light share gateLight coordinates. The painted doors use a shared spill material, lamps use framed amber glass and post.ts grades the glow. Keep the live build and design language unchanged until George approves. The cellar trench still reads very dark from this angle.

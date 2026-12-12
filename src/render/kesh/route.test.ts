@@ -137,7 +137,7 @@ it('takes both walking lanes through the centre of each arch in either direction
   }
 })
 
-it('brings travellers in and sends them out through both gates without a jump on respawn', () => {
+it('brings travellers in and sends them out through both gates during normal street updates', () => {
   const loader=vi.spyOn(TextureLoader.prototype,'load').mockImplementation(()=>new Texture())
   try {
     const towns=createTownsfolk(), group=new Group()
