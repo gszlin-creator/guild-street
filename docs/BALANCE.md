@@ -1,0 +1,62 @@
+# Guild Street | Balance reference
+
+Use [Design](DESIGN.md) for the player loop. These are current rules, with unmodified values unless stated. A change to the simulation should include the corresponding table, test and player-facing description. The calculations below describe the implementation. They do not certify long-term pacing.
+
+## What a decision buys
+
+The guild starts with 12 gold. A first forge costs 32 gold and two ore, leaving a 20 gold gap before earnings. A hire normally costs 36 gold, or 31 in spring. At the first return a free hero can progress through the Cellars, take one road request or fill a post. A hero committed to a standing order cannot start a shift or request. One road journey can run alongside the hall's one, two or three dungeon parties.
+
+| Plot | Build | To level 2 | To level 3 |
+| --- | --- | --- | --- |
+| Guild | Open | 540 | 1,200 + 3 ore |
+| Tavern | Open | 432 | 960 + 2 mushrooms |
+| Alchemist | 90 + 6 slime | 1,680 | 2,400 |
+| Forge | 32 + 2 ore | 1,008 + 4 ore | 1,680 + 4 ore + 2 hinges |
+| Market | Open | 576 | 1,320 |
+| Shrine | 80 + 3 hinges | 1,680 | Capped |
+| Gate | Open | 380 + 3 hinges | 1,050 + 6 hinges + 4 amber |
+
+All construction costs **15,108 gold**, 13 ore, 2 mushrooms, 6 slime, 14 hinges and 4 amber. Each step takes 45 seconds. The gate's two posts pause together. The shrine needs three active heroes including one at level four. The alchemist needs the crown installed and market level two. [Prices](../src/data/buildings.ts) · [Gates and formulas](../src/sim/derive.ts)
+
+## Income, recovery and labour
+
+- Passive tavern cooking takes 90 / level seconds, divided again by 1.35 in autumn. Pantry limits are 6, 10 and 14. Base gold per day is 4 × (0.65 + 0.4 × level), with night, weather, winter and legacy multipliers. The cook's shifts are separate.
+- Base rest takes 200 / (0.7 + 0.3 × tavern level) seconds. Shared hearth multiplies by 0.85, legacy by at least 0.70 and hunger by 1.65. A fed hero at the initial tavern rests 170 seconds without legacy.
+- Sale price multiplies base by 1 + 0.06 per market upgrade, 1.10 in summer, 1.08 with trade heat and the legacy factor. Round before the daily nudge. A free attempt has 55% chance of +15%, otherwise −10%, with a one-coin minimum movement where possible. Buyable supplies resell for at most their purchase price minus one. Autumn meals cost 75% before rounding.
+- A shift takes 900 seconds divided by **1 + 0.18 per upgrade + 0.20 for aptitude + 0.15 for Apprentice**. At level one over eight uninterrupted hours this gives 32 batches, or 38 with aptitude alone. Time grants 0.5 XP/minute. Batches, successful manual specials and eligible completed transactions grant 2 XP each. Only automatic batches advance the third-batch bonus.
+- Rank thresholds are 0, 8, 32, 72, 128 and 200 XP. Apprentice is free at rank two. After Apprentice, a hinge at rank three unlocks the extra unit every third batch. One amber at rank four unlocks a manual two-unit action with a 30-minute cooldown. Progress belongs to each worker/post pair. [Work](../src/sim/work.ts)
+
+## Combat calculations
+
+1. Add kit and trait adjustments. Kit vitality grants half its value in guard. Base power is 1.15 × strike + 0.8 × guard + 1.3 × level. Multiply by morale (0.84 + 0.0026 × morale score), archetype (0.92 + 0.08 × loot factor), set and training. Minimum power is one.
+2. Training adds 4% for class aptitude, 7% for the four special combinations from level three, 5% for a trained matching stance and 3% for the species root. The bonuses add within this factor. Full matching tier adds a separate 8%. The warrior stance requires a shield.
+3. For each foe start at 100%, add one weakness bonus (12% or trained 18%), active (8% on its turn) and elemental bonus, then subtract fatigue if applicable. A heavy fire-weak target hit with fire, ordinary weakness and no active gives 100 + 12 + 2 − 4 = 110%. A second matching school cannot double the weakness. [Training](../src/sim/training.ts)
+4. Delves average encounter multipliers across all foe occurrences on that floor. Apply individual and friendship effects, group effects, flat support and archetype modifiers. No food multiplies power by 0.84. Reach is mean level + mean kit reach + 0.9 × (mean morale / 100 − 0.65). Each unit short adds 35% of threat, including fractional gaps.
+5. Threat also scales with night (×1.20), winter (×1.08), weather and traits. Margin is adjusted power × a random factor in [0.90, 1.12) divided by threat. A party that stays clears at 0.78 or above, with bruising below 1. Retreat tolerance, protection and flares affect outcomes. The send preview omits several live modifiers. [Resolution](../src/sim/advance.ts)
+
+| Destination | Floors | Base threats in order | Base duration |
+| --- | --- | --- | --- |
+| Cellars | 1–4 | 13, 20, 26, 37 | 300 s |
+| King | 5 | 105 | 400 s |
+| Understreet | 6–8 | 180, 255, 380 | 360 s |
+| Chapel | 9–13 | 268, 305, 342, 385, 428 | 360 s |
+| Abbess | 14 | 503 | 400 s |
+
+The first King victory sends the party home and opens the Chapel as a separate route. The threat drop from 8 to 9 compares two destinations. A route to the first King takes 27 min 25 s including both walks at neutral speed, before delays. A cleared floor gives 4 + depth XP before traits. The failed-floor award is max(2, ceil(0.4 × base)). Hero levels consume XP at dawn. Guild thresholds are cumulative.
+
+## Roads and drops
+
+Road score is the arithmetic mean of hero power × encounter multiplier over stages, with no dungeon margin roll. Equal to target succeeds. Win grants two goods, 12% chance of equipment and 15 seconds of rest. Failure costs ceil(max HP / 4), retains at least 1 HP and requires 45 seconds of rest. Honey consumes its meal regardless of outcome.
+
+| Road | Stages | Target | Seconds | Gold | XP | Amber | Goods | Kit tier if rolled |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| Clover | Hare, rook, slug | 12 | 180 | 4 | 3 | 1 | Mushroom | 1 |
+| Honey | Wasp, boar | 20 | 240 | 9 | 6 | 1 | Tonic | 2 |
+| Sheepfold | Ram, wolf | 34 | 320 | 13 | 9 | 1 | Leather | 3 |
+| Kingsward | Grub, moth, stag | 84 | 440 | 25 | 12 | 2 | Hinge | 4, then 6–9 after Abbess |
+
+Dungeon equipment chance is 3% + 0.6 percentage points per depth, or 25% on a boss, capped at 95% after modifiers. From floor 6 a 15% roll improves base tier by one within the normal Cellars/Chapel caps of 4/5. On floors 11–14 a separate 28% roll **on a successful drop** replaces the tier with 6–9 respectively. Unique remains a craft. After five crafts, ore recipes cost one less to a minimum of one. Loot mastery adds 5% per 40 cleared floors up to 25% at 200. [Gear](../src/sim/gear.ts) · [Roads](../src/sim/west.ts) · [Tuning](../src/data/balance.ts)
+
+## Balance review
+
+The earlier 48-seed sweep recorded three accessible roads with level-six Crown kit and four with level-nine Amber kit. Treat these as examples. Check weak matchups and mixed equipment too. At guaranteed success and immediate manual re-entry, Clover gives about 18.5 amber per hour versus 15.8 for Kingsward including rest. Check whether this early amber advantage is desirable before increasing late costs. Kingsward pays more gold and higher-tier gear. Track time to first forge, second party, King and first Unique across active and eight-hour offline sessions. Long-run pacing remains open.

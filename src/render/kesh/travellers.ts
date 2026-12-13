@@ -8,9 +8,9 @@ export type { PoseKind }
 export type Figure = ReturnType<typeof makeFigure>
 // Top-down atlas rows. Measure the painted height separately from cell padding.
 export const travellers = {
-  elf: {page:'kin', row:0, rows:3, ink:.84, foot:.055, ratio:.88},
-  dwarf: {page:'kin', row:1, rows:3, ink:.84, foot:.055, ratio:1.12},
-  drake: {page:'kin', row:2, rows:3, ink:.92, foot:.055, ratio:1.04},
+  elf: {page:'kin', row:0, rows:3, ink:.83, foot:.092, ratio:.75},
+  dwarf: {page:'kin', row:1, rows:3, ink:.80, foot:.106, ratio:.75},
+  drake: {page:'kin', row:2, rows:3, ink:.87, foot:.084, ratio:.75},
   goblin: {page:'pair', row:0, rows:2, ink:.90, foot:.078, ratio:1.09},
   corvi: {page:'pair', row:1, rows:2, ink:.96, foot:.015, ratio:.82},
   human: {page:'folk', row:0, rows:4, ink:.92, foot:.04, ratio:1},
@@ -28,7 +28,7 @@ export function makeFigure({species}: FigureSpec) {
   let facing = 1
   const sprite = new Sprite(new SpriteMaterial({ map, alphaTest: .4, transparent: false, toneMapped: false }))
   sprite.material.onBeforeCompile=shader=>{
-    pixelMap(shader,RENDER.kesh.characterPixels)
+    pixelMap(shader,RENDER.kesh.environmentPixels)
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
       'diffuseColor *= textureGrad(map,pixelUV,vec2(mapTransform[0].x/artGrid.x,0.),vec2(0.,mapTransform[1].y/artGrid.y));')
   }

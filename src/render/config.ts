@@ -36,7 +36,7 @@ export const RENDER = {
   kesh: {
     basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35, eyeOffset: 7.8 },
     // Painted detail per world unit, independent of the adaptive render target.
-    environmentPixels: 20, characterPixels: 28,
+    environmentPixels: 20,
     pixelsPerUnit: 31, maxRatio: 1, minRatio: .61, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },

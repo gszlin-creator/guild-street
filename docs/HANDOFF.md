@@ -1,3 +1,11 @@
+## 13 December 2026 · Shared painted characters and world scale
+
+Start with [game systems](DESIGN.md), [balance](BALANCE.md), [painted characters](ART-STYLE.md), [architecture](ARCHITECTURE.md) and [implementation](RENDERER.md). Earlier entries below are history. The single art density is RENDER.kesh.environmentPixels. Keep the frame budget separate. Use pair, folk and kin for the nine travellers and wild for West Gate and Pudding. The original dungeon foes remain in use.
+
+[Phone contact sheet and shots for c0f2342](https://github.com/gszlin-creator/guild-street/actions/runs/49100177172/artifacts/16670148897). Check the scale of faces at normal phone distance and the drake's feet through reversal. Physical phone performance and long-term economy still need play feedback. No progression or save changes.
+
+## Archive of previous iterations
+
 ## 13 December 2026 · West Gate and guild trades
 
 This entry supersedes the preview notes below. Follow DESIGN for play, RENDERER for scene ownership and ART-STYLE for the current grids. Keep the version 1 class keys. Start with a first return, try a West Gate job under Parties, then inspect a sighting in Pedia. Station the same hero only once rested. Each gate has its own worker. The guide and first-use tips live in familiar.ts.
@@ -18,7 +26,7 @@ George authorised preview followed by live testing. The six species use pair.web
 
 ## 12 December 2026 · Working yards and river (draft PR #23)
 
-RENDER.kesh uses 20 detail pixels per world unit for painted scenery and 28 for travellers. The adaptive framebuffer has its own budget. Keep sprite sampling in local coordinates before flipping or selecting a frame. The tavern, forge and alchemist use reserved stations and the hero activity clips. Check guest capacity when editing seats. Keep the rear falls visible past the wheel from both the mill and the alchemist. Check the guild roof on short screens and the paired lanterns at the dungeon. Keep the live game and design language unchanged pending George’s visual approval.
+This preview used separate scenery and traveller densities, since superseded. The adaptive framebuffer has its own budget. Keep sprite sampling in local coordinates before flipping or selecting a frame. The tavern, forge and alchemist use reserved stations and the hero activity clips. Check guest capacity when editing seats. Keep the rear falls visible past the wheel from both the mill and the alchemist. Check the guild roof on short screens and the paired lanterns at the dungeon. Keep the live game and design language unchanged pending George’s visual approval.
 
 ## 12 December 2026 · Chapel lane (draft PR #23)
 

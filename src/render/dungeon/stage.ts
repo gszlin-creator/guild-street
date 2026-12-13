@@ -26,7 +26,7 @@ export function enemyCell(ctx:CanvasRenderingContext2D, cell:number, size:number
   ctx.drawImage(img,left,top,right-left,bottom-top,-size/2,-size,size,size)
 }
 
-const unit=RENDER.kesh.characterPixels
+const unit=RENDER.kesh.environmentPixels
 const effects={physical:13,ranged:14,magic:15}
 const floorRows={cellar:0,hall:0,understreet:1,gate:1,chapel:2,apse:2}
 
@@ -78,7 +78,7 @@ export class DungeonStage {
     const [top,bottom]=[[1,217],[220,476],[480,767]][row]
     // A mirrored repeat keeps the stone courses continuous on long walks.
     const span=Math.max(w,Math.round(h*image.width/(bottom-top)))
-    const shift=Math.round(beat.scroll*RENDER.kesh.environmentPixels)
+    const shift=Math.round(beat.scroll*unit)
     const start=Math.floor(shift/span)
     for (let i=start;i<=start+1;i++) {
       c.save()

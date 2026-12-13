@@ -1,3 +1,4 @@
+import { paintWild } from '../render/kesh/kin'
 import type { FieldId, Post } from '../data/frontier'
 import { el } from './dom'
 
@@ -81,11 +82,6 @@ export function room(post:Post,level:number) {
 }
 
 // Body colour, ears, wings and antlers are keyed to the actual encounter.
-const beasts:Record<FieldId,[string,number,number]> = {
-  hare:['#dbaf89',13,10],rook:['#423959',12,13],slug:['#71a596',21,7],
-  boar:['#884130',23,13],wasp:['#efa02d',13,8],wolf:['#57556b',22,11],
-  ram:['#efe1bd',20,15],moth:['#b397e0',9,13],grub:['#c58755',23,9],stag:['#97392c',25,16],
-}
 export function grass(index:number,id:FieldId) {
   const {root,rect:r}=panel('pasture')
   r(0,0,160,64,['#7eb9c3','#db9c72','#9399bf','#68557a'][index])
@@ -107,51 +103,10 @@ export function grass(index:number,id:FieldId) {
     if(index===2) {r(x,27,3,12,dark);r(x,31,23,2,'#6a4536')}
     if(index===3) {r(x,27-i%3*3,7,12+i%3*3,'#434052');r(x,27-i%3*3,2,10,'#777184')}
   }
-  const [color,w,h]=beasts[id]
   const flying=['wasp','rook','moth'].includes(id)
   const foe=el('canvas',flying?'foe flying':'foe')
-  foe.width=40;foe.height=40
-  const c=foe.getContext('2d')!
-  function box(x:number,y:number,a:number,b:number,t:string) {c.fillStyle=t;c.fillRect(x,y,a,b)}
-  const top=32-h
-  if(flying) for(const x of [4,22]) {
-    box(x,top-7,12,14,dark);box(x+1,top-6,10,10,id==='rook'?'#585274':'#ffddad')
-    box(x+3,top-4,4,5,color)
-  }
-  if(!flying&&id!=='slug'&&id!=='grub') for(const x of [12,8+w-3])box(x,31,3,6,dark)
-  box(9,top,w,h,dark);box(10,top+1,w-2,h-3,color);box(13,top+1,w-7,1,cream)
-  box(6,top-3,10,10,dark);box(7,top-2,8,7,color)
-  box(8,top,3,3,dark);box(8,top,1,1,gold)
-  if(id==='hare'||id==='wolf') for(const x of [7,13])box(x,top-(id==='hare'?12:7),3,id==='hare'?10:5,color)
-  if(id==='stag') for(const x of [8,15]) {box(x,2,2,12,gold);box(x-4,6,5,2,cream);box(x-4,3,2,4,gold)}
-  if(id==='ram') {box(12,top-6,9,9,gold);box(15,top-4,4,5,dark)}
-  if(id==='rook'||id==='boar') box(3,top+3,5,3,cream)
-  if(id==='wasp'||id==='grub') for(let i=5;i<w;i+=5)box(9+i,top,2,h,dark)
-  if(id==='slug') for(const x of [7,13])box(x,top-8,1,6,dark)
-  // Silhouette and face details need to survive the small dock and journal scale.
-  if(id==='hare') {
-    box(10,top-11,1,8,'#eb9080')
-    box(14,top-11,1,8,'#eb9080')
-    box(20,top+2,4,4,cream)
-    box(13,top+3,7,6,'#f7c79e')
-    box(15,34,6,3,color)
-  }
-  if(id==='wolf'||id==='boar'||id==='stag') {
-    box(3,top+2,7,4,color)
-    box(2,top+2,3,2,dark)
-    box(6,top+5,5,1,cream)
-    box(8+w,top-1,5,4,color)
-    box(11+w,top-3,3,3,color)
-  }
-  if(id==='boar') {box(4,top,2,5,cream);box(13,top-5,10,3,dark)}
-  if(id==='wolf') {box(15,top+4,7,4,'#aaa3ae');box(11+w,top-4,3,2,cream)}
-  if(id==='stag') for(let i=0;i<3;i++) box(17+i*5,top+4+i%2*3,2,2,cream)
-  if(id==='slug'||id==='grub') box(6,32,w+4,2,'#d7bc79')
-  if(id==='moth') for(const x of [5,26]) {
-    box(x,top+5,7,6,'#bd7199')
-    box(x+2,top-4,4,5,'#532c53')
-    box(x+3,top-3,2,2,gold)
-  }
+  paintWild(foe,id)
+  foe.style.width=(100*foe.width/160)+'%'
   root.append(foe,el('i','strike'))
   return root
 }

@@ -1,89 +1,12 @@
+import { paintWild } from '../render/kesh/kin'
 import { points } from '../sim/training'
 import { el } from './dom'
 import type { GameState } from '../sim/types'
 import type { Ui } from './views'
 
-// Kept in the same low-resolution grid as the character cells.
 export function pudding() {
   const c=el('canvas')
-  c.width=48;c.height=48
-  const ctx=c.getContext('2d')!
-  const fur='#de904e',shadow='#ab5d35',milk='#ffdc93',ink='#211828',gold='#ffc054',hat='#35334b'
-  const box=(x:number,y:number,w:number,h:number,color:string)=>{
-    ctx.fillStyle=color
-    ctx.fillRect(x,y,w,h)
-  }
-  function round(x:number,y:number,w:number,h:number,color:string) {
-    box(x+2,y,w-4,h,color);box(x,y+2,w,h-4,color)
-    box(x+1,y+1,w-2,h-2,color)
-  }
-  // The robe is mostly cat. Leave the paws short enough to clear the bell.
-  const light='#f5ae60', brim='#55536c'
-  round(10,26,32,19,ink)
-  round(8,30,36,12,ink)
-  round(11,26,30,19,shadow)
-  round(9,30,34,11,shadow)
-  round(10,28,32,13,fur)
-  round(13,29,24,11,light)
-  for(const x of [12,31]) {
-    round(x,42,9,5,ink)
-    round(x+1,42,7,4,fur)
-    box(x+2,43,4,1,light)
-  }
-  for(let i=0;i<3;i++){
-    box(11+i,33+i*3,5,1,shadow)
-    box(36-i,33+i*3,5,1,shadow)
-  }
-  box(20,39,10,1,fur)
-  for(const x of [7,35]) {
-    round(x,25,9,8,ink)
-    round(x+1,26,7,6,fur)
-    box(x+2,26,4,2,light)
-    box(x+3,30,1,2,shadow)
-  }
-  box(18,25,16,2,ink)
-  round(23,26,6,6,ink)
-  box(24,27,4,3,gold)
-  box(24,27,2,1,milk)
-  box(26,29,1,2,shadow)
-  // Ginger ruff, dark forehead bars and a distinctly unimpressed gaze.
-  round(12,13,28,13,ink)
-  round(13,14,26,11,light)
-  round(15,16,22,9,milk)
-  box(18,14,16,4,light)
-  for(const x of [21,25,29]) box(x,14,2,x===25?4:3,shadow)
-  for(const x of [14,35]) for(const y of [18,21]) box(x,y,3,1,fur)
-  for(const x of [19,29]) {
-    box(x,18,4,2,ink)
-    box(x===19?18:32,17,2,1,ink)
-    box(x+1,19,1,1,gold)
-  }
-  box(24,20,4,1,'#a44d40')
-  box(25,21,2,1,ink)
-  box(23,22,2,1,shadow)
-  box(27,22,2,1,shadow)
-  for(let y=0;y<13;y++){
-    const x=20-Math.floor(y*.6)
-    box(x,y,4+y*2,1,ink)
-    if(y)box(x+1,y,2+y*2,1,hat)
-    if(y>2)box(x+2,y,2,1,brim)
-  }
-  box(15,10,22,2,'#655048')
-  box(25,10,3,2,gold)
-  round(5,12,41,4,ink)
-  box(8,12,35,2,hat)
-  box(9,13,17,1,brim)
-  box(25,5,1,3,milk)
-  box(24,6,3,1,milk)
-  box(30,8,1,1,milk)
-  // Crooked hazel staff, gripped in the near paw.
-  for(let y=11;y<46;y++){
-    const x=y<16?2:y<20?3:4+Math.floor((y-20)/5)
-    box(x,y,3,1,ink)
-    box(x+1,y,1,1,y%4?'#bc8057':'#ebba7b')
-  }
-  box(5,27,5,3,light)
-  box(5,30,4,1,shadow)
+  paintWild(c,'pudding')
   return c
 }
 

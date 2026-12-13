@@ -1,6 +1,6 @@
 # Guild Street — notes for agents
 
-Read this first. If you are taking over the project, read `docs/HANDOFF.md` next. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. The picture lives in `docs/RENDERER.md` and `MODELS.md`.
+Read this first. If you are taking over the project, read `docs/HANDOFF.md` next. Then read `docs/STATUS.md` before you change anything. Design lives in `docs/DESIGN.md`. Read `docs/BALANCE.md` for tuning, `docs/ART-STYLE.md` for sprites, `docs/ARCHITECTURE.md` for buildings and `docs/RENDERER.md` for implementation.
 
 ## What this is
 
@@ -20,8 +20,7 @@ TypeScript, Vite 6, Vitest. The HD-2D street uses Three.js. ESLint flat config. 
 | `src/data` | Content and balance: heroes, items, buildings, Cellars, weather. |
 | `src/render` | The HD-2D street, camera and dungeon. |
 | `src/ui` | Menus, tabs, onboarding, the debug panel. |
-| `scripts/models` | Generates the first MagicaVoxel files. |
-| `public/models` | `.vox` buildings, the goblin, and gear. |
+| `public/kesh` | Painted WebP masters for town, travellers and encounters. |
 | `docs` | Design, status, and renderer notes. |
 
 ## Run, test, lint, build
@@ -56,7 +55,7 @@ Run `npm run playtest` before finishing visual work, and attach the contact shee
 
 ## Art pipeline
 
-Street textures live in `public/kesh/` and geometry in `src/render/kesh/`. Build voxel models with `python3 scripts/models/build_vox.py`, then MagicaVoxel. See `MODELS.md`.
+Street textures live in `public/kesh/` and geometry in `src/render/kesh/`. Compare painted sprites to pair.webp at world scale. Use the shared environmentPixels grid. Check architecture against the current town sheets.
 
 ## Definition of done
 

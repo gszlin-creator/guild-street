@@ -23,3 +23,25 @@ export function portrait(hero: Pick<Hero,'species'>, full:boolean) {
   if (!pair.image) window.addEventListener('kesh-'+page,paint,{once:true})
   return canvas
 }
+
+/** At scene scale each canvas pixel covers one cell of the 160 × 64 background. */
+export function miniature(hero:Pick<Hero,'species'>) {
+  const canvas=document.createElement('canvas')
+  const {page,row,rows,ratio,ink,foot}=travellers[hero.species]
+  const atlas=art(page)
+  const height=RENDER.sculpt.height[hero.species]
+  canvas.height=Math.round(height*RENDER.kesh.environmentPixels/ink)
+  canvas.width=Math.round(canvas.height*ratio)
+  canvas.style.height=(100*canvas.height/64)+'%'
+  canvas.style.bottom=(13-100*canvas.height*foot/64)+'%'
+  const paint=()=>{
+    const img=atlas.image as HTMLImageElement
+    const w=img.width/4, h=img.height/rows
+    const ctx=canvas.getContext('2d')!
+    ctx.imageSmoothingQuality='high'
+    ctx.drawImage(img,w,row*h,w,h,0,0,canvas.width,canvas.height)
+  }
+  if(atlas.image) paint()
+  else window.addEventListener('kesh-'+page,paint,{once:true})
+  return canvas
+}

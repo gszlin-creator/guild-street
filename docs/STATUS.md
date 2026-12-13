@@ -564,3 +564,7 @@ Ran 48 seeds at five levels. Level six with Crown kit cleared three roads and le
 ### Final browser review
 
 0e93a07 passed all 143 tests, lint, TypeScript, production build, phone tour and offline check. [Contact sheet and screenshots](https://github.com/gszlin-creator/guild-street/actions/runs/49097522250/artifacts/16669122399). The browser suite now opens an empty guild room, stations a hero and opens the first hare entry. A separate save round trip with a dungeon party, an elf on the road and a dwarf in the forge reproduced the uninterrupted inventory, gold and discoveries. All 210 equipment recipes were checked for duplicates and all 36 species and class combinations were exercised. The final documentation pass aligned the Chapel, tab names, base durations and construction prices with the simulation.
+
+## 13 December 2026 · Painted cast and design audit
+
+Starting from f348fd9, c0f2342 replaced the three procedural traveller rows, ten road creatures and Pudding with two painted WebP pages. Kept the original thirteen dungeon enemies after reviewing foes.webp. World sprites share the scenery detail setting. [Playtest](https://github.com/gszlin-creator/guild-street/actions/runs/49100177172/artifacts/16670148897) passed 143 tests, lint, build and the Chromium phone tour. Recorded the architecture references and production process, reviewed the balance formulas, corrected the market nudge, tutorial protection and automatic departures. No gameplay retuning. Check physical device readability and late-game reward pacing in play.
