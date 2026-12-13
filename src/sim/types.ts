@@ -60,6 +60,7 @@ export interface Hero {
   restUntil: number
   record: HeroRecord
   seed: number
+  outfit?: number
 }
 
 /** Counters that earn quirks and, later, story beats. */

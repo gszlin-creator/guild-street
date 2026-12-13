@@ -145,7 +145,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
   for (const hero of state.heroes) {
     if (hero.post || state.journey?.hero===hero.id || hero.status === 'dead' || hero.status === 'retired') continue
     seen.add(hero.id)
-    const key = `${hero.species}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
+    const key = `${hero.species}:${hero.seed}:${hero.outfit}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
     let actor = actors.get(hero.id)
     if (!actor || actor.key !== key) {
       const old = actor
@@ -157,6 +157,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
       const figure = makeFigure({
         species: hero.species,
         seed: hero.seed,
+        outfit: hero.outfit,
         weapon: hero.weapon,
         armour: hero.armour,
         helm: hero.helm,

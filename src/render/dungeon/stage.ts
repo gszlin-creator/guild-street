@@ -1,3 +1,4 @@
+import { dressed, outfitIndex } from '../kesh/wardrobe'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
 import { element, effects as encounter } from '../../sim/training'
 import { attackSchool } from '../../sim/gear'
@@ -138,8 +139,8 @@ export class DungeonStage {
     }
     for (let i=members.length-1;i>=0;i--) {
       const hero=members[i], sheet=travellers[hero.species]
-      const image=art(sheet.page).image as HTMLImageElement
-      if (!image) continue
+      if (!art(sheet.page).image) continue
+      const image=dressed(sheet.page,outfitIndex(hero)).image as HTMLImageElement | HTMLCanvasElement
       const school=attackSchool(hero)
       const cycle=fighting ? (t/L.swing.period+i/members.length)%1 : 0
       const action=strikeEnvelope(Math.min(1,cycle*1.68))

@@ -1,3 +1,4 @@
+import { dressed, outfitIndex } from './wardrobe'
 import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial } from 'three'
 import type { FigureSpec, PoseKind } from '../figures'
 import type { SpeciesId } from '../../data/species'
@@ -21,11 +22,11 @@ export const travellers = {
 
 const reducedMotion=typeof matchMedia==='function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
 const disk = new CircleGeometry(.37,12)
-export function makeFigure({species}: FigureSpec) {
+export function makeFigure({species,seed,outfit}: FigureSpec & {outfit?:number}) {
   const {page,row,rows,ink,foot,ratio} = travellers[species]
   const root = new Group()
   const source = art(page)
-  const map = source.clone()
+  const map = dressed(page,outfitIndex({seed,outfit})).clone()
   let facing = 1
   const sprite = new Sprite(new SpriteMaterial({ map, alphaTest: .4, transparent: false, toneMapped: false }))
   sprite.material.onBeforeCompile=shader=>{
