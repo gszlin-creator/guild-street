@@ -61,11 +61,11 @@ After the first return, open Parties. One rested hero can take a request alongsi
 
 Kingsward pays two amber. Other roads pay one. Requests save their current stage and score and resolve during offline catch-up.
 
-## Parties and the Cellars
+## Parties and dungeons
 
-A party is one to four heroes. The street starts with one party slot. They march to the gate, delve, and return. Floor time is 150 seconds, 200 on the boss floor, 180 on the understreet. The march is 20 seconds and the walk home is 25.
+A party is one to four heroes. The street starts with one party slot. They march to the gate, delve, and return. Base floor times are 300 seconds on the first four floors, 400 on bosses and 360 on the remaining floors. The march is 20 seconds and the walk home is 25.
 
-The dungeon is one place: the Drowned Cellars, eight floors in `src/data/dungeon.ts`.
+The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunken Chapel as a separate destination at depths 9–14.
 
 | Floor | Name |
 | --- | --- |
@@ -77,8 +77,14 @@ The dungeon is one place: the Drowned Cellars, eight floors in `src/data/dungeon
 | 6 | The Understreet |
 | 7 | The Broken Vault |
 | 8 | The Old Gate |
+| 9 | The Flooded Narthex |
+| 10 | The Pew Rows |
+| 11 | The Candle Choir |
+| 12 | The Reliquary |
+| 13 | The Bell Stair |
+| 14 | The Drowned Abbess |
 
-Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The king drops the crown. Deeper floors are a goal after the crown is in the hall, not a second dungeon.
+Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The King drops a seal and the Abbess drops a bell heart. Bring both trophies home for Unique recipes.
 
 **Keep delving (standing orders).** A party sent with Keep delving goes back down on its own once everyone is home, fed, and rested (and at half health or better), whenever there is room on the board. This runs offline too, so a long absence is several runs, not one. The switch is on each party card; a party waiting at home shows as a card with a Stop button. Losing a hero cancels the order. Logic in `src/sim/orders.ts`.
 
@@ -112,7 +118,7 @@ The street order is guild, tavern, alchemist, forge, market, shrine, cellar gate
 
 The alchemist is locked until the crown is in the hall and the market has been raised. The shrine is locked until three living heroes are in the book and one has reached level 4. Upgrades take 45 seconds and can ask for ore, mushrooms, slime, or hinges.
 
-Level 1 is cheap; from level 2 up the gold cost is the main sink for delving income (about 2.4k gold to max the street), so building takes a few days rather than one. Floor-count loot mastery tops out at +25%.
+Construction costs 15,108 gold across all plots and upgrades before modifiers. Floor-count loot mastery tops out at +25%.
 
 Two synergies exist. Guild beside tavern shortens rest. Forge beside market pays a little more.
 
@@ -144,11 +150,11 @@ The guild itself levels from xp (thresholds 24, 60, 120, cap 4). Guild level 2 p
 
 ## Bounty board
 
-Once the first party is home, the guild card shows three notices on staggered clocks: a quick job (half an hour, real time), one for today (until dawn), and one for the season. Each asks for floors cleared, gold earned, parties home, flares answered, or kit forged, counted from when it was posted. A quick job pays gold. Today's pays gold and one piece of kit; the season's pays more gold and two pieces a tier higher. Kit tier follows the deepest floor reached. Targets are sized from measured rates (about 10 floors and 6 runs an hour per party on Keep delving) in `BOUNTY` in `src/data/balance.ts`. Logic in `src/sim/bounties.ts`.
+Once the first party is home, the guild card shows three notices on staggered clocks: a quick job (half an hour, real time), one for today (until dawn), and one for the season. Each asks for floors cleared, gold earned, parties home, flares answered, or kit forged, counted from when it was posted. A quick job pays gold. Today's pays gold and one piece of kit; the season's pays more gold and two pieces a tier higher. Kit tier follows the deepest floor reached. Targets are configured in `BOUNTY` in `src/data/balance.ts`. Logic in `src/sim/bounties.ts`.
 
 ## Clock and presentation
 
-The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock, and Ledger. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.
+The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock and Pedia. The ledger is inside Pedia. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.
 
 Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to night or noon, end the day, set weather, force a flare, add gold, fill the larder, place the crown, dress the goblin, and simulate hours away. While a flare is open, speed is capped at ×3.
 

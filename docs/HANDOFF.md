@@ -2,7 +2,7 @@
 
 This entry supersedes the preview notes below. Follow DESIGN for play, RENDERER for scene ownership and ART-STYLE for the current grids. Keep the version 1 class keys. Start with a first return, try a West Gate job under Parties, then inspect a sighting in Pedia. Station the same hero only once rested. Each gate has its own worker. The guide and first-use tips live in familiar.ts.
 
-Check the Playtest contact sheet, including the canal, guild, forge, alchemist, steward, training and road. Keep the offline export independent of the live save. The separate Chapel Lane preview has its own deployment. Do not infer its version from GitHub Pages.
+Check the Playtest contact sheet, including the canal, guild, forge, alchemist, steward, training and road. Keep the offline export independent of the live save. The release candidate 0e93a07 passed the [phone and offline checks](https://github.com/gszlin-creator/guild-street/actions/runs/49097522250/artifacts/16669122399). Outstanding checks are physical device performance and a longer playthrough for balance. The private Chapel Lane preview is separate from the live game.
 
 ## 12 December 2026 · Paired weapons
 

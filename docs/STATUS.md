@@ -560,3 +560,7 @@ d654767 slowed Stonebound, separated hammer and stirring positions from the pain
 PR #23 builds on the previous gear preview. 3dc6bd4 passed 143 tests, lint, build, the mobile Chromium tour and the offline check. Reviewed the guild, canal, forge, alchemist, training, work and road frames. edd1b79 adjusted late drops, market prices, retraining and Kingsward. Removed temporary screenshot logging and retired the two workshop cutouts. Existing shared atlas pages remain in use.
 
 Ran 48 seeds at five levels. Level six with Crown kit cleared three roads and level nine with Amber kit cleared four. An eight-hour simulation yielded 32 standard jobs or 38 with the trade affinity. Real phone performance and long-term economy still need player feedback. Pudding's portrait follows George's two ginger wizard references.
+
+### Final browser review
+
+0e93a07 passed all 143 tests, lint, TypeScript, production build, phone tour and offline check. [Contact sheet and screenshots](https://github.com/gszlin-creator/guild-street/actions/runs/49097522250/artifacts/16669122399). The browser suite now opens an empty guild room, stations a hero and opens the first hare entry. A separate save round trip with a dungeon party, an elf on the road and a dwarf in the forge reproduced the uninterrupted inventory, gold and discoveries. All 210 equipment recipes were checked for duplicates and all 36 species and class combinations were exercised. The final documentation pass aligned the Chapel, tab names, base durations and construction prices with the simulation.
