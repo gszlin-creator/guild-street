@@ -167,6 +167,10 @@ export function start(root: HTMLElement): void {
   pane.append(canvas, hud, dock, panLeft, panRight)
   if (showcase) pane.append(el('span', 'preview-status', 'Preview · progress won’t save'))
   const dungeon = mountDungeon(dock)
+  // A boss, extra party tabs and scaled text can all change the dock height.
+  new ResizeObserver(([entry]) => {
+    pane.style.setProperty('--dock-height', Math.ceil(entry.contentRect.height) + 'px')
+  }).observe(dock)
   const sheetWrap = el('div', 'sheet')
   const gripRow = el('div', 'sheet-bar')
   const grip = el('button', 'sheet-grip')

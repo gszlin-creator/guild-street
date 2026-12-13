@@ -369,6 +369,14 @@ async function runMode(browser, origin, mode, results) {
     await record('kit', 'Kit panel', async () => {
       await page.locator('[data-testid="tab-heroes"]').click()
       await page.locator('[data-testid="hero-row"]').first().click()
+      const portraits=new Set()
+      for(const name of ['Tide','Ember','Iris','Original']) {
+        const outfit=page.locator('.wardrobe').getByRole('button',{name,exact:true})
+        await outfit.click()
+        if(await outfit.getAttribute('aria-pressed')!=='true') throw Error('Outfit selection failed: '+name)
+        portraits.add(await page.locator('.hero-stage canvas').evaluate(c=>c.toDataURL()))
+      }
+      if(portraits.size!==4) throw Error('Expected four distinct hero outfits')
       await page.locator('[data-testid="kit-weapon"]').waitFor()
       await page.locator('[data-testid="kit-weapon"]').scrollIntoViewIfNeeded()
       return shot(page, `${mode}-08-kit.png`)
@@ -405,7 +413,7 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="plot-guild"]').click()
       const inside=page.locator('summary').filter({hasText:'Steward'}).first()
       await inside.click()
-      await page.locator('.room').first().waitFor({state:'visible'})
+      await page.locator('.room canvas[data-art=ready]').first().waitFor({state:'visible'})
       await page.getByRole('button',{name:/Station .*rank/}).first().click()
       const release=page.getByRole('button',{name:/Release /}).first()
       await inside.evaluate(node => node.scrollIntoView({block:'start'}))
@@ -428,6 +436,7 @@ async function runMode(browser, origin, mode, results) {
         s.heroes[0].species='drake'
         s.heroes[0].status='home'
         s.heroes[0].restUntil=0
+        s.heroes.push({...s.heroes[0],id:'tour-scout',species:'elf',name:'Fen',shortName:'Fen',outfit:1})
         s.parties=[]
         s.orders=[]
         s.flags.returnedOnce=true
@@ -440,7 +449,23 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('summary').filter({hasText:'Clover Downs'}).click()
       await page.getByRole('button',{name:/Send .* · /}).first().click()
       await page.locator('.west-travel').waitFor({state:'visible'})
+      await page.locator('[data-testid=west-quest] .foe').waitFor({state:'visible'})
+      await page.locator('[data-testid=west-quest] canvas[data-art=ready]').waitFor({state:'visible'})
       await shot(page,'west-request.png')
+      // Keep the road quest running while a different hero enters the Cellars.
+      await page.getByTestId('party-hero').first().check()
+      await page.getByTestId('send-party').click()
+      const tabs=page.getByTestId('dungeon-tab')
+      await tabs.first().click()
+      await page.locator('.dungeon-view').waitFor({state:'visible'})
+      await page.getByRole('tab',{name:/Watch West Gate/}).click()
+      await page.getByTestId('west-quest').waitFor({state:'visible'})
+      await page.waitForFunction(()=>{
+        const cat=document.querySelector('.pudding').getBoundingClientRect()
+        const dock=document.querySelector('.dungeon-panel').getBoundingClientRect()
+        return cat.top>=dock.bottom
+      })
+      await shot(page,'west-and-party.png')
       await page.locator('[data-testid="tab-pedia"]').click()
       await page.locator('summary').filter({hasText:'Thistle hare'}).first().click()
       await page.locator('.folio .pasture .foe').first().waitFor({state:'visible'})

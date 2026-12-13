@@ -97,6 +97,8 @@
 .dungeon-panel.flare .dungeon-caption { color: var(--c-warn, #ffb4a0); }
 
 .dungeon-hp {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  max-width:calc(100% - 12px);
   position: absolute;
   top: 5px;
   left: 6px;
@@ -259,3 +261,11 @@
 }
 .dungeon-intro-line { font-size: 12px; line-height: 1.2; }
 .dungeon-panel.intro .dungeon-hp { opacity: 0; }
+.dungeon-panel.collapsed .west-view, .dungeon-view[hidden], .west-view[hidden] {display:none}
+.west-view progress {display:block;width:100%;height:6px;accent-color:#efbd64}
+.dungeon-hp:has(.dungeon-hero:only-child) {grid-template-columns:1fr}
+.dungeon-panel .dungeon-view .dungeon-caption {white-space:nowrap;bottom:4px;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce) {
+  .dungeon-view {transition:none}
+}
+.west-travel .dungeon-title {white-space:normal;text-wrap:balance;line-height:1.15}

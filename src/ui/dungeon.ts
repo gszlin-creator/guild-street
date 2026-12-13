@@ -13,7 +13,7 @@ const SPEECH_MS = 4500
 const INTRO_GAP = 4.5
 
 import { grass } from './scenes'
-import { portrait } from '../render/actors'
+import { miniature } from '../render/actors'
 import { roads } from '../data/frontier'
 import { enemy, effects } from '../sim/training'
 export interface DungeonDock {
@@ -114,8 +114,7 @@ function title(party: Party): string {
 
 /**
  * The live dungeon window. Lives in the street dock, hides when nobody is
- * out, and folds to a one-line bar on tap. The WebGL canvas is only made the
- * first time the window opens.
+ * out, and folds to the title and tabs. West Gate requests share the dock.
  */
 export function mountDungeon(dock: HTMLElement): DungeonDock {
   const panel = el('div', 'dungeon-panel')
@@ -147,13 +146,12 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   bubble.hidden = true
   view.append(canvas, fade, intro, bubble, cap, hp)
   panel.append(bar, pick, view)
-  const west=el('div','dungeon-panel west-travel')
-  const header=el('button','dungeon-bar')
-  header.type='button'
-  header.onclick=()=>{collapsed=!collapsed;writeCollapsed(collapsed)}
   const landscape=el('div','west-view')
-  west.append(header,landscape)
-  dock.append(panel,west)
+  landscape.dataset.testid='west-quest'
+  const progress=el('progress')
+  progress.setAttribute('aria-label','Quest progress')
+  panel.append(landscape)
+  dock.append(panel)
   let lastEncounter=''
 
   let collapsed = readCollapsed()
@@ -182,22 +180,25 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
     return party
   }
 
-  function paintPick(parties: Party[], party: Party): void {
-    const key = parties.map((p) => `${p.id}:${p.name}:${partyHint(p)}`).join(',') + `|${party.id}`
+  function paintPick(state:GameState): void {
+    const tabs = state.parties.map(p=>({id:p.id,name:p.name,hint:partyHint(p),flare:!!p.flare}))
+    const trip=state.journey
+    if(trip) tabs.push({id:'west',name:'West Gate',hint:`${trip.stage+1}/${roads[trip.index].foes.length}`,flare:false})
+    const key = tabs.map(p=>p.id+p.name+p.hint).join(',')+'|'+chosen
     if (pick.dataset.key === key) return
     pick.dataset.key = key
     pick.replaceChildren()
-    pick.hidden = parties.length < 2
-    panel.classList.toggle('multi', parties.length >= 2)
-    for (const p of parties) {
-      const on = p.id === party.id
+    pick.hidden = tabs.length < 2
+    panel.classList.toggle('multi', !pick.hidden)
+    for (const p of tabs) {
+      const on = p.id === chosen
       const tab = el('button', `dungeon-tab${on ? ' on' : ''}${p.flare ? ' flare' : ''}`)
       tab.type = 'button'
       tab.dataset.testid = 'dungeon-tab'
       tab.setAttribute('role', 'tab')
       tab.setAttribute('aria-selected', String(on))
-      tab.setAttribute('aria-label', `Watch ${p.name}: ${partyHint(p)}`)
-      tab.append(el('span', 'dungeon-tab-name', p.name), el('span', 'dungeon-tab-hint', partyHint(p)))
+      tab.setAttribute('aria-label', `Watch ${p.name}: ${p.hint}`)
+      tab.append(el('span', 'dungeon-tab-name', p.name), el('span', 'dungeon-tab-hint', p.hint))
       tab.addEventListener('click', (event) => {
         event.stopPropagation()
         chosen = p.id
@@ -285,32 +286,46 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
 
   return {
     frame(state, nowMs) {
-      const party = choose(state.parties)
-      const trip=!party && state.journey
-      if (dock.hidden !== !(party||trip)) dock.hidden = !(party||trip)
-      if(west.hidden!==!trip) west.hidden=!trip
-      if(trip) {
-        const road=roads[trip.index]
-        const foe=road.foes[trip.stage]
-        const key=trip.hero+foe+collapsed
-        if(key!==lastEncounter) {
-          lastEncounter=key
-          const hero=state.heroes.find(h=>h.id===trip.hero)!
-          header.textContent=road.place+' · '+enemy(foe).name+(collapsed?' ▸':' ▾')
-          header.setAttribute('aria-expanded',String(!collapsed))
-          landscape.hidden=collapsed
-          const stage=grass(trip.index,foe)
-          stage.append(portrait(hero,true))
-          landscape.replaceChildren(stage)
-        }
-      } else lastEncounter=''
-      if (panel.hidden !== !party) panel.hidden = !party
-      if (!party) {
-        shown = ''
-        open = false
+      const trip=state.journey
+      if(!trip && !state.parties.length) {
+        if(!dock.hidden) dock.hidden=true
+        chosen=shown=lastEncounter=''
+        open=false
         return false
       }
-      panel.classList.toggle('collapsed', collapsed)
+      if(dock.hidden) dock.hidden=false
+      const showRoad=!!trip && (chosen==='west' || !state.parties.length)
+      panel.classList.toggle('west-travel',showRoad)
+      const party=showRoad ? null : choose(state.parties)
+      if(showRoad) chosen='west'
+      if(view.hidden!==!party) view.hidden=!party
+      if(landscape.hidden!==!showRoad) landscape.hidden=!showRoad
+      panel.classList.toggle('collapsed',collapsed)
+      paintPick(state)
+      if(!party) {
+        open=false
+        shown=''
+        if(!trip) return false
+        if(!lastEncounter) panel.classList.remove('boss','intro','flare')
+        const road=roads[trip.index], foe=road.foes[trip.stage]
+        const hero=state.heroes.find(h=>h.id===trip.hero)
+        if(!hero) return false
+        const key=[trip.hero,hero.outfit,foe,collapsed].join(':')
+        if(key!==lastEncounter) {
+          lastEncounter=key
+          barText.textContent=road.place+' · '+enemy(foe).name
+          barWave.textContent=`${trip.stage+1}/${road.foes.length}`
+          chevron.textContent=collapsed?'▸':'▾'
+          bar.setAttribute('aria-expanded',String(!collapsed))
+          const scene=grass(trip.index,foe)
+          scene.append(miniature(hero))
+          progress.max=road.seconds*1000
+          landscape.replaceChildren(scene,progress)
+        }
+        if(progress.value!==trip.elapsed) progress.value=trip.elapsed
+        return false
+      }
+      lastEncounter=''
       panel.classList.toggle('flare', Boolean(party.flare))
       const beat = stage?.beat() ?? null
       const head = title(party)
@@ -323,7 +338,6 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         chevron.textContent = collapsed ? '▸' : '▾'
         bar.setAttribute('aria-expanded', String(!collapsed))
       }
-      paintPick(state.parties, party)
       open = !collapsed && !document.hidden
       if (!open) return false
       if (!stage && !failed) {
