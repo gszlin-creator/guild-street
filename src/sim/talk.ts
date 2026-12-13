@@ -1,3 +1,4 @@
+import { veteranLevel } from './classes'
 import { ABBESS_FLOOR, floorDef } from '../data/dungeon'
 import { BARKS } from '../data/lines'
 import { PHRASES, TALK, type Situation, type TalkLine } from '../data/talk'
@@ -80,8 +81,8 @@ export function tagsFor(state: GameState, hero: Hero, ctx: TalkCtx = {}): Set<st
   if (hero.morale < 35) tags.add('morale:low')
   if (hero.morale >= 85) tags.add('morale:high')
   if (hero.hp < hero.heart * 0.35) tags.add('hp:low')
-  if (hero.level >= 8) tags.add('veteran')
-  if (hero.level <= 2) tags.add('green')
+  if (veteranLevel(hero) >= 8) tags.add('veteran')
+  if (veteranLevel(hero) <= 2) tags.add('green')
   if (state.stats.king) tags.add('kingdead')
   if (ctx.floor) {
     tags.add(`floor:${ctx.floor}`)

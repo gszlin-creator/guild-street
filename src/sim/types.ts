@@ -13,6 +13,8 @@ export type FlareKind = 'supply' | 'extraction' | 'support'
 export type SupplyWant = 'food' | 'potion' | 'gear'
 
 export interface Hero {
+  branch?: import('./classes').Branch
+  classes?: Partial<Record<import('./classes').Path,import('./classes').Progress>>
   skills?: number[]
   post?: import('../data/frontier').Post
   practice?: Partial<Record<import('../data/frontier').Post,import('./work').Practice>>
@@ -151,13 +153,15 @@ export interface Courier {
 
 export interface FloorReport {
   floor: number
-  members: { name: string; power: number }[]
+  members: { name: string; power: number; role?: string; bonus?: number }[]
   power: number
   threat: number
   margin: number
   cleared: boolean
 }
 export interface Party {
+  slot: number
+  roles?: import('./formation').Roles
   battles?: FloorReport[]
   id: string
   name: string
@@ -216,6 +220,7 @@ export interface Bounty {
 
 /** A party waiting at home to go back down on its own. */
 export interface Order {
+  roles?: import('./formation').Roles
   heroIds: string[]
   bold: boolean
   name: string

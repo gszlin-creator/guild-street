@@ -234,3 +234,12 @@ export const BONDS = {
   /** Ties a hero keeps. */
   keep: 5,
 }
+
+export const PATHS = {
+  promotion: 6,
+  branchBonus: .06,
+  positionBonus: .04,
+  formationSize: 4,
+  charterHall: 3,
+  charterJobs: 4,
+}

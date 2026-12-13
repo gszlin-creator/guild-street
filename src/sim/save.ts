@@ -1,3 +1,4 @@
+import { availableSlot } from './formation'
 import { TIME } from '../data/balance'
 import { emptyStock, ITEM_IDS } from '../data/items'
 import { emptyRecord, emptyStory, type GameState } from './types'
@@ -49,6 +50,7 @@ function repair(state: GameState): GameState {
   for (const order of state.orders) order.dungeon ??= 'cellars'
   state.bounties ??= []
   for (const party of state.parties) {
+    party.slot ??= availableSlot(state.parties)
     party.repeat ??= false
     party.dungeon ??= 'cellars'
     party.notice ??= null
@@ -78,6 +80,7 @@ function repair(state: GameState): GameState {
   for (const hero of [...state.heroes, ...state.recruits]) {
     if (!['physical','ranged','magic'].includes(hero.attackSchool ?? '')) delete hero.attackSchool
     if (![0,1,2,3].includes(hero.outfit ?? 0)) delete hero.outfit
+    hero.classes ??= {}
     hero.skills ??= []
     hero.practice ??= {}
     hero.helm ??= null

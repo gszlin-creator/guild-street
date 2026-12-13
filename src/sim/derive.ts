@@ -1,4 +1,6 @@
-import { BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
+import { veteranLevel } from './classes'
+import { formation, type Roles } from './formation'
+import { PATHS, BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
 import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
 import { DUNGEONS, floorDef, type DungeonId } from '../data/dungeon'
@@ -146,11 +148,11 @@ export function heroPower(hero: Hero): number {
  * them, on a plain day: their power against each floor's threat, with the
  * reach penalty. For the send form; the run itself rolls dice.
  */
-export function steadyFloor(state: GameState, heroes: Hero[], dungeon: DungeonId = 'cellars'): number {
+export function steadyFloor(state: GameState, heroes: Hero[], dungeon: DungeonId = 'cellars', roles?:Roles): number {
   if (!heroes.length) return 0
   let best = 0
   for (const floor of DUNGEONS[dungeon].floors) {
-    const {power,threat}=forecast(state,heroes,floor.n)
+    const {power,threat}=forecast(state,heroes,floor.n,undefined,roles)
     if (power >= threat) best = floor.n
     else break
   }
@@ -167,12 +169,14 @@ export function partyReach(heroes: Hero[]): number {
 }
 
 // Contributions precede shared bonuses, supply penalties and the encounter roll.
-export function forecast(state: GameState, heroes: Hero[], floor: number, party?: Party) {
+export function forecast(state: GameState, heroes: Hero[], floor: number, party?: Party, roles=party?.roles) {
   const ctx = ctxFor(state, party, floor)
   const foes = wavesFor(floor).flat()
-  const members = heroes.map(h => ({
+  const positions=formation(heroes,roles)
+  const members = heroes.map((h,i) => ({
+    ...positions[i],
     name: h.shortName,
-    power: heroPower(h) * matchup(h,foes,floor) * selfMul(h, 'power', ctx) * friendPower(h, heroes),
+    power: heroPower(h) * matchup(h,foes,floor) * selfMul(h, 'power', ctx) * friendPower(h, heroes) * (1+positions[i].bonus),
   }))
   let power = members.reduce((sum, h) => sum + h.power, 0)
   power *= partyMul(heroes, 'power', ctx)
@@ -306,7 +310,8 @@ export function rescueCost(state: GameState, party: Party): number {
 
 export function partyCap(state: GameState): number {
   const table = RUN.partyCapByGuild
-  return table[Math.min(state.buildings.guild.level, table.length - 1)] ?? RUN.partyCapBase
+  const base=table[Math.min(state.buildings.guild.level, table.length - 1)] ?? RUN.partyCapBase
+  return base + Number(state.buildings.guild.level>=PATHS.charterHall && state.quay.cleared>=PATHS.charterJobs)
 }
 
 /** The guild hall level that adds the next party slot, or null when the hall is at its most. */
@@ -322,6 +327,7 @@ export function partySlotNote(state: GameState): string {
   const next = nextPartySlotLevel(state)
   const cap = partyCap(state)
   const now = `The hall can field ${cap === 1 ? 'one party' : `${cap} parties`} at once.`
+  if(!next && state.quay.cleared<PATHS.charterJobs) return now+' Escort the Salt Road caravan for a fourth party.'
   return next ? `${now} Raise the guild hall to level ${next} for another.` : `${now} That is as many as it can hold.`
 }
 
@@ -375,7 +381,7 @@ export function plotLock(state: GameState, id: BuildingId): { locked: boolean; h
   }
   if (id === 'shrine') {
     const roster = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away')
-    const open = roster.length >= 3 && roster.some((hero) => hero.level >= 4)
+    const open = roster.length >= 3 && roster.some((hero) => veteranLevel(hero) >= 4)
     return {
       locked: !open,
       how: 'The stone answers when three living heroes are in the book and one of them has reached level 4.',

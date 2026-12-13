@@ -21,7 +21,7 @@ export function queueOrder(state: GameState, party: Party, recap: Recap | null):
     return
   }
   state.orders = state.orders.filter((order) => order.name !== party.name)
-  state.orders.push({ heroIds: [...party.heroIds], bold: party.bold, name: party.name, dungeon: party.dungeon })
+  state.orders.push({ roles: party.roles, heroIds: [...party.heroIds], bold: party.bold, name: party.name, dungeon: party.dungeon })
 }
 
 /** Send every order whose heroes are home and rested, while there is room on the board. */

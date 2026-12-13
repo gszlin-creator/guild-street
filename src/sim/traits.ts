@@ -1,3 +1,4 @@
+import { veteranLevel } from './classes'
 import { TIME, TRAITS } from '../data/balance'
 import { INJURIES, QUIRKS, QUIRK_IDS, SCARS, type Channel, type Condition, type EarnOn, type Effect, type QuirkId } from '../data/traits'
 import type { WeatherId } from '../data/weather'
@@ -128,7 +129,7 @@ export function moraleFloor(hero: Hero): number {
 }
 
 export function quirkSlots(hero: Hero): number {
-  return TRAITS.slots + (hero.level >= TRAITS.thirdSlotLevel ? 1 : 0)
+  return TRAITS.slots + (veteranLevel(hero) >= TRAITS.thirdSlotLevel ? 1 : 0)
 }
 
 /** What just happened, for earn rules. */

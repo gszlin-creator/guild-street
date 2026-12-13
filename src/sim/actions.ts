@@ -1,6 +1,8 @@
+import { veteranLevel } from './classes'
 import { creditJob } from './work'
 import { DUNGEONS, firstFloor, type DungeonId } from '../data/dungeon'
-import { MOD, RUN, TRAITS } from '../data/balance'
+import { availableSlot, roleOf, type Roles } from './formation'
+import { MOD, RUN, TRAITS, PATHS } from '../data/balance'
 import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEMS, RECIPES, type ItemId } from '../data/items'
 import { INJURIES, SCARS, SCAR_OF } from '../data/traits'
@@ -55,11 +57,11 @@ export function dismissBell(state: GameState, notify: boolean): void {
   state.rev++
 }
 
-export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false, dungeon: DungeonId = 'cellars'): ActionResult {
+export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false, dungeon: DungeonId = 'cellars', roles?: Roles): ActionResult {
   if (state.onboard === 'name') return { ok: false, error: 'Hang the sign first.' }
   if (!dungeonOpen(state, dungeon)) return { ok: false, error: 'The Sunken Chapel opens once the Cellar King has fallen.' }
   const unique = [...new Set(heroIds)]
-  if (unique.length < 1 || unique.length > 4) return { ok: false, error: 'A party is one to four heroes.' }
+  if (unique.length < 1 || unique.length > PATHS.formationSize) return { ok: false, error: 'A party is one to four heroes.' }
   if (state.parties.length >= partyCap(state)) {
     return { ok: false, error: partySlotNote(state) }
   }
@@ -79,9 +81,11 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
   }
   const tutorial = !state.flags.returnedOnce && !state.parties.some((p) => p.tutorial)
   const party: Party = {
+    slot: availableSlot(state.parties),
     id: nextId(state, 'p'),
     name: freshPartyName(state, heroes.map((h) => h.id)),
     heroIds: heroes.map((h) => h.id),
+    roles: Object.fromEntries(heroes.map(h=>[h.id,roleOf(h,roles)])),
     bold: bold && !state.safeMode,
     tutorial,
     phase: 'marching',
@@ -245,7 +249,7 @@ export function hire(state: GameState, heroId: string): ActionResult {
 export function retire(state: GameState, heroId: string): ActionResult {
   const hero = findHero(state, heroId)
   if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'They need to be home.' }
-  if (hero.level < 4 && hero.injuries.length < 2) {
+  if (veteranLevel(hero) < 4 && hero.injuries.length < 2) {
     return { ok: false, error: 'Retirement waits on a few levels, or on hurts that will not heal.' }
   }
   hero.status = 'retired'

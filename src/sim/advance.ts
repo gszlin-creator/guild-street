@@ -1,9 +1,10 @@
 import { creditJob, tickWork } from './work'
 import { tickWest } from './west'
 import { discover, wave } from './training'
-import { BONDS, MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
+import { BONDS, MOD, RUN, floorXp, guildXpNeed } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
-import { CLASSES, GUILD_TITLES } from '../data/classes'
+import { settleClasses } from './classes'
+import { GUILD_TITLES } from '../data/classes'
 import { ABBESS_FLOOR, DUNGEONS, KING_FLOOR, firstFloor, floorDef, lastFloor } from '../data/dungeon'
 import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
@@ -17,7 +18,7 @@ import { tickOrders } from './orders'
 import { tickBounties } from './bounties'
 // actions imports advance too; only functions cross, so the cycle is safe.
 import { sendParty } from './actions'
-import { findHero, levelUp, makeHero, remember } from './heroes'
+import { findHero, makeHero, remember } from './heroes'
 import { chatter, say } from './journal'
 import { earn } from './earn'
 import { addBond, areClose, areFriends, areRivals, hasRivals, tiesOnClear } from './bonds'
@@ -74,7 +75,7 @@ function tickBuildings(state: GameState, recap: Recap): void {
 
 function tickStreet(state: GameState, step: number, recap: Recap): void {
   addGold(state, tavernPerMs(state) * step, recap, 'tavern')
-  tickOrders(state, (order) => sendParty(state, order.heroIds, order.bold, true, order.dungeon), recap)
+  tickOrders(state, (order) => sendParty(state, order.heroIds, order.bold, true, order.dungeon, order.roles), recap)
   tickBounties(state)
   state.foodAcc += step
   const every = foodInterval(state)
@@ -464,12 +465,7 @@ function sleep(state: GameState, recap: Recap): void {
   recap.sleeps += 1
   for (const hero of state.heroes) {
     if (hero.status === 'dead' || hero.status === 'retired') continue
-    const gained: string[] = []
-    while (hero.level < RUN.maxLevel && hero.xp >= xpToNext(hero.level)) {
-      hero.xp -= xpToNext(hero.level)
-      levelUp(hero)
-      gained.push(`${CLASSES[hero.classId].name} ${hero.level}`)
-    }
+    const gained = settleClasses(hero)
     if (gained.length) hero.voice = talk(state, hero, 'levelup') || hero.voice
     if (gained.length) {
       const line = `${hero.name} reached ${gained.join(', ')} while the guild slept.`
