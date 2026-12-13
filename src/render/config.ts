@@ -304,6 +304,11 @@ export const RENDER = {
     blurPasses: 2,
     blurStep: 1.25,
     focusY: 0.46,
+    // Depth from the local lane, in world units. Coping sits about 3 out.
+    foregroundStart: 2.15,
+    foregroundEnd: 5.65,
+    foregroundBlur: .86,
+    foregroundSoft: .12,
     /** Depth fade, in world units past the focus point. Mid is still readable, far is soft. */
     depthFade: 1,
     lightDepthFade: 0.6,

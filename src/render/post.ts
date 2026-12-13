@@ -1,5 +1,6 @@
 import {
   DepthTexture,
+  Matrix4,
   HalfFloatType,
   PerspectiveCamera,
   LinearFilter,
@@ -19,12 +20,13 @@ import {
   type Scene as ThreeScene,
   type TextureDataType,
 } from 'three'
+import { streetFocus } from './focus'
 import { RENDER, type Look } from './config'
 
 /**
  * HD-2D finish. The scene is drawn into a linear HDR target. A quarter-size
- * copy supplies bloom and the distant town's depth fade. The street and
- * foreground keep the sharp surface irrespective of their screen position.
+ * copy supplies bloom and distant softness. The half-size copy softens
+ * objects in front of the local walking lane without lifting shadows.
  * Tone mapping and sRGB happen once, at the end.
  */
 export class PostPass {
@@ -122,6 +124,7 @@ export class PostPass {
     if (camera instanceof PerspectiveCamera) {
       u.clip.value.set(camera.near, camera.far)
       u.focal.value = this.focalDistance(camera, surfaceY)
+      u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
     }
     this.quad.material = this.composite
     r.setRenderTarget(null)
@@ -141,6 +144,9 @@ export class PostPass {
   }
 
   dispose(): void {
+    this.composite.uniforms.road.value.dispose()
+    this.quad.geometry.dispose()
+    for (const material of [this.composite, this.blur, this.down]) material.dispose()
     for (const t of [this.full, this.half, this.blurA, this.blurB]) t.dispose()
   }
 
@@ -256,6 +262,7 @@ function blurMaterial(): ShaderMaterial {
 
 function compositeMaterial(): ShaderMaterial {
   const p = RENDER.post
+  const focus = streetFocus()
   return new ShaderMaterial({
     uniforms: {
       glideBlur: { value: 0 },
@@ -264,6 +271,9 @@ function compositeMaterial(): ShaderMaterial {
       soft: { value: null },
       depth: { value: null },
       clip: { value: new Vector2(0.1, 240) },
+      toWorld: { value: new Matrix4() },
+      road: { value: focus.texture },
+      roadRange: { value: focus.range },
       focal: { value: 20 },
       haze: { value: new Color(p.haze) },
       bloom: { value: p.fullBloom },
@@ -278,14 +288,14 @@ function compositeMaterial(): ShaderMaterial {
       uniform sampler2D soft;
       uniform highp sampler2D depth;
       uniform vec2 clip;
+      uniform mat4 toWorld;
+      uniform sampler2D road;
+      uniform vec4 roadRange;
       uniform float focal;
       uniform vec3 haze;
       uniform float bloom;
       uniform float fade;
       varying vec2 vUv;
-      float distanceAt(vec2 uv) {
-        return -perspectiveDepthToViewZ(texture2D(depth, uv).x, clip.x, clip.y);
-      }
       void main() {
         vec3 sharp = texture2D(base, vUv).rgb;
         // Five taps along the street only during a glide. The DOM HUD stays sharp.
@@ -297,10 +307,17 @@ function compositeMaterial(): ShaderMaterial {
         }
         vec3 halfBlur = texture2D(mid, vUv).rgb;
         vec3 blurred = texture2D(soft, vUv).rgb;
-        vec3 color = sharp;
-        // Depth fade, measured from a fixed focal distance (the street plane at the focus line).
-        // Never sampled from the depth buffer: that jumped whenever a gap or lamp crossed the focus pixel while panning.
-        float past = distanceAt(vUv) - focal;
+        float z = texture2D(depth, vUv).x;
+        vec4 world = toWorld * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0);
+        vec2 pos = world.xz / world.w;
+        float u = (pos.x - roadRange.x) * roadRange.y;
+        float laneZ = roadRange.z + texture2D(road, vec2(u, .5)).r * roadRange.w;
+        float front = pos.y - laneZ;
+        float closeUp = smoothstep(${p.foregroundStart}, ${p.foregroundEnd}, front) * fade;
+        vec3 color = mix(sharp, halfBlur, closeUp * ${p.foregroundBlur});
+        color = mix(color, blurred, closeUp * closeUp * ${p.foregroundSoft});
+        // The far fade follows view depth, guarded against blurring distant walkers on bends.
+        float past = min(-perspectiveDepthToViewZ(z, clip.x, clip.y) - focal, -front);
         float near = smoothstep(${p.fadeStart.toFixed(3)}, ${p.fadeMid.toFixed(3)}, past) * fade;
         float far = smoothstep(${p.fadeMid.toFixed(3)}, ${p.fadeEnd.toFixed(3)}, past) * fade;
         color = mix(color, halfBlur, near * ${p.midBlur.toFixed(3)});
