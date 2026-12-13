@@ -1,11 +1,11 @@
-// npx vite-node scripts/sim-campaign.ts [seeds] [days] [3 or 8 visits per day] [comma-separated policies]
+// npx vite-node scripts/sim-campaign.ts [seeds] [days] [3 or 8 visits per day] [comma-separated policies] [first seed]
 import { TIME, PATHS } from '../src/data/balance'
 import { createGame } from '../src/sim/create'
 import { advance } from '../src/sim/advance'
 import { nameInn, sendParty, cancelOrder, setRepeat } from '../src/sim/actions'
 import { request, roadRange, routeLock } from '../src/sim/west'
 import { roads, routes } from '../src/data/frontier'
-import { partyCap, steadyFloor } from '../src/sim/derive'
+import { partyCap, partyHeroes, steadyFloor } from '../src/sim/derive'
 import { switchClass } from '../src/sim/classes'
 import { learn } from '../src/sim/training'
 import { manageTown } from './sim-town'
@@ -24,6 +24,8 @@ if(![3,8].includes(Number(process.argv[4]??8))) throw Error('Use 3 or 8 visits p
 const hour=3600000
 const checks=Number(process.argv[4]??8)===3?[8,13,21]:[7,9,11,13,15,17,19,22]
 const days=Number(process.argv[3]??12)
+const firstSeed=Number(process.argv[6]??4000)
+if(![days,seeds,firstSeed].every(n=>Number.isSafeInteger(n) && n>0)) throw Error('Use positive whole days, seeds and first seed')
 const branches={warden:'ferryman',striker:'lockkeeper',scout:'reedScout',mage:'glasswright'} as const
 function play(seed:number,policy:Policy) {
   const s=createGame(seed)
@@ -77,17 +79,11 @@ function play(seed:number,policy:Policy) {
       const ready=free.findIndex(h=>roadRange(s,h,routes[job]).low>=routes[job].power)
       if(ready>=0 && request(s,free[ready],job).ok) free.splice(ready,1)
     }
-    // Target a four-person lead party and split the remaining eight 3/3/2.
+    // Keep the lead crew intact as the hall recruits for the fourth slot.
     // Busy or resting heroes can leave these teams temporarily incomplete.
     const limit=policy==='hold'?Math.min(3,partyCap(s)):partyCap(s)
-    const sizes=limit===4 ? [4,3,3,2] : [4,4,4]
-    const vacancies=[...sizes]
-    for(const p of s.parties){
-      const i=vacancies.indexOf(p.heroIds.length)
-      if(i>=0) vacancies.splice(i,1)
-    }
     while(free.length && s.parties.length<limit){
-      const team=free.splice(0,vacancies.shift()??4)
+      const team=free.splice(0,PATHS.formationSize)
       const ids=team.map(h=>h.id)
       const roles=policy==='default'?undefined:Object.fromEntries(ids.map((id,i)=>[id,(['Guard','Strike','Aid','Strike'] as const)[i]]))
       const zone=s.stats.abbess && steadyFloor(s,team,'gardens',roles)>=15 ? 'gardens'
@@ -95,12 +91,9 @@ function play(seed:number,policy:Policy) {
       if(!sendParty(s,ids,false,true,zone,roles).ok) throw Error('dispatch')
     }
     // Stop incomplete crews for consolidation, or bring a team back for its next destination.
-    const wanted=[...sizes]
     for(const p of s.parties){
-      const i=wanted.indexOf(p.heroIds.length)
-      if(i>=0) wanted.splice(i,1)
-      const team=s.heroes.filter(h=>p.heroIds.includes(h.id))
-      if(i<0 || team.some(promote) ||
+      const team=partyHeroes(s,p)
+      if(team.length<PATHS.formationSize || team.some(promote) ||
         (needsRoad && !s.journey && team.some(h=>roadRange(s,h,routes[job]).low>=routes[job].power)) ||
         (p.dungeon==='cellars' && s.stats.king && steadyFloor(s,team,'chapel',p.roles)>=9) ||
         (p.dungeon==='chapel' && s.stats.abbess && steadyFloor(s,team,'gardens',p.roles)>=15))
@@ -132,5 +125,5 @@ function play(seed:number,policy:Policy) {
   console.log(JSON.stringify({seed,policy,visits:checks.length,...marks,depth:s.stats.deepest,heroes:s.heroes.length,promoted:s.heroes.filter(h=>h.branch).length,heroRuns:s.heroes.reduce((n,h)=>n+h.record.runs,0)}))
 }
 for(let i=0;i<seeds;i++) {
-  for(const policy of selected) play(4000+i*131,policy)
+  for(const policy of selected) play(firstSeed+i*131,policy)
 }
