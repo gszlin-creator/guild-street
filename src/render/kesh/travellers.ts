@@ -29,7 +29,7 @@ export function makeFigure({species}: FigureSpec) {
   let facing = 1
   const sprite = new Sprite(new SpriteMaterial({ map, alphaTest: .4, transparent: false, toneMapped: false }))
   sprite.material.onBeforeCompile=shader=>{
-    pixelMap(shader,RENDER.kesh.environmentPixels)
+    pixelMap(shader,RENDER.kesh.characterPixels)
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',
       'diffuseColor *= textureGrad(map,pixelUV,vec2(mapTransform[0].x/artGrid.x,0.),vec2(0.,mapTransform[1].y/artGrid.y));')
   }

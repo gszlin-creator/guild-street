@@ -10,9 +10,9 @@ The visual references are [Goblin and Corvi](../public/kesh/pair.webp). Use the 
 4. For walkers, paint four right-facing steps in one row, alternating extended and passing poses. Lock the ground, pack, head volume and costume through the cycle. Inspect motion in both directions. Pack transparent, isolated cells as WebP under `public/kesh`. Record the crop, visible fraction, foot and aspect ratio. Reuse the same art for cards, combat, work and exploration. Drawing tools may vary. All production characters go through this painted master, atlas and in-game review process.
 5. Check a new row beside both references at noon and dusk, then on its actual panel. Inspect the smallest view first, then enlarged frames for a stray edge, a clipped tip, shifting feet or a neighbour's pixels. Check idle, walk, reversal, attacks, hit and reduced motion where applicable. Compare a representative addition before extending a batch. A passing build alone cannot establish art quality.
 
-## One scale for world objects
+## Character and monster density
 
-The shared setting is `RENDER.kesh.environmentPixels`, currently **28 cells per world unit**. Round each displayed world dimension times density to the nearest integer, at least one. The source sheet can be larger. Transparent margins do not count towards creature height. A walker of height H and visible fraction I needs a full frame H/I units tall. Quantise locally before mirroring and atlas lookup. Camera distance and adaptive framebuffer quality can change the screen footprint.
+Use `RENDER.kesh.characterPixels` at **28 cells per world unit** for all traveller and monster sheets. This restores the original pair and dungeon standard. Keep this value independent of `environmentPixels` for scenery. Preserve species heights and comparable detail across locations. Round each displayed world dimension times density to the nearest integer, at least one. The source sheet can be larger. Transparent margins do not count towards creature height. A walker of height H and visible fraction I needs a full frame H/I units tall. Quantise locally before mirroring and atlas lookup. Camera distance and adaptive framebuffer quality can change the screen footprint.
 
 | Visible height target | World units | Approximate visible cells |
 | --- | ---: | ---: |
@@ -22,7 +22,7 @@ The shared setting is `RENDER.kesh.environmentPixels`, currently **28 cells per 
 | Drake / Corvi / Elf | 1.32 / 1.40 / 1.43 | 37 / 39 / 40 |
 | Stonebound | 1.80 | 50 |
 
-Dungeon actors share a fit factor when space is tight. Workrooms and roads use 160 × 64 scene cells. UI portraits are close-ups. Pudding's 72 × 74 portrait is a UI crop, with no implied height on the street. Keep his broad charcoal hat, ginger belly, cream ruff, bell, short paws, crooked staff and unimpressed eyes. Keep speech clear of controls and allow clicks through it.
+Dungeon actors share a fit factor when space is tight. Workrooms and roads use 160 × 64 scene cells. UI portraits are close-ups. Pudding's 144 × 148 portrait (up to 90 CSS pixels wide on the street and 96 on the welcome card) is a UI crop, with no implied height on the street. Keep his broad charcoal hat, ginger belly, cream ruff, bell, short paws, crooked staff and unimpressed eyes. Keep speech clear of controls and allow clicks through it.
 
 ## Asset register
 

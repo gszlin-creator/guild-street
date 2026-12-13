@@ -1,3 +1,7 @@
+## 13 December 2026 · Sprite standard and Pudding
+
+PR #25 merged at 7a48ea7. Keep characterPixels at 28 independently of terrain. Use the same density for nine species and both enemy sets. Pudding now has a double-resolution canvas and a responsive footprint. Check the phone tour for the party dock, guild and canal. Physical Safari verification remains open.
+
 ## 13 December 2026 · Phone clarity and controls
 
 Use the 28-cell world grid across buildings, water and characters. Keep the Detail render target sharp on narrow screens. Test fog at dusk with the dungeon dock, the Settings gear at 320px, a 120% menu, and reduced motion. Pudding has his own atlas. Browser preferences are separate from save data. Verify the reported iPhone view on hardware.

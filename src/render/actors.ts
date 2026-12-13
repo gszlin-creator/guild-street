@@ -24,16 +24,16 @@ export function portrait(hero: Pick<Hero,'species'>, full:boolean) {
   return canvas
 }
 
-/** At scene scale each canvas pixel covers one cell of the 160 × 64 background. */
+/** Fit the sprite to the room in world units, independent of background resolution. */
 export function miniature(hero:Pick<Hero,'species'>) {
   const canvas=document.createElement('canvas')
   const {page,row,rows,ratio,ink,foot}=travellers[hero.species]
   const atlas=art(page)
   const height=RENDER.sculpt.height[hero.species]
-  canvas.height=Math.round(height*RENDER.kesh.environmentPixels/ink)
+  canvas.height=Math.round(height*RENDER.kesh.characterPixels/ink)
   canvas.width=Math.round(canvas.height*ratio)
-  canvas.style.height=(100*canvas.height/(3.2*RENDER.kesh.environmentPixels))+'%'
-  canvas.style.bottom=(13-100*canvas.height*foot/(3.2*RENDER.kesh.environmentPixels))+'%'
+  canvas.style.height=(100*canvas.height/(3.2*RENDER.kesh.characterPixels))+'%'
+  canvas.style.bottom=(13-100*canvas.height*foot/(3.2*RENDER.kesh.characterPixels))+'%'
   const paint=()=>{
     const img=atlas.image as HTMLImageElement
     const w=img.width/4, h=img.height/rows
