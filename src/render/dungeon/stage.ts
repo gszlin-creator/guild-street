@@ -1,4 +1,5 @@
 import { dressed, outfitIndex } from '../kesh/wardrobe'
+import { approach, enemyRanks, heroRank } from './formation'
 import { MONSTERS, type MonsterId } from '../../data/monsters'
 import { element, effects as encounter } from '../../sim/training'
 import { attackSchool } from '../../sim/gear'
@@ -34,10 +35,12 @@ const floorRows={cellar:0,hall:0,understreet:1,gate:1,chapel:2,apse:2}
 /** One low-resolution canvas. The street owns the only live WebGL context. */
 export class DungeonStage {
   private readonly ctx: CanvasRenderingContext2D
+  private readonly motion=matchMedia('(prefers-reduced-motion: reduce)')
   private lastDraw=-Infinity
   private lastBeat: Beat | null=null
   private heads=new Map<string,{x:number; y:number}>()
   private readonly resize: ResizeObserver
+  private pendingSize?: [number,number]
   private readonly backdrop=art('depths')
 
   constructor(private readonly canvas:HTMLCanvasElement) {
@@ -47,9 +50,7 @@ export class DungeonStage {
     const fit=(width:number,height:number)=>{
       if (!width || !height) return
       const scale=Math.min(1,unit*9/width,unit*5.5/height)
-      canvas.width=Math.round(width*scale)
-      canvas.height=Math.round(height*scale)
-      ctx.imageSmoothingEnabled=false
+      this.pendingSize=[Math.round(width*scale),Math.round(height*scale)]
     }
     fit(canvas.clientWidth,canvas.clientHeight)
     this.resize=new ResizeObserver(([entry])=>fit(entry.contentRect.width,entry.contentRect.height))
@@ -102,26 +103,42 @@ export class DungeonStage {
     const fps=state.parties.some(p=>p.flare) ? Math.min(L.fps,RENDER.perf.flareFps) : L.fps
     if (!force && nowMs-this.lastDraw<1000/fps-2) return false
     this.lastDraw=nowMs
-    const t=nowMs/1000, c=this.ctx, {width:w,height:h}=this.canvas
+    // Only clear the backing buffer on a frame we are going to repaint.
+    if(this.pendingSize) {
+      const [width,height]=this.pendingSize
+      this.pendingSize=undefined
+      if(width!==this.canvas.width || height!==this.canvas.height) {
+        this.canvas.width=width
+        this.canvas.height=height
+        this.ctx.imageSmoothingEnabled=false
+      }
+    }
+    const reduced=this.motion.matches
+    const t=reduced ? 0 : nowMs/1000, c=this.ctx, {width:w,height:h}=this.canvas
     const beat=this.lastBeat=beatFor(party)
-    const fighting=beat.mode==='fight'
+    const fighting=!reduced && beat.mode==='fight' && beat.foes.some(f=>f.engaged)
     const members=party.heroIds.map(id=>state.heroes.find(hero=>hero.id===id))
       .filter((hero):hero is Hero=>!!hero && hero.status!=='dead')
     this.corridor(beat,t)
     this.heads.clear()
-    const scale=Math.min(unit,h*.34,w*.132)
+    const scale=Math.min(unit,h*.30,w*(members.length>=4 ? .094 : .116))
     const foot=Math.round(h*.77)
     const lead=Math.round(w*(beat.foes.length ? .4 : .58))
-    const target=Math.round(w*.61+(beat.foes.length?beat.gap*scale:0))
+    const front=Math.round(w*.60+(beat.foes.length?beat.gap*scale:0))
     const live=beat.foes.filter(f=>f.fallen<1)
+    const ranks=enemyRanks(live,w,front)
     const counter=fighting ? strikeEnvelope(Math.min(1,(t/L.swing.foePeriod%1)*1.8)).l : 0
+    const focused=live.findIndex(f=>f.engaged)
+    const target=focused<0 ? front : ranks[focused]-counter*scale*.38
+    let hitY=foot-scale*.55
     for (let i=live.length-1;i>=0;i--) {
       const f=live[i], def=MONSTERS[f.id], [cell,height]=bestiary[f.id]
       const size=Math.round(scale*height)
       const bob=Math.sin(t*(def.gait==='scurry'?13:4)+i)
       const hover=(def.hover??0)*scale+(def.gait==='hop'?Math.max(0,bob)*4:bob*1.3)
-      const x=Math.round(target+i*w*.255/Math.max(1,live.length-1)-(f.engaged?counter*scale*.65:0))
+      const x=Math.round(f.engaged?target:ranks[i])
       const y=foot-(i%2)*5
+      if(f.engaged) hitY=y-hover-size*.47
       if (x>w+size) continue
       this.ground(x,y,size)
       c.save()
@@ -144,13 +161,17 @@ export class DungeonStage {
       const school=attackSchool(hero)
       const cycle=fighting ? (t/L.swing.period+i/members.length)%1 : 0
       const action=strikeEnvelope(Math.min(1,cycle*1.68))
-      const reach=school==='physical'?Math.max(0,target-lead-scale*1.12):scale*.12
-      const x=Math.round(lead-i*w*.29/Math.max(1,members.length-1)+action.l*reach-action.w*3-(i?0:counter*4))
-      const y=foot-(i%2)*5
+      const home=heroRank(i,members.length,w,lead)
+      const melee=school==='physical'
+      const contact=melee ? .5/1.68 : .44
+      const step=melee ? approach(cycle,contact) : 0
+      const advance=step*(lead-home)+action.l*(melee?Math.max(0,target-lead-scale*1.15):scale*.12)
+      const x=Math.round(home+advance-action.w*3-(i?0:counter*4))
+      const y=foot-(i%2)*5+Math.round(step*6)
       const size=Math.round(scale*RENDER.sculpt.height[hero.species]/sheet.ink)
       const width=Math.round(size*sheet.ratio)
       const pace=hero.species==='stonebound' ? RENDER.hero.stoneboundPace : 1
-      const frame=beat.walking?Math.floor(t*7*pace+i)%4:action.l>.25?2:action.w>.5?3:1
+      const frame=beat.walking && !reduced?Math.floor(t*7*pace+i)%4:action.l>.25?2:action.w>.5?3:1
       this.ground(x,y,width)
       this.heads.set(hero.id,{x:x/w,y:(y-size)/h})
       c.save()
@@ -160,17 +181,16 @@ export class DungeonStage {
       const sw=image.width/4, sh=image.height/sheet.rows
       c.drawImage(image,frame*sw,sheet.row*sh,sw,sh,-Math.round(width/2),-Math.round(size*(1-sheet.foot)),width,size)
       c.restore()
-      if (fighting && cycle>.22 && cycle<.54) {
-        const progress=Math.min(1,(cycle-.22)/.22)
-        const end=target-scale*.25
-        const hitY=foot-scale*.55
-        const melee=school==='physical'
+      // Contact matches peak extension of strikeEnvelope at .5 / 1.68.
+      if (fighting && cycle>.22 && cycle<contact+.11) {
+        const progress=Math.min(1,(cycle-.22)/(contact-.22))
+        const end=target-scale*.15
         const px=melee ? end : x+(end-x)*progress
         const arc=school==='ranged'?Math.sin(progress*Math.PI)*9:0
         const radius=scale*(melee?1.22:school==='magic'?.91:.82)
         c.save()
-        c.translate(Math.round(px),Math.round(hitY-arc+radius/2))
-        c.globalAlpha=Math.min(1,(.54-cycle)*10)
+        c.translate(Math.round(px),Math.round((melee?hitY:y-size*.52+(hitY-y+size*.52)*progress)-arc+radius/2))
+        c.globalAlpha=Math.min(1,(contact+.11-cycle)*10)
         if (melee) {
           c.translate(0,-radius/2)
           c.scale(-1,1)
@@ -191,7 +211,7 @@ export class DungeonStage {
             }
           }
           for (let j=0;j<7;j++) {
-            const r=(cycle-.44)*145
+            const r=(cycle-contact)*145
             c.fillRect(Math.round(end+Math.cos(j*2.7)*r),Math.round(hitY+Math.sin(j*2.7)*r),2,2)
           }
         }

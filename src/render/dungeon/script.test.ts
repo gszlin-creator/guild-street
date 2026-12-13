@@ -1,3 +1,4 @@
+import { approach, enemyRanks, heroRank } from './formation'
 import { describe, expect, it } from 'vitest'
 import { FLOOR_WAVES, MONSTERS } from '../../data/monsters'
 import { BEAT, beatFor } from './script'
@@ -60,4 +61,36 @@ describe('dungeon beat', () => {
     const used = new Set(Object.values(FLOOR_WAVES).flat(2))
     for (const id of Object.keys(MONSTERS)) expect(used.has(id as keyof typeof MONSTERS)).toBe(true)
   })
+})
+
+
+it('advances the next attacker as the previous foe falls, without a jump on removal',()=>{
+  const foes=beatFor(delving(14,.74)).foes
+  expect(foes).toHaveLength(3)
+  foes[0].fallen=0
+  const full=enemyRanks(foes,200,120)
+  foes[0].fallen=.5
+  const half=enemyRanks(foes,200,120)
+  expect(half[1]).toBe((full[0]+full[1])/2)
+  foes[0].fallen=1
+  expect(enemyRanks(foes,200,120).slice(1)).toEqual(enemyRanks(foes.slice(1),200,120))
+})
+
+it('leaves space on both edges and a central lane for four heroes and three enemies',()=>{
+  for(const width of [152,220,252]){
+    const heroes=Array.from({length:4},(_,i)=>heroRank(i,4,width,width*.4))
+    const enemies=enemyRanks(beatFor(delving(1,.79)).foes,width,width*.6)
+    expect(heroes[3]).toBeGreaterThan(width*.07)
+    expect(heroes[0]+width*.18).toBeLessThan(enemies[0])
+    expect(enemies[2]).toBeLessThan(width*.91)
+  }
+})
+
+it('brings a rear fighter forward through wind-up and back after contact',()=>{
+  const contact=.5/1.68
+  expect(approach(0,contact)).toBe(0)
+  expect(approach(.2,contact)).toBeGreaterThan(0)
+  expect(approach(contact,contact)).toBe(1)
+  expect(approach(.4,contact)).toBeLessThan(1)
+  expect(approach(.55,contact)).toBe(0)
 })
