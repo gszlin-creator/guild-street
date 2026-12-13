@@ -596,3 +596,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - a0d4108 shares encounter calculations, records return reports and adds four connected requests with v1 defaults. d8eea72 shows forecasts, contributions, differentiated effects, four paintings of three new locations and cumulative street changes. 4825641 documents the rules and proposes the Gardens before the Way Hall and a Ranger trial for specialisation.
 - All 159 tests, lint, TypeScript and production build passed. Chromium tour, shared dock and offline showcase passed. The tour started before final hint, Pedia, contrast and mooring refinements. Additional local checks covered the 320px board, Quay panels and 390×844 canal, delivery and report. See playtest/contact-sheet.png and playtest/quay-panels.png locally.
 - Pending review of both proposals and real-device testing. No deployment. Vite still warns about the main chunk size.
+
+## 13 December 2026 · Class switching and formation
+
+- 06623dc adds separate class progression, dawn settlement, ordered roles and the fourth charter. 8e6e293 adds class previews, role editing, attack sequencing and numbered dock tabs. 004c9d9 updates the design, lore and overnight balance comparison. 237b597 keeps the dispatch heading stable and scopes the phone test to the chosen request.
+- All 167 tests, lint, production build, mobile Chromium tour and offline showcase passed. Verified the class switch, dispatch order, saved roles, and five simultaneous dock tabs on disposable saves. Local screenshots are in playtest/class-book.png, sequence.png, four-parties.png, charter320.png and contact-sheet.png. Vite still reports the main chunk size warning.
+- Local commits only. Physical-device checks and player feedback on the extra slot remain open. Dual classes, personal contracts and the Poison Gardens are future work.

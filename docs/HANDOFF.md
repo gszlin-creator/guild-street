@@ -1,3 +1,9 @@
+## 13 December 2026 · Class book and party charters
+
+Local on work. [Design and gates](DESIGN.md#class-book) and [simulation results](BALANCE.md#overnight-charter-check). The four base classes and eight branches level separately. Active progress lives on Hero and only inactive records go into Hero.classes. Route changes through switchClass to preserve wounds and pending XP. The parent ID drives equipment, species combinations and stat growth. Dual classes, personal quests and the Poison Gardens remain future work.
+
+Party.heroIds is the attack order. Party.roles survives repeat orders. Slot numbers stay fixed while a team is out. The fourth concurrent slot needs hall 3 and a completed Salt Road escort. Test the dock with all four parties plus a road request on narrow phones. The player can leave the editor closed. Numbers alone do not prove whether the fourth charter feels worthwhile. Ask players about the trade between gold and individual progress.
+
 ## 13 December 2026 · The Reopened Quay
 
 Local work on work, based on e9ff5c9. No push or deployment. The King opens Broken Landing. Fishing supplies a basket for each merchant run. The escort also needs the Abbess. Its permanent buyer pays one extra gold per ore. [Panel captures](art/quay-panels.webp) and [game rules](DESIGN.md#the-reopened-quay). Saved road indices 0–3 are unchanged. Keep the new four in order.
