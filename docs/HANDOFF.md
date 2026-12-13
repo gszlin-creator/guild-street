@@ -1,6 +1,6 @@
 ## 13 December 2026 · Sprite standard and Pudding
 
-PR #25 merged at 7a48ea7. Keep characterPixels at 28 independently of terrain. Use the same density for nine species and both enemy sets. Pudding now has a double-resolution canvas and a responsive footprint. Check the phone tour for the party dock, guild and canal. Physical Safari verification remains open.
+PR #25 merged at 7a48ea7 and PR #26 merged at 744a626. [Phone contact sheet and screenshots](https://github.com/gszlin-creator/guild-street/actions/runs/49104498266/artifacts/16672226708). Keep characterPixels at 28 independently of terrain. Use the same density for nine species and both enemy sets. Pudding now has a double-resolution canvas and a responsive footprint. Check the phone tour for the party dock, guild and canal. Physical Safari verification remains open.
 
 ## 13 December 2026 · Phone clarity and controls
 
