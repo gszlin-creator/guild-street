@@ -1,3 +1,9 @@
+## 13 December 2026 · Fresh campaigns and street edges
+
+Based on published 339f660. Local changes only. [Campaign results and commands](BALANCE.md#fresh-campaigns-through-poison-gardens) cover 48 fresh saves. Revisit Chapel pacing, floors 15–19 and the interruption caused by early promotion. No rules or save changes. Check class switching and the fourth charter with human players.
+
+[Street notes](RENDERER.md#street-edges-and-foreground-clarity) cover the foreground and paving repairs. The Chromium phone tour passed. Check the gate edges and river on a physical phone. Local reports are playtest/campaign.html and playtest/street-comparison.html.
+
 ## 13 December 2026 · Poison Gardens and species appearances
 
 Local on work. [Garden panels](art/gardens.webp), [appearance sheet](art/wardrobe.webp), [balance sample](BALANCE.md#poison-gardens). The Abbess opens 15–20 even in old saves. The Quay changes the clue. Garden progress, boss memories and the rue cutting use v1 saves. POLLEN in data/balance.ts sets the floors, wave timing and duration. The planned support flare carries a pollen flag. A Frost weapon or offhand can pre-empt one cloud. Keep the reach check capped at the Abbess when tuning threat.

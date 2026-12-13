@@ -124,3 +124,35 @@ Run `npx vite-node scripts/sim-gardens.ts` for 288 unattended expeditions. Each 
 | 12 / 9 | Linked branches | 24 | 24 | 24 | 22 | 22 | 15 |
 
 Ordering helped this crew most at the cistern and boss. Branches offer a smaller advantage that depends on the mix of foes. This sample holds species and gear constant and does not measure the campaign time required to acquire that kit.
+
+## Fresh campaigns through Poison Gardens
+
+13 December 2026 · [48 campaign records](campaign.csv). All cleared Rue. Reproduce the two schedules with these commands.
+
+```sh
+npm run --silent sim:campaign -- 6 12 8
+npm run --silent sim:campaign -- 4 16 3 default,linked,branch
+```
+
+Each row starts a fresh town at 18:00 with one Ranger. The bot spends 20 minutes on the opening and five minutes per later visit. It uses ordinary town purchases, saves amber for training, sends the highest level heroes first, repeats expeditions, waits for steady forecasts to enter new regions and ignores flares. Offline gains are capped at eight hours. Milestones are elapsed hours sampled up to an hour apart. Seeds start at 4000 and increase by 131. Matching starts helps compare decisions, though different actions change later random draws. Small samples describe this bot's play style.
+
+| Visits/day | Strategy | Runs | King | Chapel | Abbess | Gardens | Rue |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 8 | Default roles | 6 | 33 | 63.6 | 158 | 167.1 | 178.5 |
+| 8 | Linked roles | 6 | 33 | 64.1 | 150.5 | 162.1 | 168.5 |
+| 8 | Early branches | 6 | 33 | 67.1 | 151 | 163.1 | 169.1 |
+| 8 | Mage detour | 6 | 33 | 76.1 | 162.5 | 182.1 | 193 |
+| 8 | Quay, three crews | 6 | 33 | 74.6 | 147.5 | 190.6 | 198.5 |
+| 8 | Quay, four crews | 6 | 33 | 74.6 | 147.5 | 188.1 | 208.1 |
+| 3 | Default roles | 4 | 59 | 106.5 | 189.1 | 224.6 | 241.5 |
+| 3 | Linked roles | 4 | 59 | 112.6 | 197 | 230.1 | 233 |
+| 3 | Early branches | 4 | 59 | 115.1 | 207 | 235.1 | 247.1 |
+
+Table cells are milestone medians. The comparisons below use differences within individual runs or matched starts before taking the median.
+
+- Across the first three strategies, median completion took 7.1 days at eight visits and 9.9 days at three. Chapel entry to Abbess took 83 and 84 hours respectively. The wait to enter the Gardens took 7 and 24.6 hours. Garden entry to victory took 8.5 and 9.5 hours. In 18 of 30 campaigns the party reached floor 20 within two hours of entering.
+- Guard → Strike → Aid → Strike beat default roles on six of ten starts. Promoting eligible heroes as soon as they came home delayed victory against the same formation on base classes in nine of ten comparisons. Median delays were 16.5 and 20.5 hours. Check the cost of interrupting repeats and buying new skills separately before adjusting branch stats.
+- The starter trained Mage to level four and returned to Ranger in a median 16.5 hours. The script checks restored Ranger progress. Median finish delay against early branching was five hours.
+- Both Quay groups did the optional jobs. All six four-crew runs fielded four simultaneous parties, typically around hour 159. Splitting twelve heroes into target sizes 4/3/3/2 delayed the clear on four of six starts against three parties of four, by a median 6.5 hours across all six pairs. Test the value of the extra slot for parallel errands separately.
+
+Next experiment: shorten the Chapel middle and move some progression into floors 15–19. Measure the time players spend learning pollen before changing Rue. No balance values changed in this pass.

@@ -608,3 +608,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 0bff1cb rebuilds the three appearances for each species. 5d4d4b3 adds six floors, pollen, saves, boss memories and matched simulations. 31d4b00 paints the stages and foes and adds the mobile choices. acf4fd0 fits the destination labels at 320px and fixes captions. e26b0a6 records rules, examples and balance.
 - 172 tests passed, lint and production build passed. Vite warns about the main bundle size. The full Chromium tour and offline showcase passed. That run started before the final phone and journal refinements. Separate checks covered Garden saves, 320 and 390px controls, reduced motion, boss combat, all 144 traveller frames and 288 simulated expeditions. See playtest/contact-sheet.png, variants.png, gardens.png, pollen.png, rue.png and garden-board320.png.
 - Local only. Physical phone checks and organic campaign pacing remain open.
+
+## 13 December 2026 · Campaign playtests and street repairs
+
+- a20dcb3 removes foreground haze, joins parapet sections, fills spillway paving and dresses vacant lots. ded2d86 adds fresh campaign simulations and shares town management with the existing progress script.
+- All 48 campaigns cleared Rue. See [results](BALANCE.md#fresh-campaigns-through-poison-gardens). All 174 tests, lint, production build, Chromium phone tour and offline showcase passed. The main bundle size warning remains.
+- Local only. Physical phone checks, human feedback on promotion and fourth-party use, and pacing experiments remain open.

@@ -28,3 +28,7 @@ The forge and alchemist use `src/render/kesh/workshop.ts`. Batch static geometry
 | Dungeon | render/dungeon/stage.ts, render/dungeon/script.ts | Reuse one 2D canvas. Check all 20 floors and all three attack effects. |
 
 See [character production](ART-STYLE.md) and [architecture](ARCHITECTURE.md). The earlier experimental streets and voxel pipeline are preserved in Git history. The offline tour in scripts/showcase.mjs embeds the WebP pages. Preserve its asset lookup when changing the loader.
+
+## Street edges and foreground clarity
+
+Keep near sprites sharp. The street uses distance fade for depth. The bottom screen blur was removed and bloom reduced to keep orange light off the front masonry. Parapet sections share endpoints along bends. Preserve openings at the spillways and the paved strip behind each water channel. The shore tests cover geometry continuity. Check the guild, river and both gates after camera changes. Vacant sites have a visible stone rim and supplies so that unbuilt lots read as part of the street.
