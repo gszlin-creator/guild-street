@@ -57,7 +57,8 @@ function listNames(ids: string[]): string {
   for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
   const parts = [...counts].map(([id, n]) => {
     const name = MONSTERS[id as keyof typeof MONSTERS].name
-    return n > 1 ? `${n} ${name.toLowerCase()}s` : name.toLowerCase().startsWith('the ') ? name : `a ${name.toLowerCase()}`
+    if (id === 'rue') return name
+    return n > 1 ? `${n} ${name.toLowerCase()}s` : name.toLowerCase().startsWith('the ') ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.toLowerCase()}`
   })
   if (parts.length <= 1) return parts.join('')
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`

@@ -208,7 +208,7 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .dungeon-pick.numbered .dungeon-tab {flex:1 1 0;flex-direction:column;gap:1px;padding:2px 0;justify-content:center;min-height:44px}
 .dungeon-pick.numbered .dungeon-tab-name {flex:none;max-width:100%}
 .zone-pick { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
-.zone-pick button { padding-inline:2px; min-height:44px; font-size:14px; white-space:normal; line-height:1.2 }
+.zone-pick .btn.small { padding-inline:2px; min-height:44px; font-size:14px; white-space:normal; line-height:1.2 }
 .pollen-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px }
-.pollen-actions button { padding-inline:3px; white-space:normal; min-height:44px }
+.pollen-actions .btn.small { padding-inline:3px; white-space:normal; min-height:44px }
 .pollen-actions span { grid-column:1/-1 }
