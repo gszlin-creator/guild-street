@@ -255,6 +255,16 @@ async function runMode(browser, origin, mode, results) {
         // Rotate and unfold the same session. Keep the original contact-sheet
         // dimensions and save additional crops in the downloadable shots.
         const before = await cam(page)
+        await page.waitForFunction(()=>document.querySelector('.pudding canvas')?.dataset.frame !== undefined)
+        await page.locator('.pudding').click()
+        await page.locator('[data-testid="settings"]').click()
+        const settings=page.locator('dialog.preferences')
+        await settings.getByLabel('Increase UI scale').click()
+        if(await settings.locator('output').textContent()!=='105%') throw Error('Scale did not increase')
+        await shot(page,'settings.png')
+        await settings.getByRole('button',{name:'Reset',exact:true}).click()
+        await settings.getByRole('button',{name:'Done',exact:true}).click()
+        if(await page.evaluate(()=>localStorage.getItem('guild-street-ui-scale'))!=='100') throw Error('UI scale did not reset')
         const phones = VIEWPORTS.filter(v => /^(iphone18|duo-|fold8)/.test(v.id))
         const sizes = [...phones, { id: 'narrow', width: 320, height: 810 },
           { id: 'landscape', width: 844, height: 390 }, { id: 'reset', ...viewport }]
@@ -274,6 +284,12 @@ async function runMode(browser, origin, mode, results) {
             }).map(n => n.className)
           })
           if (overflow.length) throw new Error(`${id} outside viewport: ${overflow.join(', ')}`)
+          const locked=await page.evaluate(()=>{
+            const s=document.querySelector('.sheet-scroll')
+            return getComputedStyle(s).overflowX==='hidden' && getComputedStyle(s.closest('.sheet')).touchAction.includes('pan-y') &&
+              [...document.querySelectorAll('.plot-strip')].every(row=>row.scrollWidth<=row.clientWidth+1)
+          })
+          if(!locked) throw Error(id+' horizontal menu overflow')
           if (id !== 'reset') await shot(page, `hd2d-${id}-${width}x${height}.png`)
         }
       }

@@ -155,7 +155,9 @@ export class Street {
     const k = RENDER.kesh
     const visibleHeight = Math.max(RENDER.glide.minHeight, RENDER.camera.spanPhone * RENDER.glide.zoomOut * height / width)
     const native = k.pixelsPerUnit * visibleHeight / height
-    return Math.max(k.minRatio, Math.min(k.maxRatio, native) * RENDER.perf.scales[this.tier])
+    // Preserve the shared art grid on dense phones even after a slow frame.
+    const floor = this.post.look === 'full' ? Math.min(1, Math.max(k.minRatio, native)) : .68
+    return Math.max(floor, Math.min(k.maxRatio, window.devicePixelRatio || 1, native) * RENDER.perf.scales[this.tier])
   }
 
   resize(): void {
@@ -163,6 +165,7 @@ export class Street {
     const width = Math.max(1, rect.width)
     const height = Math.max(1, rect.height)
     const ratio = this.pixelRatio(width, height)
+    if (width === this.cssW && height === this.cssH && ratio === this.renderer.getPixelRatio()) return
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
@@ -452,7 +455,7 @@ export class Street {
 
 function detectLook(): Look {
   try {
-    const saved = localStorage.getItem(RENDER.lookKey)
+    const saved = localStorage.getItem(RENDER.lookKey) ?? localStorage.getItem('guild-street-look')
     if (saved === 'full' || saved === 'light') return saved
   } catch {
     /* private mode */

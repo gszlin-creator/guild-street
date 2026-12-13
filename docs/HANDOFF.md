@@ -1,3 +1,7 @@
+## 13 December 2026 · Phone clarity and controls
+
+Use the 28-cell world grid across buildings, water and characters. Keep the Detail render target sharp on narrow screens. Test fog at dusk with the dungeon dock, the Settings gear at 320px, a 120% menu, and reduced motion. Pudding has his own atlas. Browser preferences are separate from save data. Verify the reported iPhone view on hardware.
+
 ## 13 December 2026 · Shared painted characters and world scale
 
 Start with [game systems](DESIGN.md), [balance](BALANCE.md), [painted characters](ART-STYLE.md), [architecture](ARCHITECTURE.md) and [implementation](RENDERER.md). Earlier entries below are history. The single art density is RENDER.kesh.environmentPixels. Keep the frame budget separate. Use pair, folk and kin for the nine travellers and wild for West Gate and Pudding. The original dungeon foes remain in use.

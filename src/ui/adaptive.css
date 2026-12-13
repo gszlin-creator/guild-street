@@ -89,12 +89,10 @@
 @media (prefers-reduced-motion:reduce) {.miniature * {animation:none!important}.strike{display:none}}
 .welcome-cat {float:right;width:68px;image-rendering:pixelated}
 .pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:44px;height:62px;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
-.street-pane .pudding canvas {width:60px;height:60px;max-width:none;image-rendering:pixelated;transform:translateX(2px);animation:peek 7s steps(7) infinite alternate}
-.street-pane .pudding:is(:hover,:focus-visible,.speaking) canvas {animation:none;transform:translateX(-2px)}
-.street-pane .pudding:is(:hover,:focus-visible,.speaking) {overflow:visible;width:60px}
+.street-pane .pudding canvas {width:60px;height:62px;max-width:none;image-rendering:pixelated;transform:translateX(1px)}
+.street-pane .pudding:is(:hover,:focus-visible,.speaking,.performing) {width:62px}
+.street-pane .pudding:is(:hover,:focus-visible,.speaking,.performing) canvas {transform:none}
 .aside-cat {position:absolute;z-index:3;pointer-events:none;right:62px;top:calc(68px + env(safe-area-inset-top));max-width:min(230px,68%);padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
-@keyframes peek {0%,24%{transform:translate(12px,3px) rotate(-8deg)}70%,100%{transform:translate(-6px,-2px) rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce) {.street-pane .pudding canvas{animation:none}}
 .west-view {max-width:430px;margin:auto}
 .west-view .miniature canvas:first-child {height:auto;width:100%}
 .west-view .miniature .foe {height:auto;width:27%}
@@ -105,3 +103,59 @@
 .dungeon-panel .dungeon-caption {white-space:normal;line-height:1.1;max-height:2.3em}
 
 .street-pane:has(.dungeon-dock:not([hidden])) .aside-cat {top:34%}
+
+/* Keep browser edge bounce out of menus. The street canvas owns its own swipes. */
+html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
+.sheet, .tabs, .modal-root, .dev-overlay, .dungeon-dock, .preferences {
+  touch-action:pan-y pinch-zoom;
+  overscroll-behavior-x:none;
+}
+.sheet-scroll, .modal, .dev-panel, .preferences {
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  min-width:0;
+}
+.sheet-scroll {zoom:var(--ui-scale,1)}
+.sheet-scroll :is(.row,.actions,.card,.seg,.btn,.stat,.skill,.kit-row) {min-width:0;max-width:100%}
+.sheet-scroll .segmented:not(.three) {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet-scroll :is(.btn,.seg,.plot-name) {white-space:normal;overflow-wrap:anywhere}
+.sheet-scroll .plot-strip {display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));margin:0 0 8px;padding:4px;overflow:visible;scroll-snap-type:none}
+.sheet-scroll .plot {min-width:0;padding-inline:2px}
+.dungeon-dock .dungeon-pick {overflow-x:hidden;flex-wrap:wrap}
+.dungeon-dock .dungeon-tab {flex-basis:84px}
+.street-pane {overflow:clip}
+.app.adaptive .tabs {container-type:inline-size}
+.app.adaptive .tab span:not(.mark) {font-size:min(calc(14px * var(--ui-scale)),3.5cqw);letter-spacing:0}
+.app.adaptive .tab {padding-inline:0}
+.app.adaptive .goal-chip .label, .app.adaptive .dungeon-caption, .aside-cat {font-size:clamp(12px,calc(14px * var(--ui-scale)),17px)}
+.app.adaptive .clock, .app.adaptive .goldpill {font-size:clamp(12px,calc(3.8cqw * var(--ui-scale)),18px)}
+.app.adaptive .hud-side {gap:4px}
+.app.adaptive .goldpill {min-width:0;gap:2px}
+.app.adaptive .settings-toggle {color:var(--brass-hi)}
+@container (max-width:430px) {
+  .app.adaptive .clock-icon,.app.adaptive .goal-chip .chev {display:none}
+  .app.adaptive .goal-chip {grid-template-columns:minmax(0,1fr);padding-inline:4px}
+  .app.adaptive .coin,.app.adaptive .coin svg {width:17px;height:17px}
+  .app.adaptive .street-hud {gap:3px}
+  .app.adaptive .clock,.app.adaptive .goldpill {padding-inline:4px}
+}
+@container (max-width:360px) {
+  .app.adaptive .hud-side .icon-btn {width:34px;padding:2px}
+  .app.adaptive .coin {display:none}
+  .app.adaptive .clock,.app.adaptive .goldpill {font-size:12px}
+}
+.preferences {
+  width:min(360px,94vw);max-height:84dvh;margin:auto;padding:16px;
+  border:2px solid var(--brass);border-radius:var(--radius);background:var(--bar-bg);
+  color:var(--text);box-shadow:var(--bevel),0 12px 40px #02040aaa;
+}
+.preferences::backdrop {background:#060818af}
+.preferences h2 {font:700 23px var(--font-title);color:var(--brass-hi);margin:0 0 14px}
+.preferences h3 {margin:8px 0}
+.preferences .card {padding:0;background:none;border:0;box-shadow:none;margin:12px 0}
+.preferences > .btn {width:100%}
+.scale-controls {display:grid;grid-template-columns:44px 1fr 44px auto;align-items:center;gap:6px}
+.scale-controls .btn {min-height:44px;padding:4px 8px}
+.scale-controls output {text-align:center;color:var(--brass-hi);font-size:18px}

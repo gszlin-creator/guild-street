@@ -1,3 +1,4 @@
+import { mountSettings } from './settings'
 import { familiar, pudding } from './familiar'
 import { BUILDINGS as streetDefs } from '../data/buildings'
 import type { BuildingId } from '../data/buildings'
@@ -300,6 +301,7 @@ export function start(root: HTMLElement): void {
     },
   })
 
+  mountSettings(side,ui)
   let shownTab: Tab | null = null
   function render(): void {
     const view = ui()

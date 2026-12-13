@@ -12,17 +12,17 @@ The visual references are [Goblin and Corvi](../public/kesh/pair.webp). Use the 
 
 ## One scale for world objects
 
-The shared setting is `RENDER.kesh.environmentPixels`, currently **20 cells per world unit**. Round each displayed world dimension times density to the nearest integer, at least one. The source sheet can be larger. Transparent margins do not count towards creature height. A walker of height H and visible fraction I needs a full frame H/I units tall. Quantise locally before mirroring and atlas lookup. Camera distance and adaptive framebuffer quality can change the screen footprint.
+The shared setting is `RENDER.kesh.environmentPixels`, currently **28 cells per world unit**. Round each displayed world dimension times density to the nearest integer, at least one. The source sheet can be larger. Transparent margins do not count towards creature height. A walker of height H and visible fraction I needs a full frame H/I units tall. Quantise locally before mirroring and atlas lookup. Camera distance and adaptive framebuffer quality can change the screen footprint.
 
 | Visible height target | World units | Approximate visible cells |
 | --- | ---: | ---: |
-| Burrowkin | 0.90 | 18 |
-| Goblin / Dwarf | 1.00 / 1.02 | 20 / 20 |
-| Mirefolk / Human | 1.15 / 1.25 | 23 / 25 |
-| Drake / Corvi / Elf | 1.32 / 1.40 / 1.43 | 26 / 28 / 29 |
-| Stonebound | 1.80 | 36 |
+| Burrowkin | 0.90 | 25 |
+| Goblin / Dwarf | 1.00 / 1.02 | 28 / 29 |
+| Mirefolk / Human | 1.15 / 1.25 | 32 / 35 |
+| Drake / Corvi / Elf | 1.32 / 1.40 / 1.43 | 37 / 39 / 40 |
+| Stonebound | 1.80 | 50 |
 
-Dungeon actors share a fit factor when space is tight. Workrooms and roads use 160 × 64 scene cells. UI portraits are close-ups. Pudding's 48 × 48 portrait is a UI crop, with no implied height on the street. Keep his broad charcoal hat, ginger belly, cream ruff, bell, short paws, crooked staff and unimpressed eyes. Keep speech clear of controls and allow clicks through it.
+Dungeon actors share a fit factor when space is tight. Workrooms and roads use 160 × 64 scene cells. UI portraits are close-ups. Pudding's 72 × 74 portrait is a UI crop, with no implied height on the street. Keep his broad charcoal hat, ginger belly, cream ruff, bell, short paws, crooked staff and unimpressed eyes. Keep speech clear of controls and allow clicks through it.
 
 ## Asset register
 
@@ -32,6 +32,7 @@ Dungeon actors share a fit factor when space is tight. Workrooms and roads use 1
 | [folk](../public/kesh/folk.webp) | Human, Burrowkin, Mirefolk, Stonebound |
 | [kin](../public/kesh/kin.webp) | Elf, Dwarf, Drake |
 | [foes](../public/kesh/foes.webp) | Thirteen dungeon enemies, then three effects. Preserve the individual crop bounds in dungeon/stage.ts. |
-| [wild](../public/kesh/wild.webp) | Hare, rook, slug, wasp / boar, ram, wolf, moth / grub, stag, Pudding, unused satchel. Use kesh/kin.ts for the uneven edges. |
+| [wild](../public/kesh/wild.webp) | Hare, rook, slug, wasp / boar, ram, wolf, moth / grub, stag and two unused cells. Use kesh/kin.ts for the uneven edges. |
+| [pudding](../public/kesh/pudding.webp) | Four frames per row. Rest, blink and yawn / wave / staff spell. Measure the paw baseline for each row. Reduced motion holds the resting frame. |
 
 The dungeon sheet already has the painted material range. Watch the rat and king at small scale, the two mimics' silhouettes and the wisps against lit scenery. Keep the crown, bell and lantern readable without relying on colour.

@@ -14,6 +14,7 @@ const PATHS: Record<string, string> = {
   heart: '<path d="M16 26s-8-5-8-12a5 5 0 0 1 8-3 5 5 0 0 1 8 3c0 7-8 12-8 12z" fill="currentColor"/>',
   coin: '<circle cx="16" cy="16" r="11" fill="#8a5420"/><circle cx="16" cy="15" r="10" fill="#f2c060"/><circle cx="16" cy="15" r="6.5" fill="none" stroke="#b87a2c" stroke-width="2"/><rect x="14" y="10" width="4" height="10" fill="#b87a2c"/>',
   eye: '<path d="M3 16c4-6 8-9 13-9s9 3 13 9c-4 6-8 9-13 9S7 22 3 16z" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="12" y="12" width="8" height="8" fill="currentColor"/>',
+  settings: '<path d="M13 2h6l1 4 3 1 4-1 3 5-3 3v4l3 3-3 5-4-1-3 1-1 4h-6l-1-4-3-1-4 1-3-5 3-3v-4l-3-3 3-5 4 1 3-1z M16 10a6 6 0 1 0 0 12 6 6 0 1 0 0-12" fill="currentColor" fill-rule="evenodd"/>',
   bug: '<rect x="10" y="9" width="12" height="16" fill="currentColor"/><path d="M6 12h4M22 12h4M5 18h5M22 18h5M6 24h4M22 24h4M12 5l2 4M20 5l-2 4" stroke="currentColor" stroke-width="2"/>',
   grow: '<path d="M6 14V6h8M26 18v8h-8M6 6l8 8M26 26l-8-8" fill="none" stroke="currentColor" stroke-width="3"/>',
   shrink: '<path d="M14 6v8H6M18 26v-8h8M14 14L5 5M18 18l9 9" fill="none" stroke="currentColor" stroke-width="3"/>',

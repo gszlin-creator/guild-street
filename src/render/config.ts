@@ -1,6 +1,6 @@
 /** Every render-only number. Gameplay balance stays in src/data. */
 export const RENDER = {
-  lookKey: 'guild-street-look',
+  lookKey: 'guild-street-graphics',
   clear: 0x141c2c,
   exposureBase: 1.22,
   pixelRatioCap: 1.35,
@@ -36,8 +36,8 @@ export const RENDER = {
   kesh: {
     basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35, eyeOffset: 7.8 },
     // Painted detail per world unit, independent of the adaptive render target.
-    environmentPixels: 20,
-    pixelsPerUnit: 31, maxRatio: 1, minRatio: .61, pavingY: .088,
+    environmentPixels: 28,
+    pixelsPerUnit: 40, maxRatio: 1.35, minRatio: .86, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },
   terraces: {
@@ -56,7 +56,7 @@ export const RENDER = {
       forge: .12, market: .35, shrine: .48, gate: -.46, east: 0 },
   },
   camera: {
-    near: 0.1,
+    near: 1,
     far: 240,
     hFovDeg: 26,
     minAspect: 0.45,
@@ -85,7 +85,7 @@ export const RENDER = {
   },
   fill: { color: 0xffc080, night: 4, day: 0, y: 2.4, z: 4.2, distance: 18, decay: 2 },
   sun: { dayX: -6, duskX: 10, nightY: 6, dayY: 14, z: 8 },
-  fog: { boot: 0x1a2433, bootDensity: 0.038, fog: 0.05, storm: 0.035, night: 0.026, day: 0.011 },
+  fog: { boot: 0x1a2433, bootDensity: 0.038, fog: 0.022, storm: 0.017, night: 0.014, day: 0.007 },
   exposure: { night: 1.0, dusk: 0.95, day: 0.9 },
   hemi: { bootSky: 0xd5e2f4, bootGround: 0x5a4034, boot: 0.85, night: 0.3, dusk: 0.6, day: 0.75, ground: 0x6a4a3a },
   sunBoot: { color: 0xfff0dc, power: 1.7 },
@@ -293,7 +293,7 @@ export const RENDER = {
   scaffold: { min: 0.2, span: 0.8 },
   post: {
     /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
-    tilt: 0.85,
+    tilt: 0.52,
     fullBloom: 1.55,
     lightBloom: 1.12,
     /** Linear luminance where bloom starts, and how soft the knee is. */
@@ -308,12 +308,12 @@ export const RENDER = {
     /** Depth fade, in world units past the focus point. Mid is still readable, far is soft. */
     depthFade: 1,
     lightDepthFade: 0.6,
-    fadeStart: 2.5,
-    fadeMid: 5,
+    fadeStart: 4,
+    fadeMid: 8,
     fadeEnd: 17,
-    midBlur: 0.75,
+    midBlur: 0.42,
     farBlur: 0.74,
-    hazeStrength: 0.28,
+    hazeStrength: 0.19,
     haze: 0xd8c4a4,
     vignetteFar: .76,
     vignetteNear: .21,

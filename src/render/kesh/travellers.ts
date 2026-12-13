@@ -2,7 +2,7 @@ import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial 
 import type { FigureSpec, PoseKind } from '../figures'
 import type { SpeciesId } from '../../data/species'
 import { RENDER } from '../config'
-import { art, pixelMap } from './art'
+import { art, pixelMap, streetTime } from './art'
 
 export type { PoseKind }
 export type Figure = ReturnType<typeof makeFigure>
@@ -19,6 +19,7 @@ export const travellers = {
   stonebound: {page:'folk', row:3, rows:4, ink:.92, foot:.05, ratio:1.04},
 } as const satisfies Record<SpeciesId,{page:'pair'|'folk'|'kin'; row:number; rows:number; ink:number; foot:number; ratio:number}>
 
+const reducedMotion=typeof matchMedia==='function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
 const disk = new CircleGeometry(.37,12)
 export function makeFigure({species}: FigureSpec) {
   const {page,row,rows,ink,foot,ratio} = travellers[species]
@@ -52,7 +53,9 @@ export function makeFigure({species}: FigureSpec) {
     setStep(phase:number, moving:boolean) {
       sprite.visible = !!source.image
       facing = (root.rotation.y || root.parent?.rotation.y || 0) < 0 ? -1 : 1
-      const frame = moving ? Math.floor(Math.abs(phase)*RENDER.kesh.animationRate)%4 : 1
+      // Alternate planted poses occasionally while resting, staggered by actor.
+      const idle = !moving && !reducedMotion?.matches && (streetTime.value + root.id*.73)%7 > 5.3
+      const frame = moving ? Math.floor(Math.abs(phase)*RENDER.kesh.animationRate)%4 : idle ? 3 : 1
       map.repeat.set(facing*.248,1/rows-.004)
       map.offset.set(frame/4+(facing<0 ? .249 : .001),1-(row+1)/rows+.002)
       sprite.position.set(0,0,0)

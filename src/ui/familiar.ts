@@ -1,13 +1,69 @@
-import { paintWild } from '../render/kesh/kin'
+import { art } from '../render/kesh/art'
 import { points } from '../sim/training'
 import { el } from './dom'
 import type { GameState } from '../sim/types'
 import type { Ui } from './views'
 
+// Frame numbers and hold times in milliseconds. All poses share a paw baseline.
+const clips = {
+  blink:[[1,140],[2,190]],
+  yawn:[[2,230],[1,210],[3,680],[1,230],[2,300]],
+  watch:[[8,850],[1,140],[8,380]],
+  wave:[[4,160],[5,160],[6,175],[5,160],[6,175],[7,180]],
+  spell:[[8,270],[9,250],[10,350],[11,310]],
+} as const
+type Clip=keyof typeof clips
+
+function drawCat(c:HTMLCanvasElement,frame:number) {
+  const sheet=art('pudding').image
+  if(!sheet) return
+  const ctx=c.getContext('2d')!
+  ctx.clearRect(0,0,c.width,c.height)
+  ctx.imageSmoothingQuality='high'
+  const base=[187,388,593][frame>>2]
+  ctx.drawImage(sheet,160*(frame%4),base-182,160,187,4,0,64,74)
+  c.dataset.frame=String(frame)
+}
 export function pudding() {
   const c=el('canvas')
-  paintWild(c,'pudding')
+  c.width=72
+  c.height=74
+  if(art('pudding').image) drawCat(c,0)
+  else window.addEventListener('kesh-pudding',()=>drawCat(c,0),{once:true})
   return c
+}
+
+function animateCat(cat:HTMLButtonElement,canvas:HTMLCanvasElement) {
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const idles:Clip[]=['blink','watch','blink','yawn']
+  let timer=0,cycle=0
+  function rest() {
+    clearTimeout(timer)
+    cat.classList.remove('performing')
+    cat.dataset.pose='rest'
+    drawCat(canvas,0)
+    if(!document.hidden && !cat.hidden && !reduced.matches)
+      timer=window.setTimeout(()=>play(idles[cycle++%idles.length]),4200+cycle%3*1100)
+  }
+  function play(id:Clip) {
+    clearTimeout(timer)
+    if(reduced.matches || document.hidden || cat.hidden) return rest()
+    cat.dataset.pose=id
+    cat.classList.toggle('performing',id!=='blink')
+    const frames=clips[id]
+    let i=0
+    function next() {
+      if(i>=frames.length) return rest()
+      const [frame,delay]=frames[i++]
+      drawCat(canvas,frame)
+      timer=window.setTimeout(next,delay)
+    }
+    next()
+  }
+  reduced.addEventListener('change',rest)
+  document.addEventListener('visibilitychange',rest)
+  rest()
+  return {rest,play}
 }
 
 const advice:Record<string,string>={
@@ -51,7 +107,9 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
   const cat=el('button','pudding')
   cat.type='button'
   cat.setAttribute('aria-label','Ask Pudding for advice')
-  cat.append(pudding())
+  const canvas=pudding()
+  cat.append(canvas)
+  const pose=animateCat(cat,canvas)
   const line=el('div','aside-cat')
   line.setAttribute('role','status')
   pane.append(cat,line)
@@ -79,6 +137,7 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
       s.heroes.some(h=>points(h)>0)?'Someone has unspent points. Check Training before I sell them.':'You’ve clicked me again. The developer insisted this was a feature.',
       'I was nowhere near that ledger. Which ledger?', 'My next spell skips the loading screen. It’s on cooldown.']
     speak(lines[(++turn)%lines.length])
+    pose.play(turn%2?'wave':'spell')
   }
   line.hidden=true
   pane.parentElement?.addEventListener('click',event=>{
@@ -98,7 +157,10 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
   },true)
   let previous='',step=''
   return (ui:Ui,hidden:boolean)=>{
-    cat.hidden=hidden
+    if(cat.hidden!==hidden) {
+      cat.hidden=hidden
+      pose.rest()
+    }
     if(hidden){line.hidden=true;previous='';step='';return}
     const context=ui.tab==='street'?ui.building:ui.tab==='heroes'&&ui.heroId?'profile':ui.tab
     const tutorial=ui.state.onboard
