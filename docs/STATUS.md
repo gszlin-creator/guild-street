@@ -614,3 +614,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - a20dcb3 removes foreground haze, joins parapet sections, fills spillway paving and dresses vacant lots. ded2d86 adds fresh campaign simulations and shares town management with the existing progress script.
 - All 48 campaigns cleared Rue. See [results](BALANCE.md#fresh-campaigns-through-poison-gardens). All 174 tests, lint, production build, Chromium phone tour and offline showcase passed. The main bundle size warning remains.
 - Local only. Physical phone checks, human feedback on promotion and fourth-party use, and pacing experiments remain open.
+
+## 13 December 2026 · Class and party balance, street focus
+
+- 55e0553 restores selective depth of field. 9256fae retunes the Chapel, Gardens, class book and charter. 3d2dc96 simplifies the campaign bot, checks repeat forecasts in attack order and expands overnight simulations. 5fd59fb updates design and renderer notes and records the results.
+- 192 fresh campaigns across four passes plus 16 validation campaigns, 48 simulated nights and 288 Garden expeditions. See [balance results](BALANCE.md#chapel-and-gardens-tuning). All 179 tests, lint, strict type checks, production build, mobile Chromium tour and offline showcase passed. The Vite chunk size warning remains.
+- Checked the class preview and ordering at 390px, then four teams plus a road request with a 16-person roster at 320px. A test fixture injected during play was overwritten on reload. Loading the prepared save before startup verified all five tabs. Check physical phone performance, human choices and late gold spending next. Local only.

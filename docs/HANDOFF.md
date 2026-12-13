@@ -1,3 +1,9 @@
+## 13 December 2026 · Chapel pacing, four full teams and street focus
+
+Local work based on b12753e. [Final campaign comparisons](BALANCE.md#chapel-and-gardens-tuning) and [overnight charter checks](BALANCE.md#overnight-charter-check) use the actual repeat order. Keep the formation order in the simulator. New branches inherit lessons and parent level once. The Salt Road charter opens four extra beds. Verify the late-game gold sinks with human players now that four complete crews can earn more gold.
+
+[Focus](RENDERER.md#street-edges-and-foreground-clarity) uses a depth lookup along the lane. Check real mobile performance and shadows on a physical device. Local playtest artifacts include pacing.html, focus-comparison.html, promote.png, sequence.png, charter320.png and contact-sheet.png. Full production Chromium tour and offline build passed. No deployment.
+
 ## 13 December 2026 · Fresh campaigns and street edges
 
 Based on published 339f660. Local changes only. [Campaign results and commands](BALANCE.md#fresh-campaigns-through-poison-gardens) cover 48 fresh saves. Revisit Chapel pacing, floors 15–19 and the interruption caused by early promotion. No rules or save changes. Check class switching and the fourth charter with human players.
