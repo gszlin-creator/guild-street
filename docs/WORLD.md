@@ -118,7 +118,7 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 | Shrine raised | Pilgrims stop on the way to the Vigil | Vigil pilgrims | Shrine; Vigil events |
 | Sunken Chapel entered | Bell heard from the street at night; Vigil sends people | Vigil archivists, a fox from the Isles who "heard a bell" | Chapter house plot; Bridge Square |
 | Abbess at rest | The river drops, exposing a greenhouse roof. A restored ferry can now supply the Salt Road | Lantern Isles merchants | Lantern row; first festival |
-| Poison Gardens cleared (proposed) | The sluice runs clear and rue blooms by the apothecary | Garden keepers | Dry channel to Old Kesh |
+| Poison Gardens cleared | The sluice runs clear and rue blooms by the apothecary | Garden keepers | Dry channel to Old Kesh |
 | Later, the first Way relit | A stone arch in the Cellars wakes; something walks through | One region at a time, by which gate opens | That region's district |
 | More Ways | The Holds build a Brass Line spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
 
@@ -140,9 +140,9 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 
 ## Future zones
 
-The Chapel ends at 14. Keep the first crossing and the reveal of the gate network for a later chapter. See [After the bell](EXPANSION.md) for the proposed sequence.
+The Chapel ends at 14 and the Poison Gardens at 20. Keep the first crossing and the reveal of the gate network for a later chapter. See [After the bell](EXPANSION.md) for the proposed sequence.
 
-1. **Poison Gardens** *(proposed)*, floors 15 to 20. The flood drowned the Chapel’s physic garden. Follow a violet petal from the quay to Mother of Rue, who has held back the poisoned water for forty years. Saving the water is the guild’s first great public work.
+1. **Poison Gardens**, floors 15 to 20. The flood drowned the Chapel’s physic garden. Follow a violet petal from the quay to Mother of Rue, who has held back the poisoned water for forty years. Saving the water is the guild’s first great public work.
 2. **The Way Hall** *(working)*, tentatively floors 21 to 26 or later. Old Kesh proper. Pale stone streets, dead gates, rune-iron wardens, stonebound memories. The boss is the hall's last keeper. Clearing it relights the first Way. Ancient magic and constructs.
 3. **The Brass Sump**: a dwarven pump-works the Holds' engineers flooded and abandoned under the river when the rail went elsewhere. Steam, runaway mining frames, glim leaks, a lift-walker foreman still running its last shift. Clearing it brings the Holds' envoy with a contract. Steampunk and magitech.
 4. **The Mirror Orchard**: a fae hollow under the old orchard district where the seasons are wrong and the doors lead back to where you came from. Fae and elves. Entered through a relit Way to the Gloamwood.

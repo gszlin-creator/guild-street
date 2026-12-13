@@ -36,7 +36,15 @@ Dungeon actors share a fit factor when space is tight. Workrooms and roads use 1
 | [folk](../public/kesh/folk.webp) | Human, Burrowkin, Mirefolk, Stonebound |
 | [kin](../public/kesh/kin.webp) | Elf, Dwarf, Drake |
 | [foes](../public/kesh/foes.webp) | Thirteen dungeon enemies, then three effects. Preserve the individual crop bounds in dungeon/stage.ts. |
+| [blooms](../public/kesh/blooms.webp) | Six garden foes, ordered by first appearance in the field guide. |
+| [gardens](../public/kesh/gardens.webp) | Three full-width strips for the glasshouse, cistern and orchard. |
 | [wild](../public/kesh/wild.webp) | Hare, rook, slug, wasp / boar, ram, wolf, moth / grub, stag and two unused cells. Use kesh/kin.ts for the uneven edges. |
 | [pudding](../public/kesh/pudding.webp) | Four frames per row. Rest, blink and yawn / wave / staff spell. Measure the paw baseline for each row. Reduced motion holds the resting frame. |
 
 The dungeon sheet already has the painted material range. Watch the rat and king at small scale, the two mimics' silhouettes and the wisps against lit scenery. Keep the crown, bell and lantern readable without relying on colour.
+
+## Garden stages and traveller materials
+
+Use the [garden panels](art/gardens.webp) as the wet-glass example of the panel standard. Broken ribs and arches echo the Chapel. Keep a continuous strip of flagstone under the actors and reflections below it. Push flower clusters to the edges. Blue roof light, green water and flowering plum distinguish the three pairs of floors. Use warm light at human height to give scale. Match enemy shadows and pixel density to the travellers. Check the moth in flight and the full crown of Rue against the HP labels.
+
+[Compare all nine rows](art/wardrobe.webp) at walking size. Choose a primary material and a smaller accent already in the drawing. Preserve the outline through every stride. Let moss follow the stone, dye follow the folds of a hood and blue light catch the tips of dark feathers. Leave defining details like the pack, eyes and boot soles readable at street scale.

@@ -42,6 +42,8 @@ All construction costs **15,108 gold**, 13 ore, 2 mushrooms, 6 slime, 14 hinges 
 | Understreet | 6–8 | 180, 255, 380 | 360 s |
 | Chapel | 9–13 | 268, 305, 342, 385, 428 | 360 s |
 | Abbess | 14 | 503 | 400 s |
+| Poison Gardens | 15–19 | 432, 474, 510, 530, 565 | 360 s |
+| Mother of Rue | 20 | 610 | 400 s |
 
 The first King victory sends the party home and opens the Chapel as a separate route. The threat drop from 8 to 9 compares two destinations. A route to the first King takes 27 min 25 s including both walks at neutral speed, before delays. A cleared floor gives 4 + depth XP before traits. The failed-floor award is max(2, ceil(0.4 × base)). Hero levels consume XP at dawn. Guild thresholds are cumulative.
 
@@ -101,3 +103,24 @@ Run `npx vite-node scripts/sim-charter.ts` for seeds 100–107. Each save starts
 | Four parties of three | 88.13 | 1,905 | 13.9 | 47.6 |
 
 The split teams earned about 20% more gold and each adventurer cleared about 10% fewer floors. Grouping also changes which roles line up. These are eight simulated rosters with a well-stocked tavern. Check lower supply levels before generalising to all guilds.
+
+## Poison Gardens
+
+Reach stops scaling at the Abbess’s depth of 14. Beyond that, rising base threat, longer stretches without food and changing enemy weaknesses set the difficulty. Otherwise a level 12 crew would pay an additional 210% of base threat at 20 compared to the same kit at 14. Regular Garden gear drops start at tier 6 and rise by one every two floors. The separate 28% roll on a successful equipment drop gives tier 9 throughout the Gardens.
+
+Run `npx vite-node scripts/sim-gardens.ts` for 288 unattended expeditions. Each row uses seeds 101–124 for a Warrior, Ranger, Mage and Rogue with the same tier of ordinary gear, two meals and one tonic. Linked order is Guard, Strike, Aid, Strike. The branch crew uses Ferryman, Reed Scout, Glasswright and Lockkeeper. Counts are cumulative clears out of 24. A crew that turned back at the cistern still counts for the nursery.
+
+| Level / tier | Formation | 15 | 16 | 17 | 18 | 19 | 20 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 9 / 5 | All three configurations | 0 | 0 | 0 | 0 | 0 | 0 |
+| 10 / 7 | All Guard | 13 | 0 | 0 | 0 | 0 | 0 |
+| 10 / 7 | Linked | 14 | 1 | 0 | 0 | 0 | 0 |
+| 10 / 7 | Linked branches | 15 | 2 | 0 | 0 | 0 | 0 |
+| 11 / 8 | All Guard | 24 | 24 | 18 | 8 | 7 | 0 |
+| 11 / 8 | Linked | 24 | 24 | 19 | 12 | 11 | 0 |
+| 11 / 8 | Linked branches | 24 | 24 | 19 | 12 | 11 | 1 |
+| 12 / 9 | All Guard | 24 | 24 | 23 | 20 | 20 | 9 |
+| 12 / 9 | Linked | 24 | 24 | 24 | 21 | 21 | 14 |
+| 12 / 9 | Linked branches | 24 | 24 | 24 | 22 | 22 | 15 |
+
+Ordering helped this crew most at the cistern and boss. Branches offer a smaller advantage that depends on the mix of foes. This sample holds species and gear constant and does not measure the campaign time required to acquire that kit.

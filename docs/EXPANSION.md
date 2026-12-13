@@ -1,31 +1,16 @@
 # After the bell
 
-Design proposals for review · 13 December 2026
-
-The playable dungeons end at the Drowned Abbess. The guild now has a [class book](DESIGN.md#class-book) and [party formations](DESIGN.md#slots-and-attack-order). The Gardens remain a future chapter.
+Playable through floor 20 · 13 December 2026
 
 ## Poison Gardens · floors 15–20
 
-**First sign on the street.** A fisher brings back a silverfin with a violet petal in its mouth. Since the bell fell silent, the river has dropped far enough to expose a glass roof. The Chapel kept a physic garden there. Its keeper has spent forty years diverting the foul water away from Kesh. The guild is about to open the wrong sluice.
+The river drops after the Abbess falls. The ferry crew, or the apothecary if the ferry is still broken, finds a violet petal in the mouth of a silverfin. The Chapel’s physic garden has been keeping foul water out of Kesh for forty years. The keeper has grown into the roots that hold the sluice shut.
 
-Unlock after the Abbess. Someone who repaired the ferry hears the story from its crew. Everyone else gets the same lead from the apothecary. Keep the Quay optional.
+[Encounter rules and rewards](DESIGN.md) · [Garden art](art/gardens.webp) · [Matched expeditions](BALANCE.md#poison-gardens)
 
-| Floor | Place and encounter | What the player learns |
-| --- | --- | --- |
-| 15 | Cracked Glasshouse · drifting bell moths | Frost settles pollen. Watch for a violet cloud and a leaf icon before the next wave. |
-| 16 | Dyers’ Beds · indigo snails beneath copper pipes | Heavy foes punish fatigue. The dry path avoids a cloud at the cost of time. |
-| 17 | Hanging Nursery · a wicker porter carries seedlings over the party | A ranged hero can cut down a hanging pod. A grounded party can take cover. |
-| 18 | Warm Cistern · the lily that drinks the overflow | First sluice choice. A ledger records forty years of diverted water. |
-| 19 | The Shut Orchard · masked gardeners protect a single clean pool | Trade the last tonic for a clean approach or keep it for recovery. |
-| 20 | Mother of Rue · a keeper bound into the roots of her own garden | Alternate exposed roots and airborne blooms. Open the clean sluice to free the keeper. |
-
-**One new pressure.** Test a single shared pollen mark. At a marked wave, spend one tonic to wash it off or take a sheltered detour that adds 20 seconds. An unanswered flare always takes the detour, including offline. Keep the effect local to that wave and show the projected time cost before the choice. Frost can prevent one mark per expedition. Other equipment stays viable. The last two floors reuse the same rule. Test the added time against the existing frequency of supply flares.
-
-**What comes home.** A cutting of rue takes root by the alchemist’s door. On a repeat visit, the freed keeper asks the party to clear a fresh obstruction. The first clear restores the street’s clean water and ends this chapter on its own terms.
+The glasshouse teaches the pollen choice. The hanging nursery and cistern reveal the ledger. In the orchard the party fights through the masked gardeners to free Mother of Rue. All three rooms use the same timed decision, so the player can plan around a single packed tonic. Ranged attacks and fire help through the usual porter and lily matchups. Every class can complete the chapter. A cutting grows by the apothecary and the keeper can ask for help clearing new roots.
 
 **Where the Ways belong.** Keep the crown stamp unexplained through the Gardens. The keeper’s ledger is a record of water levels. Later, around floors 21–26, the guild follows the dry channel into pale streets and finally sees the stamp on a full-sized gate. A Stonebound witness recognises the hall. Reserve the Last Keeper, the cause of the Hush and the first regional crossing for that later arc. Ordinary river traders can reach Kesh well before anyone travels by a Way.
-
-**First playable test if approved.** Build floor 15, one pollen flare and the return line. Paint wet flagstones, broken ribs of glass, warm greenhouse windows and violet flowers behind a clear walking lane. Check a four-hero party at 320 and 390 px, motion reduced, and a save made with the flare open. Players should be able to name the risk and both costs before they choose. Hold the other five floors until that works.
 
 ## Class progression after the first release
 

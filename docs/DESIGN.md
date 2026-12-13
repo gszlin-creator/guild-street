@@ -31,7 +31,7 @@ Offline catch-up uses the same rules at normal speed, never the debug clock. Gap
 
 The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Each adventurer can train all four base classes and their eight branches. Only one class is active at a time.
 
-Choose Original, Tide, Ember or Iris under a hero’s portrait. See the [wardrobe across all nine species](art/wardrobe.webp). The three additional outfits change the hero’s colours and clothing across the street, jobs, road and dungeon. A seed picks the initial look and the save remembers manual choices. Clothing has no effect on stats or equipment.
+Choose Original or one of three [species-specific appearances](art/wardrobe.webp) under a hero’s portrait. Stonebound have slate, basalt and marble with their own moss and rune colours. Corvi change plumage, Drakes change scales and Humans change their woven hoods. Keep each choice across class changes, on the street, at work and in the dungeon. A seed chooses the initial appearance. Saved choices retain the same slot. Appearance has no effect on equipment or stats.
 
 Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). At level three Goblin Mage, Stonebound Rogue, Drake Ranger and Elf Warrior gain a story and +7% training power. The class root matches ranged kit for Rangers, a physical weapon for Rogues, a shield for Warriors and magic kit for Mages.
 
@@ -174,6 +174,16 @@ The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunk
 | 12 | The Reliquary |
 | 13 | The Bell Stair |
 | 14 | The Drowned Abbess |
+| 15 | Cracked Glasshouse |
+| 16 | Dyers’ Beds |
+| 17 | Hanging Nursery |
+| 18 | Warm Cistern |
+| 19 | The Shut Orchard |
+| 20 | Mother of Rue |
+
+Silencing the Abbess opens **Poison Gardens** on the expedition board. The Quay changes who brings the news. A fresh party starts at 15 with its own provisions and order. See the [three garden environments and six foes](art/gardens.webp).
+
+On floors 15, 18 and 20, violet pollen blows in as the second wave begins. Frost equipment prevents one cloud per run. Spend one packed tonic or walk the sheltered path for 20 seconds. Silence takes the path, including offline. The party can still spend its saved tonic on recovery. The garden ledger explains why Rue has been holding back the water. Clearing floor 20 frees her, sends the party home and plants a cutting by the apothecary. Repeats clear new roots from the sluice.
 
 Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The King drops a seal and the Abbess drops a bell heart. Bring both trophies home for Unique recipes.
 
