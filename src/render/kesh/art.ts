@@ -1,20 +1,19 @@
-import { kinAtlas } from './kin'
 import {
-  Texture, CanvasTexture, AdditiveBlending, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
+  Texture, AdditiveBlending, MeshBasicMaterial, PlaneGeometry, Sprite, SpriteMaterial, Vector4, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial,
   NearestFilter, NearestMipmapLinearFilter, SRGBColorSpace, TextureLoader, 
 } from 'three'
 
 import { RENDER } from '../config'
 
 export const hd = true
-type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair' | 'folk' | 'foes' | 'depths' | 'kin'
+type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair' | 'folk' | 'foes' | 'depths' | 'kin' | 'wild'
 const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {
   let map = textures.get(page)
   if (!map) {
-    map = page==='kin' ? (typeof document==='undefined' ? new Texture() : new CanvasTexture(kinAtlas())) : new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
+    map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
       document.documentElement.dataset.streetArt = [...textures].filter(([,t])=>t.image).map(([id])=>id).join(' ')
-      if (page === 'pair' || page === 'folk' || page === 'foes') window.dispatchEvent(new Event('kesh-'+page))
+      if (page === 'pair' || page === 'folk' || page === 'foes' || page === 'kin' || page === 'wild') window.dispatchEvent(new Event('kesh-'+page))
     })
     map.colorSpace = SRGBColorSpace
     map.magFilter = NearestFilter

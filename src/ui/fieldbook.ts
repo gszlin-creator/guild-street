@@ -14,7 +14,7 @@ import { affinity, element, effects, enemy, learn, retrain, points, secret, tree
 import { practice, grade, rank, station, workAction } from '../sim/work'
 import { request } from '../sim/west'
 import type { Hero } from '../sim/types'
-import { portrait } from '../render/actors'
+import { miniature } from '../render/actors'
 import { room, grass } from './scenes'
 import { el, btn } from './dom'
 import type { Ui } from './views'
@@ -73,7 +73,7 @@ export function interior(card:HTMLElement,ui:Ui,p:Post) {
   const h=s.heroes.find(hero=>hero.post===p)
   const d=section('post'+p,'Inside · '+name+(h?' · '+h.shortName:''))
   const scene=room(p,level)
-  if(h) scene.append(portrait(h,true))
+  if(h) scene.append(miniature(h))
   d.append(scene,hint(job+' · produces '+ITEMS[item].name+' every 15 min at base speed. Each building upgrade adds 18% speed.'))
   if(h) {
     d.append(hint('Also earns job XP for '+extra[p]+'.'))
@@ -163,7 +163,7 @@ export function board(host:HTMLElement,ui:Ui) {
     const r=roads[j.index],id=r.foes[j.stage]
     const fx=effects(h,id,j.stage+1)
     const scene=grass(j.index,id)
-    scene.append(portrait(h,true))
+    scene.append(miniature(h))
     const timer=el('progress')
     timer.max=r.seconds*1000
     timer.value=j.elapsed
