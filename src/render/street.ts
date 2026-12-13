@@ -292,7 +292,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${state.quay.cleared}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
+    const key = `${parts}|${state.quay.cleared}|${state.stats.rue}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
     if (key === this.builtKey) {
       raisePlots(this.roots, state)
       return
@@ -359,6 +359,12 @@ export class Street {
       const prop=cutout(plot.id==='guild'||plot.id==='forge'?'crates':'flowers',.91)
       prop.position.set(x,levelAt(x)+.1,districtZ(plotCentre(plot.id))+1.07)
       this.world.add(prop)
+    }
+    if(state.stats.rue) {
+      const rue=cutout('flowers',1.18)
+      const x=plotCentre('alchemist')
+      rue.position.set(x+.92,levelAt(x)+.1,districtZ(x)+1.32)
+      this.world.add(rue)
     }
     const yards = yardStamps(standing,true,bakedYards,true)
     const at=bargeSpot()

@@ -1,3 +1,4 @@
+import { gardenCreature, hasGardenSculpt } from './gardenCreatures'
 import { Group, type Mesh } from 'three'
 import type { MonsterId } from '../../data/monsters'
 import { hash3, smin, type V3 } from '../sculpt'
@@ -62,11 +63,11 @@ import { buildCreature3, hasSculpt3 } from './creatures3'
 import { buildCreature4, hasSculpt4 } from './creatures4'
 
 export function hasSculpt(id: MonsterId): boolean {
-  return hasSculpt3(id) || hasSculpt4(id)
+  return hasSculpt3(id) || hasSculpt4(id) || hasGardenSculpt(id)
 }
 
 export function buildCreature(id: MonsterId): Creature | null {
-  return buildCreature3(id) ?? buildCreature4(id)
+  return buildCreature3(id) ?? buildCreature4(id) ?? gardenCreature(id)
 }
 
 

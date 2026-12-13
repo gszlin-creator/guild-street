@@ -192,7 +192,7 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .rank-strip {grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:10px 0 6px}
 .rank {border:1px dashed var(--line);border-radius:5px;display:flex;align-items:center;flex-direction:column;gap:2px;padding:5px 1px;color:var(--muted);font-size:13px;line-height:1.18}
 .rank.filled {border:1px solid var(--brass);background:rgba(var(--well-rgb),.62);color:var(--amber)}
-.rank strong {color:var(--c-name);max-width:100%;overflow-wrap:anywhere}
+.rank strong {color:var(--c-name);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rank small {font-size:13px}
 .rank .bonus {color:#92e4b9}
 .rank-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,1fr) 44px 44px;align-items:center;gap:4px;margin:5px 0}
@@ -207,3 +207,8 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .dungeon-dock .dungeon-pick.numbered {flex-wrap:nowrap}
 .dungeon-pick.numbered .dungeon-tab {flex:1 1 0;flex-direction:column;gap:1px;padding:2px 0;justify-content:center;min-height:44px}
 .dungeon-pick.numbered .dungeon-tab-name {flex:none;max-width:100%}
+.zone-pick { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
+.zone-pick button { padding-inline:2px; min-height:44px; font-size:14px; white-space:normal; line-height:1.2 }
+.pollen-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px }
+.pollen-actions button { padding-inline:3px; white-space:normal; min-height:44px }
+.pollen-actions span { grid-column:1/-1 }

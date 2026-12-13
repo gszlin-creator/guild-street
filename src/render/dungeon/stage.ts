@@ -12,12 +12,24 @@ import { beatFor, strikeEnvelope, themeForFloor, type Beat } from './script'
 
 // Atlas order is independent of encounter order. Last three cells are attack effects.
 export const bestiary: Record<MonsterId, [number, number]> = {
+  bellmoth:[16,1.11],snail:[17,1.26],porter:[18,1.62],lily:[19,1.48],gardener:[20,1.51],rue:[21,2.26],
   rat:[0,.78], slime:[1,.94], smuggler:[2,1.37], mimic:[3,1.09],
   eel:[4,1.16], king:[5,1.89], wisp:[6,.81], warden:[7,1.77],
   acolyte:[8,1.34], candlewisp:[9,.89], bellmimic:[10,1.27], pewcrab:[11,1.04], abbess:[12,1.98],
 }
 
 export function enemyCell(ctx:CanvasRenderingContext2D, cell:number, size:number) {
+  if(cell>=16) {
+    const img=art('blooms').image as HTMLImageElement
+    if(!img) return
+    const n=cell-16
+    // Crop within each silhouette's transparent gutter and keep its aspect ratio.
+    const [x,y,w,h]=[[17,17,228,211],[258,24,244,203],[531,10,212,225],
+      [23,255,220,239],[265,274,224,220],[504,247,264,253]][n]
+    const width=size*w/h
+    ctx.drawImage(img,x,y,w,h,-width/2,-size,width,size)
+    return
+  }
   const img=art('foes').image as HTMLImageElement
   if (!img) return
   // The illustration has uneven gutters between rows.
@@ -72,12 +84,13 @@ export class DungeonStage {
 
   private corridor(beat:Beat,t:number) {
     const c=this.ctx, {width:w,height:h}=this.canvas
-    const image=this.backdrop.image as HTMLImageElement
+    const garden=beat.zone==='gardens'
+    const image=(garden?art('gardens'):this.backdrop).image as HTMLImageElement
     c.fillStyle='#151327'
     c.fillRect(0,0,w,h)
     if (!image) return
-    const row=floorRows[themeForFloor(beat.floor)]
-    const [top,bottom]=[[1,217],[220,476],[480,767]][row]
+    const row=garden?Math.floor((beat.floor-15)/2):floorRows[themeForFloor(beat.floor)]
+    const [top,bottom]=(garden?[[2,338],[344,678],[684,1022]]:[[1,217],[220,476],[480,767]])[row]
     // A mirrored repeat keeps the stone courses continuous on long walks.
     const span=Math.max(w,Math.round(h*image.width/(bottom-top)))
     const shift=Math.round(beat.scroll*unit)
@@ -92,7 +105,7 @@ export class DungeonStage {
     c.fillStyle='rgba(15,9,30,.26)'
     c.fillRect(0,0,w,h)
     for (let i=0;i<12;i++) {
-      c.fillStyle=i%3?'#ffba60':'#ffe2ac'
+      c.fillStyle=garden?'#ffabfc':i%3?'#ffba60':'#ffe2ac'
       c.globalAlpha=.44+.34*Math.sin(t*3+i)
       c.fillRect(Math.round((i*71+Math.sin(i+t)*4+w)%w),Math.floor(h*.78-(t*7+i*11)%(h*.65)),1,1)
     }
@@ -250,9 +263,9 @@ export class DungeonStage {
       }
     }
     if (party.flare) {
-      c.fillStyle='#ff6348'
+      c.fillStyle=party.flare.pollen?'#ffcdff':'#ff6348'
       c.fillRect(lead+5,foot-scale*1.55,3,7)
-      c.fillStyle='rgba(255,62,31,.14)'
+      c.fillStyle=party.flare.pollen?'rgba(177,76,220,.14)':'rgba(255,62,31,.14)'
       c.fillRect(0,0,w,h)
     }
     if (beat.mode==='loot') {

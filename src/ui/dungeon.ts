@@ -94,6 +94,8 @@ export function partyHint(party: Party): string {
 
 /** What the caption under the window says. */
 export function caption(party: Party, beat: Beat | null): string {
+  if(party.detourMs) return 'Sheltered path · '+Math.ceil(party.detourMs/1000)+'s'
+  if(party.flare?.pollen) return 'Pollen · wash or detour'
   if (party.flare) return `Flare up: ${party.flare.reason || 'they need you'}`
   if (party.phase === 'marching') return 'Down the wet stair'
   if (party.phase === 'returning') return party.gold > 0 ? `Heading home with ${party.gold} gold` : 'Heading home'
@@ -107,8 +109,9 @@ export function caption(party: Party, beat: Beat | null): string {
 }
 
 function title(party: Party): string {
-  if (party.phase === 'marching') return `${party.name} · to the Cellars`
+  if (party.phase === 'marching') return party.name+' · '+(party.dungeon==='gardens'?'to the Gardens':party.dungeon==='chapel'?'to the Chapel':'to the Cellars')
   if (party.phase === 'returning') return `${party.name} · coming home`
+  if(party.dungeon==='gardens') return `F${party.floor} · ${floorName(party.floor)} · ${party.name}`
   return `${party.name} · floor ${party.floor} · ${floorName(party.floor)}`
 }
 
@@ -256,7 +259,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
     }
     bubble.hidden = false
     if (bubble.textContent !== speech.text) bubble.textContent = speech.text
-    const x = Math.min(0.8, Math.max(0.2, at.x))
+    const x = Math.min(0.68, Math.max(0.32, at.x))
     bubble.style.left = `${(x * 100).toFixed(1)}%`
     bubble.style.top = `${(Math.max(0.05, at.y) * 100).toFixed(1)}%`
   }

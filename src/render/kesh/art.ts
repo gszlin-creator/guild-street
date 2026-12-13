@@ -6,14 +6,14 @@ import {
 import { RENDER } from '../config'
 
 export const hd = true
-type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair' | 'folk' | 'foes' | 'depths' | 'kin' | 'wild' | 'pudding' | 'harbour' | 'roads' | 'workshops'
+type Page = 'hall' | 'chapel' | 'quay' | 'wares' | 'vista' | 'mill' | 'guild' | 'materials' | 'shops' | 'skyline' | 'pair' | 'folk' | 'blooms' | 'gardens' | 'foes' | 'depths' | 'kin' | 'wild' | 'pudding' | 'harbour' | 'roads' | 'workshops'
 const textures = new Map<Page, Texture>()
 export function art(page: Page): Texture {
   let map = textures.get(page)
   if (!map) {
     map = new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
       document.documentElement.dataset.streetArt = [...textures].filter(([,t])=>t.image).map(([id])=>id).join(' ')
-      if (['pair','folk','foes','kin','wild','pudding','roads','harbour','workshops'].includes(page)) window.dispatchEvent(new Event('kesh-'+page))
+      if (['pair','folk','blooms','foes','kin','wild','pudding','roads','harbour','workshops'].includes(page)) window.dispatchEvent(new Event('kesh-'+page))
     })
     map.colorSpace = SRGBColorSpace
     map.magFilter = NearestFilter

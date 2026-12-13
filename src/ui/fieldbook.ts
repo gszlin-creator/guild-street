@@ -118,6 +118,7 @@ export function pedia(host:HTMLElement,ui:Ui) {
   const heroes=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs&&!s.orders.some(o=>o.heroIds.includes(h.id))).map(h=>({h,power:heroPower(h)}))
   for(const id of ids) {
     if(id==='rat'||id==='hare') card.append(el('h3','',id==='rat'?'Under Kesh':'West of the wall'))
+    if(id==='bellmoth') card.append(el('h3','','Poison Gardens'))
     if(!s.seen?.includes(id)) {card.append(el('div','unknown','◇   Unseen'));continue}
     const f=enemy(id)
     const d=section('foe'+id,f.name+' · '+f.weak)
@@ -148,8 +149,9 @@ export function pedia(host:HTMLElement,ui:Ui) {
         c.imageSmoothingEnabled=false
         c.translate(40,78)
         const paint=()=>enemyCell(c,bestiary[key][0],76)
-        if(art('foes').image) paint()
-        else window.addEventListener('kesh-foes',paint,{once:true})
+        const atlas=bestiary[key][0]>=16?'blooms':'foes'
+        if(art(atlas).image) paint()
+        else window.addEventListener('kesh-'+atlas,paint,{once:true})
         d.querySelector('summary')?.after(face,hint(MONSTERS[key].blurb))
       }
     }

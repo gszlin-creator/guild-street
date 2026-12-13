@@ -34,7 +34,7 @@ import { answerFlare, buyAndSend, buyAndSendCost, wanted } from '../sim/flares'
 import { bellAskVisible } from '../sim/onboard'
 import { activePath, pathName, veteranLevel } from '../sim/classes'
 import { classBook, clearDraft, lineup, partyDraft, ranks } from './guildbook'
-import { MOD, PATHS, RUN, xpToNext } from '../data/balance'
+import { MOD, PATHS, POLLEN, RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
@@ -511,11 +511,15 @@ function gateBody(card: HTMLElement, ui: Ui): void {
   for (const id of DUNGEON_IDS) {
     const zone = DUNGEONS[id]
     if (!dungeonOpen(ui.state, id)) {
-      card.append(el('p', 'dim', `${zone.name}: shut until the Cellar King falls.`))
+      card.append(el('p', 'dim', id==='gardens'?'Poison Gardens · Silence the Drowned Abbess first.':'Sunken Chapel · Defeat the Cellar King first.'))
       continue
     }
     card.append(el('h3', '', zone.name))
     card.append(el('p', '', zone.blurb))
+    if(id==='gardens') {
+      const lead=ui.state.quay.cleared?'The ferry crew':'The apothecary'
+      card.append(el('p','quote',ui.state.stats.rue?'A note from Rue. “Roots in the sluice again. Bring your best boots.”':lead+' found a violet petal in the mouth of a silverfin. The old water has started moving.'))
+    }
     for (const floor of zone.floors) {
       const reached = ui.state.stats.deepest >= floor.n
       card.append(el('p', reached ? '' : 'dim', `${floor.n}. ${floor.name}. ${floor.note}`))
@@ -793,7 +797,7 @@ export function paintFlareBanner(host: HTMLElement, state: GameState, tab: Tab, 
     if (!flare) continue
     const row = el('div', 'flare-banner')
     row.dataset.testid = 'flare-banner'
-    row.append(el('span', 'flag', flareLabel(flare.kind)))
+    row.append(el('span', 'flag', flare.pollen?'Pollen':flareLabel(flare.kind)))
     const text = el('span', 'flare-banner-text')
     text.append(el('strong', '', party.name))
     const timer = el('span', 'flare-time', '')
@@ -843,12 +847,12 @@ function flareBlock(ui: Ui, party: Party, pinned: boolean): HTMLElement {
   const card = el('div', pinned ? 'card flare-live' : 'stack')
   if (!flare) return card
   const row = el('div', 'flare-row')
-  row.append(el('span', 'flag', flareLabel(flare.kind)))
+  row.append(el('span', 'flag', flare.pollen?'Pollen':flareLabel(flare.kind)))
   const timer = el('span', 'dim', '')
   timer.dataset.live = `flare:${party.id}`
   row.append(timer)
   card.append(el('h3', '', party.name), row)
-  card.append(el('p', 'bark', `“${flare.bark}”`))
+  if(!flare.pollen) card.append(el('p', 'bark', `“${flare.bark}”`))
   card.append(flareActions(ui, party))
   return card
 }
@@ -858,6 +862,13 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
   const box = el('div', 'stack')
   if (!flare) return box
   const state = ui.state
+  if(flare.pollen) {
+    box.className='pollen-actions'
+    box.append(btn('Wash · 1 tonic','small',()=>ui.act(answerFlare(state,party.id,{kind:'wash'})),!party.supplies.potions),
+      btn(`Detour · +${POLLEN.detourMs/1000}s`,'ghost small',()=>ui.act(answerFlare(state,party.id,{kind:'cope'}))),
+      el('span','dim','Packed tonics · '+party.supplies.potions+'. No reply takes the safe detour.'))
+    return box
+  }
   if (flare.kind === 'supply') {
     const asked = wanted(state, flare.want)
     const have = Boolean(asked.id)
@@ -940,6 +951,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
   const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
+  const pollenTip=`Pollen on ${POLLEN.floors.join(', ')}. Frost settles one cloud. Use a packed tonic or detour for ${POLLEN.detourMs/1000}s.`
   const showOdds = () => {
     const heroes=draft.ids.map(id=>home.find(h=>h.id===id)!)
     for(const [id,input] of boxes) {
@@ -950,7 +962,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     send.disabled=!heroes.length || count>=cap
     send.textContent=count>=cap?'All parties out':heroes.length && ui.state.flags.returnedOnce?'Send party ('+heroes.length+'/4)':'Send them'
     if (!heroes.length) {
-      odds.textContent = 'Pick who goes.'
+      odds.textContent = zone==='gardens' ? 'Pick who goes. '+pollenTip : 'Pick who goes.'
       return
     }
     const floor = steadyFloor(ui.state, heroes, zone,draft.roles)
@@ -962,18 +974,26 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const detail=el('details','folio')
     detail.append(el('summary','','Party breakdown'+(!ui.state.stock.meal?' · No meals, −'+Math.round(100*(1-MOD.noFoodPower))+'% power':'')))
     heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(first.n).flat(),ui.state.seen,first.n)))
+    if(zone==='gardens') odds.append(el('p','dim',pollenTip))
     odds.append(detail)
   }
   if (dungeonOpen(ui.state, 'chapel')) {
     const pickZone = el('div', 'row zone-pick')
     pickZone.dataset.testid = 'party-zone'
-    const buttons = DUNGEON_IDS.map((id) => {
-      const node = btn(DUNGEONS[id].name.replace(/^The /, ''), id === zone ? 'small' : 'small ghost', () => {
+    const choices=DUNGEON_IDS.filter(id=>dungeonOpen(ui.state,id))
+    const buttons = choices.map((id) => {
+      const label=DUNGEONS[id].name.replace(/^The /, '')
+      const node = btn(choices.length===3 ? label.split(' ').at(-1)! : label, id === zone ? 'small' : 'small ghost', () => {
         zone = id
         sendZone = id
-        for (const [i, other] of buttons.entries()) other.className = `btn small${DUNGEON_IDS[i] === zone ? '' : ' ghost'}`
+        for (const [i, other] of buttons.entries()) {
+          other.className = `btn small${choices[i] === zone ? '' : ' ghost'}`
+          other.setAttribute('aria-pressed',String(choices[i]===zone))
+        }
         showOdds()
       })
+      node.setAttribute('aria-label',label)
+      node.setAttribute('aria-pressed',String(id===zone))
       node.dataset.zone = id
       return node
     })
