@@ -919,7 +919,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const card = el('div', 'card')
   const draft=partyDraft(ui.state,home)
   const count=ui.state.parties.length, cap=partyCap(ui.state)
-  card.append(el('h3', '', 'Send a party · '+count+'/'+cap+' out'))
+  card.append(el('h3', '', 'Send a party'))
   const berths=el('div','berths')
   for(let i=0;i<cap;i++) {
     const p=ui.state.parties.find(p=>p.slot===i+1)
@@ -948,7 +948,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     }
     ranks(slots,heroes,draft,showOdds)
     send.disabled=!heroes.length || count>=cap
-    send.textContent=count>=cap?'All parties out':heroes.length?'Send party · '+heroes.length+'/4':'Send them'
+    send.textContent=count>=cap?'All parties out':heroes.length && ui.state.flags.returnedOnce?'Send party ('+heroes.length+'/4)':'Send them'
     if (!heroes.length) {
       odds.textContent = 'Pick who goes.'
       return
