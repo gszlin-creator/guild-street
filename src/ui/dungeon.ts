@@ -12,6 +12,7 @@ const SPEECH_MS = 4500
 /** How close a boss is, in world units, when its name card shows. */
 const INTRO_GAP = 4.5
 
+import { effects } from '../sim/training'
 export interface DungeonDock {
   /** Draws if due; true when the panel's canvas was drawn this tick. */
   frame(state: GameState, nowMs: number): boolean
@@ -316,7 +317,19 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       listen(state, party, nowMs)
       paintBubble(nowMs)
       const now = stage?.beat() ?? null
-      const text = caption(party, now)
+      let text = caption(party, now)
+      const foe=now?.foes.find(f=>f.engaged)
+      if(foe && now?.mode==='fight') {
+        const tags=new Set<string>()
+        for(const h of heroes) {
+          const fx=effects(h,foe.id,party.floor)
+          if(fx.active) tags.add(fx.active)
+          if(fx.tired) tags.add('Fatigue')
+          if(fx.ailment) tags.add(fx.ailment)
+          if(fx.weak) tags.add('Weakness')
+        }
+        if(tags.size) text+=' · '+[...tags].join(' / ')
+      }
       if (cap.textContent !== text) cap.textContent = text
       const dark = now ? 1 - now.arrive : 0
       const opacity = dark.toFixed(2)

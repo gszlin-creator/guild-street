@@ -135,7 +135,7 @@ interface Step {
 export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: GameState, dt: number): void {
   const seen = new Set<string>()
   const stations = openStations(state)
-  const home = state.heroes.filter((hero) => hero.status === 'home')
+  const home = state.heroes.filter((hero) => hero.status === 'home' && !hero.post)
   const held = new Map<string, string>()
   for (const hero of home) {
     const actor = actors.get(hero.id)

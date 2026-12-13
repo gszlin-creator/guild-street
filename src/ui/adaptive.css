@@ -59,3 +59,31 @@
 
 .app.adaptive .goal-chip, .app.adaptive .goal-chip .label { color: #ffe6aa; }
 .app.adaptive .preview-status { top: auto; bottom: 46px; opacity: .9; }
+
+.folio {border-top:1px solid var(--line);padding:5px 0}
+.folio summary {color:var(--amber);cursor:pointer;padding:10px 2px;font-weight:700}
+.folio .btn {margin:3px 4px 4px 0}
+.field-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:10px 0}
+.field-stats span {text-align:center;background:#100d184d;color:var(--muted);font-size:12px;padding:5px}
+.field-stats b {display:block;font-size:16px;color:var(--text)}
+.skill.branch {border-left:2px solid #af8759;padding-left:10px}
+.unknown {font-size:12px;padding:5px;color:var(--muted)}
+.miniature {position:relative;overflow:hidden;border:2px solid #95643b;background:#211925;isolation:isolate}
+.miniature canvas {image-rendering:pixelated;display:block}
+.miniature canvas:first-child {width:100%;height:auto}
+.miniature canvas:last-child {position:absolute;height:56%;width:auto;bottom:13%;left:34%;animation:breathe 2s steps(3) infinite alternate}
+.pasture canvas:last-child {left:20%;animation:lunge 2s steps(8) infinite}
+.miniature .foe {position:absolute;right:16%;bottom:16%;width:27%;animation:breathe 1s steps(3) alternate infinite}
+.miniature .flying {bottom:29%;animation-duration:.45s}
+.strike {position:absolute;top:50%;height:3px;width:10%;background:#ffe69e;box-shadow:0 0 6px gold;animation:spark 2s steps(8) infinite}
+@keyframes breathe {to{transform:translateY(-4%)}}
+@keyframes lunge {0%,45%,85%,100%{transform:none}60%{transform:translateX(38%) rotate(8deg)}}
+@keyframes spark {0%,53%{left:41%;opacity:0}55%{opacity:1}70%{left:65%;opacity:1}74%,100%{left:68%;opacity:0}}
+.card progress {width:100%;accent-color:#ebba6d;height:10px}
+.kit-pips i {max-width:4px;min-width:1px}
+[data-tier='6'] {--tier:#f5b452}
+[data-tier='7'] {--tier:#86ceff}
+[data-tier='8'] {--tier:#cf9aff}
+[data-tier='9'] {--tier:#ff7b89}
+[data-tier='10'] {--tier:#ffe4a0}
+@media (prefers-reduced-motion:reduce) {.miniature * {animation:none!important}.strike{display:none}}

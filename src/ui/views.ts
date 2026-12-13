@@ -62,7 +62,10 @@ import { look, setLook as setLookPrefs } from './look'
 /** The trait chip left open on the Heroes page, kept across redraws. */
 let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
-export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
+import { board, stats, interior, pedia } from './fieldbook'
+import { tree } from '../sim/training'
+import { trades } from '../data/frontier'
+export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'pedia' | 'ledger'
 
 export interface Ui {
   state: GameState
@@ -147,7 +150,13 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   else if (ui.tab === 'heroes') heroSheet(host, ui)
   else if (ui.tab === 'expeditions') expeditionSheet(host, ui)
   else if (ui.tab === 'stock') stockSheet(host, ui)
-  else ledgerSheet(host, ui)
+  else if(ui.tab==='pedia') {
+    host.append(btn('Ledger · settings & saves','ghost small',()=>ui.go('ledger')))
+    pedia(host,ui)
+  } else {
+    host.append(btn('‹ Pedia','ghost small',()=>ui.go('pedia')))
+    ledgerSheet(host, ui)
+  }
   foldable(host, ui.tab)
   host.scrollTop = scroll
   const strip = host.querySelector<HTMLElement>('.plot-strip')
@@ -188,7 +197,7 @@ const SHEET_TITLES: Record<Tab, string> = {
   heroes: 'Heroes',
   expeditions: 'Expeditions',
   stock: 'Stockroom',
-  ledger: 'Ledger',
+  ledger: 'Ledger', pedia:'Pedia',
 }
 
 function head(_state: GameState, title: string): HTMLElement {
@@ -284,12 +293,14 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   }
   const quote = upgradeQuote(ui.state, ui.building)
   if (quote) card.append(upgradeBox(ui, quote))
+  interior(card,ui,ui.building)
+  if(ui.building==='gate') interior(card,ui,'west')
   if (ui.building === 'guild') guildBody(card, ui)
   else if (ui.building === 'tavern') tavernBody(card, ui)
   else if (ui.building === 'forge') forgeBody(card, ui)
   else if (ui.building === 'market') marketBody(card, ui)
   else if (ui.building === 'gate') gateBody(card, ui)
-  else card.append(el('p', '', def.lockNote ?? 'Locked.'))
+  else if(!building.level) card.append(el('p', '', def.lockNote ?? 'Locked.'))
   host.append(card)
 }
 
@@ -512,7 +523,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     row.dataset.testid = 'hero-row'
     row.append(stamp(one, false, 48))
     const text = el('span')
-    const where = one.status === 'away' ? 'In the Cellars' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
+    const where = one.post ? trades[one.post][0] : ui.state.journey?.hero===one.id?'West road':one.status === 'away' ? 'Delving' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
     const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
     text.className = 'hero-row-text'
     text.append(el('strong', '', one.name), el('span', 'dim', `${CLASSES[one.classId].name} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
@@ -565,11 +576,17 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(el('p', 'dim', `${SPECIES[hero.species].name}. ${SPECIES[hero.species].about}`))
   card.append(el('p', 'dim', ARCHETYPES[hero.archetype].dungeon))
 
+  stats(card,ui,hero)
   kitPanel(card, ui, hero)
 
   const pills = el('div', 'pills')
-  for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill ability', name.toUpperCase()))
+
   const traits: { key: string; name: string; kind: string; text: string; effect: string }[] = []
+  const arch=ARCHETYPES[hero.archetype]
+  traits.push({key:'personality',name:arch.name,kind:'ability',text:arch.dungeon+' '+arch.request,
+    effect:'Loot ×'+arch.loot+' · injury ×'+arch.injury+' · speed ×'+arch.speed+' · retreat tolerance '+Math.round(arch.retreat*100)+'%'})
+  tree(hero).forEach((skill,i)=>traits.push({key:'skill'+i,name:skill.name,kind:'ability',
+    text:hero.skills?.includes(i)?'Learnt':'Untrained · available from level '+skill.level,effect:skill.effect}))
   for (const id of hero.quirks) {
     const q = QUIRKS[id]
     const turning = q.becomes
@@ -587,6 +604,13 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     const chip = el('button', `pill trait ${t.kind}`.trim(), t.name.toUpperCase())
     chip.type = 'button'
     chip.dataset.testid = 'trait'
+    chip.title=t.text+' '+(t.effect||'Story only. No stat change.')
+    const preview=()=>{
+      detail.hidden=false
+      detail.replaceChildren(el('strong','',t.name),el('p','',t.text),el('p','effect',t.effect||'Story only. No stat change.'))
+    }
+    chip.addEventListener('mouseenter',preview)
+    chip.addEventListener('focus',preview)
     const show = (open: boolean): void => {
       chip.classList.toggle('on', open)
       chip.setAttribute('aria-pressed', String(open))
@@ -655,7 +679,9 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
   if (!ui.state.parties.length) host.append(el('p', 'muted', 'The board is empty. The Cellars are not.'))
   for (const party of ui.state.parties) host.append(partyCard(ui, party))
   for (const order of ui.state.orders) host.append(orderCard(ui, order))
+  if(ui.state.journey) board(host,ui)
   sendForm(host, ui)
+  if(!ui.state.journey) board(host,ui)
 }
 
 function partyCard(ui: Ui, party: Party): HTMLElement {
@@ -849,7 +875,7 @@ function twoLine(node: HTMLButtonElement): void {
 let sendZone: DungeonId = 'cellars'
 
 function sendForm(host: HTMLElement, ui: Ui): void {
-  const home = ui.state.heroes.filter((h) => h.status === 'home')
+  const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post)
   const card = el('div', 'card')
   card.append(el('h3', '', 'Send a party'))
   if (!home.length) {
@@ -1052,7 +1078,7 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
     { id: 'heroes', label: 'Heroes', icon: 'heroes' },
     { id: 'expeditions', label: 'Parties', icon: 'expeditions' },
     { id: 'stock', label: 'Stock', icon: 'stock' },
-    { id: 'ledger', label: 'Ledger', icon: 'ledger' },
+    { id: 'pedia', label: 'Pedia', icon: 'ledger' },
   ]
   for (const item of tabs) {
     const button = el('button', tab === item.id ? 'tab on' : 'tab')
@@ -1070,6 +1096,12 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
 }
 
 export function paintLive(state: GameState): void {
+  const journey=document.querySelector<HTMLProgressElement>('[data-journey]')
+  if(journey&&state.journey) journey.value=state.journey.elapsed
+  for(const bar of document.querySelectorAll<HTMLProgressElement>('[data-worker]')) {
+    const hero=state.heroes.find(h=>h.id===bar.dataset.worker)
+    if(hero?.post) bar.value=hero.practice?.[hero.post]?.progress??0
+  }
   for (const node of document.querySelectorAll<HTMLElement>('[data-gold]')) node.textContent = coins(state.gold)
   for (const party of state.parties) {
     const bar = document.querySelector<HTMLElement>(`[data-bar="${party.id}"]`)
