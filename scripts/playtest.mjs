@@ -373,6 +373,23 @@ async function runMode(browser, origin, mode, results) {
       await bow.waitFor({ state: 'visible' })
       await bow.scrollIntoViewIfNeeded()
       await shot(page, 'hd2d-forge-weapons.png')
+      await page.locator('[data-testid="tab-pedia"]').click()
+      await page.getByText('Field notes', {exact:false}).first().waitFor()
+      await page.locator('[data-testid="tab-street"]').click()
+      await page.locator('[data-testid="plot-guild"]').click()
+      const inside=page.locator('summary').filter({hasText:'Steward'}).first()
+      await inside.click()
+      await page.getByRole('button',{name:/Station .*rank/}).first().click()
+      const release=page.getByRole('button',{name:/Release /}).first()
+      await release.scrollIntoViewIfNeeded()
+      await shot(page,'steward.png')
+      await release.click()
+      await page.locator('[data-testid="tab-heroes"]').click()
+      await page.locator('[data-testid="hero-row"]').first().click()
+      await page.locator('summary').filter({hasText:'Training'}).first().click()
+      await page.getByText('Evade',{exact:true}).first().scrollIntoViewIfNeeded()
+      await shot(page,'training.png')
+
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
       }
@@ -434,6 +451,18 @@ async function contactSheet(browser, groups) {
   await page.goto(pathToFileURL(htmlPath), { waitUntil: 'networkidle' })
   const sheet = path.join(outDir, 'contact-sheet.png')
   await page.screenshot({ path: sheet, fullPage: true })
+  for (const name of ['hd2d-tour-forge','hd2d-tour-alchemist','steward','training','hd2d-tour-guild','hd2d-tour-canal']) {
+    const b64=await page.evaluate(async n=>{
+      const img=new Image()
+      img.src='shots/'+n+'.png'
+      await img.decode()
+      const c=document.createElement('canvas')
+      c.width=264;c.height=572
+      c.getContext('2d').drawImage(img,0,0,264,572)
+      return c.toDataURL('image/jpeg',.78).split(',')[1]
+    },name)
+    for(const chunk of b64.match(/.{1,5000}/g)) console.log('REVIEW-'+name+'='+chunk)
+  }
   await context.close()
   return sheet
 }

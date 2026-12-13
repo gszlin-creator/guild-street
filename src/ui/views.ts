@@ -294,7 +294,10 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   const quote = upgradeQuote(ui.state, ui.building)
   if (quote) card.append(upgradeBox(ui, quote))
   interior(card,ui,ui.building)
-  if(ui.building==='gate') interior(card,ui,'west')
+  if(ui.building==='gate') {
+    interior(card,ui,'west')
+    card.append(btn('West Gate requests','ghost small',()=>ui.go('expeditions')))
+  }
   if (ui.building === 'guild') guildBody(card, ui)
   else if (ui.building === 'tavern') tavernBody(card, ui)
   else if (ui.building === 'forge') forgeBody(card, ui)

@@ -127,6 +127,7 @@ export class StreetCamera {
     if (step) return this.nudge(step)
     if (Math.max(Math.abs(dx), Math.abs(dy)) > RENDER.camera.dragSlop || this.glide.blur > 0) return
     if (this.moved) return
+    if(this.glide.destination==='west'||this.glide.destination==='east') return this.onSelect('gate')
     const rect = this.canvas.getBoundingClientRect()
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1

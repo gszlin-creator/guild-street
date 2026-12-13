@@ -45,8 +45,8 @@ export const weakness:Record<MonsterId,Element> = {
   acolyte:'physical',candlewisp:'frost',bellmimic:'magic',pewcrab:'physical',abbess:'fire',
 }
 export const roads = [
-  {place:'Clover Downs',job:'Fetch the lost herb satchel',foes:['hare','rook','slug'],power:12,seconds:80,gold:6,goods:'mushroom'},
-  {place:'Honey Crossing',job:'Deliver one meal to the ferryman',foes:['wasp','boar'],power:20,seconds:105,gold:13,goods:'tonic'},
-  {place:'Old Sheepfold',job:'Exterminate the pack',foes:['ram','wolf'],power:34,seconds:135,gold:18,goods:'leather'},
-  {place:'Kingsward Barrows',job:'Exterminate the antler court',foes:['grub','moth','stag'],power:54,seconds:180,gold:27,goods:'hinge'},
+  {place:'Clover Downs',job:'Fetch the lost herb satchel',foes:['hare','rook','slug'],power:12,seconds:180,gold:4,goods:'mushroom'},
+  {place:'Honey Crossing',job:'Deliver one meal to the ferryman',foes:['wasp','boar'],power:20,seconds:240,gold:9,goods:'tonic'},
+  {place:'Old Sheepfold',job:'Exterminate the pack',foes:['ram','wolf'],power:34,seconds:320,gold:13,goods:'leather'},
+  {place:'Kingsward Barrows',job:'Exterminate the antler court',foes:['grub','moth','stag'],power:54,seconds:440,gold:20,goods:'hinge'},
 ] as const

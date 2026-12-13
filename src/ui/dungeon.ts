@@ -12,7 +12,10 @@ const SPEECH_MS = 4500
 /** How close a boss is, in world units, when its name card shows. */
 const INTRO_GAP = 4.5
 
-import { effects } from '../sim/training'
+import { grass } from './scenes'
+import { portrait } from '../render/actors'
+import { roads } from '../data/frontier'
+import { enemy, effects } from '../sim/training'
 export interface DungeonDock {
   /** Draws if due; true when the panel's canvas was drawn this tick. */
   frame(state: GameState, nowMs: number): boolean
@@ -144,7 +147,14 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   bubble.hidden = true
   view.append(canvas, fade, intro, bubble, cap, hp)
   panel.append(bar, pick, view)
-  dock.append(panel)
+  const west=el('div','dungeon-panel west-travel')
+  const header=el('button','dungeon-bar')
+  header.type='button'
+  header.onclick=()=>{collapsed=!collapsed;writeCollapsed(collapsed)}
+  const landscape=el('div','west-view')
+  west.append(header,landscape)
+  dock.append(panel,west)
+  let lastEncounter=''
 
   let collapsed = readCollapsed()
   let open = false
@@ -276,7 +286,24 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   return {
     frame(state, nowMs) {
       const party = choose(state.parties)
-      if (dock.hidden !== !party) dock.hidden = !party
+      const trip=!party && state.journey
+      if (dock.hidden !== !(party||trip)) dock.hidden = !(party||trip)
+      if(west.hidden!==!trip) west.hidden=!trip
+      if(trip) {
+        const road=roads[trip.index]
+        const foe=road.foes[trip.stage]
+        const key=trip.hero+foe+collapsed
+        if(key!==lastEncounter) {
+          lastEncounter=key
+          const hero=state.heroes.find(h=>h.id===trip.hero)!
+          header.textContent=road.place+' · '+enemy(foe).name+(collapsed?' ▸':' ▾')
+          header.setAttribute('aria-expanded',String(!collapsed))
+          landscape.hidden=collapsed
+          const stage=grass(trip.index,foe)
+          stage.append(portrait(hero,true))
+          landscape.replaceChildren(stage)
+        }
+      } else lastEncounter=''
       if (panel.hidden !== !party) panel.hidden = !party
       if (!party) {
         shown = ''

@@ -43,13 +43,13 @@ export function tickWest(s:GameState,step:number,recap:Recap) {
     addItem(s,'amber',amber,recap)
     addItem(s,road.goods,2,recap)
     line+=' with '+road.gold+'g, '+amber+' amber and 2 × '+ITEMS[road.goods].name
-    if(chance(s,.25)) {
+    if(chance(s,.12)) {
       const grade=j.index===3 && s.stats.abbess ? pick(s,[6,7,8,9]) : j.index+1
       const drop=pick(s,ITEM_IDS.filter(id=>ITEMS[id].tier===grade))
       addItem(s,drop,1,recap)
       line+=' and '+ITEMS[drop].name
     }
-    h.xp+=5+j.index*4
+    h.xp+=3+j.index*3
   } else {
     line+=' empty-handed. Bring stronger kit or match the local weaknesses.'
     h.hp=Math.max(1,h.hp-Math.ceil(h.heart*.25))

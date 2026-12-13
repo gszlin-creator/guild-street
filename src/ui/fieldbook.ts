@@ -61,7 +61,7 @@ export function interior(card:HTMLElement,ui:Ui,p:Post) {
   const d=section('post'+p,'Inside · '+name+(h?' · '+h.shortName:''))
   const scene=room(p,level)
   if(h) scene.append(portrait(h,true))
-  d.append(scene,hint(job+' · produces '+ITEMS[item].name+' every 4 min at base speed. Each building upgrade adds 18% speed.'))
+  d.append(scene,hint(job+' · produces '+ITEMS[item].name+' every 15 min at base speed. Each building upgrade adds 18% speed.'))
   if(h) {
     const a=practice(h,p)
     d.append(el('strong','',h.name+' · rank '+rank(a)),hint(a.jobs+' jobs · '+Math.floor(a.xp)+' XP · +1 per 2 min and +2 per job'))
@@ -70,7 +70,7 @@ export function interior(card:HTMLElement,ui:Ui,p:Post) {
     meter.value=a.progress
     meter.dataset.worker=h.id
     d.append(meter)
-    const options=['Apprentice · +15% speed',perk+' · double every third job',special+' · active, produce two every 10 min']
+    const options=['Apprentice · +15% speed',perk+' · double every third job',special+' · active, produce two every 30 min']
     options.forEach((label,i)=>{
       const owned=a.perks.includes(i)
       const row=el('div','row')

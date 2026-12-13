@@ -30,7 +30,7 @@ export function workAction(s:GameState,h:Hero,i:number) {
   const a=practice(h,p)
   if(i===3 && a.perks.includes(2) && a.ready<=s.timeMs) {
     addItem(s,trades[p][2],2)
-    a.ready=s.timeMs+600000
+    a.ready=s.timeMs+1800000
     a.jobs++
     a.xp+=2
   } else if([0,1,2].includes(i) && !a.perks.includes(i) && rank(a)>=[2,3,4][i] &&
@@ -47,9 +47,9 @@ export function tickWork(s:GameState,step:number,recap:Recap) {
     const before=rank(a)
     a.xp+=step/120000
     const speed=1+(grade(s,p)-1)*.18+(kin[h.species][1]===p?.2:0)+(a.perks.includes(0)?.15:0)
-    a.progress+=step*speed/240000
-    if(a.progress>=1) {
-      a.progress--
+    a.progress+=step*speed/900000
+    if(a.progress>=1-1e-9) {
+      a.progress=Math.max(0,a.progress-1)
       a.jobs++
       a.xp+=2
       addItem(s,trades[p][2],a.perks.includes(1)&&a.jobs%3===0?2:1,recap)

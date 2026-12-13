@@ -87,3 +87,15 @@
 [data-tier='9'] {--tier:#ff7b89}
 [data-tier='10'] {--tier:#ffe4a0}
 @media (prefers-reduced-motion:reduce) {.miniature * {animation:none!important}.strike{display:none}}
+.welcome-cat {float:right;width:68px;image-rendering:pixelated}
+.pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:40px;height:50px;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
+.street-pane .pudding canvas {width:52px;height:52px;image-rendering:pixelated;transform:translateX(10px);animation:peek 7s steps(7) infinite alternate}
+.pudding:hover canvas,.pudding:focus-visible canvas {animation:none;transform:translateX(0)}
+.aside-cat {position:absolute;z-index:3;pointer-events:none;right:40px;top:calc(68px + env(safe-area-inset-top));max-width:min(230px,68%);padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
+@keyframes peek {0%,24%{transform:translate(22px,3px) rotate(-8deg)}70%,100%{transform:translate(3px,-3px) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce) {.street-pane .pudding canvas{animation:none}}
+.west-view {max-width:430px;margin:auto}
+.west-view .miniature canvas:first-child {height:auto;width:100%}
+.west-view .miniature .foe {height:auto;width:27%}
+.west-view .miniature canvas:last-child {width:auto;height:56%}
+.street-pane:has(.dungeon-dock:not([hidden])) .pudding {top:34%;z-index:2}
