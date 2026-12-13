@@ -6,6 +6,8 @@
  */
 export type BeatId =
   | 'kingfall'
+  | 'lastbell'
+  | 'sluice'
   | 'lantern'
   | 'shielded'
   | 'saved'
@@ -35,6 +37,16 @@ export const BEATS: Record<BeatId, BeatDef> = {
     id: 'kingfall',
     score: 10,
     texts: ['Stood over the Cellar King on {floor}.', 'Was there when the King fell.', 'Saw the crown come off the King.'],
+  },
+  lastbell: {
+    id: 'lastbell',
+    score: 10,
+    texts: ['Heard the last note of the Abbess’s bell.', 'Watched the river drop below the Chapel windows.'],
+  },
+  sluice: {
+    id: 'sluice',
+    score: 10,
+    texts: ['Helped Rue turn the orchard sluice.', 'Saw the first clear water run through Rue’s garden.'],
   },
   lantern: {
     id: 'lantern',

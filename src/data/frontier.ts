@@ -41,6 +41,7 @@ export type FieldId = keyof typeof meadows
 export type Foe = FieldId | MonsterId
 export type Element = 'fire'|'frost'|'venom'|'physical'|'ranged'|'magic'
 export const weakness:Record<MonsterId,Element> = {
+  bellmoth:'frost',snail:'venom',porter:'ranged',lily:'fire',gardener:'physical',rue:'magic',
   rat:'fire',slime:'frost',smuggler:'venom',mimic:'fire',eel:'ranged',king:'venom',wisp:'magic',warden:'frost',
   acolyte:'physical',candlewisp:'frost',bellmimic:'magic',pewcrab:'physical',abbess:'fire',
 }

@@ -17,6 +17,8 @@ export const WORLD_LINES: TalkLine[] = [
   ...lines('extraction', 'floor:8', 'The armour is moving and there is nobody in it. I would like to leave now.'),
   ...lines('retreat', 'band:under', 'Below the King, the dark is older. We are not old enough yet.'),
   ...lines('clear', 'floor:9', 'The doors were open. The acolytes were waiting. They are not waiting now.', 'Water to the knee, and the candles still lit under it.'),
+  ...lines('clear', 'band:gardens', 'Someone has been oiling these sluices.', 'The river used to run above our heads.'),
+  ...lines('retreat', 'band:gardens', 'Follow the copper pipe back to the glasshouse.'),
   ...lines('clear', 'floor:10', 'One of the pews had legs. Pews should not have legs.', 'Kneel, said the chapel. We did not.'),
   ...lines('clear', 'floor:11', 'The choir has stopped singing. I liked it better when they were singing, honestly.'),
   ...lines('clear', 'floor:12', 'Every reliquary bit somebody. The bones inside were very small.'),

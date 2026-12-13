@@ -1,5 +1,5 @@
 import { BEATS, PIN_SCORE, type BeatId } from '../data/beats'
-import { floorDef } from '../data/dungeon'
+import { ABBESS_FLOOR, KING_FLOOR, RUE_FLOOR, floorDef } from '../data/dungeon'
 import { remember } from './heroes'
 import { say } from './journal'
 import { textPick, textRand } from './textrng'
@@ -22,7 +22,11 @@ export function beatsFor(party: Party, hero: Hero, members: Hero[]): Told[] {
   const story = party.story
   const out: Told[] = []
   const deepest = party.floor
-  if (story.boss) out.push({ id: 'kingfall', floor: 5 })
+  if (story.boss) {
+    if (party.dungeon === 'gardens') out.push({ id: 'sluice', floor: RUE_FLOOR })
+    else if (party.dungeon === 'chapel') out.push({ id: 'lastbell', floor: ABBESS_FLOOR })
+    else out.push({ id: 'kingfall', floor: KING_FLOOR })
+  }
   const lost = story.deaths.find((d) => d.id !== hero.id)
   if (lost) out.push({ id: 'lantern', fallen: lost.name, floor: lost.floor })
   const shield = story.shielded.find((s) => s.by === hero.id)

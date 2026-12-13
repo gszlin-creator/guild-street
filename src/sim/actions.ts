@@ -59,7 +59,7 @@ export function dismissBell(state: GameState, notify: boolean): void {
 
 export function sendParty(state: GameState, heroIds: string[], bold: boolean, repeat = false, dungeon: DungeonId = 'cellars', roles?: Roles): ActionResult {
   if (state.onboard === 'name') return { ok: false, error: 'Hang the sign first.' }
-  if (!dungeonOpen(state, dungeon)) return { ok: false, error: 'The Sunken Chapel opens once the Cellar King has fallen.' }
+  if (!dungeonOpen(state, dungeon)) return { ok: false, error: dungeon==='gardens'?'Silence the Drowned Abbess to enter the Poison Gardens.':'The Sunken Chapel opens once the Cellar King has fallen.' }
   const unique = [...new Set(heroIds)]
   if (unique.length < 1 || unique.length > PATHS.formationSize) return { ok: false, error: 'A party is one to four heroes.' }
   if (state.parties.length >= partyCap(state)) {

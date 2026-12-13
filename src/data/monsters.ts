@@ -1,10 +1,6 @@
-/**
- * What lives in the Drowned Cellars, for the live dungeon panel.
- * Pure presentation: the sim resolves a floor as one roll, and these are the
- * faces the panel puts on it. Models come from scripts/models/build_monsters.py.
- */
-
+/** Encounter weights drive both the dungeon choreography and the party matchup. */
 export type MonsterId =
+  | 'bellmoth' | 'snail' | 'porter' | 'lily' | 'gardener' | 'rue'
   | 'rat' | 'slime' | 'smuggler' | 'mimic' | 'eel' | 'king' | 'wisp' | 'warden'
   | 'acolyte' | 'candlewisp' | 'bellmimic' | 'pewcrab' | 'abbess'
 
@@ -15,7 +11,7 @@ export interface MonsterDef {
   id: MonsterId
   name: string
   /** Under public/models/. */
-  file: string
+  file?: string
   gait: MonsterGait
   /** Multiplies the shared voxel size. 1 is hero density. */
   scale: number
@@ -40,6 +36,12 @@ export const MONSTERS: Record<MonsterId, MonsterDef> = {
   pewcrab: { id: 'pewcrab', name: 'Pew crab', file: 'monsters/pewcrab.vox', gait: 'scurry', scale: 1, toughness: 1.6, blurb: 'Moved into the back row and will not be moved.' },
   abbess: { id: 'abbess', name: 'The Drowned Abbess', file: 'monsters/abbess.vox', gait: 'loom', scale: 1, toughness: 5, blurb: 'She still keeps the hours, and the great bell.' },
   warden: { id: 'warden', name: 'Gate warden', file: 'monsters/warden.vox', gait: 'loom', scale: 1, toughness: 3, blurb: 'Empty armour that still knows its post.' },
+  bellmoth:{id:'bellmoth',name:'Bell moth',gait:'float',scale:1,toughness:1.3,hover:.46,blurb:'When the Chapel bell fell silent, the moths took up the note.'},
+  snail:{id:'snail',name:'Indigo snail',gait:'sway',scale:1,toughness:2.1,blurb:'Its shell has grown around the glass of a hundred broken panes.'},
+  porter:{id:'porter',name:'Wicker porter',gait:'stride',scale:1,toughness:2.5,blurb:'Still taking seedlings to a nursery that no longer has a roof.'},
+  lily:{id:'lily',name:'Cistern lily',gait:'lurk',scale:1,toughness:2,blurb:'Its reflection opens a heartbeat before its mouth.'},
+  gardener:{id:'gardener',name:'Masked gardener',gait:'stride',scale:1,toughness:1.8,blurb:'The long mask holds a sprig of clean rue.'},
+  rue:{id:'rue',name:'Mother of Rue',gait:'loom',scale:1,toughness:6,blurb:'For forty years she has held the sluice shut. The roots have grown through her hands.'},
 }
 
 /** One fight on a floor: who stands in the corridor. */
@@ -65,6 +67,12 @@ export const FLOOR_WAVES: Record<number, Wave[]> = {
   12: [['pewcrab', 'acolyte'], ['bellmimic']],
   13: [['acolyte', 'candlewisp'], ['candlewisp', 'acolyte'], ['bellmimic']],
   14: [['acolyte', 'acolyte'], ['abbess', 'acolyte', 'acolyte']],
+  15: [['bellmoth'],['snail','bellmoth'],['bellmoth','bellmoth']],
+  16: [['snail'],['bellmoth','snail'],['snail','snail']],
+  17: [['porter'],['bellmoth','porter'],['porter','snail']],
+  18: [['lily'],['lily','snail'],['bellmoth','lily']],
+  19: [['gardener','porter'],['gardener','bellmoth'],['gardener','gardener']],
+  20: [['porter','lily'],['gardener','bellmoth'],['rue']],
 }
 
 /** Floors are counted from the street down; the Sunken Chapel is floors 9 to 14 (see `dungeonOfFloor`). */

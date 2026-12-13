@@ -5,7 +5,7 @@ import { BONDS, MOD, RUN, floorXp, guildXpNeed } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { settleClasses } from './classes'
 import { GUILD_TITLES } from '../data/classes'
-import { ABBESS_FLOOR, DUNGEONS, KING_FLOOR, firstFloor, floorDef, lastFloor } from '../data/dungeon'
+import { RUE_FLOOR, ABBESS_FLOOR, DUNGEONS, KING_FLOOR, firstFloor, floorDef, lastFloor } from '../data/dungeon'
 import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, INJURY_IDS } from '../data/traits'
@@ -125,6 +125,13 @@ function tickParty(state: GameState, party: Party, step: number, recap: Recap): 
     return
   }
 
+  if(party.detourMs && party.detourMs>0) {
+    const delay=Math.min(step,party.detourMs)
+    party.detourMs-=delay
+    step-=delay
+    if(!party.detourMs) state.rev++
+    if(!step) return
+  }
   party.progress += step / floorDuration(state, party)
   discover(state,wave(party))
   if (party.flare && state.timeMs >= party.flare.expiresAt) copeFlare(state, party, recap)
@@ -206,8 +213,19 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
       state.stats.abbess = true
       const speaker = textPick(heroes, state.timeMs, 'boss')
       chatter(state, party, speaker.id, talk(state, speaker, 'boss', { party: heroes, floor: floor.n }), 'boss')
-      say(state, recap, `${who(heroes)} silenced the Drowned Abbess. The great bell is still.`, 'moment', { offlineToo: true, moment: true })
+      say(state, recap, `${who(heroes)} silenced the Drowned Abbess. The river drops, revealing the Poison Gardens.`, 'moment', { offlineToo: true, moment: true })
       beginReturn(state, party, 'The bell has stopped.')
+      return
+    }
+    if(party.dungeon==='gardens' && floor.n===18 && !state.stats.rue) {
+      say(state,recap,'The cistern ledger names the keeper. For forty years Rue kept the foul water out of Kesh. Only the orchard sluice runs clean.','moment',{offlineToo:true})
+    }
+    if(floor.n===RUE_FLOOR) {
+      const first=!state.stats.rue
+      state.stats.rue=true
+      const line=first?'Mother of Rue is free. The sluice runs clear. A cutting blooms by the apothecary.':'The guild cleared the roots from the sluice again.'
+      say(state,recap,line,'moment',{offlineToo:true,moment:first})
+      beginReturn(state,party,line)
       return
     }
     if (floor.n >= lastFloor(party.dungeon)) {

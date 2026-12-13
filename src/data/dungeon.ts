@@ -18,13 +18,13 @@ export interface FloorDef {
   note: string
 }
 
-export type DungeonId = 'cellars' | 'chapel'
+export type DungeonId = 'cellars' | 'chapel' | 'gardens'
 
 export interface DungeonDef {
   id: DungeonId
   name: string
   blurb: string
-  /** Floor n is a global depth: the Cellars are 1 to 8, the Chapel 9 to 14. */
+  /** Floor n is a global depth: the Cellars are 1 to 8, the Chapel 9 to 14 and the Gardens 15 to 20. */
   floors: FloorDef[]
 }
 
@@ -225,11 +225,32 @@ const CHAPEL: DungeonDef = {
   ],
 }
 
-export const DUNGEONS: Record<DungeonId, DungeonDef> = { cellars: CELLARS, chapel: CHAPEL }
-export const DUNGEON_IDS: DungeonId[] = ['cellars', 'chapel']
+export const RUE_FLOOR = 20
+export const GARDEN_START = 15
+const GARDENS: DungeonDef = {
+  id:'gardens', name:'Poison Gardens',
+  blurb:'The river fell with the last bell. Beneath the cracked roof, the Chapel’s physic garden still guards the city water. Frost settles the first pollen cloud.',
+  floors:[
+    {n:15,name:'Cracked Glasshouse',threat:432,gold:[21,29],note:'Violet pollen. Bring frost, a tonic or time for the sheltered path.',
+      drops:[{id:'mushroom',qty:3,p:.65},{id:'glass',qty:2,p:.45}]},
+    {n:16,name:'Dyers’ Beds',threat:474,gold:[22,32],note:'Indigo snails have eaten through the copper pipes.',
+      drops:[{id:'ore',qty:3,p:.55},{id:'amber',qty:1,p:.24}]},
+    {n:17,name:'Hanging Nursery',threat:510,gold:[24,33],note:'Wicker porters carry the last living seedlings.',
+      drops:[{id:'hinge',qty:2,p:.5},{id:'wax',qty:3,p:.42}]},
+    {n:18,name:'Warm Cistern',threat:530,gold:[25,36],note:'A ledger beside the lilies records forty years of diverted water. Pollen gathers.',
+      drops:[{id:'pearl',qty:2,p:.45},{id:'tonic',qty:1,p:.52}]},
+    {n:19,name:'The Shut Orchard',threat:565,gold:[28,39],note:'Behind the masks, the keepers still watch the last clean pool.',
+      drops:[{id:'gloom',qty:3,p:.5},{id:'amber',qty:1,p:.42}]},
+    {n:20,name:'Mother of Rue',threat:610,gold:[42,58],boss:true,note:'The last cloud hides the wheel. Free the keeper and turn the sluice.',
+      drops:[{id:'glass',qty:3,p:.7},{id:'amber',qty:2,p:1}]},
+  ],
+}
+
+export const DUNGEONS: Record<DungeonId, DungeonDef> = { cellars: CELLARS, chapel: CHAPEL, gardens: GARDENS }
+export const DUNGEON_IDS: DungeonId[] = ['cellars', 'chapel', 'gardens']
 /** The first zone. Kept for code that only knows the Cellars. */
 export const DUNGEON = CELLARS
-export const ALL_FLOORS: FloorDef[] = [...CELLARS.floors, ...CHAPEL.floors]
+export const ALL_FLOORS: FloorDef[] = [...CELLARS.floors, ...CHAPEL.floors, ...GARDENS.floors]
 /** Global depth of the Cellar King and the Drowned Abbess. */
 export const KING_FLOOR = 5
 export const ABBESS_FLOOR = 14
@@ -239,6 +260,7 @@ export function floorDef(n: number): FloorDef {
 }
 
 export function dungeonOfFloor(n: number): DungeonId {
+  if(n>=GARDEN_START) return 'gardens'
   return n > CELLARS.floors.length ? 'chapel' : 'cellars'
 }
 

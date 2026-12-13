@@ -86,7 +86,7 @@ export function tagsFor(state: GameState, hero: Hero, ctx: TalkCtx = {}): Set<st
   if (state.stats.king) tags.add('kingdead')
   if (ctx.floor) {
     tags.add(`floor:${ctx.floor}`)
-    tags.add(ctx.floor <= 2 ? 'band:shallow' : ctx.floor <= 4 ? 'band:mid' : ctx.floor === 5 ? 'band:boss' : ctx.floor <= 8 ? 'band:under' : 'band:chapel')
+    tags.add(ctx.floor <= 2 ? 'band:shallow' : ctx.floor <= 4 ? 'band:mid' : ctx.floor === 5 ? 'band:boss' : ctx.floor <= 8 ? 'band:under' : ctx.floor<=ABBESS_FLOOR?'band:chapel':'band:gardens')
     if (ctx.floor === ABBESS_FLOOR) tags.add('band:abbess')
   }
   const others = (ctx.party ?? []).filter((h) => h.id !== hero.id && h.status !== 'dead')

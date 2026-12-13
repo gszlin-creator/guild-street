@@ -129,6 +129,7 @@ export interface Chatter {
 }
 
 export interface Flare {
+  pollen?: boolean
   kind: FlareKind
   want: SupplyWant
   heroId: string
@@ -160,6 +161,8 @@ export interface FloorReport {
   cleared: boolean
 }
 export interface Party {
+  frostUsed?: boolean
+  detourMs?: number
   slot: number
   roles?: import('./formation').Roles
   battles?: FloorReport[]
@@ -290,6 +293,7 @@ export interface GameState {
     king: boolean
     /** The Drowned Abbess, boss of the Sunken Chapel, has fallen. */
     abbess: boolean
+    rue: boolean
     flaresAnswered: number
     flaresCoped: number
     extractions: number

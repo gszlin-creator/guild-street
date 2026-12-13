@@ -3,7 +3,7 @@ import { formation, type Roles } from './formation'
 import { PATHS, BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
 import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
-import { DUNGEONS, floorDef, type DungeonId } from '../data/dungeon'
+import { ABBESS_FLOOR, DUNGEONS, floorDef, type DungeonId } from '../data/dungeon'
 import { ITEMS, RECIPES, type ItemId, type Recipe } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { WEATHER_INFO, WEATHER_WEIGHTS, type WeatherId } from '../data/weather'
@@ -199,7 +199,7 @@ function encounterThreat(state: GameState, heroes: Hero[], floorN: number) {
   if (seasonOf(state.timeMs) === 'winter') threat *= MOD.winterThreat
   if (hasArch(heroes, 'tinkerer')) threat *= MOD.tinkererThreat
   threat *= partyMul(heroes, 'threat', ctxFor(state, null, floorN))
-  const behind = Math.max(0, floorN - partyReach(heroes))
+  const behind = Math.max(0, Math.min(ABBESS_FLOOR,floorN) - partyReach(heroes))
   threat *= 1 + behind * MOD.reachGap
   return threat
 }
@@ -409,7 +409,7 @@ function chainGoal(state: GameState): GoalView {
   if (state.stats.deepest < 9) return { kicker: 'Chapel', label: 'Enter the Sunken Chapel', progress: 0, target: 1 }
   if (state.stats.deepest < 12) return { kicker: 'Chapel', label: 'Reach the Reliquary', progress: state.stats.deepest - 8, target: 4 }
   if (!state.stats.abbess) return { kicker: 'Chapel', label: 'Silence the Drowned Abbess', progress: 0, target: 1 }
-  return { kicker: 'Chapel', label: 'The bell is still', progress: 1, target: 1 }
+  return { kicker:'Gardens',label:state.stats.rue?'The water runs clear':'Free Mother of Rue',progress:Number(state.stats.rue),target:1 }
 }
 
 export function goalStrip(state: GameState): { today: GoalView; season: GoalView; dungeon: GoalView } {
@@ -473,5 +473,5 @@ export function masteryLootMul(floors: number): number {
 
 /** Whether a party may be sent to this zone. The Chapel opens with the Cellar King's crown. */
 export function dungeonOpen(state: GameState, id: DungeonId): boolean {
-  return id === 'cellars' || state.stats.king
+  return id === 'gardens' ? state.stats.abbess : id === 'cellars' || state.stats.king
 }

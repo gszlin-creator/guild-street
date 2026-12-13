@@ -16,6 +16,12 @@ export const TIME = {
   offlineIgnoreMs: 3 * 60 * 1000,
 }
 
+export const POLLEN = {
+  floors: [15, 18, 20],
+  progress: 0.35,
+  detourMs: 20_000,
+}
+
 export const RUN = {
   floorMs: 300_000,
   bossFloorMs: 400_000,

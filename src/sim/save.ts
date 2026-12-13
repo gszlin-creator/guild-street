@@ -54,6 +54,9 @@ function repair(state: GameState): GameState {
     party.repeat ??= false
     party.dungeon ??= 'cellars'
     party.notice ??= null
+    party.detourMs ??= 0
+    party.frostUsed ??= false
+    if (party.flare) party.flare.pollen ??= false
     party.bruises ??= []
     party.chatter ??= []
     party.story = { ...emptyStory(), ...party.story }
@@ -76,6 +79,7 @@ function repair(state: GameState): GameState {
     autoKit: true,
   }
   state.flags.autoKit ??= true
+  state.stats.rue ??= false
   state.stats.abbess ??= false
   for (const hero of [...state.heroes, ...state.recruits]) {
     if (!['physical','ranged','magic'].includes(hero.attackSchool ?? '')) delete hero.attackSchool

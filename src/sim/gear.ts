@@ -1,4 +1,4 @@
-import { dungeonOfFloor } from '../data/dungeon'
+import { GARDEN_START, dungeonOfFloor } from '../data/dungeon'
 import { GEAR } from '../data/balance'
 import { GEAR_SLOTS, ITEM_IDS, ITEMS, RECIPES, gearForSlot, isGear, slotOf, tierOf, type GearSlot, type ItemId } from '../data/items'
 import { addItem, qty, takeItem } from './economy'
@@ -224,9 +224,12 @@ export function rollKitDrop(state: GameState, floor: number, boss: boolean, mul 
   if (!chance(state, p)) return null
   const index = Math.min(GEAR.dropTier.length, Math.max(1, floor)) - 1
   let tier: number = GEAR.dropTier[index]
-  if (floor >= 6 && nextRand(state) < GEAR.dropLucky) tier += 1
-  // Drowned kit only drops in the Sunken Chapel.
-  tier = Math.min(dungeonOfFloor(floor) === 'chapel' ? 5 : 4, tier)
+  if (floor >= GARDEN_START) {
+    tier = Math.min(8, 6 + Math.floor((floor - GARDEN_START) / 2))
+  } else {
+    if (floor >= 6 && nextRand(state) < GEAR.dropLucky) tier += 1
+    tier = Math.min(dungeonOfFloor(floor) === 'chapel' ? 5 : 4, tier)
+  }
   if (floor>=11 && nextRand(state)<.28) tier=Math.min(9,floor-5)
   const slot = pick(state, GEAR_SLOTS)
   const options = ITEM_IDS.filter((id) => ITEMS[id].kind === slot && tierOf(id) === tier)

@@ -1,4 +1,5 @@
-import { MOD, RUN } from '../data/balance'
+import { element } from './training'
+import { MOD, POLLEN, RUN } from '../data/balance'
 import { floorDef } from '../data/dungeon'
 import type { ItemId } from '../data/items'
 import { BARKS } from '../data/lines'
@@ -20,6 +21,7 @@ export interface ActionResult {
 }
 
 export type FlareChoice =
+  | { kind: 'wash' }
   | { kind: 'cope' }
   | { kind: 'supply'; fast: boolean }
   | { kind: 'rescue' }
@@ -55,6 +57,16 @@ export function scheduleFlare(state: GameState, party: Party): void {
     return
   }
   const heroes = livingParty(state, party)
+  if(party.dungeon==='gardens' && POLLEN.floors.includes(party.floor)) {
+    if(!party.frostUsed && heroes.some(h=>element(h)==='frost')) {
+      party.frostUsed=true
+      noteResult(state,party,'Frost settled the pollen. The path is clear.',null)
+    } else {
+      party.planned='support'
+      party.nextFlareAt=POLLEN.progress
+    }
+    return
+  }
   let odds = recent ? 0.14 : 0.32
   if (party.supplies.food <= 0 || party.supplies.potions <= 0) odds += 0.22
   if (party.floor >= 5) odds += 0.4
@@ -142,13 +154,15 @@ export function spawnFlare(state: GameState, party: Party, recap: Recap): void {
   const speaker = speakerFor(heroes, kind)
   const want: SupplyWant = kind === 'supply' ? (party.tutorial && party.floor === 1 ? 'food' : wantFor(state, party, heroes)) : 'food'
   const asked = wanted(state, want)
-  const bark = barkFor(state, party, speaker, kind, asked.label, want)
+  const pollen=party.dungeon==='gardens' && party.planned==='support'
+  const bark = pollen?'Pollen! Wash or detour?':barkFor(state, party, speaker, kind, asked.label, want)
   const flare: Flare = {
     kind,
     want,
     heroId: speaker.id,
     bark,
-    reason: kind === 'supply' ? `They asked for ${asked.label}.` : kind === 'extraction' ? 'They are cornered.' : 'The next room has a name.',
+    pollen,
+    reason: pollen?'A cloud of pollen blocks the path.':kind === 'supply' ? `They asked for ${asked.label}.` : kind === 'extraction' ? 'They are cornered.' : 'The next room has a name.',
     expiresAt: state.timeMs + RUN.flareMs,
     floor: party.floor,
     shield: kind === 'extraction' && !state.flags.firstExtractionDone,
@@ -214,6 +228,14 @@ function sendSupply(
 export function copeFlare(state: GameState, party: Party, recap: Recap): void {
   const flare = party.flare
   if (!flare) return
+  if(flare.pollen) {
+    party.flare=null
+    party.detourMs=POLLEN.detourMs
+    state.stats.flaresCoped++
+    noteResult(state,party,`The sheltered path adds ${POLLEN.detourMs/1000} seconds. Everyone and the haul are safe.`,recap)
+    state.rev++
+    return
+  }
   const speaker = findHero(state, flare.heroId)
   const bark = speaker ? talk(state, speaker, 'cope', { party: livingParty(state, party), floor: party.floor }) || 'They made do.' : 'They made do.'
   if (speaker) {
@@ -256,6 +278,15 @@ export function answerFlare(state: GameState, partyId: string, choice: FlareChoi
   if (choice.kind === 'cope') {
     copeFlare(state, party, recap ?? emptyRecap(false, 0))
     return { ok: true }
+  }
+  if(flare.pollen || choice.kind==='wash') {
+    if(!flare.pollen || choice.kind!=='wash' || party.supplies.potions<1) return {ok:false,error:'This needs a pollen cloud and one packed tonic.'}
+    party.supplies.potions--
+    party.flare=null
+    markAnswered(state,false)
+    noteResult(state,party,'A packed tonic washed away the pollen.',recap??null)
+    state.rev++
+    return {ok:true}
   }
   if (choice.kind === 'supply') {
     if (flare.kind !== 'supply') return { ok: false, error: 'They did not ask for supplies.' }
