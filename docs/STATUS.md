@@ -572,3 +572,7 @@ Starting from f348fd9, c0f2342 replaced the three procedural traveller rows, ten
 ## 13 December 2026 · Phone clarity and controls
 
 Based on 8fb5b41. Raised shared detail density and the adaptive resolution floor, reduced foreground haze and improved depth precision. Added Pudding poses, resting traveller poses, the Settings gear and persistent interface scale. Removed sideways plot scrolling. Extended the browser tour to check the scale controls, atlas and horizontal containment. Physical iPhone verification remains open.
+
+## 13 December 2026 · Sprite standard and Pudding
+
+Merged 58555f1 as 7a48ea7 after the [phone tour](https://github.com/gszlin-creator/guild-street/actions/runs/49102274700/artifacts/16671412833). Restored the independent actor density from f348fd9, retaining 28 for scenery. Enlarged Pudding and added density, size and arrow-clearance checks. Hardware Safari review remains open.

@@ -107,7 +107,7 @@ export function grass(index:number,id:FieldId) {
   const flying=['wasp','rook','moth'].includes(id)
   const foe=el('canvas',flying?'foe flying':'foe')
   paintWild(foe,id)
-  foe.style.width=(100*foe.width/(8*RENDER.kesh.environmentPixels))+'%'
+  foe.style.width=(100*foe.width/(8*RENDER.kesh.characterPixels))+'%'
   root.append(foe,el('i','strike'))
   return root
 }

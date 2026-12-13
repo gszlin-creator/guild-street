@@ -14,7 +14,7 @@ const cells: Record<FieldId, [number,number,number,number,number]> = {
 
 export function paintWild(canvas:HTMLCanvasElement,id:FieldId) {
   const [x,y,w,h,height]=cells[id]
-  canvas.height=Math.round(height*RENDER.kesh.environmentPixels)
+  canvas.height=Math.round(height*RENDER.kesh.characterPixels)
   canvas.width=Math.round(canvas.height*w/h)
   const atlas=art('wild')
   const paint=()=>{

@@ -256,7 +256,10 @@ async function runMode(browser, origin, mode, results) {
         // dimensions and save additional crops in the downloadable shots.
         const before = await cam(page)
         await page.waitForFunction(()=>document.querySelector('.pudding canvas')?.dataset.frame !== undefined)
-        await page.locator('.pudding').click()
+        const cat=page.locator('.pudding')
+        if(!await cat.evaluate(el=>el.clientWidth>=85 && el.querySelector('canvas').width>=144))
+          throw Error('Pudding is too small at phone scale')
+        await cat.click()
         await page.locator('[data-testid="settings"]').click()
         const settings=page.locator('dialog.preferences')
         await settings.getByLabel('Increase UI scale').click()
@@ -332,6 +335,11 @@ async function runMode(browser, origin, mode, results) {
         return Number(canvas?.getAttribute('data-frames') || '0') >= 3 &&
           ['pair','folk','foes','depths'].every(id=>pages.includes(id))
       })
+      if(await page.evaluate(()=>{
+        const cat=document.querySelector('.pudding').getBoundingClientRect()
+        const arrow=document.querySelector('.pan.right').getBoundingClientRect()
+        return cat.right>arrow.left && cat.bottom>arrow.top && cat.top<arrow.bottom
+      })) throw Error('Pudding covers the right street arrow')
       return shot(page, `${mode}-04-party.png`)
     })
 

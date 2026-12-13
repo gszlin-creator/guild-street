@@ -26,7 +26,7 @@ export function enemyCell(ctx:CanvasRenderingContext2D, cell:number, size:number
   ctx.drawImage(img,left,top,right-left,bottom-top,-size/2,-size,size,size)
 }
 
-const unit=RENDER.kesh.environmentPixels
+const unit=RENDER.kesh.characterPixels
 const effects={physical:13,ranged:14,magic:15}
 const floorRows={cellar:0,hall:0,understreet:1,gate:1,chapel:2,apse:2}
 

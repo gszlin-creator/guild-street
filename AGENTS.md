@@ -55,7 +55,7 @@ Run `npm run playtest` before finishing visual work, and attach the contact shee
 
 ## Art pipeline
 
-Street textures live in `public/kesh/` and geometry in `src/render/kesh/`. Compare painted sprites to pair.webp at world scale. Use the shared environmentPixels grid. Check architecture against the current town sheets.
+Street textures live in `public/kesh/` and geometry in `src/render/kesh/`. Compare painted sprites to pair.webp at world scale. Use characterPixels (28 per world unit) for all characters and monsters. Keep scenery on environmentPixels. Check architecture against the current town sheets.
 
 ## Definition of done
 

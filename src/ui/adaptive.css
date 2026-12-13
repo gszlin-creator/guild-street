@@ -87,22 +87,27 @@
 [data-tier='9'] {--tier:#ff7b89}
 [data-tier='10'] {--tier:#ffe4a0}
 @media (prefers-reduced-motion:reduce) {.miniature * {animation:none!important}.strike{display:none}}
-.welcome-cat {float:right;width:68px;image-rendering:pixelated}
-.pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:44px;height:62px;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
-.street-pane .pudding canvas {width:60px;height:62px;max-width:none;image-rendering:pixelated;transform:translateX(1px)}
-.street-pane .pudding:is(:hover,:focus-visible,.speaking,.performing) {width:62px}
+.street-pane {--cat-size:clamp(76px,23vw,90px)}
+.welcome-cat {float:right;width:min(96px,36%);image-rendering:pixelated}
+.pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:var(--cat-size);height:auto;aspect-ratio:144/148;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
+.street-pane .pudding canvas {width:100%;height:auto;max-width:none;image-rendering:auto;transform:translateX(10%)}
 .street-pane .pudding:is(:hover,:focus-visible,.speaking,.performing) canvas {transform:none}
-.aside-cat {position:absolute;z-index:3;pointer-events:none;right:62px;top:calc(68px + env(safe-area-inset-top));max-width:min(230px,68%);padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
+.aside-cat {position:absolute;z-index:3;pointer-events:none;right:calc(var(--cat-size) + 3px);top:calc(68px + env(safe-area-inset-top));max-width:min(230px,calc(100% - var(--cat-size) - 12px));padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
 .west-view {max-width:430px;margin:auto}
 .west-view .miniature canvas:first-child {height:auto;width:100%}
 .west-view .miniature .foe {height:auto;width:27%}
 .west-view .miniature canvas:last-child:not(:first-child):not(.foe) {width:auto;height:56%}
-.street-pane:has(.dungeon-dock:not([hidden])) .pudding {top:34%;z-index:2}
+.street-pane:has(.dungeon-dock:not([hidden])) .pudding {top:34%;right:42px;z-index:2}
 .foe-portrait {float:right;width:72px;height:72px;image-rendering:pixelated}
 .folio {display:flow-root}
 .dungeon-panel .dungeon-caption {white-space:normal;line-height:1.1;max-height:2.3em}
 
-.street-pane:has(.dungeon-dock:not([hidden])) .aside-cat {top:34%}
+.street-pane:has(.dungeon-dock:not([hidden])) .aside-cat {top:34%;right:calc(var(--cat-size) + 46px);max-width:min(230px,calc(100% - var(--cat-size) - 54px))}
+@media(max-height:540px) {
+  .street-pane {--cat-size:70px}
+  .street-pane .pudding {right:42px}
+  .street-pane .aside-cat {right:calc(var(--cat-size) + 46px);max-width:min(230px,calc(100% - var(--cat-size) - 54px))}
+}
 
 /* Keep browser edge bounce out of menus. The street canvas owns its own swipes. */
 html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}

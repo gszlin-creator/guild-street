@@ -37,6 +37,8 @@ export const RENDER = {
     basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35, eyeOffset: 7.8 },
     // Painted detail per world unit, independent of the adaptive render target.
     environmentPixels: 28,
+    // Fixed reference density for painted actors, including dungeon and road enemies.
+    characterPixels: 28,
     pixelsPerUnit: 40, maxRatio: 1.35, minRatio: .86, pavingY: .088,
     visitorSpeed: .58, visitorPause: 3, animationRate: 1.65,
   },

@@ -21,13 +21,13 @@ function drawCat(c:HTMLCanvasElement,frame:number) {
   ctx.clearRect(0,0,c.width,c.height)
   ctx.imageSmoothingQuality='high'
   const base=[187,388,593][frame>>2]
-  ctx.drawImage(sheet,160*(frame%4),base-182,160,187,4,0,64,74)
+  ctx.drawImage(sheet,160*(frame%4),base-182,160,187,8,0,128,148)
   c.dataset.frame=String(frame)
 }
 export function pudding() {
   const c=el('canvas')
-  c.width=72
-  c.height=74
+  c.width=144
+  c.height=148
   if(art('pudding').image) drawCat(c,0)
   else window.addEventListener('kesh-pudding',()=>drawCat(c,0),{once:true})
   return c
