@@ -370,7 +370,8 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="tab-heroes"]').click()
       await page.locator('[data-testid="hero-row"]').first().click()
       const portraits=new Set()
-      for(const name of ['Tide','Ember','Iris','Original']) {
+      const names=await page.locator('.wardrobe button').allTextContents()
+      for(const name of [...names.slice(1),names[0]]) {
         const outfit=page.locator('.wardrobe').getByRole('button',{name,exact:true})
         await outfit.click()
         if(await outfit.getAttribute('aria-pressed')!=='true') throw Error('Outfit selection failed: '+name)

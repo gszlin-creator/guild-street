@@ -1,4 +1,4 @@
-import { outfits, outfitIndex } from '../render/kesh/wardrobe'
+import { looksFor, outfitIndex } from '../render/kesh/wardrobe'
 import { BUILDINGS, STREET_ORDER, type BuildingId } from '../data/buildings'
 import { CLASSES } from '../data/classes'
 import { DUNGEONS, DUNGEON_IDS, floorDef, type DungeonId } from '../data/dungeon'
@@ -575,8 +575,8 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   host.append(stage)
   const wardrobe=el('div','actions wardrobe')
   wardrobe.setAttribute('role','group')
-  wardrobe.setAttribute('aria-label','Clothing')
-  outfits.forEach((name,index)=>{
+  wardrobe.setAttribute('aria-label','Appearance')
+  looksFor(hero.species).forEach((name,index)=>{
     const choice=btn(name,'small ghost',()=>{
       hero.outfit=index
       ui.state.rev++

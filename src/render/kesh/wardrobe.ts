@@ -1,32 +1,113 @@
 import { Texture } from 'three'
+import type { SpeciesId } from '../../data/species'
 import { art } from './art'
 
 type Page = 'pair' | 'folk' | 'kin'
-export const outfits = ['Original', 'Tide', 'Ember', 'Iris'] as const
+const rows:Record<Page,SpeciesId[]>={
+  pair:['goblin','corvi'],folk:['human','burrowkin','mirefolk','stonebound'],kin:['elf','dwarf','drake'],
+}
 export function outfitIndex(hero:{seed?:number; outfit?:number}) {
-  return hero.outfit ?? Math.abs(Math.floor(hero.seed ?? 0)) % outfits.length
+  return hero.outfit ?? Math.abs(Math.floor(hero.seed ?? 0)) % 4
 }
 
-// Shoulder centre, width and waist as fractions of each painted cell, in atlas order.
-const cuts: Record<Page, [number,number,number,number][]> = {
-  pair:[[.49,.40,.32,.63],[.49,.36,.32,.68]],
-  folk:[[.49,.40,.31,.63],[.48,.44,.36,.65],[.48,.38,.29,.67],[.47,.34,.48,.61]],
-  kin:[[.50,.38,.30,.62],[.48,.40,.38,.65],[.50,.38,.32,.63]],
+// Midtone and trim for three local materials per species. The original ink,
+// pose, highlights and alpha come from the painted frames at every scale.
+type Dye = [string,number,number]
+const palette:Record<SpeciesId,[Dye,Dye,Dye]>={
+  stonebound:[['Slate',0x61788e,0x49f7dd],['Basalt',0x514555,0xff6531],['Marble',0xc3b7a8,0x85a2ff]],
+  goblin:[['Kelp',0x32877a,0x84a343],['Saffron',0xcf822d,0x8d9e50],['Plum',0x885395,0x739274]],
+  corvi:[['Magpie',0x547a90,0x5ab4ac],['Russet',0xa04832,0xb7804c],['Starling',0x624489,0x779ad5]],
+  human:[['Pine',0x508348,0x966747],['Claret',0xa53849,0x925337],['Iris',0x7355a9,0x70537a]],
+  burrowkin:[['Marten',0x3a8076,0xb7793a],['Fox',0x974637,0xd2692a],['Ash',0x645890,0x8697b1]],
+  mirefolk:[['Lagoon',0x266781,0x4ab597],['Newt',0x843c2e,0xeb823c],['Lotus',0x914774,0x92acda]],
+  elf:[['Willow',0x39815c,0xb67540],['Autumn',0xad492c,0xd9954a],['Moon',0x6576ac,0xc6c7db]],
+  dwarf:[['Verdigris',0x397e74,0xb26537],['Garnet',0xa93741,0x674437],['Iron',0x526585,0xabb3bb]],
+  drake:[['Jade',0x77513a,0x329a79],['Sunscale',0x943f2a,0xd59936],['Amethyst',0x325779,0x965db7]],
 }
-const dyes = [
-  ['#082c38','#17767b','#62d8c1','#ffdf8b'],
-  ['#4b1720','#ad3925','#f8893e','#ffe2a3'],
-  ['#291941','#6550a5','#ba93d9','#ffcf70'],
-]
-const cache = new Map<string,Texture>()
+export function looksFor(species:SpeciesId) {
+  return ['Original',...palette[species].map(p=>p[0])]
+}
 
-/** Bake stitched accessories once per sheet. All four poses share the same shoulder anchor. */
+const clamp=(v:number)=>Math.max(0,Math.min(1,v))
+// Select existing pigments instead of drawing new shapes over moving joints.
+export function tintSheet(data:Uint8ClampedArray,width:number,height:number,page:Page,index:number) {
+  if(index<1||index>3) return
+  const rowH=height/rows[page].length
+  for(let y=0;y<height;y++){
+    const species=rows[page][Math.floor(y/rowH)]
+    const [,cloth,accent]=palette[species][index-1]
+    const v=y%rowH/rowH
+    for(let x=0;x<width;x++){
+      const i=(y*width+x)*4
+      if(!data[i+3]) continue
+      const r=data[i],g=data[i+1],b=data[i+2]
+      const u=x%(width/4)/(width/4)
+      const l=.28*r+.56*g+.16*b
+      const gold=r>g*1.15 && g>b*1.65 && r>150
+      const green=g>b*1.5 && g>r*.78
+      const cool=b>r*.89 || g>r*.94
+      let dye=cloth, weight=1, gain=1
+      switch(species){
+        case 'stonebound':
+          if(green) dye=[0x52a384,0xa64e29,0x71934e][index-1]
+          else if(gold) { dye=accent; gain=1.22 }
+          else gain=[1.18,.91,1.65][index-1]
+          break
+        case 'goblin':
+          if(green) dye=accent
+          else if(r<g*2.02 || g>b*1.85 || v<.29) continue
+          break
+        case 'corvi':
+          if(!cool || gold) continue
+          if(v<.32) dye=accent
+          gain=1.27
+          break
+        case 'human':
+          if(!cool) continue
+          break
+        case 'burrowkin':
+          if(gold || (u<.38 && v>.34)) continue
+          if(v<.34) { if(l>125) continue; dye=accent }
+          else if(v>.72) continue
+          break
+        case 'mirefolk':
+          if(green) dye=accent
+          else if(b<g*.94 || gold) continue
+          break
+        case 'elf':
+          if(v<.34) { if(u>.54 || !gold) continue; dye=accent }
+          else if(u<.31 && v<.57 || gold || v>.79) continue
+          break
+        case 'dwarf':
+          if(v<.31 && u>.52 && l>95) continue
+          if(u>.43 && r>g*1.49 && g>b*1.28 && v<.64) dye=accent
+          else if(gold || u<.24 || v>.72) continue
+          break
+        case 'drake':
+          if(gold || v<.21 && g>r*.72) continue
+          if(r>g*1.55 && b<g*1.2) dye=accent
+          else if(u<.34 && v<.65 || b<g*.95) continue
+          break
+      }
+      // Preserve dark outlines and mix the original reflected light into highlights.
+      weight*=clamp((l-10)/28)*clamp((256-l)/48)
+      for(let k=0;k<3;k++){
+        const pigment=dye>>(16-k*8)&255
+        const shade=l*gain/114
+        const target=pigment*Math.min(1,shade)+(255-pigment)*clamp((shade-1)*.66)
+        data[i+k]+=(target-data[i+k])*weight*.87
+      }
+    }
+  }
+}
+
+const cache=new Map<string,Texture>()
 export function dressed(page:Page,index:number):Texture {
   const base=art(page)
-  if (!dyes[index-1] || typeof document==='undefined') return base
+  if(!index || typeof document==='undefined') return base
   const key=page+index
   const cached=cache.get(key)
-  if (cached) return cached
+  if(cached) return cached
   const canvas=document.createElement('canvas')
   const result=new Texture(canvas)
   result.colorSpace=base.colorSpace
@@ -39,64 +120,9 @@ export function dressed(page:Page,index:number):Texture {
     canvas.height=img.height
     const c=canvas.getContext('2d')!
     c.drawImage(img,0,0)
-    const w=img.width/4,h=img.height/cuts[page].length
-    const [shadow,mid,light,trim]=dyes[index-1]
-    cuts[page].forEach(([x,y,width,waist],row)=>{
-      for(let i=0;i<4;i++){
-        c.save()
-        c.globalAlpha=.91
-        c.translate((i+x)*w,(row+y)*h)
-        c.scale(width*w/30,(waist-y)*h/26)
-        const patch=(fill:string,...points:number[])=>{
-          c.beginPath()
-          for(let j=0;j<points.length;j+=2)c.lineTo(points[j],points[j+1])
-          c.closePath()
-          const shade=c.createLinearGradient(-5,-4,3,26)
-          shade.addColorStop(0,fill)
-          shade.addColorStop(.32,fill)
-          shade.addColorStop(.84,shadow)
-          shade.addColorStop(1,fill)
-          c.fillStyle=fill===trim ? trim : shade
-          c.fill()
-          c.lineWidth=1
-          c.strokeStyle=shadow
-          c.stroke()
-        }
-        if(index===1){
-          // Split travelling cloak, folded back behind the arm.
-          patch(shadow,-10,0,0,7,-10,32,-28,39,-20,21)
-          patch(mid,-10,0,-3,9,-14,30,-26,36,-17,17)
-          patch(light,-10,3,-18,28,-24,32)
-          patch(trim,-26,34,-12,28,-13,31,-27,37)
-          patch(mid,-14,0,0,-4,16,3,9,11,-4,8,-15,14)
-          patch(light,-14,0,0,-4,16,3,8,5,-3,1)
-        } else if(index===2){
-          // Cross-body baldric and stepped brigandine plates.
-          patch(mid,11,0,16,6,-10,30,-16,26)
-          patch(trim,12,1,14,3,-14,28,-15,26)
-          for(let n=2;n>=0;n--){
-            c.save()
-            c.translate(-n,5*n)
-            patch(mid,-13,1,-6,-4,1,-2,5,6,-5,10,-15,8)
-            patch(light,-13,1,-6,-4,1,-2,-5,0)
-            patch(trim,-15,6,-5,8,5,4,5,6,-5,10,-15,8)
-            c.restore()
-          }
-        } else {
-          // High cowl with a pointed, gold-edged stole.
-          patch(mid,0,0,12,4,7,22,12,36,3,41,-1,25)
-          patch(light,3,5,7,9,4,23,8,34,4,36,1,23)
-          patch(trim,2,36,11,32,12,35,3,39)
-          patch(mid,-16,-5,0,-2,16,0,11,10,0,14,-11,7)
-          patch(light,-16,-5,-1,1,16,0,12,5,0,7,-12,2)
-        }
-        const pin=index===2?-5:6
-        patch(trim,pin-4,6,pin,2,pin+4,6,pin,10)
-        c.fillStyle='#fff5c7'
-        c.fillRect(pin-1,4,2,2)
-        c.restore()
-      }
-    })
+    const pixels=c.getImageData(0,0,img.width,img.height)
+    tintSheet(pixels.data,img.width,img.height,page,index)
+    c.putImageData(pixels,0,0)
     result.needsUpdate=true
   }
   if(base.image) paint()
