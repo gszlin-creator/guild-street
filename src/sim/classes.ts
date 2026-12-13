@@ -46,7 +46,13 @@ export function previewClass(h:Hero,id:Path):Hero {
   const {strike,guard,heart,grit}=CLASSES[classId]
   const saved=progress(h,id)
   const next={...h,classId,branch:isBranch(id)?id:undefined,strike,guard,heart,grit,level:1,xp:0,skills:[],...saved}
-  if(!saved && isBranch(id)) while(next.level<PATHS.promotion) levelUp(next)
+  if(!saved && isBranch(id)) {
+    // A new branch builds on the parent, even when switching from a sibling.
+    const parent=progress(h,classId)
+    const level=Math.max(PATHS.promotion,parent?.level??0)
+    while(next.level<level) levelUp(next)
+    next.skills=[...parent?.skills??[]]
+  }
   // Preserve wounds, including on a temporary move into a lower-HP class.
   next.hp=next.heart-(h.heart-h.hp)
   return next

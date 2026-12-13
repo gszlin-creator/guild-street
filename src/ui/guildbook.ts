@@ -24,7 +24,7 @@ export function classBook(card:HTMLElement,ui:Ui,h:Hero) {
     const base=isBranch(selected)?branches[selected].base:selected
     const tile=(id:Path)=>{
       const stored=progress(h,id)
-      const label=stored?'Lv '+stored.level:isBranch(id)?'Starts at Lv '+PATHS.promotion:'New · Lv 1'
+      const label=stored?'Lv '+stored.level:isBranch(id)?'Starts at Lv '+previewClass(h,id).level:'New · Lv 1'
       const node=btn('','ghost small',()=>paint(id))
       node.dataset.path=id
       node.setAttribute('aria-pressed',String(id===selected))
@@ -44,6 +44,8 @@ export function classBook(card:HTMLElement,ui:Ui,h:Hero) {
     detail.append(el('strong','',pathName(selected)+' · '+xp),
       el('p','',isBranch(selected)?'+'+percent(PATHS.branchBonus)+' power against foes weak to '+branches[selected].against+'. Uses '+CLASSES[base].name+' training.':CLASSES[base].about),
       el('p','dim','Power '+heroPower(h).toFixed(1)+(current?'':' → '+heroPower(next).toFixed(1))+' · '+next.heart+' max HP · '+points(next)+' SP'))
+    if(isBranch(selected) && !progress(h,selected))
+      detail.append(el('p','dim','Inherits '+CLASSES[base].name+' level and lessons once. XP starts at zero.'))
     if(lock) detail.append(el('p','dim',lock))
     else if(!current) detail.append(btn('Switch to '+pathName(selected),'small',()=>ui.act(switchClass(ui.state,h,selected))))
     body.replaceChildren(roots,el('div','path-heading',CLASSES[base].name+' branches'),paths,detail,

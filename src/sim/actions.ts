@@ -7,7 +7,7 @@ import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEMS, RECIPES, type ItemId } from '../data/items'
 import { INJURIES, SCARS, SCAR_OF } from '../data/traits'
 import { advance } from './advance'
-import { buyPrice, dungeonOpen, partyCap, partySlotNote, recipeCost, recruitCost, sellPrice, upgradeQuote } from './derive'
+import { buyPrice, dungeonOpen, partyCap, partySlotNote, recipeCost, recruitCost, rosterCap, rosterSize, sellPrice, upgradeQuote } from './derive'
 import { addGold, addItem, qty, spendGold, takeItem } from './economy'
 import { answerFlare, spawnFlare, type ActionResult, type FlareChoice } from './flares'
 import { findHero, nextId, remember } from './heroes'
@@ -230,7 +230,7 @@ export function dismissLevels(state: GameState): void {
 export function hire(state: GameState, heroId: string): ActionResult {
   const index = state.recruits.findIndex((h) => h.id === heroId)
   if (index < 0) return { ok: false, error: 'That recruit has moved on.' }
-  if (state.heroes.filter((h) => h.status === 'home' || h.status === 'away').length >= RUN.heroCap) {
+  if (rosterSize(state) >= rosterCap(state)) {
     return { ok: false, error: 'The hall is full.' }
   }
   const cost = recruitCost(state)

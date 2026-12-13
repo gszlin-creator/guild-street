@@ -10,7 +10,7 @@ import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
-import { deathAllowed, floorDuration, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, masteryLootMul, forecast, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
+import { deathAllowed, floorDuration, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, masteryLootMul, forecast, recruitGap, rosterCap, rosterSize, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { rollKitDrop } from './gear'
@@ -29,7 +29,7 @@ import { syncOnboard } from './onboard'
 import { addPile, arriveHome, beginReturn, noteResult, shrinkLoot, who } from './party'
 import { chance, intBetween, nextRand, pick } from './rng'
 import { dayIndex, isNight, seasonNumber, seasonOf } from './time'
-import { emptyRecap, living, type GameState, type Hero, type Party, type Recap } from './types'
+import { emptyRecap, type GameState, type Hero, type Party, type Recap } from './types'
 
 export function advance(state: GameState, ms: number, opts: { offline: boolean }): Recap {
   const started = state.timeMs
@@ -95,8 +95,7 @@ function tickStreet(state: GameState, step: number, recap: Recap): void {
   }
 
   state.recruitAcc += step
-  const busy = state.heroes.filter(living).length
-  if (state.recruitAcc >= recruitGap(state) && state.recruits.length < 2 && busy < RUN.heroCap) {
+  if (state.recruitAcc >= recruitGap(state) && state.recruits.length < 2 && rosterSize(state) < rosterCap(state)) {
     state.recruitAcc = 0
     state.recruits.push(makeHero(state))
     state.rev++

@@ -1,3 +1,5 @@
+import { ABBESS_FLOOR, firstFloor } from './dungeon'
+
 /**
  * Guild Street balance knobs.
  * Times are real milliseconds. Gold is whole coins.
@@ -53,9 +55,16 @@ export const RUN = {
   partyCapByGuild: [1, 1, 2, 3] as const,
 }
 
-/** Floor clear awards this much xp before the night and cope modifiers. */
+export const chapelTraining = {
+  start: firstFloor('chapel'),
+  end: ABBESS_FLOOR - 1,
+  bonus: 5,
+}
+
+/** XP before personal modifiers. Only successful training floors earn the bonus. */
 export function floorXp(floor: number, cleared: boolean): number {
   const base = 4 + floor
+  if (cleared && floor >= chapelTraining.start && floor <= chapelTraining.end) return base + chapelTraining.bonus
   return cleared ? base : Math.max(2, Math.ceil(base * 0.4))
 }
 
@@ -243,7 +252,7 @@ export const BONDS = {
 
 export const PATHS = {
   promotion: 6,
-  branchBonus: .06,
+  branchBonus: .10,
   positionBonus: .04,
   formationSize: 4,
   charterHall: 3,

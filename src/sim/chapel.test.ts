@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { floorXp } from '../data/balance'
 import { ABBESS_FLOOR, ALL_FLOORS, DUNGEONS, dungeonOfFloor, floorDef } from '../data/dungeon'
 import { GEAR_SLOTS, gearForSlot, tierOf } from '../data/items'
 import { nameInn, sendParty } from './actions'
@@ -24,6 +25,14 @@ function veteran(seed: number): GameState {
 }
 
 describe('the Sunken Chapel', () => {
+  it('rewards Chapel training without buffing retreats, the boss or adjacent regions', () => {
+    for (let n=8; n<=15; n++) {
+      const base=4+n
+      expect(floorXp(n,true)).toBe(base+(n>=9 && n<=13 ? 5 : 0))
+      expect(floorXp(n,false)).toBe(Math.ceil(base*.4))
+    }
+  })
+
   it('numbers its floors after the Cellars, ending at the Abbess', () => {
     expect(ALL_FLOORS.map((f) => f.n)).toEqual(ALL_FLOORS.map((_, i) => i + 1))
     expect(DUNGEONS.chapel.floors[0].n).toBe(9)

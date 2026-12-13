@@ -308,6 +308,14 @@ export function rescueCost(state: GameState, party: Party): number {
   return Math.max(4, Math.round(cost))
 }
 
+export function rosterSize(state: GameState): number {
+  return activeHeroes(state).length
+}
+
+export function rosterCap(state: GameState): number {
+  return Math.max(RUN.heroCap, partyCap(state) * PATHS.formationSize)
+}
+
 export function partyCap(state: GameState): number {
   const table = RUN.partyCapByGuild
   const base=table[Math.min(state.buildings.guild.level, table.length - 1)] ?? RUN.partyCapBase
@@ -322,12 +330,14 @@ export function nextPartySlotLevel(state: GameState): number | null {
   return null
 }
 
+export const charterHint = 'Escort the Salt Road caravan for a fourth party and four more recruits.'
+
 /** One line on how many parties can be out, and what raises it. */
 export function partySlotNote(state: GameState): string {
   const next = nextPartySlotLevel(state)
   const cap = partyCap(state)
   const now = `The hall can field ${cap === 1 ? 'one party' : `${cap} parties`} at once.`
-  if(!next && state.quay.cleared<PATHS.charterJobs) return now+' Escort the Salt Road caravan for a fourth party.'
+  if(!next && state.quay.cleared<PATHS.charterJobs) return now+' '+charterHint
   return next ? `${now} Raise the guild hall to level ${next} for another.` : `${now} That is as many as it can hold.`
 }
 

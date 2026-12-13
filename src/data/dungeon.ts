@@ -164,7 +164,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 10,
       name: 'The Pew Rows',
-      threat: 305,
+      threat: 294,
       gold: [15, 22],
       note: 'Some of the pews walk sideways.',
       drops: [
@@ -176,7 +176,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 11,
       name: 'The Candle Choir',
-      threat: 342,
+      threat: 320,
       gold: [16, 24],
       note: 'Wisps that sing in a key nobody likes.',
       drops: [
@@ -188,7 +188,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 12,
       name: 'The Reliquary',
-      threat: 385,
+      threat: 353,
       gold: [18, 27],
       note: 'Every box is a gift. Some of them bite.',
       drops: [
@@ -200,7 +200,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 13,
       name: 'The Bell Stair',
-      threat: 428,
+      threat: 391,
       gold: [20, 30],
       note: 'A spiral up into the flooded tower. The rope still moves.',
       drops: [
@@ -212,7 +212,7 @@ const CHAPEL: DungeonDef = {
     {
       n: 14,
       name: 'The Drowned Abbess',
-      threat: 503,
+      threat: 465,
       gold: [30, 45],
       boss: true,
       note: 'She tolls the great bell, and the water answers.',
@@ -231,15 +231,15 @@ const GARDENS: DungeonDef = {
   id:'gardens', name:'Poison Gardens',
   blurb:'The river fell with the last bell. Beneath the cracked roof, the Chapel’s physic garden still guards the city water. Frost settles the first pollen cloud.',
   floors:[
-    {n:15,name:'Cracked Glasshouse',threat:432,gold:[21,29],note:'Violet pollen. Bring frost, a tonic or time for the sheltered path.',
+    {n:15,name:'Cracked Glasshouse',threat:390,gold:[21,29],note:'Violet pollen. Bring frost, a tonic or time for the sheltered path.',
       drops:[{id:'mushroom',qty:3,p:.65},{id:'glass',qty:2,p:.45}]},
-    {n:16,name:'Dyers’ Beds',threat:474,gold:[22,32],note:'Indigo snails have eaten through the copper pipes.',
+    {n:16,name:'Dyers’ Beds',threat:470,gold:[22,32],note:'Indigo snails have eaten through the copper pipes.',
       drops:[{id:'ore',qty:3,p:.55},{id:'amber',qty:1,p:.24}]},
-    {n:17,name:'Hanging Nursery',threat:510,gold:[24,33],note:'Wicker porters carry the last living seedlings.',
+    {n:17,name:'Hanging Nursery',threat:541,gold:[24,33],note:'Wicker porters carry the last living seedlings.',
       drops:[{id:'hinge',qty:2,p:.5},{id:'wax',qty:3,p:.42}]},
-    {n:18,name:'Warm Cistern',threat:530,gold:[25,36],note:'A ledger beside the lilies records forty years of diverted water. Pollen gathers.',
+    {n:18,name:'Warm Cistern',threat:574,gold:[25,36],note:'A ledger beside the lilies records forty years of diverted water. Pollen gathers.',
       drops:[{id:'pearl',qty:2,p:.45},{id:'tonic',qty:1,p:.52}]},
-    {n:19,name:'The Shut Orchard',threat:565,gold:[28,39],note:'Behind the masks, the keepers still watch the last clean pool.',
+    {n:19,name:'The Shut Orchard',threat:594,gold:[28,39],note:'Behind the masks, the keepers still watch the last clean pool.',
       drops:[{id:'gloom',qty:3,p:.5},{id:'amber',qty:1,p:.42}]},
     {n:20,name:'Mother of Rue',threat:610,gold:[42,58],boss:true,note:'The last cloud hides the wheel. Free the keeper and turn the sluice.',
       drops:[{id:'glass',qty:3,p:.7},{id:'amber',qty:2,p:1}]},

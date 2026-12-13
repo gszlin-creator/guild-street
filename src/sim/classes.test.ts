@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { CLASS_IDS } from '../data/classes'
-import { PATHS, xpToNext } from '../data/balance'
-import { nameInn,sendParty } from './actions'
+import { PATHS, TIME, xpToNext } from '../data/balance'
+import { hire,nameInn,sendParty } from './actions'
 import { activePath, branches, branchIds, previewClass, progress, switchClass, veteranLevel } from './classes'
 import { createGame } from './create'
 import { advance } from './advance'
-import { forecast,partyCap,plotLock } from './derive'
+import { forecast,partyCap,plotLock,rosterCap } from './derive'
 import { makeHero,levelUp } from './heroes'
 import { formation, type Roles } from './formation'
-import { parseSave,serialize } from './save'
+import { offlinePlan,parseSave,serialize } from './save'
 import { effects,learn,points } from './training'
 import { meadows, type FieldId } from '../data/frontier'
 
@@ -97,6 +97,24 @@ describe('guild class book',()=>{
       expect(h.classes?.[id]?.xp).toBe(35)
     }
   })
+  it('copies the parent lessons once, even from a sibling, without copying pending XP',()=>{
+    const s=ready(), h=s.heroes[0]
+    s.stats.king=true
+    while(h.level<8) levelUp(h)
+    h.xp=42
+    expect(learn(s,h,0).ok).toBe(true)
+    expect(switchClass(s,h,'glasswright').ok).toBe(true)
+    expect(h).toMatchObject({level:8,skills:[0],xp:0})
+    expect(h.skills).not.toBe(h.classes?.mage?.skills)
+    expect(learn(s,h,3).ok).toBe(true)
+    levelUp(h)
+    expect(switchClass(s,h,'lamplighter').ok).toBe(true)
+    expect(h).toMatchObject({level:8,skills:[0],xp:0})
+    expect(switchClass(s,h,'mage').ok).toBe(true)
+    expect(h).toMatchObject({level:8,skills:[0],xp:42})
+    expect(switchClass(s,h,'glasswright').ok).toBe(true)
+    expect(h).toMatchObject({level:9,skills:[0,3]})
+  })
   it('keeps travelling, resting, stationed and reserved heroes in their class',()=>{
     const s=ready(),h=s.heroes[0]
     for(const constraint of [{status:'away' as const},{restUntil:s.timeMs+10},{post:'forge' as const}]) {
@@ -109,6 +127,53 @@ describe('guild class book',()=>{
   })
 })
 describe('the party charter',()=>{
+  it('opens exactly four more beds with the fourth charter and keeps them after reload',()=>{
+    const s=ready()
+    s.buildings.guild.level=3
+    s.gold=10000
+    while(s.heroes.length<12) s.heroes.push(makeHero(s))
+    const recruit=()=> {
+      const candidate=makeHero(s)
+      s.recruits=[candidate]
+      return hire(s,candidate.id).ok
+    }
+    expect(rosterCap(s)).toBe(12)
+    expect(recruit()).toBe(false)
+    s.quay.cleared=4
+    for(let i=0;i<4;i++) expect(recruit()).toBe(true)
+    expect(recruit()).toBe(false)
+    const restored=parseSave(serialize(s,0),0)!.state
+    expect(rosterCap(restored)).toBe(16)
+    expect(restored.heroes).toHaveLength(16)
+  })
+  it('runs four full parties through an overnight save without reordering or losing heroes',()=>{
+    const s=ready()
+    s.stats.king=s.stats.abbess=true
+    s.buildings.guild.level=3
+    s.quay.cleared=4
+    while(s.heroes.length<16) s.heroes.push(makeHero(s))
+    for(const h of s.heroes) {
+      while(h.level<9) levelUp(h)
+      const path=branchIds.find(id=>branches[id].base===h.classId)!
+      expect(switchClass(s,h,path).ok).toBe(true)
+    }
+    const teams=[]
+    for(let i=0;i<16;i+=4) {
+      const ids=s.heroes.slice(i,i+4).reverse().map(h=>h.id)
+      const roles:Roles={[ids[0]]:'Guard',[ids[1]]:'Strike',[ids[2]]:'Aid',[ids[3]]:'Strike'}
+      teams.push({heroIds:ids,roles})
+      expect(sendParty(s,ids,false,true,'gardens',roles).ok).toBe(true)
+    }
+    const {state,gapMs}=parseSave(serialize(s,0),10*3600000)!
+    const plan=offlinePlan(gapMs)
+    expect(plan.ms).toBe(TIME.offlineCapMs)
+    advance(state,plan.ms,{offline:true})
+    const restored=parseSave(serialize(state,0),0)!.state
+    expect(restored.heroes.every(h=>h.record.runs>1 && h.branch)).toBe(true)
+    const orders=[...restored.parties,...restored.orders]
+    expect(orders).toHaveLength(4)
+    for(const team of teams) expect(orders).toContainEqual(expect.objectContaining(team))
+  }, 20000)
   it('checks both gates and keeps the four-person limit',()=>{
     const s=ready()
     s.heroes.push(makeHero(s))

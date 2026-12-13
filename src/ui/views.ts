@@ -34,7 +34,7 @@ import { answerFlare, buyAndSend, buyAndSendCost, wanted } from '../sim/flares'
 import { bellAskVisible } from '../sim/onboard'
 import { activePath, pathName, veteranLevel } from '../sim/classes'
 import { classBook, clearDraft, lineup, partyDraft, ranks } from './guildbook'
-import { MOD, PATHS, POLLEN, RUN, xpToNext } from '../data/balance'
+import { chapelTraining, MOD, PATHS, POLLEN, RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
@@ -46,9 +46,12 @@ import {
   guildTitle,
   nextPartySlotLevel,
   partyCap,
+  charterHint,
   partySlotNote,
   partyHeroes,
   recruitCost,
+  rosterCap,
+  rosterSize,
   rescueCost,
   recipeCost,
   sellPrice,
@@ -378,7 +381,8 @@ function guildBody(card: HTMLElement, ui: Ui): void {
   if (state.guild.skills.includes('swift')) card.append(el('p', 'dim', 'Swift Errand: paid runners are a little faster.'))
   if (state.guild.skills.includes('rope')) card.append(el('p', 'dim', 'Rope and Lantern: rescues cost less.'))
   const nextSlot = nextPartySlotLevel(state)
-  if(!nextSlot && partyCap(state)===3) card.append(el('p','dim','Escort the Salt Road caravan to earn the fourth party charter.'))
+  card.append(el('p','dim',`Roster · ${rosterSize(state)}/${rosterCap(state)} adventurers`))
+  if(!nextSlot && partyCap(state)===3) card.append(el('p','dim',charterHint))
   card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.${nextSlot ? ` Guild hall level ${nextSlot} adds another.` : ''}`))
   bountyBoard(card, ui)
   if (state.standing.unlocked) {
@@ -410,7 +414,11 @@ function tavernBody(card: HTMLElement, ui: Ui): void {
   const resting = state.heroes.filter((h) => h.status === 'home' && h.restUntil > state.timeMs)
   card.append(el('p', 'dim', resting.length ? resting.map((h) => `${h.shortName} is eating`).join('. ') + '.' : 'The stools are empty.'))
   card.append(el('p', 'dim', `Larder: ${state.stock.meal} meals.`))
-  if (!state.recruits.length) card.append(el('p', '', 'No one new is waiting.'))
+  const size = rosterSize(state)
+  const cap = rosterCap(state)
+  const full = size >= cap
+  card.append(el('p', 'dim', `Roster · ${size}/${cap}${full ? ' · Full' : ''}`))
+  if (!full && !state.recruits.length) card.append(el('p', '', 'No one new is waiting.'))
   for (const recruit of state.recruits) {
     const cost = recruitCost(state)
     const row = el('div', 'card')
@@ -420,7 +428,7 @@ function tavernBody(card: HTMLElement, ui: Ui): void {
     row.append(el('p', 'muted', recruit.voice))
     const [best,post]=kin[recruit.species]
     row.append(el('p','dim','Aptitude · '+trades[post][0]+' +20% · '+CLASSES[best].name+' +4% power'))
-    row.append(btn(`Hire · ${cost}g`, '', () => ui.act(hire(state, recruit.id)), state.gold < cost))
+    row.append(btn(`Hire · ${cost}g`, '', () => ui.act(hire(state, recruit.id)), full || state.gold < cost))
     card.append(row)
   }
 }
@@ -940,7 +948,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   }
   if(ui.state.flags.returnedOnce) card.append(berths)
   if(count>=cap) card.append(el('p','dim',partySlotNote(ui.state)))
-  else if(cap===3) card.append(el('p','dim','Escort the Salt Road caravan for a fourth expedition slot.'))
+  else if(cap===3) card.append(el('p','dim',charterHint))
   if (!home.length) {
     card.append(el('p', 'muted', 'Everyone who can walk is already out, resting, or gone.'))
     host.append(card)
@@ -952,7 +960,9 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
   const pollenTip=`Pollen on ${POLLEN.floors.join(', ')}. Frost settles one cloud. Use a packed tonic or detour for ${POLLEN.detourMs/1000}s.`
+  const chapelTip=`Training · +${chapelTraining.bonus} XP per hero for clearing each floor from ${chapelTraining.start} to ${chapelTraining.end}.`
   const showOdds = () => {
+    const tip=zone==='gardens'?pollenTip:zone==='chapel'?chapelTip:''
     const heroes=draft.ids.map(id=>home.find(h=>h.id===id)!)
     for(const [id,input] of boxes) {
       input.checked=draft.ids.includes(id)
@@ -962,7 +972,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     send.disabled=!heroes.length || count>=cap
     send.textContent=count>=cap?'All parties out':heroes.length && ui.state.flags.returnedOnce?'Send party ('+heroes.length+'/4)':'Send them'
     if (!heroes.length) {
-      odds.textContent = zone==='gardens' ? 'Pick who goes. '+pollenTip : 'Pick who goes.'
+      odds.textContent = ('Pick who goes. '+tip).trim()
       return
     }
     const floor = steadyFloor(ui.state, heroes, zone,draft.roles)
@@ -974,7 +984,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const detail=el('details','folio')
     detail.append(el('summary','','Party breakdown'+(!ui.state.stock.meal?' · No meals, −'+Math.round(100*(1-MOD.noFoodPower))+'% power':'')))
     heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(first.n).flat(),ui.state.seen,first.n)))
-    if(zone==='gardens') odds.append(el('p','dim',pollenTip))
+    if(tip) odds.append(el('p','dim',tip))
     odds.append(detail)
   }
   if (dungeonOpen(ui.state, 'chapel')) {
