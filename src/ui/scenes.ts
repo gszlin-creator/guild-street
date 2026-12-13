@@ -1,3 +1,4 @@
+import { RENDER } from '../render/config'
 import { paintWild } from '../render/kesh/kin'
 import type { FieldId, Post } from '../data/frontier'
 import { el } from './dom'
@@ -106,7 +107,7 @@ export function grass(index:number,id:FieldId) {
   const flying=['wasp','rook','moth'].includes(id)
   const foe=el('canvas',flying?'foe flying':'foe')
   paintWild(foe,id)
-  foe.style.width=(100*foe.width/160)+'%'
+  foe.style.width=(100*foe.width/(8*RENDER.kesh.environmentPixels))+'%'
   root.append(foe,el('i','strike'))
   return root
 }

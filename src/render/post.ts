@@ -280,7 +280,7 @@ function compositeMaterial(): ShaderMaterial {
       uniform sampler2D base;
       uniform sampler2D mid;
       uniform sampler2D soft;
-      uniform sampler2D depth;
+      uniform highp sampler2D depth;
       uniform vec2 clip;
       uniform float focal;
       uniform vec3 haze;
@@ -323,7 +323,7 @@ function compositeMaterial(): ShaderMaterial {
         vec2 v = (vUv - 0.5) * vec2(${p.vignetteX.toFixed(3)}, ${p.vignetteY.toFixed(3)});
         float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
         color = max(mix(vec3(grey), color, ${p.saturation.toFixed(3)}), 0.0) * vec3(${p.warmth.map((n) => n.toFixed(3)).join(', ')});
-        color *= mix(${p.vignetteFloor.toFixed(3)}, 1.0, smoothstep(${p.vignetteFar.toFixed(3)}, ${p.vignetteNear.toFixed(3)}, length(v)));
+        color *= mix(${p.vignetteFloor.toFixed(3)}, 1.0, 1.0 - smoothstep(${p.vignetteNear.toFixed(3)}, ${p.vignetteFar.toFixed(3)}, length(v)));
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

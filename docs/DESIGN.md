@@ -156,7 +156,7 @@ Once the first party is home, the guild card shows three notices on staggered cl
 
 ## Clock and presentation
 
-The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock and Pedia. The ledger is inside Pedia. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.
+The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock and Pedia. The ledger is inside Pedia. The gear button opens Settings with 85–120% UI scale, graphics quality and colour theme. UI scale persists locally and leaves camera framing, art density and game speed alone. Swipe the street to travel. Menus scroll vertically and the plot buttons wrap. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.
 
 Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to night or noon, end the day, set weather, force a flare, add gold, fill the larder, place the crown, dress the goblin, and simulate hours away. While a flare is open, speed is capped at ×3.
 

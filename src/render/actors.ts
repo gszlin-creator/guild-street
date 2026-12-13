@@ -32,8 +32,8 @@ export function miniature(hero:Pick<Hero,'species'>) {
   const height=RENDER.sculpt.height[hero.species]
   canvas.height=Math.round(height*RENDER.kesh.environmentPixels/ink)
   canvas.width=Math.round(canvas.height*ratio)
-  canvas.style.height=(100*canvas.height/64)+'%'
-  canvas.style.bottom=(13-100*canvas.height*foot/64)+'%'
+  canvas.style.height=(100*canvas.height/(3.2*RENDER.kesh.environmentPixels))+'%'
+  canvas.style.bottom=(13-100*canvas.height*foot/(3.2*RENDER.kesh.environmentPixels))+'%'
   const paint=()=>{
     const img=atlas.image as HTMLImageElement
     const w=img.width/4, h=img.height/rows

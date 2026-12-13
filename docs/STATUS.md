@@ -568,3 +568,7 @@ Ran 48 seeds at five levels. Level six with Crown kit cleared three roads and le
 ## 13 December 2026 · Painted cast and design audit
 
 Starting from f348fd9, c0f2342 replaced the three procedural traveller rows, ten road creatures and Pudding with two painted WebP pages. Kept the original thirteen dungeon enemies after reviewing foes.webp. World sprites share the scenery detail setting. [Playtest](https://github.com/gszlin-creator/guild-street/actions/runs/49100177172/artifacts/16670148897) passed 143 tests, lint, build and the Chromium phone tour. Recorded the architecture references and production process, reviewed the balance formulas, corrected the market nudge, tutorial protection and automatic departures. No gameplay retuning. Check physical device readability and late-game reward pacing in play.
+
+## 13 December 2026 · Phone clarity and controls
+
+Based on 8fb5b41. Raised shared detail density and the adaptive resolution floor, reduced foreground haze and improved depth precision. Added Pudding poses, resting traveller poses, the Settings gear and persistent interface scale. Removed sideways plot scrolling. Extended the browser tour to check the scale controls, atlas and horizontal containment. Physical iPhone verification remains open.

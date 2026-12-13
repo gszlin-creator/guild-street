@@ -159,9 +159,6 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   }
   foldable(host, ui.tab)
   host.scrollTop = scroll
-  const strip = host.querySelector<HTMLElement>('.plot-strip')
-  const picked = strip?.querySelector<HTMLElement>('.plot.on')
-  if (strip && picked) strip.scrollLeft = picked.offsetLeft - (strip.clientWidth - picked.offsetWidth) / 2
 }
 
 /* Every card that starts with a heading can be folded to that heading, so
@@ -1016,7 +1013,7 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
   }
 }
 
-function ledgerSheet(host: HTMLElement, ui: Ui): void {
+export function displaySettings(ui: Ui): HTMLElement {
   const settings = el('div', 'card')
   settings.append(el('h3', '', 'Graphics'))
   const seg = el('div', 'segmented')
@@ -1036,6 +1033,11 @@ function ledgerSheet(host: HTMLElement, ui: Ui): void {
     ['tavern', 'Tavern', 'Wood and brass'],
     ['slate', 'Slate', 'Grey, colour by job'],
   ], look().theme, (id) => { setLookPrefs({ theme: id }); ui.act() }, 'theme'))
+  return settings
+}
+
+function ledgerSheet(host: HTMLElement, ui: Ui): void {
+  const settings=displaySettings(ui)
   settings.append(el('h3', 'gap-top', 'Save'))
   const row = el('div', 'actions')
   row.append(btn('Export save', 'ghost small', () => ui.exportSave()))
