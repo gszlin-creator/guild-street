@@ -75,7 +75,7 @@
 .pasture canvas:last-child:not(:first-child):not(.foe) {left:20%;animation:lunge 2s steps(8) infinite}
 .miniature .foe {position:absolute;right:16%;bottom:16%;width:27%;height:auto;animation:breathe 1s steps(3) alternate infinite}
 .miniature .flying {bottom:29%;animation-duration:.45s}
-.strike {position:absolute;top:50%;height:3px;width:10%;background:#ffe69e;box-shadow:0 0 6px gold;animation:spark 2s steps(8) infinite}
+.strike {position:absolute;opacity:0;left:41%;top:50%;height:3px;width:10%;background:#ffe69e;box-shadow:0 0 6px gold;animation:spark 2s steps(8) infinite}
 @keyframes breathe {to{transform:translateY(-4%)}}
 @keyframes lunge {0%,45%,85%,100%{transform:none}60%{transform:translateX(38%) rotate(8deg)}}
 @keyframes spark {0%,53%{left:41%;opacity:0}55%{opacity:1}70%{left:calc(var(--hit) - 7%);opacity:1}74%,100%{left:var(--hit);opacity:0}}
