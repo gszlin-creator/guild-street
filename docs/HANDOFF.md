@@ -1,3 +1,13 @@
+## 13 December 2026 · The Reopened Quay
+
+Local work on work, based on e9ff5c9. No push or deployment. The King opens Broken Landing. Fishing supplies a basket for each merchant run. The escort also needs the Abbess. Its permanent buyer pays one extra gold per ore. [Panel captures](art/quay-panels.webp) and [game rules](DESIGN.md#the-reopened-quay). Saved road indices 0–3 are unchanged. Keep the new four in order.
+
+[Poison Gardens and hero specialisation](EXPANSION.md) await review. Keep the first Way reveal for after the Gardens. No playable content beyond floor 14 yet. Before release, check the four milestones on a physical phone and playtest how readily a player understands the range for unseen enemies.
+
+## 13 December 2026 · Expansion review
+
+Tested main at e9ff5c9. See the latest STATUS entry for the quest board power example. A proposed rook, wasp and boar contract at 55 power gave 236 projected clears out of 288 level-six heroes in full tier 3 with no training, across nine species, four classes and seeds 101–108. No gameplay changes. Test with players before locking difficulty.
+
 ## 13 December 2026 · Expedition panels, clothing and flares
 
 Based on d731c44. The [panel environment standard](DESIGN.md#panel-environment-standard) includes the actual game crops. Keep [roads](art/panel-roads.webp) and [workrooms](art/panel-rooms.webp) consistent with the painted dungeon. The panel supports a running request alongside a dungeon party. Check the West Gate tab, the last foe and the expanded boss with Pudding. Keep the existing adaptive resolution and 28-cell character detail. PR #18's global low-resolution default would undo the phone clarity work.

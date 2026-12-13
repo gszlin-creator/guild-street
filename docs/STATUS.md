@@ -586,3 +586,13 @@ On top of d731c44, adapted flare purchases and frame pacing in 3a9d60e. Added th
 All 153 tests, lint, type checking, production build, Chromium phone tour and offline showcase passed. Checked all 10 field creatures, 13 dungeon enemies, clothing and an active dungeon alongside a road quest. The 320px header wrap and reduced-motion combat were checked separately. Hardware Safari clarity and sustained phone performance remain open. No balance retuning or remote deployment.
 
 The last CSS adjustment in 3855044 hides the idle strike. Rebuilt and sampled its wind-up, hit, recovery and cancelled states in Chromium.
+
+## 13 December 2026 · Expansion playtest
+
+Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromium tour and offline showcase passed. On Kingsward, a level-eight Stonebound Rogue with seed 104 from makeHero after createGame(104), mixed 5/4/3/3 kit and no training displayed 85.2 with both bow and frost. Actual scores were 82.88 and 93.67 against 84. Consider a matchup preview and a ferry contract before expanding the Way Hall. These are proposals. Physical Safari remains open.
+
+## 13 December 2026 · Quay and combat
+
+- a0d4108 shares encounter calculations, records return reports and adds four connected requests with v1 defaults. d8eea72 shows forecasts, contributions, differentiated effects, four paintings of three new locations and cumulative street changes. 4825641 documents the rules and proposes the Gardens before the Way Hall and a Ranger trial for specialisation.
+- All 159 tests, lint, TypeScript and production build passed. Chromium tour, shared dock and offline showcase passed. The tour started before final hint, Pedia, contrast and mooring refinements. Additional local checks covered the 320px board, Quay panels and 390×844 canal, delivery and report. See playtest/contact-sheet.png and playtest/quay-panels.png locally.
+- Pending review of both proposals and real-device testing. No deployment. Vite still warns about the main chunk size.
