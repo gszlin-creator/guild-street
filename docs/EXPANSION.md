@@ -2,7 +2,7 @@
 
 Design proposals for review · 13 December 2026
 
-The playable dungeons end at the Drowned Abbess. Both proposals below are unimplemented and can be approved independently.
+The playable dungeons end at the Drowned Abbess. The guild now has a [class book](DESIGN.md#class-book) and [party formations](DESIGN.md#slots-and-attack-order). The Gardens remain a future chapter.
 
 ## Poison Gardens · floors 15–20
 
@@ -27,21 +27,10 @@ Unlock after the Abbess. Someone who repaired the ferry hears the story from its
 
 **First playable test if approved.** Build floor 15, one pollen flare and the return line. Paint wet flagstones, broken ribs of glass, warm greenhouse windows and violet flowers behind a clear walking lane. Check a four-hero party at 320 and 390 px, motion reduced, and a save made with the flare open. Players should be able to name the risk and both costs before they choose. Hold the other five floors until that works.
 
-## Hero specialisation · proposal for review
+## Class progression after the first release
 
-**Recommendation.** Start with one voluntary choice at level 6, after the Cellar King. Keep existing skills, equipment, species and jobs. A mentor at the guild offers two short contracts. Completing either unlocks a pair of paths. Choose one while home, switch freely during the trial, or stay with the base class. Returning heroes keep their current build until the player chooses.
+The class book replaces the proposed mentor contracts. All four parent classes now have two independently levelled branches. The guild suggests a formation and leaves the role editor closed. A player can keep sending the same group without spending points or choosing a new class.
 
-| Class | First path | Second path |
-| --- | --- | --- |
-| Warrior | Ferryman · once per run, absorb a companion’s fatigue penalty | Bellguard · protect the most injured ally on a boss floor |
-| Ranger | Reed Scout · reveal the first unseen road matchup | Lookout · warn the party of the next supply request at dispatch |
-| Rogue | Lockkeeper · recover one lost parcel on a failed delivery | Salvager · bring back one extra scrap on a retreat |
-| Mage | Glasswright · shelter the party from the first cloud | Lamplighter · ease the first night encounter |
+**Dual classes remain a future option.** Keep one active class as the source of stats, gear rules and XP. A later trial could allow borrowing one learned passive from another levelled class. Show its source in the preview, prevent duplicate effects, and disable it if the lesson is refunded. Test whether the choice changes the party a player sends before adding a second progression bar.
 
-**Personal stakes.** A Ranger finds two guild marks on the same mooring. A rival claims they got there first. The player can send them together to survey the pools or split the work between an escort and a street post. Either ending unlocks both choices. Show the resolution in each hero’s journal. Offer a solo version when there is no rival. Never require a particular recruit or force a bond change.
-
-**Species and appearance.** Give existing kin arts one optional interaction each. For the first test, a Mirefolk Ranger reads ripples around a hidden foe and a Corvi Ranger spots it from above. Both reveal the same information. Keep every class open to every species. Add a reed mantle or a brass signal sash over each existing colourway, with a matching portrait detail. Check silhouettes at 28 pixels per world unit.
-
-**Formation and combinations.** Test a single lead slot in the existing party picker. A Ferryman in front can cover a tired ally, then a Lookout can call out the save in the report. Limit the effect to once per expedition and show its trigger on the send form. Keep ordinary automatic order for returning saves and standing orders. Avoid stacking another percentage on the existing friendship bonus.
-
-**Scope for a first decision.** Approve only the Ranger contract and two information paths for a prototype. Compare new and veteran saves across the same road seeds. Check whether players change a dispatch after seeing the clue, can explain what each path does, and still choose both paths after discovering the local monsters. If the Reed Scout loses its purpose, test a repeatable scouting benefit before expanding to other classes. Defer species interactions, outfit overlays, formations and the other three mentors until that test.
+**Personal quests can come later.** Two rival Rangers find competing guild marks on the same mooring. Send them together to survey the pools or split the work between an escort and a street post. Record their decision in both journals. Keep access to the class book independent of recruitment luck.

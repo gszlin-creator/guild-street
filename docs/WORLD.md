@@ -38,6 +38,14 @@ What makes it urban fantasy rather than plain medieval: a city with infrastructu
 
 **The hook.** The Ways are not dead, only asleep, and the hub is under Kesh. The guild does not know this at first. Each zone it clears gets closer to the old hall. Every gate relit is a trade route reopened: a step to a far region instead of a month on the road. That is what turns Kesh back into a market, and it is the only thing in the world the Brass Line cannot compete with. (George, 2026-12-10: keep the Ways; the gates bring trade, and levels draw merchants and envoys.)
 
+## The class book and the fourth charter
+
+The guild keeps a page for every trade an adventurer learns. After the first expedition returns, the clerk opens the book to the crew. A returning ferry hand can spend a season studying magic and still take up the old work. The clerk settles experience at dawn against the page signed for each job.
+
+When the Cellar King falls, Kesh recognises the guild’s authority to certify experienced crews. The ferry hands and bell watch teach Warriors. The reed beds and watchtowers train Rangers. Rogues work the locks and salvage yards. Mages learn from glassworkers and lamplighters. These are local callings. The first Way remains a later discovery.
+
+The salt merchant pays for a fourth charter after the first escort. Only the largest guild hall has room for its dispatch desk.
+
 ## The six peoples of the street
 
 How each species fits Kesh and the wider world. Their `about` lines in `src/data/species.ts` stay as they are; this is background for lines, villagers and events.

@@ -29,7 +29,7 @@ Offline catch-up uses the same rules at normal speed, never the debug clock. Gap
 
 ## Heroes and training
 
-The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Specialisation and cross-class training are future options.
+The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Each adventurer can train all four base classes and their eight branches. Only one class is active at a time.
 
 Choose Original, Tide, Ember or Iris under a hero’s portrait. See the [wardrobe across all nine species](art/wardrobe.webp). The three additional outfits change the hero’s colours and clothing across the street, jobs, road and dungeon. A seed picks the initial look and the save remembers manual choices. Clothing has no effect on stats or equipment.
 
@@ -51,6 +51,21 @@ Each branch needs its own root. Actives fire automatically. Class and species ch
 The fifth tab holds the Pedia and ledger. Meeting a creature reveals its page, location, toughness, counter and a recommendation from available heroes. Discovery follows the simulation even while the panel is closed. There are 13 dungeon and ten grassland creatures.
 
 Matching a weakness adds 12% power once. Fire applies burn (+6% against light foes, +2% against heavy ones). Venom reverses those bonuses. Frost applies chill (+2%) and prevents fatigue. Toughness of two or higher inflicts fatigue (−4%). Effects expire with the encounter.
+
+### Class book
+
+After the first return, open Heroes, pick an adventurer and expand Class book. Pick a base class to reveal its two branches. Preview level, XP, spare points, maximum health and base power with current gear before switching. A new base class starts at level 1. Switching is free for a rested hero at home without a post or standing order.
+
+The Cellar King’s defeat lets a level 6 parent sponsor either branch. Each starts at level 6 with five unspent points and a fresh XP bar. Each uses the parent’s stat growth, training tree, affinity and gear rules. Its speciality adds six percentage points to the encounter modifier when the foe has the weakness in parentheses.
+
+| Parent | Branch | Branch |
+| --- | --- | --- |
+| Warrior | Ferryman (venom) | Bellguard (physical) |
+| Ranger | Reed Scout (ranged) | Lookout (frost) |
+| Rogue | Lockkeeper (magic) | Salvager (physical) |
+| Mage | Glasswright (frost) | Lamplighter (fire) |
+
+Levels, XP and both sets of lessons belong to the active class. Switching stores them intact. Unspent XP still levels the class that earned it at dawn. The hero keeps wounds, injuries, morale, work experience, bonds, kit and clothing. Highest level across all classes determines veteran dialogue, quirk capacity, retirement and shrine eligibility. Existing saves retain the active class and all its training.
 
 ## Panel environment standard
 
@@ -121,7 +136,7 @@ A separate chain on the same board opens after the Cellar King. Honey Crossing r
 | Deliver silverfin on the Scarlet Ferry | 65 | 6 min 30 s | 21 | Lamp oil | Stacked cargo |
 | Escort a caravan on the Salt Road after the Abbess | 76 | 7 min | 23 | Ore | Flowers and a salt merchant paying 1g extra per ore |
 
-Fishing also yields one basket. Delivery consumes a basket at dispatch, even on a loss. Fishing, delivery and escort remain repeatable. Existing saves start with no repairs and no baskets. The [Poison Gardens and specialisation proposals](EXPANSION.md) are separate from this playable chain.
+Fishing also yields one basket. Delivery consumes a basket at dispatch, even on a loss. Fishing, delivery and escort remain repeatable. Existing saves start with no repairs and no baskets. The merchant also sponsors the fourth party once the hall reaches level 3.
 
 ### Reading the odds
 
@@ -132,6 +147,14 @@ Dungeon dispatch shows opening power and threat under current conditions. The pa
 ## Parties and dungeons
 
 A party is one to four heroes. The street starts with one party slot. They march to the gate, delve, and return. Base floor times are 300 seconds on the first four floors, 400 on bosses and 360 on the remaining floors. The march is 20 seconds and the walk home is 25.
+
+### Slots and attack order
+
+Each guild hall level grants a concurrent expedition slot. A level 3 hall with the Salt Road escort complete can field four parties alongside a West Gate request. Each outgoing party keeps its number until it returns. With three or more tabs, the dock shows party numbers and status, with the full name in the selected panel. The roster still holds twelve adventurers, so the extra slot makes room for smaller teams.
+
+Pick up to four adventurers in attack order. The leader stands closest to the foe. Roles start as Guard for Warriors, Strike for Rogues and Rangers, and Aid for Mages. Branches follow their parent. Open **Edit roles & order** to move a hero or assign a different role for this party. The preview updates immediately.
+
+In a group, a Guard at the front, a Strike after Guard or Aid, and an Aid after Strike each gain 4% personal power. The bonus appears beneath the appropriate hero. A solo run has no formation adjustment. The game resolves the whole floor together and animates attacks in the selected sequence. Standing orders retain both order and roles. The last report includes each hero’s applied bonus.
 
 The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunken Chapel as a separate destination at depths 9–14.
 

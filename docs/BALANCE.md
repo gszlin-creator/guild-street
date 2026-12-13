@@ -4,7 +4,7 @@ Use [Design](DESIGN.md) for the player loop. These are current rules, with unmod
 
 ## What a decision buys
 
-The guild starts with 12 gold. A first forge costs 32 gold and two ore, leaving a 20 gold gap before earnings. A hire normally costs 36 gold, or 31 in spring. At the first return a free hero can progress through the Cellars, take one road request or fill a post. A hero committed to a standing order cannot start a shift or request. One road journey can run alongside the hall's one, two or three dungeon parties.
+The guild starts with 12 gold. A first forge costs 32 gold and two ore, leaving a 20 gold gap before earnings. A hire normally costs 36 gold, or 31 in spring. At the first return a free hero can progress through the Cellars, take one road request or fill a post. A hero committed to a standing order cannot start a shift or request. One road journey can run alongside up to four dungeon parties after the Salt Road charter.
 
 | Plot | Build | To level 2 | To level 3 |
 | --- | --- | --- | --- |
@@ -81,3 +81,23 @@ A separate 14-day comparison with one seed per schedule reserved four amber and 
 [Jobs and gates](DESIGN.md#the-reopened-quay). The 55-power repair is a bridge from Sheepfold to Kingsward. The initial projection cleared 236 of 288 level-six, untrained, tier-three heroes using eight seeds per species and class. Fishing is deliberately easier so a lost parcel can be replaced. Each win pays one amber. The 12% equipment roll uses tier 3 for repair and fishing and tier 4 for delivery and escort. XP is three times that tier. The ore premium applies once after rounding and does not stack. Cellar ore cannot be bought.
 
 The dungeon forecast and floor resolution share the same power and threat calculations. Dispatch assumes current weather, time and supplies. The actual roll multiplies power by 0.90 up to 1.12. Changes to supplies and conditions can move the result. West Gate requests use the stage mean without a random power roll. The reference Kingsward case is in src/sim/quay.test.ts.
+
+
+## Classes and formations · 13 December 2026
+
+See [class book](DESIGN.md#class-book) for the twelve class records and [attack order](DESIGN.md#slots-and-attack-order) for the sequence. Tuning lives in PATHS in src/data/balance.ts.
+
+- Each advanced class starts with the parent’s normal level 6 stats and a fresh point budget. Class specialities add 0.06 alongside other encounter modifiers, once per matching foe. This can apply without matching equipment. A new class draws no materials from the previous class and earns no XP while inactive.
+- Multiply each qualifying member’s contribution by 1.04 before shared effects. All four qualifying raises their combined contribution by 4%. Apply this once, including when a party repeats. Re-evaluate positions among survivors. The extra charter never raises party size.
+- Before tuning further, compare first clears of the Chapel, time to rebuild a new class, and gold earned per overnight session at hall level 3. Four smaller parties share twelve heroes, meals and tonics. Monitor starvation when four standing orders resume together.
+
+### Overnight charter check
+
+Run `npx vite-node scripts/sim-charter.ts` for seeds 100–107. Each save starts with the same twelve level-eight adventurers in tier-five gear for both configurations. The level-three hall and tavern have the charter, 14 meals and automatic kit changes disabled. Each team repeats the Chapel for eight simulated hours with default roles and the same roster order.
+
+| Arrangement | Mean returns | Mean gold gained | Mean meals left | Mean floors cleared per hero |
+| --- | ---: | ---: | ---: | ---: |
+| Three parties of four | 54.75 | 1,594 | 14.0 | 53.0 |
+| Four parties of three | 88.13 | 1,905 | 13.9 | 47.6 |
+
+The split teams earned about 20% more gold and each adventurer cleared about 10% fewer floors. Grouping also changes which roles line up. These are eight simulated rosters with a well-stocked tavern. Check lower supply levels before generalising to all guilds.
