@@ -6,7 +6,9 @@ The picture is built in `src/render`. It only reads `GameState`. It never change
 
 The active street uses Three.js and the art in public/kesh. The art sampler in kesh/art.ts derives the local grid from world dimensions before selecting atlas coordinates. See RENDER.kesh for scenery, traveller and adaptive framebuffer scales. streetLamp shares a lit sprite and a flickering halo across foreground posts, background posts and crossings. The canal uses a horizontal lens shift to show the wheel from the bank while keeping the camera pitch and direction stable.
 
-The six species share kesh/travellers.ts row and footprint definitions across street, cards and dungeon. The dungeon dock uses a small Canvas 2D surface with its own frame cap. dungeon/script.ts reads party progress and determines the encounter. dungeon/stage.ts draws the corridor, party, enemies and hit effects. The foes atlas has 13 monster cells and three effects. The weapon picker records an optional attack school on the hero. Without a weapon the hero uses a physical attack. Changing the clip has no effect on damage or the floor roll.
+The nine species share traveller definitions across streets, cards and adventures. The dungeon dock draws on a capped Canvas 2D surface. The existing atlas supplies 13 enemies. The ten road creatures and four landscapes use the smaller pixel grid in `src/ui/scenes.ts`. Reuse that art for the Pedia and draw entries as they open. Keep discovery, skill triggers and rewards in the simulation so watching a battle has no influence on the result.
+
+The forge and alchemist use `src/render/kesh/workshop.ts`. Batch static geometry by material, reuse the two groups across street rebuilds and animate only the foam. The contact shadow belongs on the ground. Check the work surface against the worker's wrist and keep the front approach clear. The old flat prop cutouts are retired.
 
 ## Earlier layout notes
 

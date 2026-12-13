@@ -71,9 +71,9 @@
 .miniature {position:relative;overflow:hidden;border:2px solid #95643b;background:#211925;isolation:isolate}
 .miniature canvas {image-rendering:pixelated;display:block}
 .miniature canvas:first-child {width:100%;height:auto}
-.miniature canvas:last-child {position:absolute;height:56%;width:auto;bottom:13%;left:34%;animation:breathe 2s steps(3) infinite alternate}
-.pasture canvas:last-child {left:20%;animation:lunge 2s steps(8) infinite}
-.miniature .foe {position:absolute;right:16%;bottom:16%;width:27%;animation:breathe 1s steps(3) alternate infinite}
+.miniature canvas:last-child:not(:first-child):not(.foe) {position:absolute;height:56%;width:auto;bottom:13%;left:34%;animation:breathe 2s steps(3) infinite alternate}
+.pasture canvas:last-child:not(:first-child):not(.foe) {left:20%;animation:lunge 2s steps(8) infinite}
+.miniature .foe {position:absolute;right:16%;bottom:16%;width:27%;height:auto;animation:breathe 1s steps(3) alternate infinite}
 .miniature .flying {bottom:29%;animation-duration:.45s}
 .strike {position:absolute;top:50%;height:3px;width:10%;background:#ffe69e;box-shadow:0 0 6px gold;animation:spark 2s steps(8) infinite}
 @keyframes breathe {to{transform:translateY(-4%)}}
@@ -88,17 +88,20 @@
 [data-tier='10'] {--tier:#ffe4a0}
 @media (prefers-reduced-motion:reduce) {.miniature * {animation:none!important}.strike{display:none}}
 .welcome-cat {float:right;width:68px;image-rendering:pixelated}
-.pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:40px;height:50px;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
-.street-pane .pudding canvas {width:52px;height:52px;image-rendering:pixelated;transform:translateX(10px);animation:peek 7s steps(7) infinite alternate}
-.pudding:hover canvas,.pudding:focus-visible canvas {animation:none;transform:translateX(0)}
-.aside-cat {position:absolute;z-index:3;pointer-events:none;right:40px;top:calc(68px + env(safe-area-inset-top));max-width:min(230px,68%);padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
-@keyframes peek {0%,24%{transform:translate(22px,3px) rotate(-8deg)}70%,100%{transform:translate(3px,-3px) rotate(-6deg)}}
+.pudding {position:absolute;z-index:3;right:0;top:calc(74px + env(safe-area-inset-top));width:44px;height:62px;background:none;border:none;padding:0;cursor:pointer;overflow:hidden}
+.street-pane .pudding canvas {width:60px;height:60px;max-width:none;image-rendering:pixelated;transform:translateX(2px);animation:peek 7s steps(7) infinite alternate}
+.street-pane .pudding:is(:hover,:focus-visible,.speaking) canvas {animation:none;transform:translateX(-2px)}
+.street-pane .pudding:is(:hover,:focus-visible,.speaking) {overflow:visible;width:60px}
+.aside-cat {position:absolute;z-index:3;pointer-events:none;right:62px;top:calc(68px + env(safe-area-inset-top));max-width:min(230px,68%);padding:8px 10px;color:#ffedcb;background:#25182ded;border:1px solid #cd9e62;box-shadow:0 3px 0 #150e1b99;border-radius:6px;font:500 13px/1.3 var(--font-body)}
+@keyframes peek {0%,24%{transform:translate(12px,3px) rotate(-8deg)}70%,100%{transform:translate(-6px,-2px) rotate(-6deg)}}
 @media (prefers-reduced-motion:reduce) {.street-pane .pudding canvas{animation:none}}
 .west-view {max-width:430px;margin:auto}
 .west-view .miniature canvas:first-child {height:auto;width:100%}
 .west-view .miniature .foe {height:auto;width:27%}
-.west-view .miniature canvas:last-child {width:auto;height:56%}
+.west-view .miniature canvas:last-child:not(:first-child):not(.foe) {width:auto;height:56%}
 .street-pane:has(.dungeon-dock:not([hidden])) .pudding {top:34%;z-index:2}
 .foe-portrait {float:right;width:72px;height:72px;image-rendering:pixelated}
 .folio {display:flow-root}
 .dungeon-panel .dungeon-caption {white-space:normal;line-height:1.1;max-height:2.3em}
+
+.street-pane:has(.dungeon-dock:not([hidden])) .aside-cat {top:34%}

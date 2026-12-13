@@ -60,5 +60,5 @@ export function tickWest(s:GameState,step:number,recap:Recap) {
   h.restUntil=s.timeMs+(win?15000:45000)
   s.westReport=line
   say(s,recap,line,'loot',{offlineToo:true})
- delete s.journey
+  delete s.journey
 }

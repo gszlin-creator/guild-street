@@ -27,15 +27,39 @@ Weather is clear, cloudy, rain, fog, snow, or storm. It changes courier speed, t
 
 Offline catch-up uses the same rules at normal speed, never the debug clock. Gaps under 1.5 seconds are ignored. Under three minutes, progress happens quietly. Longer absences open a recap, capped at eight hours.
 
-## Heroes
+## Heroes and training
 
-A hero has a name, a species, an archetype, and a class (scout, striker, or warden). Species in the book today: goblin, human, burrowkin, corvi, mirefolk, stonebound. The first hero is a goblin. Recruits are rolled from the weights in `src/data/species.ts`.
+The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Specialisation and cross-class training are future options.
 
-Stats are strike, guard, heart, hp, grit, and morale, plus quirks and injuries. Level cap is 12. Experience to the next level is `70 + (level - 1) * 48`. A floor clear gives `4 + floor` xp, less if they retreat.
+Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). Unlikely pairings can reveal a story and a bonus at level three.
 
-Status is home, away, dead, or retired. Home heroes rest. Dead heroes can leave a plaque. Gear is one weapon and one armour, from the stockroom.
+A cleared floor awards 4 + floor XP before modifiers. The next level costs round(80 × 1.45^(level − 1)). Each level after the first grants a point. At level 12 a hero can spend 11 of the 12 points needed for both complete trees. One wild amber refunds the points. Materials spent on lessons stay spent.
 
-**Planned:** more species art. On the 2.5D street every hero is still drawn as the squat goblin.
+| Path | Root at level 2, one point | Active at 4, two points | Passive at 6, three points |
+| --- | --- | --- | --- |
+| Class | +5% with matching kit | Hinge, +8% on odd floors or stages | Gloomsteel, weakness bonus rises to 18% |
+| Species | +3% power | Amber, +8% and a species attack on even floors or stages | Saint-glass, fatigue immunity |
+
+Each branch needs its own root. Actives fire automatically. Class and species choices persist through equipment swaps.
+
+## Field notes and encounters
+
+The fifth tab holds the Pedia and ledger. Meeting a creature reveals its page, location, toughness, counter and a recommendation from available heroes. Discovery follows the simulation even while the panel is closed. There are 13 dungeon and ten grassland creatures.
+
+Matching a weakness adds 12% power once. Fire applies burn (+6% against light foes, +2% against heavy ones). Venom reverses those bonuses. Frost applies chill (+2%) and prevents fatigue. Toughness of two or higher inflicts fatigue (−4%). Effects expire with the encounter.
+
+## West Gate requests
+
+After the first return, open Parties. One rested hero can take a request alongside dungeon parties. Each stage contributes its share of encounter power. Meet the target to earn gold, amber, two supplies and a chance at kit. A failed request costs HP and extra rest. The ferryman's meal is taken at departure.
+
+| Place | Work | Power | Time | Gold |
+| --- | --- | --- | --- | --- |
+| Clover Downs | Fetch the satchel | 12 | 3 min | 4 |
+| Honey Crossing | Deliver a meal | 20 | 4 min | 9 |
+| Old Sheepfold | Exterminate the pack | 34 | 5 min 20 s | 13 |
+| Kingsward Barrows | Hunt the antler court | 84 | 7 min 20 s | 25 |
+
+Kingsward pays two amber. Other roads pay one. Requests save their current stage and score and resolve during offline catch-up.
 
 ## Parties and the Cellars
 
@@ -76,23 +100,11 @@ The market sells what the Cellars bring home. Prices can be nudged once a day, u
 
 ## Gear
 
-Four slots: weapon, armour, helm, and off-hand. Each has five tiers, defined in `src/data/items.ts` and tuned in `GEAR` in `src/data/balance.ts`.
+The four slots are weapon, armour, helm and off-hand. There are 210 pieces in ten grades from Scrap through Iron, Cellar-steel, Crown, Drowned, Amber, Runic, Starforged, Mythic and Unique. See `src/data/items.ts` for the recipes.
 
-| Tier | Name | Weapon | Armour | Helm | Off-hand |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Scrap | Chipped knife | Padded jerkin | Boiled cap | Pot-lid buckler |
-| 2 | Iron | Iron knife | Patched leathers | Kettle helm | Iron buckler |
-| 3 | Cellar-steel | Stout blade | Cellar mail | Visored helm | Kite shield |
-| 4 | Crown | Crown-bit blade | Crown-plate | Crested helm | Crown shield |
-| 5 | Drowned | Tidecutter | Tide-scale mail | Drowned crown-helm | Tide-ward |
+A mace takes one hand. Warhammers and greatswords take both, return displaced gear and count twice toward reach and sets. Ranged weapons use their matching ammunition. Focus items and coatings are reusable. Returning heroes with automatic upgrades enabled keep their weapon family.
 
-The forge makes every tier. Tiers 1 and 2 need forge level 1, tier 3 level 2, tiers 4 and 5 level 3. Tier 4 needs gloomsteel (floors 6 to 8). Tier 5 needs drowned pearls (floors 7 and 8) and the crown in the hall.
-
-Kit also drops: each cleared floor has a small chance (more on deeper floors, 35% on the boss) of one piece at that floor's tier, sometimes one better from floor 6 down. Kit can be sold, broken down at the forge for half its recipe, or reforged: three of one piece melt into one piece of the next tier, with the same forge and crown gates as crafting it. The send form shows the party's power and the deepest floor it should clear steadily.
-
-Kit adds strike, guard and heart (heart counts as half a point of guard). It also adds reach, so a well-kitted party can go deeper. All four slots at the same tier is a set, worth 8% more power. Classes favour a slot: strikers get 30% more strike from weapons, wardens 50% more guard from shields, and scouts extra reach from helm and armour; Kit out serves those heroes first. Heroes coming home take better kit from the stockroom on their own; the hero card has a switch for that and a Kit out button.
-
-On the 3D street, gear is separate `.vox` files snapped to sockets `handR`, `handL`, and `head`. On the 2.5D street the same socket names attach simple pixel gear.
+Three matching pieces can be reforged up to Crown. Later recipes use the upgraded forge. The deepest Chapel floors can drop grades six through nine. Every Unique recipe needs both the King's seal and the Abbess's bell heart. Unique items are excluded from automatic supply donations.
 
 ## Buildings and plots
 
@@ -104,7 +116,21 @@ Level 1 is cheap; from level 2 up the gold cost is the main sink for delving inc
 
 Two synergies exist. Guild beside tavern shortens rest. Forge beside market pays a little more.
 
-**Planned:** painted art for the alchemist, shrine, and the empty-plot states. Today the 2.5D street has paintings for the guild, inn, forge, market, and cellar gate. An empty plot with no painting gets a for-sale stake.
+### Inside and on duty
+
+Choose Inside on a built plot. Each post accepts one rested hero without a party order. Release them to travel or change jobs. Training stays with that hero and post. The two watches share the gate upgrade. Construction pauses work.
+
+| Post | Profession | Product |
+| --- | --- | --- |
+| Guild | Steward | Oil |
+| Tavern | Cook | Meal |
+| Alchemist | Apothecary | Tonic |
+| Forge | Blacksmith | Ore |
+| Market | Factor | Leather |
+| Shrine | Acolyte | Wax |
+| East and west gates | Guards | Hinges in the east, mushrooms in the west |
+
+A base shift produces one item every 15 minutes. Upgrades add 18% speed each. Every two minutes on duty grants one XP and a finished job grants two. Related transactions such as forging or hiring count too. Rank caps at six. Apprentice adds 15% speed at rank two. At rank three a hinge unlocks double output every third production job. At rank four an amber unlocks an active that produces two items every 30 minutes.
 
 ## Goals
 
@@ -128,13 +154,7 @@ Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to n
 
 ## Art direction
 
-Chunky voxels, rendered in real time, flat-shaded with a toon ramp. Lighting is the point: a moody night street lit by warm lamps and windows (the reference is Shadows of Doubt), finished with HD-2D tilt-shift, bloom and haze (the reference is Octopath Traveler). Detail turns on shadows and tilt-shift; Simple is for weaker phones.
-
-Heroes are chibi: the head is over half the figure. Squat, ugly, charming goblins, not elf-like. Gear is visible on the body through the sockets above, and each building level can be its own `.vox` file, so upgrades and equipment both show.
-
-The UI is navy and gold, in a clean sans-serif (Avenir Next, Segoe UI, Helvetica Neue). Never a serif.
-
-The painted 2.5D street (`?r=2d`) was the previous direction. Whether to retire it is an open decision, recorded in [STATUS.md](STATUS.md).
+Painted Kesh uses layered pixel scenery, grounded 3D workshop props, animated travellers, warm practical lights and a fixed camera pitch. See [Art style](ART-STYLE.md) and [Renderer](RENDERER.md). Pudding greets the player at the inn and offers first-use advice from the edge of the street. Press him again for a comment on the current game.
 
 ## Platforms
 

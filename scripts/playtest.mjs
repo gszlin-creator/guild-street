@@ -213,6 +213,8 @@ async function runMode(browser, origin, mode, results) {
 
   try {
     await page.goto(`${origin}${query}`, { waitUntil: 'networkidle' })
+    await page.locator('.welcome-cat').waitFor({state:'visible'})
+    await shot(page, 'welcome.png')
     await page.locator('[data-testid="inn-name"]').fill('The Last Lantern')
     await page.locator('[data-testid="hang-sign"]').click()
     await page.locator('[data-testid="inn-name"]').waitFor({ state: 'hidden' })
@@ -379,6 +381,7 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid="plot-guild"]').click()
       const inside=page.locator('summary').filter({hasText:'Steward'}).first()
       await inside.click()
+      await page.locator('.room').first().waitFor({state:'visible'})
       await page.getByRole('button',{name:/Station .*rank/}).first().click()
       const release=page.getByRole('button',{name:/Release /}).first()
       await inside.evaluate(node => node.scrollIntoView({block:'start'}))
@@ -415,9 +418,8 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('.west-travel').waitFor({state:'visible'})
       await shot(page,'west-request.png')
       await page.locator('[data-testid="tab-pedia"]').click()
-      await page.getByText('Thistle hare',{exact:false}).first().waitFor()
-
-
+      await page.locator('summary').filter({hasText:'Thistle hare'}).first().click()
+      await page.locator('.folio .pasture .foe').first().waitFor({state:'visible'})
 
       if (problems.length) throw new Error(problems.join('\n'))
     }
@@ -547,7 +549,7 @@ async function main() {
       groups.push({ label: 'HD-2D', shots })
     }
     if (!results.some(item => !item.ok)) {
-      const frames = ['hd2d-tour-guild', 'hd2d-tour-canal', 'hd2d-tour-forge', 'hd2d-tour-alchemist', 'steward', 'training', 'west-request']
+      const frames = ['welcome', 'hd2d-tour-guild', 'hd2d-tour-canal', 'hd2d-tour-forge', 'hd2d-tour-alchemist', 'steward', 'training', 'west-request']
       groups.push({ label: 'Kesh and the west road', shots: frames.map(name => ({
         title: name, file: path.join(shotDir, name + '.png'), ok: true,
       })) })

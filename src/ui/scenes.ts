@@ -128,6 +128,30 @@ export function grass(index:number,id:FieldId) {
   if(id==='rook'||id==='boar') box(3,top+3,5,3,cream)
   if(id==='wasp'||id==='grub') for(let i=5;i<w;i+=5)box(9+i,top,2,h,dark)
   if(id==='slug') for(const x of [7,13])box(x,top-8,1,6,dark)
+  // Silhouette and face details need to survive the small dock and journal scale.
+  if(id==='hare') {
+    box(10,top-11,1,8,'#eb9080')
+    box(14,top-11,1,8,'#eb9080')
+    box(20,top+2,4,4,cream)
+    box(13,top+3,7,6,'#f7c79e')
+    box(15,34,6,3,color)
+  }
+  if(id==='wolf'||id==='boar'||id==='stag') {
+    box(3,top+2,7,4,color)
+    box(2,top+2,3,2,dark)
+    box(6,top+5,5,1,cream)
+    box(8+w,top-1,5,4,color)
+    box(11+w,top-3,3,3,color)
+  }
+  if(id==='boar') {box(4,top,2,5,cream);box(13,top-5,10,3,dark)}
+  if(id==='wolf') {box(15,top+4,7,4,'#aaa3ae');box(11+w,top-4,3,2,cream)}
+  if(id==='stag') for(let i=0;i<3;i++) box(17+i*5,top+4+i%2*3,2,2,cream)
+  if(id==='slug'||id==='grub') box(6,32,w+4,2,'#d7bc79')
+  if(id==='moth') for(const x of [5,26]) {
+    box(x,top+5,7,6,'#bd7199')
+    box(x+2,top-4,4,5,'#532c53')
+    box(x+3,top-3,2,2,gold)
+  }
   root.append(foe,el('i','strike'))
   return root
 }

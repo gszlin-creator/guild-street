@@ -2,7 +2,7 @@ import { kin, trades, type Post } from '../data/frontier'
 import { addItem, takeItem } from './economy'
 import type { GameState, Hero, Recap } from './types'
 
-export interface Practice { xp:number; jobs:number; progress:number; perks:number[]; ready:number }
+export interface Practice { xp:number; jobs:number; progress:number; perks:number[]; ready:number; batches?:number }
 export function practice(h:Hero,p:Post):Practice {
   return h.practice?.[p] ?? {xp:0,jobs:0,progress:0,perks:[],ready:0}
 }
@@ -46,13 +46,14 @@ export function tickWork(s:GameState,step:number,recap:Recap) {
     const a=practice(h,p)
     const before=rank(a)
     a.xp+=step/120000
-    const speed=1+(grade(s,p)-1)*.18+(kin[h.species][1]===p?.2:0)+(a.perks.includes(0)?.15:0)
+    const speed = 1 + (grade(s,p)-1)*.18 + (kin[h.species][1]===p ? .2 : 0) + (a.perks.includes(0) ? .15 : 0)
     a.progress+=step*speed/900000
     if(a.progress>=1-1e-9) {
       a.progress=Math.max(0,a.progress-1)
       a.jobs++
       a.xp+=2
-      addItem(s,trades[p][2],a.perks.includes(1)&&a.jobs%3===0?2:1,recap)
+      a.batches=(a.batches??0)+1
+      addItem(s,trades[p][2],a.perks.includes(1)&&a.batches%3===0?2:1,recap)
       s.rev++
     }
     if(before!==rank(a) || (a.ready && a.ready>s.timeMs-step && a.ready<=s.timeMs)) s.rev++

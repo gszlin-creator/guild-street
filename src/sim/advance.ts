@@ -1,6 +1,5 @@
-import { creditJob } from './work'
+import { creditJob, tickWork } from './work'
 import { tickWest } from './west'
-import { tickWork } from './work'
 import { discover, wave } from './training'
 import { BONDS, MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'

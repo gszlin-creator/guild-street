@@ -4,11 +4,9 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D lit-voxel street is the default; the restyle merged on 2026-12-10. `?r=2d` is legacy. For the current picture (art direction, open PRs, next steps, deferred queue) read `docs/HANDOFF.md`, which is kept up to date.
+[Guild Street](https://gszlin-creator.github.io/guild-street/) deploys from main. See HANDOFF for the active iteration. Painted Kesh has nine species, two dungeons, four West Gate requests, eight work posts and 23 entries in Pedia. Save version 1 is retained.
 
-The sim is playable: one street, the Drowned Cellars and the Sunken Chapel, flares, parties, equipment tiers, offline catch-up, and a version-1 save. The dungeon panel shows the watched party with all 13 monsters sculpted.
-
-## Known issues
+## Earlier issues to recheck
 
 - Heroes' feet sink into the cobbles.
 - Environment is lower fidelity than the sculpted characters; architecture is being redone (see HANDOFF).
@@ -556,3 +554,9 @@ d654767 slowed Stonebound, separated hammer and stirring positions from the pain
 ## 12 December 2026 · Weapon pairings
 
 53a73bb added five tiers of paired equipment, weapon-driven attacks, focus colours and offhand checks. b7738d5 kept expanded recipes open and added a phone forge check. 138 tests, lint, build and mobile browser tour passed. Awaiting play feedback on balancing and visual approval before merge.
+
+## 13 December 2026 · Guild trades and the west road
+
+PR #23 builds on the previous gear preview. 3dc6bd4 passed 143 tests, lint, build, the mobile Chromium tour and the offline check. Reviewed the guild, canal, forge, alchemist, training, work and road frames. edd1b79 adjusted late drops, market prices, retraining and Kingsward. Removed temporary screenshot logging and retired the two workshop cutouts. Existing shared atlas pages remain in use.
+
+Ran 48 seeds at five levels. Level six with Crown kit cleared three roads and level nine with Amber kit cleared four. An eight-hour simulation yielded 32 standard jobs or 38 with the trade affinity. Real phone performance and long-term economy still need player feedback. Pudding's portrait follows George's two ginger wizard references.

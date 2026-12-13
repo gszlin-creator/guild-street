@@ -1,3 +1,9 @@
+## 13 December 2026 · West Gate and guild trades
+
+This entry supersedes the preview notes below. Follow DESIGN for play, RENDERER for scene ownership and ART-STYLE for the current grids. Keep the version 1 class keys. Start with a first return, try a West Gate job under Parties, then inspect a sighting in Pedia. Station the same hero only once rested. Each gate has its own worker. The guide and first-use tips live in familiar.ts.
+
+Check the Playtest contact sheet, including the canal, guild, forge, alchemist, steward, training and road. Keep the offline export independent of the live save. The separate Chapel Lane preview has its own deployment. Do not infer its version from GitHub Pages.
+
 ## 12 December 2026 · Paired weapons
 
 The forge offers additional weapons and matching gear in each tier. The original blade and shield ladders supply recipe costs and gates. Use stockOptions and fitsOffhand for the picker and automatic upgrades. Auto-kit stays within an equipped family. A greatsword counts for both hands for reach and set bonuses. Ammo and coatings are reusable. Fire and Frost currently change focus stats and hit colours. No elemental weaknesses or skill trees yet. Legacy attack choices last until the next weapon swap. Preview only. PR #23 is still a draft.

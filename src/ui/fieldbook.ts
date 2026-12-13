@@ -84,7 +84,7 @@ export function interior(card:HTMLElement,ui:Ui,p:Post) {
     meter.value=a.progress
     meter.dataset.worker=h.id
     d.append(meter)
-    const options=['Apprentice · +15% speed',perk+' · double every third job',special+' · active, produce two every 30 min']
+    const options=['Apprentice · +15% speed',perk+' · double every third batch',special+' · active, produce two every 30 min']
     options.forEach((label,i)=>{
       const owned=a.perks.includes(i)
       const row=el('div','row')
@@ -114,7 +114,7 @@ export function pedia(host:HTMLElement,ui:Ui) {
   const glossary=section('states','Status effects')
   for(const line of Object.values(conditions)) glossary.append(hint(line))
   card.append(glossary)
-  const heroes=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs).map(h=>({h,power:heroPower(h)}))
+  const heroes=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs&&!s.orders.some(o=>o.heroIds.includes(h.id))).map(h=>({h,power:heroPower(h)}))
   for(const id of ids) {
     if(id==='rat'||id==='hare') card.append(el('h3','',id==='rat'?'Under Kesh':'West of the wall'))
     if(!s.seen?.includes(id)) {card.append(el('div','unknown','◇   Unseen'));continue}
