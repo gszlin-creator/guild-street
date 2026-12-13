@@ -1,3 +1,4 @@
+import { creditJob } from './work'
 import { tickWest } from './west'
 import { tickWork } from './work'
 import { discover, wave } from './training'
@@ -59,6 +60,7 @@ function tickBuildings(state: GameState, recap: Recap): void {
     building.level = building.upgradingTo
     building.upgradingTo = 0
     building.upgradeDoneAt = 0
+    creditJob(state,'guild')
     state.stats.upgrades += 1
     state.season.raised += 1
     state.guild.xp += 10
@@ -172,7 +174,9 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     beginReturn(state, party, 'No one was left to hold the lamp.')
     return
   }
+  const bottles=party.supplies.potions
   drinkIfNeeded(party, heroes)
+  if(party.supplies.potions<bottles) creditJob(state,'alchemist')
 
   const power = partyPower(state, party)
   const threat = floorThreat(state, party, party.floor)

@@ -27,6 +27,7 @@ describe('Training and the west road',()=>{
     expect(learn(s,h,0).ok).toBe(false)
     h.level=3
     expect(secret(h)).toContain('lightning')
+    h.level=4
     s.stock.hinge=1
     expect(learn(s,h,1).ok).toBe(false)
     expect(learn(s,h,0).ok).toBe(true)

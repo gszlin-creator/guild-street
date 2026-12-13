@@ -1,6 +1,6 @@
 import { CLASSES } from '../data/classes'
 import { ITEMS, type ItemId } from '../data/items'
-import { kin, secrets, meadows, weakness, type Element, type Foe, type FieldId } from '../data/frontier'
+import { styles, kinArts, kin, secrets, meadows, weakness, type Element, type Foe, type FieldId } from '../data/frontier'
 import { MONSTERS, wavesFor, type MonsterId } from '../data/monsters'
 import { attackSchool } from './gear'
 import { takeItem } from './economy'
@@ -27,15 +27,22 @@ export function tree(h:Hero) {
   return names.map((name,i)=>{
     const n=i%3
     const material:ItemId|undefined=n===0 ? undefined : i===1?'hinge':i===2?'gloom':i===4?'amber':'glass'
-    return {name,level:[1,3,5][n],material,requires:n===0?-1:i-n,
-      effect:n===0?'Passive · +3% power':n===1?(i===1?'Active · expose foes for +8% power on odd floors':'Active · rally for +8% power on even floors'):
-        i===2?'Passive · +6% against a weakness':'Passive · immune to fatigue'}
+    const cost=n===0?1:n===1?2:3
+    return {name,cost,level:[2,4,6][n],material,requires:n===0?-1:i-n,
+      effect:[
+        'Passive · '+styles[h.classId][0],
+        'Active · +8% on odd floors or road stages',
+        'Passive · weakness bonus rises from 12% to 18%',
+        'Passive · +3% power',
+        'Active · +8% on even floors or stages and strikes a '+kinArts[h.species]+' weakness',
+        'Passive · immune to fatigue',
+      ][i]}
   })
 }
-export function points(h:Hero) { return Math.max(0,h.level-1-(h.skills?.length??0)) }
+export function points(h:Hero) { return Math.max(0,h.level-1-(h.skills??[]).reduce((total,i)=>total+1+i%3,0)) }
 export function learn(s:GameState,h:Hero,i:number) {
   const node=tree(h)[i]
-  if(!node || h.status!=='home' || !s.heroes.includes(h) || h.level<node.level || !points(h) ||
+  if(!node || h.status!=='home' || !s.heroes.includes(h) || h.level<node.level || points(h)<node.cost ||
     h.skills?.includes(i) || (node.requires>=0 && !h.skills?.includes(node.requires))) return {ok:false,error:'Check the level, root skill and available points.'}
   if(node.material && !takeItem(s,node.material,1)) return {ok:false,error:'Missing '+ITEMS[node.material].name}
   h.skills=[...h.skills??[],i]
@@ -45,7 +52,9 @@ export function learn(s:GameState,h:Hero,i:number) {
 export function affinity(h:Hero) { return h.classId===kin[h.species][0] }
 export function secret(h:Hero) { return h.level>=3 ? secrets[h.species+'-'+h.classId] : undefined }
 export function training(h:Hero) {
-  return 1+(affinity(h)?.04:0)+(secret(h)?.07:0)+(h.skills?.includes(0)?.03:0)+(h.skills?.includes(3)?.03:0)
+  const stance=styles[h.classId][1]
+  const match=stance==='shield' ? h.offhand&&!ITEMS[h.offhand].family : h.weapon&&attackSchool(h)===stance
+  return 1+(affinity(h) ? .04 : 0)+(secret(h) ? .07 : 0)+(h.skills?.includes(0)&&match ? .05 : 0)+(h.skills?.includes(3) ? .03 : 0)
 }
 export function element(h:Hero):Element {
   const hand=h.weapon && ITEMS[h.weapon].family
@@ -58,12 +67,15 @@ export function element(h:Hero):Element {
 export function effects(h:Hero,id:Foe,depth:number) {
   const target=enemy(id)
   const type=element(h)
-  const weak=target.weak===type || target.weak===attackSchool(h)
-  const cast=depth%2 ? 1 : 4
-  const active=h.skills?.includes(cast) ? tree(h)[cast].name : ''
+  const classTurn=depth%2===1
+  const active=h.skills?.includes(classTurn?1:4) ? (classTurn?CLASSES[h.classId].abilities[1]:kin[h.species][3]) : ''
+  const weak=target.weak===type || target.weak===attackSchool(h) || Boolean(active && !classTurn && target.weak===kinArts[h.species])
   const ailment=type==='fire'?'Burn':type==='frost'?'Chill':type==='venom'?'Poison':''
-  const tired=target.weight>=2 && !h.skills?.includes(5)
-  return {active,ailment,tired,weak,multiplier:1+(weak?(h.skills?.includes(2)?.18:.12):0)+(active?.08:0)+(ailment?.04:0)-(tired?.04:0)}
+  const heavy=target.weight>=2
+  const tired=heavy && type!=='frost' && !h.skills?.includes(5)
+  const damage=type==='fire' ? (heavy ? .02 : .06) : type==='venom' ? (heavy ? .06 : .02) : type==='frost' ? .02 : 0
+  const bonus=weak ? (h.skills?.includes(2) ? .18 : .12) : 0
+  return {active,ailment,tired,weak,multiplier:1+bonus+(active ? .08 : 0)+damage-(tired ? .04 : 0)}
 }
 export function matchup(h:Hero,ids:readonly Foe[],depth:number) {
   return ids.reduce((sum,id)=>sum+effects(h,id,depth).multiplier,0)/ids.length

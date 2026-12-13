@@ -2,7 +2,9 @@ import { CLASSES } from '../data/classes'
 import { SPECIES } from '../data/species'
 import { ITEMS } from '../data/items'
 import { MONSTERS } from '../data/monsters'
-import { kin, trades, roads, meadows, type Post, type Foe, type Element } from '../data/frontier'
+import { ALL_FLOORS } from '../data/dungeon'
+import { FLOOR_WAVES } from '../data/monsters'
+import { conditions, kin, trades, roads, meadows, type Post, type Foe, type Element } from '../data/frontier'
 import { gritOf, selfAdd, selfMul } from '../sim/traits'
 import { heroPower } from '../sim/derive'
 import { kitStats, attackSchool } from '../sim/gear'
@@ -33,7 +35,8 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
     cell.append(el('b','',String(value)))
     grid.append(cell)
   }
-  card.append(grid,hint(attackSchool(h)+' · '+element(h)+' affinity · '+kit.heart+' kit vitality (½ guard each)'))
+  const strike=attackSchool(h),school=element(h)
+  card.append(grid,hint(strike+(strike===school?'':' · '+school)+(kit.heart?' · '+kit.heart+' kit vitality (½ guard each)':'')))
   card.append(hint(SPECIES[h.species].name+' · +4% power as '+CLASSES[best].name+(affinity(h)?' ✓':'')+' · +20% work rate as '+trades[trade][0]))
   const hidden=secret(h)
   if(hidden) card.append(el('p','synergy',hidden+' +7% power.'))
@@ -46,8 +49,8 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
     const desc=el('div')
     desc.append(el('strong','',node.name),hint(node.effect))
     const learned=h.skills?.includes(i)
-    if(!learned) desc.append(hint('Lv '+node.level+(node.material?' · 1 '+ITEMS[node.material].name:'')))
-    row.append(desc,btn(learned?'Learnt':'Study','small',()=>ui.act(learn(ui.state,h,i)),learned || h.status!=='home' || !points(h) || h.level<node.level ||
+    if(!learned) desc.append(hint('Lv '+node.level+' · '+node.cost+' SP'+(node.material?' · 1 '+ITEMS[node.material].name:'')))
+    row.append(desc,btn(learned?'Learnt':'Study','small',()=>ui.act(learn(ui.state,h,i)),learned || h.status!=='home' || points(h)<node.cost || h.level<node.level ||
       (node.requires>=0 && !h.skills?.includes(node.requires)) || (!!node.material && !ui.state.stock[node.material])))
     d.append(row)
   })
@@ -57,12 +60,15 @@ export function interior(card:HTMLElement,ui:Ui,p:Post) {
   const s=ui.state, level=grade(s,p)
   if(!level) return
   const [name,job,item,perk,special]=trades[p]
+  const extra={guild:'finishing upgrades',forge:'crafting kit',tavern:'hiring',market:'selling stock',shrine:'tending injuries',
+    gate:'returning from a successful delve',west:'completing requests',alchemist:'using a tonic underground'}
   const h=s.heroes.find(hero=>hero.post===p)
   const d=section('post'+p,'Inside · '+name+(h?' · '+h.shortName:''))
   const scene=room(p,level)
   if(h) scene.append(portrait(h,true))
   d.append(scene,hint(job+' · produces '+ITEMS[item].name+' every 15 min at base speed. Each building upgrade adds 18% speed.'))
   if(h) {
+    d.append(hint('Also earns job XP for '+extra[p]+'.'))
     const a=practice(h,p)
     d.append(el('strong','',h.name+' · rank '+rank(a)),hint(a.jobs+' jobs · '+Math.floor(a.xp)+' XP · +1 per 2 min and +2 per job'))
     const meter=el('progress')
@@ -96,13 +102,23 @@ export function pedia(host:HTMLElement,ui:Ui) {
   const card=el('div','card')
   const ids=Object.keys({...MONSTERS,...meadows}) as Foe[]
   card.append(el('h2','', 'Field notes · '+(s.seen?.length??0)+' / '+ids.length),
-    hint('A first sighting reveals a page. Match a weakness for +12% power. Burn, poison or chill adds 4%. Heavy foes inflict fatigue (−4%). Effects end with the encounter.'))
+    hint('A first sighting reveals a page. Match a weakness for +12% power. Heavy foes inflict fatigue (−4%). Effects end with the encounter.'))
+  const glossary=section('states','Status effects')
+  for(const line of Object.values(conditions)) glossary.append(hint(line))
+  card.append(glossary)
   for(const id of ids) {
     if(id==='rat'||id==='hare') card.append(el('h3','',id==='rat'?'Under Kesh':'West of the wall'))
     if(!s.seen?.includes(id)) {card.append(el('div','unknown','◇   Unseen'));continue}
     const f=enemy(id)
     const d=section('foe'+id,f.name+' · '+f.weak)
     d.append(hint('Toughness ×'+f.weight+(f.weight>=2?' · inflicts fatigue':' · light')),el('p','',counters[f.weak]))
+    const floor=ALL_FLOORS.find(f=>FLOOR_WAVES[f.n].some(w=>w.some(m=>m===id)))
+    const road=roads.find(r=>r.foes.some(m=>m===id))
+    if(floor) d.append(hint('First floor · '+floor.name+' · base threat '+floor.threat))
+    if(road) d.append(hint(road.place+' · request power '+road.power))
+    const candidates=s.heroes.filter(h=>h.status==='home'&&!h.post)
+    const best=candidates.sort((a,b)=>heroPower(b)*effects(b,id,1).multiplier-heroPower(a)*effects(a,id,1).multiplier)[0]
+    if(best) d.append(hint('Best at home · '+best.shortName+' · '+(heroPower(best)*effects(best,id,1).multiplier).toFixed(1)+' opening power'))
     card.append(d)
   }
   host.append(card)

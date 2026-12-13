@@ -389,10 +389,36 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('summary').filter({hasText:'Training'}).first().click()
       await page.getByText('Evade',{exact:true}).first().scrollIntoViewIfNeeded()
       await shot(page,'training.png')
-
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
       }
+      // A disposable save exercises the actual West Gate entry and encounter journal.
+      await page.evaluate(()=>{
+        const key='guild-street-save-v1'
+        const blob=JSON.parse(localStorage.getItem(key))
+        const s=blob.state
+        s.onboard='done'
+        s.heroes[0].species='drake'
+        s.heroes[0].status='home'
+        s.heroes[0].restUntil=0
+        s.parties=[]
+        s.orders=[]
+        s.flags.returnedOnce=true
+        s.flags.bellDismissed=true
+        blob.savedAt=Date.now()
+        localStorage.setItem(key,JSON.stringify(blob))
+      })
+      await page.goto(origin,{waitUntil:'networkidle'})
+      await page.locator('[data-testid="tab-expeditions"]').click()
+      await page.locator('summary').filter({hasText:'Clover Downs'}).click()
+      await page.getByRole('button',{name:/Send .* · /}).first().click()
+      await page.locator('.west-travel').waitFor({state:'visible'})
+      await shot(page,'west-request.png')
+      await page.locator('[data-testid="tab-pedia"]').click()
+      await page.getByText('Thistle hare',{exact:false}).first().waitFor()
+
+
+
       if (problems.length) throw new Error(problems.join('\n'))
     }
   } catch (error) {
@@ -451,16 +477,17 @@ async function contactSheet(browser, groups) {
   await page.goto(pathToFileURL(htmlPath), { waitUntil: 'networkidle' })
   const sheet = path.join(outDir, 'contact-sheet.png')
   await page.screenshot({ path: sheet, fullPage: true })
-  for (const name of ['hd2d-tour-forge','hd2d-tour-alchemist','steward','training','hd2d-tour-guild','hd2d-tour-canal']) {
+  for (const name of ['hd2d-tour-forge','hd2d-tour-alchemist','steward','training','west-request','hd2d-tour-guild','hd2d-tour-canal']) {
+    const raw=(await readFile(path.join(shotDir,name+'.png'))).toString('base64')
     const b64=await page.evaluate(async n=>{
       const img=new Image()
-      img.src='shots/'+n+'.png'
+      img.src='data:image/png;base64,'+n
       await img.decode()
       const c=document.createElement('canvas')
       c.width=264;c.height=572
       c.getContext('2d').drawImage(img,0,0,264,572)
       return c.toDataURL('image/jpeg',.78).split(',')[1]
-    },name)
+    },raw)
     for(const chunk of b64.match(/.{1,5000}/g)) console.log('REVIEW-'+name+'='+chunk)
   }
   await context.close()

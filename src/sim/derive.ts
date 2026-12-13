@@ -80,7 +80,8 @@ export function sellPrice(state: GameState, id: ItemId): number {
     const shifted = Math.round(rounded * (1 + state.marketMod))
     rounded = state.marketMod > 0 ? Math.max(rounded + 1, shifted) : Math.max(1, Math.min(rounded - 1, shifted))
   }
-  return rounded
+  // No profit loop from buying and immediately reselling supplies.
+  return item.buy ? Math.min(rounded,buyPrice(state,id)) : rounded
 }
 
 export function buyPrice(state: GameState, id: ItemId): number {
@@ -146,10 +147,11 @@ export function heroPower(hero: Hero): number {
  */
 export function steadyFloor(state: GameState, heroes: Hero[], dungeon: DungeonId = 'cellars'): number {
   if (!heroes.length) return 0
-  const power = heroes.reduce((sum, hero) => sum + heroPower(hero), 0)
   const reach = partyReach(heroes)
   let best = 0
   for (const floor of DUNGEONS[dungeon].floors) {
+    const foes=wavesFor(floor.n).flat()
+    const power=heroes.reduce((sum,h)=>sum+heroPower(h)*matchup(h,foes,floor.n),0)
     let threat = floor.threat
     if (isNight(state.timeMs)) threat *= MOD.nightThreat
     threat *= threatWeather(state.weather)

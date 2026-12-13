@@ -58,3 +58,13 @@ export function tickWork(s:GameState,step:number,recap:Recap) {
     if(before!==rank(a) || (a.ready && a.ready>s.timeMs-step && a.ready<=s.timeMs)) s.rev++
   }
 }
+
+// Only completed transactions award practice. Failed actions never touch a worker.
+export function creditJob(s:GameState,p:Post) {
+  const worker=s.heroes.find(h=>h.post===p && h.status==='home' && h.restUntil<=s.timeMs)
+  if(!worker || !grade(s,p)) return
+  const a=practice(worker,p)
+  a.jobs++
+  a.xp+=2
+  s.rev++
+}

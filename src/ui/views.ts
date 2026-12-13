@@ -64,7 +64,7 @@ let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
 import { board, stats, interior, pedia } from './fieldbook'
 import { tree } from '../sim/training'
-import { trades } from '../data/frontier'
+import { kin, trades } from '../data/frontier'
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'pedia' | 'ledger'
 
 export interface Ui {
@@ -280,7 +280,8 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   title.append(el('h2', '', ui.building === 'guild' && ui.state.innName ? ui.state.innName : def.name))
   title.append(levelBadge(building.level, def.maxLevel, Boolean(building.upgradingTo)))
   card.append(title)
-  card.append(el('p', 'muted', def.blurb))
+  const opened=building.level && (ui.building==='alchemist'||ui.building==='shrine')
+  card.append(el('p', 'muted', opened ? (ui.building==='shrine'?'Tend injuries from the hero’s card. The acolyte keeps the candles burning.':'A steady supply of tonics for the road.') : def.blurb))
   const synergies = activeSynergies(ui.state).filter((s) => {
     if (ui.building === 'guild' || ui.building === 'tavern') return s.name === 'Shared hearth'
     if (ui.building === 'forge' || ui.building === 'market') return s.name === 'Trade heat'
@@ -414,6 +415,8 @@ function tavernBody(card: HTMLElement, ui: Ui): void {
     row.append(el('strong', '', recruit.name))
     row.append(el('p', 'dim', `${SPECIES[recruit.species].name} · ${ARCHETYPES[recruit.archetype].name} · ${CLASSES[recruit.classId].name}`))
     row.append(el('p', 'muted', recruit.voice))
+    const [best,post]=kin[recruit.species]
+    row.append(el('p','dim','Aptitude · '+trades[post][0]+' +20% · '+CLASSES[best].name+' +4% power'))
     row.append(btn(`Hire · ${cost}g`, '', () => ui.act(hire(state, recruit.id)), state.gold < cost))
     card.append(row)
   }
@@ -670,7 +673,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     card.append(ul)
   } else card.append(el('p', 'dim', 'No stories yet. The Cellars will write some.'))
 
-  if (hero.status === 'home' && (hero.level >= 4 || hero.injuries.length >= 2)) {
+  if (hero.status === 'home' && !hero.post && (hero.level >= 4 || hero.injuries.length >= 2)) {
     card.append(btn('Retire to the hall', 'ghost', () => ui.act(retire(ui.state, hero.id))))
   }
   if (hero.status === 'dead') card.append(el('p', '', 'The lantern on the guild wall is theirs now.'))

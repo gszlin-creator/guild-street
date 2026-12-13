@@ -50,3 +50,21 @@ export const roads = [
   {place:'Old Sheepfold',job:'Exterminate the pack',foes:['ram','wolf'],power:34,seconds:320,gold:13,goods:'leather'},
   {place:'Kingsward Barrows',job:'Exterminate the antler court',foes:['grub','moth','stag'],power:54,seconds:440,gold:20,goods:'hinge'},
 ] as const
+
+// Roots strengthen a hero's basic approach. The two branches reward different loadouts.
+export const styles = {
+  scout: ['+5% with ranged kit', 'ranged'],
+  striker: ['+5% with a physical weapon', 'physical'],
+  warden: ['+5% with a shield', 'shield'],
+  mage: ['+5% with magic kit', 'magic'],
+} as const
+export const kinArts:Record<SpeciesId,Element>={
+  goblin:'venom',elf:'ranged',dwarf:'physical',
+  drake:'fire',human:'physical',corvi:'ranged',
+  mirefolk:'frost',stonebound:'physical',burrowkin:'venom',
+}
+export const conditions = {
+  fire:'Burn · +6% power against light foes, +2% against heavy foes',
+  venom:'Poison · +2% against light foes, +6% against heavy foes',
+  frost:'Chill · +2% and prevents fatigue',
+} as const

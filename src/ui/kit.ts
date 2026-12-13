@@ -59,6 +59,7 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
     tile.type = 'button'
     tile.dataset.testid = `kit-${slot}`
     tile.dataset.tier = String(tierOf(id))
+    if(id) tile.title=ITEMS[id].blurb
     if (open?.heroId === hero.id && open.slot === slot) tile.classList.add('open')
     const locked = slot === 'offhand' && twoHanded(hero)
     const detail = slot === 'weapon' ? attackSchool(hero) : slot === 'offhand' ? magicSchool(hero) : null
@@ -76,7 +77,7 @@ export function kitPanel(card: HTMLElement, ui: KitHost, hero: Hero): void {
 
   if (open?.heroId === hero.id && home) {
     if (open.slot === 'weapon' || open.slot === 'offhand') {
-      panel.append(el('p', 'dim', 'Bow · arrows / Crossbow · bolts / Throwing knives · coating. Staff or wand · fire orb or frost tome. Blade · shield or dagger. Greatswords use both hands.'))
+      panel.append(el('p', 'dim', 'Bow · arrows / Crossbow · bolts / Throwing knives · coating. Staff or wand · fire orb or frost tome. Blade · shield or dagger. Greatswords and warhammers use both hands. A mace leaves one free.'))
       panel.append(el('p', 'dim', 'Ammo and coatings are reusable. Changing weapon returns incompatible kit to stock.'))
     }
     if (open.slot !== 'offhand' || !twoHanded(hero)) panel.append(picker(ui, hero, open.slot))

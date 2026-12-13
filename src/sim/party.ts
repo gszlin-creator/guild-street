@@ -1,3 +1,4 @@
+import { creditJob } from './work'
 import { ITEMS, type ItemId } from '../data/items'
 import { addGold, addItem, qty, takeItem } from './economy'
 import { kitOut } from './gear'
@@ -121,6 +122,7 @@ export function arriveHome(state: GameState, party: Party, recap: Recap): void {
     if (handed) say(state, recap, `${party.name} raided the stockroom for better kit (${handed} piece${handed === 1 ? '' : 's'}).`, 'street')
   }
 
+  if(party.story.cleared) creditJob(state,'gate')
   state.stats.runs += 1
   state.today.runs += 1
   state.flags.returnedOnce = true

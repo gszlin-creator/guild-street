@@ -1,5 +1,6 @@
 import { MONSTERS, type MonsterId } from '../../data/monsters'
-import { attackSchool, magicSchool } from '../../sim/gear'
+import { element, effects as encounter } from '../../sim/training'
+import { attackSchool } from '../../sim/gear'
 import type { GameState, Hero, Party } from '../../sim/types'
 import { RENDER } from '../config'
 import { art } from '../kesh/art'
@@ -177,8 +178,16 @@ export class DungeonStage {
         enemyCell(c,effects[school],radius)
         c.restore()
         if (progress===1) {
-          const focus=magicSchool(hero)
-          c.fillStyle=focus==='Fire'?'#ff8d40':focus==='Frost'?'#86eeff':school==='magic'?'#e5b8ff':'#fff0ac'
+          const focus=element(hero)
+          c.fillStyle=focus==='fire'?'#ff8d40':focus==='frost'?'#86eeff':focus==='venom'?'#b3e363':school==='magic'?'#e5b8ff':'#fff0ac'
+          const foe=live.find(f=>f.engaged)
+          if(foe && encounter(hero,foe.id,party.floor).active) {
+            c.fillStyle=party.floor%2?'#ffe1a1':'#8afadc'
+            for(let k=0;k<12;k++) {
+              const a=k*Math.PI/6+t*3
+              c.fillRect(Math.round(x+Math.cos(a)*scale*.63),Math.round(y-size*.5+Math.sin(a)*scale*.63),2,2)
+            }
+          }
           for (let j=0;j<7;j++) {
             const r=(cycle-.44)*145
             c.fillRect(Math.round(end+Math.cos(j*2.7)*r),Math.round(hitY+Math.sin(j*2.7)*r),2,2)

@@ -24,7 +24,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     guard: 5,
     heart: 20,
     grit: 12,
-    abilities: ['Evade', 'Scout', 'Strike'],
+    abilities: ['Evade', 'Pinning shot', 'Keen eye'],
     about: 'First through a door, and often the one who comes back to tell of it.',
   },
   striker: {

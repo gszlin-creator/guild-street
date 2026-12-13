@@ -1,3 +1,4 @@
+import { creditJob } from './work'
 import { roads } from '../data/frontier'
 import { ITEMS, ITEM_IDS } from '../data/items'
 import { addGold, addItem, takeItem } from './economy'
@@ -38,6 +39,7 @@ export function tickWest(s:GameState,step:number,recap:Recap) {
   const win=j.score>=road.power
   let line=h.shortName+' returned from '+road.place
   if(win) {
+    creditJob(s,'west')
     const amber=j.index===3?2:1
     addGold(s,road.gold,recap,'loot')
     addItem(s,'amber',amber,recap)

@@ -1,3 +1,4 @@
+import { points } from '../sim/training'
 import { el } from './dom'
 import type { GameState } from '../sim/types'
 import type { Ui } from './views'
@@ -66,6 +67,15 @@ const advice:Record<string,string>={
   gear:'Match ammo to your weapon. Two-handed kit takes both slots. Count the paws.',
   upgrade:'Construction pauses work. Unlike me, your staff resume automatically.',
   trait:'A flaw can improve with experience. I’m told this also applies to the person at the keyboard.',
+  hire:'A hire takes a roster slot. Check their trade bonus before you put them to work.',
+  sell:'Sold. I took no commission. There is no need to examine the receipt.',
+  buy:'Supplies now live in Stock. A party packs food and a tonic automatically.',
+  break:'Breaking kit returns part of its recipe. It does not return my deposit.',
+  reforge:'Three identical pieces make one better piece. Drowned gear needs the forge.',
+  release:'Off duty. The shift progress stays with the worker, so send them exploring.',
+  station:'Time and finished jobs both teach the trade. Check back here to train.',
+  study:'Points spent. Abilities trigger on their own. I too am self-motivated, occasionally.',
+  repeat:'Standing orders send the same team back after rest. Cancel them to free the workers.',
   craft:'Check the kit in Heroes. The smith needs both drowned rulers’ trophies for unique work.',
 }
 export function familiar(pane:HTMLElement,current:()=>GameState) {
@@ -96,13 +106,14 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
     const s=current()
     const lines=[advice[last],s.parties.some(p=>p.flare)?'A flare is burning. Perhaps click that instead of my face.':
       s.gold<15?'Low on gold. Sell a spare hide. My purse is a decorative illusion.':
-      s.heroes.some(h=>h.level-1>(h.skills?.length??0))?'Someone has unspent points. Check Training before I sell them.':'You’ve clicked me again. The developer insisted this was a feature.',
+      s.heroes.some(h=>points(h)>0)?'Someone has unspent points. Check Training before I sell them.':'You’ve clicked me again. The developer insisted this was a feature.',
       'I was nowhere near that ledger. Which ledger?', 'My next spell skips the loading screen. It’s on cooldown.']
     speak(lines[(++turn)%lines.length])
   }
   line.hidden=true
   pane.parentElement?.addEventListener('click',event=>{
     if(!(event.target instanceof Element))return
+    if(event.target.getAttribute('data-testid')==='party-repeat')teach('repeat')
     const node=event.target.closest('summary,button')
     if(!node)return
     const id=node.getAttribute('data-testid')??''
@@ -113,6 +124,7 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
     else if(t.startsWith('Training'))teach('training')
     else if(t==='Craft')teach('craft')
     else if(t.endsWith(' power'))teach('road')
+    else teach(t.split(' ')[0].toLowerCase())
   },true)
   let previous='',step=''
   return (ui:Ui,hidden:boolean)=>{
