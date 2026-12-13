@@ -75,3 +75,9 @@ Ran `npm run sim:progress -- 8 30` on the existing balance with eight seeds per 
 All 24 saves defeated the Abbess. The standard player bot skips West Gate requests and sells unreserved amber. It cannot establish the time to finish construction because the last Gate upgrade requires four wild amber. No baseline save maxed every building.
 
 A separate 14-day comparison with one seed per schedule reserved four amber and attempted Clover Downs with a spare rested hero of at least 14 power. The three-visit and hourly saves maxed all buildings. The eight-visit save ended at Gate level two. This small comparison confirms the upgrade is reachable. It does not establish typical completion times. No rewards or costs changed in response to the runs.
+
+## Reopened Quay · 13 December 2026
+
+[Jobs and gates](DESIGN.md#the-reopened-quay). The 55-power repair is a bridge from Sheepfold to Kingsward. The initial projection cleared 236 of 288 level-six, untrained, tier-three heroes using eight seeds per species and class. Fishing is deliberately easier so a lost parcel can be replaced. Each win pays one amber. The 12% equipment roll uses tier 3 for repair and fishing and tier 4 for delivery and escort. XP is three times that tier. The ore premium applies once after rounding and does not stack. Cellar ore cannot be bought.
+
+The dungeon forecast and floor resolution share the same power and threat calculations. Dispatch assumes current weather, time and supplies. The actual roll multiplies power by 0.90 up to 1.12. Changes to supplies and conditions can move the result. West Gate requests use the stage mean without a random power roll. The reference Kingsward case is in src/sim/quay.test.ts.

@@ -6,7 +6,7 @@ Art rules live in [ART-STYLE.md](ART-STYLE.md). This sheet only says *what* is i
 
 ## In one paragraph
 
-Kesh is a river port at the crossroads of the world that the world has stopped passing through. It was built on top of an older city, Old Kesh, which sat on the hub of the **Ways**: a network of ancient stone gates that once joined the far regions in a step. The Ways went dark and Old Kesh sank. New Kesh did well enough on river trade until the river moved and the new brass rail-line went round it. Now it is damp, cheap, half-empty and a little proud. The guild clears the cellars under one street, and what it finds down there (the crown, the old roads, the first dead gate) starts to turn the city back into a crossroads. The deeper the heroes go, the busier the street gets.
+Kesh is a river port at the crossroads of the world that the world has stopped passing through. It was built on top of an older city, Old Kesh, which sat on the hub of the **Ways**: a network of ancient stone gates that once joined the far regions in a step. The Ways went dark and Old Kesh sank. New Kesh did well enough on river trade until the river moved and the new brass rail-line went round it. Now it is damp, cheap, half-empty and a little proud. The guild clears the cellars under one street, and what it finds down there (the crown, the old roads, the buried gardens and eventually the first dead gate) starts to turn the city back into a crossroads. The deeper the heroes go, the busier the street gets.
 
 ## Tone and era
 
@@ -83,7 +83,7 @@ A federation of mountain holds under the northern ranges, linked by rail tunnels
 - **Link:** the Holds built the railway that bypassed Kesh, so their envoy is the first who comes for the Ways: freight through a gate beats freight through a mountain. Rival-and-partner to the burrowkin (both dig; they argue about how). The stonebound are wary of people who cut living rock.
 
 ### The Vigil *(working)* — the old religious seat
-A holy city of basilicas on seven hills, seat of the Church of the Vigil, which keeps the lamps against the dark and the dead. Old, rich, solemn, full of archives and secrets. The Sunken Chapel was once its Kesh outpost, the abbey that kept watch over the Ways' hall.
+A holy city of basilicas on seven hills, seat of the Church of the Vigil, which keeps the lamps against the dark and the dead. Old, rich, solemn, full of archives and secrets. The Sunken Chapel was once its Kesh outpost, the abbey that tended the physic gardens. Its link to the Ways stays in the sealed archives until the guild reaches Old Kesh.
 - **Visual:** white and honey marble, domes and colonnades, bell towers, huge rose windows of saint-glass, cloisters, statues of saints in niches, gilded bronze doors, candle racks everywhere. In Kesh: a chapter house with a small dome, a bell tower and lit saint-glass, which glows at night.
 - **Magic and tech:** saints' relics, wards, the Vigil's lamp-keepers and inquisitors. The church *also* invented glim (it learned to draw light from saint-glass) and is uneasy about what the rest of the world does with it.
 - **Visitors:** pilgrims, archivists, a very polite inquisitor, relic merchants (some honest).
@@ -106,11 +106,12 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 | --- | --- | --- | --- |
 | Start: one street, one goblin | Shuttered shops, dry crane, rain | Goblins, a few humans | Guild, tavern, market, gate |
 | Forge lit, first parties home | Lamps relit on the street; a barge ties up | Lowmarch traders, burrowkin | Forge, bounty board |
-| Cellar King down, crown in the hall | The crown proves the guild's claim to the old street; the harbour master pays attention | Corvi couriers, mirefolk ferrymen | Alchemist; the quay (fishing quay in the layout) |
+| Cellar King down, crown in the hall | The crown proves the guild's claim to the old street; the harbour master commissions ferry repairs | Corvi couriers, mirefolk ferrymen | Alchemist; the quay (fishing quay in the layout) |
 | Shrine raised | Pilgrims stop on the way to the Vigil | Vigil pilgrims | Shrine; Vigil events |
 | Sunken Chapel entered | Bell heard from the street at night; Vigil sends people | Vigil archivists, a fox from the Isles who "heard a bell" | Chapter house plot; Bridge Square |
-| Abbess at rest | The bell stops; the river drops a little; the old quay reopens | Lantern Isles merchants | Lantern row; first festival |
-| Next zone: the first Way relit | A stone arch in the Cellars wakes; something walks through | One region at a time, by which gate opens | That region's district |
+| Abbess at rest | The river drops, exposing a greenhouse roof. A restored ferry can now supply the Salt Road | Lantern Isles merchants | Lantern row; first festival |
+| Poison Gardens cleared (proposed) | The sluice runs clear and rue blooms by the apothecary | Garden keepers | Dry channel to Old Kesh |
+| Later, the first Way relit | A stone arch in the Cellars wakes; something walks through | One region at a time, by which gate opens | That region's district |
 | More Ways | The Holds build a Brass Line spur to Kesh | Rail crowds, golems, Velvet Court investors | Station, caravanserai, night market |
 
 **Districts** *(all working names)* along the canal, which is the planned z-axis expansion: the Quay, Bridge Square, Lantern Row (Isles), the Caravanserai (Sunvault), the Freight Yards (Holds), Chapter Hill (Vigil), the Night Market (fae and Velvet Courts, open after dark), and in the far future the Brass Line station on a viaduct over the old ruins.
@@ -131,19 +132,20 @@ The idea is one loop: **delving relights gates, gates bring trade, and the stree
 
 ## Future zones
 
-Each new zone is a step toward the Ways' hall, and most of them open a region. Floor ranges continue from the Chapel's 9 to 14.
+The Chapel ends at 14. Keep the first crossing and the reveal of the gate network for a later chapter. See [After the bell](EXPANSION.md) for the proposed sequence.
 
-1. **The Way Hall** *(working)*, floors 15 to 20: Old Kesh proper. Pale stone streets, dead gates, rune-iron wardens, stonebound memories. The boss is the hall's last keeper. Clearing it relights the first Way. Ancient magic and constructs.
-2. **The Brass Sump**: a dwarven pump-works the Holds' engineers flooded and abandoned under the river when the rail went elsewhere. Steam, runaway mining frames, glim leaks, a lift-walker foreman still running its last shift. Clearing it brings the Holds' envoy with a contract. Steampunk and magitech.
-3. **The Mirror Orchard**: a fae hollow under the old orchard district where the seasons are wrong and the doors lead back to where you came from. Fae and elves. Entered through a relit Way to the Gloamwood.
-4. **The Velvet Crypts**: the undercroft beneath a vampire house's warehouse. Elegant, red, candlelit, full of contracts. Vampires and their thralls.
-5. **The Lantern Shrine**: through a Way to the Isles, a mountain shrine overrun by spirits after the Hush. Paper constructs, fox spirits, a spirit court.
-6. **The Glass Tomb**: through a Way to the Sunvault, a buried sun temple with golem guardians and a colossus.
-7. **The Ember Hoard** *(endgame)*: a dragon's hoard flue under the Peaks. Not a kill, maybe a bargain.
+1. **Poison Gardens** *(proposed)*, floors 15 to 20. The flood drowned the Chapel’s physic garden. Follow a violet petal from the quay to Mother of Rue, who has held back the poisoned water for forty years. Saving the water is the guild’s first great public work.
+2. **The Way Hall** *(working)*, tentatively floors 21 to 26 or later. Old Kesh proper. Pale stone streets, dead gates, rune-iron wardens, stonebound memories. The boss is the hall's last keeper. Clearing it relights the first Way. Ancient magic and constructs.
+3. **The Brass Sump**: a dwarven pump-works the Holds' engineers flooded and abandoned under the river when the rail went elsewhere. Steam, runaway mining frames, glim leaks, a lift-walker foreman still running its last shift. Clearing it brings the Holds' envoy with a contract. Steampunk and magitech.
+4. **The Mirror Orchard**: a fae hollow under the old orchard district where the seasons are wrong and the doors lead back to where you came from. Fae and elves. Entered through a relit Way to the Gloamwood.
+5. **The Velvet Crypts**: the undercroft beneath a vampire house's warehouse. Elegant, red, candlelit, full of contracts. Vampires and their thralls.
+6. **The Lantern Shrine**: through a Way to the Isles, a mountain shrine overrun by spirits after the Hush. Paper constructs, fox spirits, a spirit court.
+7. **The Glass Tomb**: through a Way to the Sunvault, a buried sun temple with golem guardians and a colossus.
+8. **The Ember Hoard** *(endgame)*: a dragon's hoard flue under the Peaks. Not a kill, maybe a bargain.
 
 ## Open questions for George
 
 - Names: are the working names close, or should the regions sound more like a specific mood? Does the world need a name?
 - How far should tech go on the street itself? This sheet keeps it retrofitted and humble until late.
 - Should new species ever join the hero book, or should visitors stay villagers and event characters?
-- Which region first after the Chapel? This sheet assumes the Way Hall (ancient magic) and then the player's choice of gate.
+- Which region should be on the other side of the first Way, once the Gardens and Old Kesh are behind us?

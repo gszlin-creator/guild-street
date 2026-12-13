@@ -54,7 +54,7 @@ Matching a weakness adds 12% power once. Fire applies burn (+6% against light fo
 
 ## Panel environment standard
 
-The visual reference for every expedition and workroom is the [Drowned Cellars and Chapel](../public/kesh/depths.webp). The [West Gate roads](../public/kesh/roads.webp) and [workrooms](../public/kesh/workshops.webp) carry the same painted material detail into daylight and interiors. A request uses the same location and creature in the live dock, the Parties board and the Pedia.
+The visual reference for every expedition and workroom is the [Drowned Cellars and Chapel](../public/kesh/depths.webp). The [West Gate roads](../public/kesh/roads.webp), [Quay scenes](../public/kesh/harbour.webp) and [workrooms](../public/kesh/workshops.webp) carry the same painted material detail into daylight and interiors. A request uses the same location and creature in the live dock, the Parties board and the Pedia.
 
 ### Composition and light
 
@@ -69,6 +69,12 @@ The visual reference for every expedition and workroom is the [Drowned Cellars a
 | Honey Crossing | Ferry, amber sails, reflected bridge lights | Wasp, boar |
 | Old Sheepfold | Timber barn and hay against misty blue hills | Ram, wolf |
 | Kingsward Barrows | Moonlit tomb, carved stones and cyan light | Grub, moth, stag |
+| Broken Landing | Torn sail, stranded ferry and dawn fog | Rook, wasp, boar |
+| Reedwater Pools | Stilt cottage, net poles and turquoise water | Slug, moth, wasp |
+| Scarlet Ferry | Repaired red sail, merchant pennants and sunset | Wasp, grub, rook |
+| Salt Road | Teal wagon and aqueduct below the pass | Ram, wolf, boar |
+
+[Quay panel captures at phone width](art/quay-panels.webp) show the landing before repairs, the pools, the merchant ferry and the road.
 
 Workrooms use the same visual treatment. Identify each trade from a prop or opening in the room, such as a map, cooking hearth, glass still, forge, market canopy or rose window. The East Gate looks into town and the West Gate looks into the valley. Leave floor space for the assigned worker. Show building grade separately.
 
@@ -103,6 +109,25 @@ After the first return, open Parties. The live panel shows the request with its 
 | Kingsward Barrows | Hunt the antler court | 84 | 7 min 20 s | 25 |
 
 Kingsward pays two amber. Other roads pay one. Requests save their current stage and score and resolve during offline catch-up.
+
+### The Reopened Quay
+
+A separate chain on the same board opens after the Cellar King. Honey Crossing remains a standalone meal delivery. Completing each Quay job for the first time leaves a permanent change on the canal.
+
+| Job | Power | Time | Gold | Goods ×2 | Street change |
+| --- | --- | --- | --- | --- | --- |
+| Mend the cable at Broken Landing once | 55 | 6 min | 16 | Hinges | Moored ferry |
+| Fish at Reedwater Pools | 50 | 5 min | 11 | Meals | Market lamp |
+| Deliver silverfin on the Scarlet Ferry | 65 | 6 min 30 s | 21 | Lamp oil | Stacked cargo |
+| Escort a caravan on the Salt Road after the Abbess | 76 | 7 min | 23 | Ore | Flowers and a salt merchant paying 1g extra per ore |
+
+Fishing also yields one basket. Delivery consumes a basket at dispatch, even on a loss. Fishing, delivery and escort remain repeatable. Existing saves start with no repairs and no baskets. The [Poison Gardens and specialisation proposals](EXPANSION.md) are separate from this playable chain.
+
+### Reading the odds
+
+The board averages the hero’s adjusted power over all stages. A range covers possible matchups for unseen creatures. Once all are known, compare the full precision score with the target, including ties. On return show the actual stage scores. The Pedia illustrates the current request when a creature inhabits several places.
+
+Dungeon dispatch shows opening power and threat under current conditions. The party breakdown explains gear, set bonuses, known weaknesses, active skills and fatigue. The last return lists each member’s power per resolved floor before shared bonuses, the team total after modifiers, and the roll as a percentage of threat. Keep that snapshot when a hero changes gear. Elemental strikes have distinct trails or impact shapes. Reduced motion suppresses attacks.
 
 ## Parties and dungeons
 
