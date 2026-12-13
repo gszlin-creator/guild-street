@@ -2,6 +2,10 @@
 
 The visual references are [Goblin and Corvi](../public/kesh/pair.webp). Use the goblin to judge the warmth of skin, leather and fabric. Use the Corvi to judge whether feathers, a dark coat and a dark silhouette stay distinct. Check both at gameplay size before judging the enlarged master. [Architecture](ARCHITECTURE.md) covers the town. The earlier voxel instructions are historical and can be found in Git history.
 
+## Panel artwork
+
+Apply the [panel environment standard](DESIGN.md#panel-environment-standard) to new scenes. Use [depths](../public/kesh/depths.webp) as the lighting and detail reference. [Roads](../public/kesh/roads.webp) has four full-width strips in quest order. [Workshops](../public/kesh/workshops.webp) has two columns and four rows in guild/tavern, alchemist/forge, market/shrine and East/West Gate pairs. Use the in-game crop from `src/ui/scenes.ts` for approval. Keep the source image unlabelled and leave the lane clear.
+
 ## How a sprite gets made
 
 1. Pick a reference frame, facing direction, world height and ground contact. Sketch a silhouette that still identifies the species when filled solid. Give it a characteristic posture and one recognisable feature. Keep the goblin's hunch and long nose, the Corvi's beak and folded wings, the drake's snout and tail. Preserve the size gap between small folk and Stonebound.

@@ -61,3 +61,17 @@ Dungeon equipment chance is 3% + 0.6 percentage points per depth, or 25% on a bo
 ## Balance review
 
 The earlier 48-seed sweep recorded three accessible roads with level-six Crown kit and four with level-nine Amber kit. Treat these as examples. Check weak matchups and mixed equipment too. At guaranteed success and immediate manual re-entry, Clover gives about 18.5 amber per hour versus 15.8 for Kingsward including rest. Check whether this early amber advantage is desirable before increasing late costs. Kingsward pays more gold and higher-tier gear. Track time to first forge, second party, King and first Unique across active and eight-hour offline sessions. Long-run pacing remains open.
+
+## 13 December 2026 · Progression check
+
+Ran `npm run sim:progress -- 8 30` on the existing balance with eight seeds per schedule. Times use the simulator’s day labels, where day 1 begins at first launch.
+
+| Daily visits | Cellar King median | Chapel entry median | Drowned Abbess median |
+| --- | --- | --- | --- |
+| 3 | 2.6 | 8.6 | 10.6 |
+| 8 | 2.5 | 6.5 | 8.5 |
+| Hourly from 7 to 23 | 2.5 | 4.8 | 7.5 |
+
+All 24 saves defeated the Abbess. The standard player bot skips West Gate requests and sells unreserved amber. It cannot establish the time to finish construction because the last Gate upgrade requires four wild amber. No baseline save maxed every building.
+
+A separate 14-day comparison with one seed per schedule reserved four amber and attempted Clover Downs with a spare rested hero of at least 14 power. The three-visit and hourly saves maxed all buildings. The eight-visit save ended at Gate level two. This small comparison confirms the upgrade is reachable. It does not establish typical completion times. No rewards or costs changed in response to the runs.

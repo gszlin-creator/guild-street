@@ -31,6 +31,8 @@ Offline catch-up uses the same rules at normal speed, never the debug clock. Gap
 
 The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Specialisation and cross-class training are future options.
 
+Choose Original, Tide, Ember or Iris under a hero’s portrait. See the [wardrobe across all nine species](art/wardrobe.webp). The three additional outfits change the hero’s colours and clothing across the street, jobs, road and dungeon. A seed picks the initial look and the save remembers manual choices. Clothing has no effect on stats or equipment.
+
 Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). At level three Goblin Mage, Stonebound Rogue, Drake Ranger and Elf Warrior gain a story and +7% training power. The class root matches ranged kit for Rangers, a physical weapon for Rogues, a shield for Warriors and magic kit for Mages.
 
 The active roster holds 12. Friends at 25 bond add 3% power per friend up to 9%. Close friends at 60 can protect one another. A rivalry at 20 makes shared floors 3% faster and improves loot by 4%. An off-duty hero at home may retire at level four or with two injuries. Odd retirement plaques add three percentage points of rest reduction and even ones add two points of legacy income.
@@ -50,9 +52,48 @@ The fifth tab holds the Pedia and ledger. Meeting a creature reveals its page, l
 
 Matching a weakness adds 12% power once. Fire applies burn (+6% against light foes, +2% against heavy ones). Venom reverses those bonuses. Frost applies chill (+2%) and prevents fatigue. Toughness of two or higher inflicts fatigue (−4%). Effects expire with the encounter.
 
+## Panel environment standard
+
+The visual reference for every expedition and workroom is the [Drowned Cellars and Chapel](../public/kesh/depths.webp). The [West Gate roads](../public/kesh/roads.webp) and [workrooms](../public/kesh/workshops.webp) carry the same painted material detail into daylight and interiors. A request uses the same location and creature in the live dock, the Parties board and the Pedia.
+
+### Composition and light
+
+- Use a side view with an uninterrupted horizontal walking surface in the bottom quarter. Show the contact plane with paving joints, worn edges, pools of light and small reflections. Ground actors near the front of the lane. Leave air below flying creatures and room above antlers and raised weapons.
+- Separate three distances. Use darker framing at the sides, a readable middle distance with a single landmark, and softer, cooler forms beyond it. Keep the landmark visible between the two fighters. Keep faces and bright attack effects clear of competing highlights.
+- Paint materials with warm light on edges, coloured half-tones and deep blue or plum shadows. Place each light at a visible source such as the sun, a lantern, the furnace or a rune. Let it pick out nearby stone, timber and metal. Keep the scenery a little darker than the actors. Preserve small texture and depth when reducing to the game grid.
+- Keep text, progress and health indicators in the interface. Paint the empty environment separately from the hero, creature and effects so equipment, outfits and encounter changes never require a new background.
+
+| Location | Landmark and colour | Encounters in order |
+| --- | --- | --- |
+| Clover Downs | Windmill, sunlit fields, distant roofs | Hare, rook, slug |
+| Honey Crossing | Ferry, amber sails, reflected bridge lights | Wasp, boar |
+| Old Sheepfold | Timber barn and hay against misty blue hills | Ram, wolf |
+| Kingsward Barrows | Moonlit tomb, carved stones and cyan light | Grub, moth, stag |
+
+Workrooms use the same visual treatment. Identify each trade from a prop or opening in the room, such as a map, cooking hearth, glass still, forge, market canopy or rose window. The East Gate looks into town and the West Gate looks into the valley. Leave floor space for the assigned worker. Show building grade separately.
+
+### In-game references
+
+These are captures of the game components at 320 CSS pixels per panel. Compare a new environment with the examples at this size before judging the full-resolution painting.
+
+![All ten outdoor encounters in quest order, from the hare to the stag](art/panel-roads.webp)
+
+![Eight staffed workrooms, from guild and tavern to both gatehouses](art/panel-rooms.webp)
+
+### Scale, motion and review
+
+Use the shared 28-cell character grid and original species heights. Road and room panels frame 8 × 3.2 world units. Crop the painted scene to fit without stretching, leaving a margin inside every atlas boundary. The dungeon adapts to its viewport and gains height for bosses. The dock follows the watched party or request, and switching or folding it never changes a battle outcome.
+
+Check the following at 390 × 844 and at 320 CSS pixels wide, then on a physical phone before signing off device performance.
+
+1. View each location with a hero and the actual encounter. Check the smallest flying foe, the stag, a four-hero wave and a boss with escorts. Verify that silhouettes, feet, shadows and the target remain distinct.
+2. Follow a full attack cycle. Check wind-up, contact, projectile arrival, recovery and the next enemy closing the gap. The effects should meet the active monster even as its neighbour falls. Check reduced motion separately.
+3. Switch between a live road request and a dungeon party. Check collapsed and expanded views, enlarged text, the health bars, Pudding and both arrows. The panel must leave controls reachable throughout resizing.
+4. Review the guild and canal beside the expedition panels at actual play size. Check that the lighting, material detail and character scale belong to the same street. Save screenshots and run the mobile playtest.
+
 ## West Gate requests
 
-After the first return, open Parties. One rested hero can take a request alongside dungeon parties. Each stage contributes its share of encounter power. Meet the target to earn gold, amber, two supplies and a chance at kit. A failed request costs HP and extra rest. The ferryman's meal is taken at departure.
+After the first return, open Parties. The live panel shows the request with its location, monster, stage and progress. When a dungeon party is out too, switch between its tab and West Gate without interrupting either trip. One rested hero can take a request alongside dungeon parties. Each stage contributes its share of encounter power. Meet the target to earn gold, amber, two supplies and a chance at kit. A failed request costs HP and extra rest. The ferryman's meal is taken at departure.
 
 | Place | Work | Power | Time | Gold |
 | --- | --- | --- | --- | --- |

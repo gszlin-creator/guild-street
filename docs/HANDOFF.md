@@ -1,3 +1,9 @@
+## 13 December 2026 · Expedition panels, clothing and flares
+
+Based on d731c44. The [panel environment standard](DESIGN.md#panel-environment-standard) includes the actual game crops. Keep [roads](art/panel-roads.webp) and [workrooms](art/panel-rooms.webp) consistent with the painted dungeon. The panel supports a running request alongside a dungeon party. Check the West Gate tab, the last foe and the expanded boss with Pudding. Keep the existing adaptive resolution and 28-cell character detail. PR #18's global low-resolution default would undo the phone clarity work.
+
+PR #19's flare behaviour was adapted in 3a9d60e. The [wardrobe](art/wardrobe.webp) is in 561441a, combat spacing in 42b7465, and the shared dock and painted environments in 5601bac. Review real Safari performance and contrast on hardware. See [progression results](BALANCE.md#13-december-2026--progression-check) before adjusting late rewards.
+
 ## 13 December 2026 · Sprite standard and Pudding
 
 PR #25 merged at 7a48ea7 and PR #26 merged at 744a626. [Phone contact sheet and screenshots](https://github.com/gszlin-creator/guild-street/actions/runs/49104498266/artifacts/16672226708). Keep characterPixels at 28 independently of terrain. Use the same density for nine species and both enemy sets. Pudding now has a double-resolution canvas and a responsive footprint. Check the phone tour for the party dock, guild and canal. Physical Safari verification remains open.

@@ -578,3 +578,11 @@ Based on 8fb5b41. Raised shared detail density and the adaptive resolution floor
 Merged 58555f1 as 7a48ea7 after the [phone tour](https://github.com/gszlin-creator/guild-street/actions/runs/49102274700/artifacts/16671412833). Restored the independent actor density from f348fd9, retaining 28 for scenery. Enlarged Pudding and added density, size and arrow-clearance checks. Hardware Safari review remains open.
 
 PR #26 merged 1e0409d as 744a626. All 144 tests, lint, build and the [phone tour](https://github.com/gszlin-creator/guild-street/actions/runs/49104498266/artifacts/16672226708) passed. The animation check exercised all twelve Pudding frames and reduced motion. Check real phone clarity and the larger familiar with the live dungeon open.
+
+## 13 December 2026 · Shared expedition dock and painted environments
+
+On top of d731c44, adapted flare purchases and frame pacing in 3a9d60e. Added three optional outfits per species in 561441a. Combat now follows the engaged monster and staggered party ranks in 42b7465. The West Gate quest tab, four painted roads, eight workrooms and panel clearance changes are in 5601bac. See the [panel standard and in-game captures](DESIGN.md#panel-environment-standard) and [30-day simulation results](BALANCE.md#13-december-2026--progression-check). Keep the adaptive renderer in place of PR #18's global low-resolution default.
+
+All 153 tests, lint, type checking, production build, Chromium phone tour and offline showcase passed. Checked all 10 field creatures, 13 dungeon enemies, clothing and an active dungeon alongside a road quest. The 320px header wrap and reduced-motion combat were checked separately. Hardware Safari clarity and sustained phone performance remain open. No balance retuning or remote deployment.
+
+The last CSS adjustment in 3855044 hides the idle strike. Rebuilt and sampled its wind-up, hit, recovery and cancelled states in Chromium.
