@@ -80,6 +80,7 @@ export function sellPrice(state: GameState, id: ItemId): number {
     const shifted = Math.round(rounded * (1 + state.marketMod))
     rounded = state.marketMod > 0 ? Math.max(rounded + 1, shifted) : Math.max(1, Math.min(rounded - 1, shifted))
   }
+  if (state.quay.cleared >= 4 && id === 'ore') rounded += 1
   // No profit loop from buying and immediately reselling supplies.
   return item.buy ? Math.min(rounded,buyPrice(state,id)-1) : rounded
 }
@@ -147,15 +148,9 @@ export function heroPower(hero: Hero): number {
  */
 export function steadyFloor(state: GameState, heroes: Hero[], dungeon: DungeonId = 'cellars'): number {
   if (!heroes.length) return 0
-  const reach = partyReach(heroes)
   let best = 0
   for (const floor of DUNGEONS[dungeon].floors) {
-    const foes=wavesFor(floor.n).flat()
-    const power=heroes.reduce((sum,h)=>sum+heroPower(h)*matchup(h,foes,floor.n),0)
-    let threat = floor.threat
-    if (isNight(state.timeMs)) threat *= MOD.nightThreat
-    threat *= threatWeather(state.weather)
-    threat *= 1 + Math.max(0, floor.n - reach) * MOD.reachGap
+    const {power,threat}=forecast(state,heroes,floor.n)
     if (power >= threat) best = floor.n
     else break
   }
@@ -171,29 +166,35 @@ export function partyReach(heroes: Hero[]): number {
   return level + gear + (morale - 0.65) * 0.9
 }
 
-export function partyPower(state: GameState, party: Party): number {
-  const heroes = livingParty(state, party)
-  if (!heroes.length) return 0
-  const ctx = ctxFor(state, party)
-  const foes = wavesFor(party.floor).flat()
-  let power = heroes.reduce((sum, h) => sum + heroPower(h) * matchup(h,foes,party.floor) * selfMul(h, 'power', ctx) * friendPower(h, heroes), 0)
+// Contributions precede shared bonuses, supply penalties and the encounter roll.
+export function forecast(state: GameState, heroes: Hero[], floor: number, party?: Party) {
+  const ctx = ctxFor(state, party, floor)
+  const foes = wavesFor(floor).flat()
+  const members = heroes.map(h => ({
+    name: h.shortName,
+    power: heroPower(h) * matchup(h,foes,floor) * selfMul(h, 'power', ctx) * friendPower(h, heroes),
+  }))
+  let power = members.reduce((sum, h) => sum + h.power, 0)
   power *= partyMul(heroes, 'power', ctx)
-  power += party.mods.power
-  if (hasArch(heroes, 'glory') && party.floor >= 5) power *= MOD.gloryBoss
+  power += party?.mods.power ?? 0
+  if (hasArch(heroes, 'glory') && floor >= 5) power *= MOD.gloryBoss
   if (hasArch(heroes, 'sunny')) power *= 1.04
-  if (party.supplies.food <= 0) power *= MOD.noFoodPower
-  return power
+  if ((party?.supplies.food ?? qty(state,'meal')) <= 0) power *= MOD.noFoodPower
+  return { members, power, threat: encounterThreat(state,heroes,floor) }
 }
 
 export function floorThreat(state: GameState, party: Party, floorN: number): number {
+  return encounterThreat(state,livingParty(state,party),floorN)
+}
+
+function encounterThreat(state: GameState, heroes: Hero[], floorN: number) {
   const floor = floorDef(floorN)
   let threat = floor.threat
   if (isNight(state.timeMs)) threat *= MOD.nightThreat
   threat *= threatWeather(state.weather)
   if (seasonOf(state.timeMs) === 'winter') threat *= MOD.winterThreat
-  const heroes = livingParty(state, party)
   if (hasArch(heroes, 'tinkerer')) threat *= MOD.tinkererThreat
-  threat *= partyMul(heroes, 'threat', ctxFor(state, party, floorN))
+  threat *= partyMul(heroes, 'threat', ctxFor(state, null, floorN))
   const behind = Math.max(0, floorN - partyReach(heroes))
   threat *= 1 + behind * MOD.reachGap
   return threat

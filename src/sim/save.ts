@@ -42,6 +42,7 @@ function repair(state: GameState): GameState {
   state.ledger ??= []
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  state.quay ??= { cleared: 0, baskets: 0 }
   state.seen ??= []
   state.tips ??= []
   state.orders ??= []

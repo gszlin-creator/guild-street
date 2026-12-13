@@ -82,6 +82,7 @@ function lootWords(party: Party): string {
 }
 
 export function arriveHome(state: GameState, party: Party, recap: Recap): void {
+  if (party.battles?.length) state.lastBattle = { party: party.name, why: party.why, floors: party.battles }
   addGold(state, party.gold, recap, 'loot')
   const freshCrown = party.loot.some((stack) => stack.id === 'crown') && !state.loreCrown
   for (const stack of party.loot) addItem(state, stack.id, stack.qty, recap)

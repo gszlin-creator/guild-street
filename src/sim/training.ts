@@ -75,7 +75,7 @@ export function effects(h:Hero,id:Foe,depth:number) {
   const tired=heavy && type!=='frost' && !h.skills?.includes(5)
   const damage=type==='fire' ? (heavy ? .02 : .06) : type==='venom' ? (heavy ? .06 : .02) : type==='frost' ? .02 : 0
   const bonus=weak ? (h.skills?.includes(2) ? .18 : .12) : 0
-  return {active,ailment,tired,weak,multiplier:1+bonus+(active ? .08 : 0)+damage-(tired ? .04 : 0)}
+  return {active,ailment,tired,weak,bonus,damage,multiplier:1+bonus+(active ? .08 : 0)+damage-(tired ? .04 : 0)}
 }
 export function matchup(h:Hero,ids:readonly Foe[],depth:number) {
   return ids.reduce((sum,id)=>sum+effects(h,id,depth).multiplier,0)/ids.length

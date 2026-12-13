@@ -68,3 +68,12 @@ export const conditions = {
   venom:'Poison · +2% against light foes, +6% against heavy foes',
   frost:'Chill · +2% and prevents fatigue',
 } as const
+
+// Append only. Journey indices are persisted in v1 saves.
+export const quayJobs = [
+  {place:'Broken Landing',job:'Mend the ferry cable so the reed boats can cross again.',foes:['rook','wasp','boar'],power:55,seconds:360,gold:16,goods:'hinge',grade:3,news:'The ferry is moored in Kesh. The fishers need a hand.'},
+  {place:'Reedwater Pools',job:'Fish the old weirs for a basket of silverfin.',foes:['slug','moth','wasp'],power:50,seconds:300,gold:11,goods:'meal',grade:3,news:'A market lantern burns by the water. The merchants await the catch.'},
+  {place:'Scarlet Ferry',job:'Deliver one basket of silverfin to the river merchants.',foes:['wasp','grub','rook'],power:65,seconds:390,gold:21,goods:'oil',grade:4,news:'The merchants have landed their crates and need an escort.'},
+  {place:'Salt Road',job:'Escort the salt wagons across the high pass.',foes:['ram','wolf','boar'],power:76,seconds:420,gold:23,goods:'ore',grade:4,news:'The salt road is open. Flowers mark the caravan stop. The salt merchant pays 1g extra for ore.'},
+] as const
+export const routes = [...roads,...quayJobs] as const

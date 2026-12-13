@@ -9,7 +9,7 @@ import { ITEMS } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { INJURIES, INJURY_IDS } from '../data/traits'
 import { SEASON_INFO, WEATHER_INFO } from '../data/weather'
-import { deathAllowed, floorDuration, floorThreat, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, masteryLootMul, partyPower, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
+import { deathAllowed, floorDuration, foodCap, foodInterval, hasRope, hasSwift, lastingAllowed, livingParty, masteryLootMul, forecast, recruitGap, rollWeather, tavernPerMs, tolerate } from './derive'
 import { addGold, addItem, qty } from './economy'
 import { copeFlare, scheduleFlare, spawnFlare } from './flares'
 import { rollKitDrop } from './gear'
@@ -177,15 +177,17 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
   drinkIfNeeded(party, heroes)
   if(party.supplies.potions<bottles) creditJob(state,'alchemist')
 
-  const power = partyPower(state, party)
-  const threat = floorThreat(state, party, party.floor)
+  const {power,threat,members} = forecast(state, heroes, party.floor, party)
   const margin = (power * (0.9 + nextRand(state) * 0.22)) / Math.max(1, threat)
   const pressure = Math.min(1.3, Math.max(0, 1 - margin))
   // A bold run stays on a lethal floor. That is the opt-in, and the only way to die while away.
   const wantLeave = pressure > tolerate(heroes, ctxFor(state, party)) && !(party.bold && margin < 0.62)
   const offline = recap.offline
 
-  if ((margin >= 1 && !wantLeave) || (margin >= 0.78 && !wantLeave)) {
+  const cleared = margin >= 0.78 && !wantLeave
+  party.battles ??= []
+  party.battles.push({ floor: party.floor, members, power, threat, margin, cleared })
+  if (cleared) {
     if (margin < 1) bruise(state, party, heroes, floor.name, margin, recap, offline, false)
     grant(state, party, heroes, floor, recap)
     if (party.shield > 0) party.shield -= 1

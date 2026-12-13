@@ -149,7 +149,16 @@ export interface Courier {
   item: ItemId
 }
 
+export interface FloorReport {
+  floor: number
+  members: { name: string; power: number }[]
+  power: number
+  threat: number
+  margin: number
+  cleared: boolean
+}
 export interface Party {
+  battles?: FloorReport[]
   id: string
   name: string
   heroIds: string[]
@@ -233,6 +242,8 @@ export interface LedgerEntry {
 export interface GameState {
   seen?: import('../data/frontier').Foe[]
   journey?: import('./west').Journey
+  quay: { cleared: number; baskets: number }
+  lastBattle?: { party: string; why: string; floors: FloorReport[] }
   westReport?: string
   tips?: string[]
   version: 1

@@ -33,6 +33,7 @@ export function createGame(seed: number): GameState {
     safeMode: true,
     gold: RUN.startGold,
     purse: 0,
+    quay: { cleared: 0, baskets: 0 },
     stock: emptyStock(),
     buildings: {
       guild: plot(LEVELS.guild),
