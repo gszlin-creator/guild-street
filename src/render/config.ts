@@ -10,6 +10,7 @@ export const RENDER = {
     shadowEvery: 3,
     /** Street frame rate while the dungeon panel is open and drawing. */
     panelFps: 30,
+    flareFps: 12,
     /** Render scale tiers applied to the pixel ratio cap; the governor walks down when frames run long. */
     scales: [1, 0.8, 0.65, 0.5],
     govEveryMs: 1500,

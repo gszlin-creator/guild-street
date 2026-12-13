@@ -191,13 +191,16 @@ export class Street {
   }
 
   frame(state: GameState, now: number): boolean {
+    const flare = state.parties.some(p => p.flare)
+    if (flare && this.lastDraw && now - this.lastDraw < 1000 / RENDER.perf.flareFps - 2) return false
     if (this.panelOpen && this.lastDraw) {
       const since = now - this.lastDraw
       const gap = 1000 / RENDER.perf.panelFps - 2
       if (since < gap) return false
     }
     this.lastDraw = now
-    this.govern(now)
+    if (flare) this.lastGov = 0
+    else this.govern(now)
     this.paint(state, now)
     return true
   }

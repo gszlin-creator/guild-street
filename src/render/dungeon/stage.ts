@@ -98,7 +98,8 @@ export class DungeonStage {
   }
 
   frame(state:GameState,party:Party,nowMs:number,force=false) {
-    if (!force && nowMs-this.lastDraw<1000/L.fps-2) return false
+    const fps=state.parties.some(p=>p.flare) ? Math.min(L.fps,RENDER.perf.flareFps) : L.fps
+    if (!force && nowMs-this.lastDraw<1000/fps-2) return false
     this.lastDraw=nowMs
     const t=nowMs/1000, c=this.ctx, {width:w,height:h}=this.canvas
     const beat=this.lastBeat=beatFor(party)
