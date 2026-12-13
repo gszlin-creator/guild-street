@@ -37,6 +37,14 @@ export function rollName(state: GameState, species: SpeciesId): { name: string; 
     const name = mireName(state)
     return { name, shortName: name }
   }
+  if (species !== 'stonebound') {
+    const shortName = pick(state, {
+      elf: ['Ael','Sil','Oriel','Ryn','Elow','Fenn','Ysra','Rill'],
+      dwarf: ['Brun','Dorra','Hild','Tor','Bram','Gunn','Edda','Korr'],
+      drake: ['Vyss','Cairn','Rusk','Syth','Keshra','Orra','Soot','Azri'],
+    }[species])
+    return { shortName, name: shortName + ' ' + pick(state, ['of the Bell','Reed','Ember','Glass','Brightwater','Vale']) }
+  }
   return stoneName(state)
 }
 
@@ -90,7 +98,7 @@ export function makeHero(
 
 export function levelUp(hero: Hero): void {
   hero.level += 1
-  if (hero.classId === 'striker') hero.strike += 2
+  if (hero.classId === 'striker' || hero.classId === 'mage') hero.strike += 2
   else if (hero.classId === 'warden') hero.guard += 2
   else {
     hero.strike += 1

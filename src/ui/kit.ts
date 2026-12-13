@@ -15,9 +15,10 @@ const SLOT_LABEL: Record<GearSlot, string> = { weapon: 'Main hand', armour: 'Arm
 const SLOT_EMPTY: Record<GearSlot, string> = { weapon: 'Bare fists', armour: 'Just a tunic', helm: 'Bare head', offhand: 'Free hand' }
 
 const AFFINITY: Record<Hero['classId'], string> = {
-  striker: 'Striker: weapons hit 30% harder.',
-  warden: 'Warden: shields guard 50% better.',
-  scout: 'Scout: helm and armour carry them deeper.',
+  mage: 'Mage: +25% weapon strike with magic.',
+  striker: 'Rogue: weapons hit 30% harder.',
+  warden: 'Warrior: shields guard 50% better.',
+  scout: 'Ranger: helm and armour carry them deeper.',
 }
 
 let open: { heroId: string; slot: GearSlot } | null = null
@@ -34,7 +35,7 @@ function statLine(id: ItemId): string {
 function pips(tier: number): HTMLElement {
   const row = el('span', 'kit-pips')
   row.dataset.tier = String(tier)
-  for (let i = 1; i <= 5; i++) row.append(el('i', i <= tier ? 'on' : ''))
+  for (let i = 1; i <= 10; i++) row.append(el('i', i <= tier ? 'on' : ''))
   return row
 }
 

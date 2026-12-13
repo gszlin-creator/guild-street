@@ -11,7 +11,7 @@ export function attackSchool(hero: Hero) {
   switch (ITEMS[hero.weapon].family) {
     case 'staff': case 'wand': return 'magic'
     case 'bow': case 'crossbow': case 'knives': return 'ranged'
-    case 'greatsword': return 'physical'
+    case 'warhammer': case 'greatsword': return 'physical'
     default: return hero.attackSchool ?? 'physical'
   }
 }
@@ -23,14 +23,14 @@ export function magicSchool(hero: Hero) {
 }
 
 export function twoHanded(hero: Hero): boolean {
-  return !!hero.weapon && ITEMS[hero.weapon].family === 'greatsword'
+  return !!hero.weapon && ['greatsword','warhammer'].includes(ITEMS[hero.weapon].family ?? '')
 }
 
 export function fitsOffhand(hero: Hero, id: ItemId): boolean {
   const piece = ITEMS[id]
   if (piece.kind !== 'offhand') return false
   switch (hero.weapon && ITEMS[hero.weapon].family) {
-    case 'greatsword': return false
+    case 'warhammer': case 'greatsword': return false
     case 'bow': return piece.family === 'arrows'
     case 'crossbow': return piece.family === 'bolts'
     case 'knives': return piece.family === 'coating'
@@ -69,6 +69,7 @@ export function kitStats(hero: Hero): { strike: number; guard: number; heart: nu
     if (!id) continue
     let s = ITEMS[id].strike
     let g = ITEMS[id].guard
+    if (hero.classId === 'mage' && slot === 'weapon' && attackSchool(hero) === 'magic') s *= 1.25
     if (hero.classId === 'striker' && slot === 'weapon') s *= GEAR.strikerWeapon
     if (hero.classId === 'warden' && slot === 'offhand' && !ITEMS[id].family) g *= GEAR.wardenOffhand
     strike += s

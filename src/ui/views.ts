@@ -417,7 +417,7 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
     card.append(el('p', '', 'Scaffolding is up. The first fire is on its way.'))
   }
   // Recipes come in tiers. Show every tier the forge can make, and name the next one.
-  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort()
+  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort((a,b)=>a-b)
   for (const tier of tiers) {
     const group = RECIPES.filter((r) => (ITEMS[r.item].tier ?? 1) === tier)
     const forgeOk = group.every((r) => state.buildings.forge.level >= r.forge)
@@ -434,14 +434,15 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       if (other.open) expandedKit.add(tier)
       else expandedKit.delete(tier)
     })
-    other.append(el('summary', 'kit-tier', 'More weapons, ammo and off-hand kit'))
+    other.append(el('summary', 'kit-tier', tier > 5 ? 'Show recipes' : 'More weapons, ammo and off-hand kit'))
     for (const recipe of group) {
       const cost = recipeCost(state, recipe)
       const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
       const row = el('div', 'row')
       row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
       row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), !canCraft(state, recipe)))
-      const target = ITEMS[recipe.item].family ? other : card
+      row.title = ITEMS[recipe.item].blurb
+      const target = ITEMS[recipe.item].family || tier > 5 ? other : card
       target.append(row)
     }
     card.append(other)

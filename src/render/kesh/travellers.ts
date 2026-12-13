@@ -8,13 +8,16 @@ export type { PoseKind }
 export type Figure = ReturnType<typeof makeFigure>
 // Top-down atlas rows. Measure the painted height separately from cell padding.
 export const travellers = {
+  elf: {page:'kin', row:0, rows:3, ink:.84, foot:.055, ratio:.88},
+  dwarf: {page:'kin', row:1, rows:3, ink:.84, foot:.055, ratio:1.12},
+  drake: {page:'kin', row:2, rows:3, ink:.92, foot:.055, ratio:1.04},
   goblin: {page:'pair', row:0, rows:2, ink:.90, foot:.078, ratio:1.09},
   corvi: {page:'pair', row:1, rows:2, ink:.96, foot:.015, ratio:.82},
   human: {page:'folk', row:0, rows:4, ink:.92, foot:.04, ratio:1},
   burrowkin: {page:'folk', row:1, rows:4, ink:.90, foot:.06, ratio:1.08},
   mirefolk: {page:'folk', row:2, rows:4, ink:.92, foot:.05, ratio:1},
   stonebound: {page:'folk', row:3, rows:4, ink:.92, foot:.05, ratio:1.04},
-} as const satisfies Record<SpeciesId,{page:'pair'|'folk'; row:number; rows:number; ink:number; foot:number; ratio:number}>
+} as const satisfies Record<SpeciesId,{page:'pair'|'folk'|'kin'; row:number; rows:number; ink:number; foot:number; ratio:number}>
 
 const disk = new CircleGeometry(.37,12)
 export function makeFigure({species}: FigureSpec) {

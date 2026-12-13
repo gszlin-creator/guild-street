@@ -277,6 +277,8 @@ function grant(
     if (heroes.some((h) => h.archetype === 'greedy')) p = Math.min(0.98, p * 1.15)
     if (chance(state, p)) addPile(party, drop.id, drop.qty)
   }
+  if (floor.n === KING_FLOOR) addPile(party, 'seal', 1)
+  if (floor.n === ABBESS_FLOOR) addPile(party, 'bellheart', 1)
   const kit = rollKitDrop(state, floor.n, floor.boss ?? false, partyMul(heroes, 'kitDrop', ctx))
   if (kit) {
     addPile(party, kit, 1)

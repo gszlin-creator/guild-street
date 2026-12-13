@@ -10,7 +10,7 @@ import { STONEBOUND } from './stonebound'
 /** The six sculpted species (docs/ART-STYLE.md), built from the approved mocks. */
 export const SPECIES_DEFS: Record<SpeciesId, SpeciesDef> = {
   goblin: GOBLIN,
-  human: HUMAN,
+  human: HUMAN, elf: HUMAN, dwarf: BURROWKIN, drake: MIREFOLK,
   burrowkin: BURROWKIN,
   corvi: CORVI,
   mirefolk: MIREFOLK,

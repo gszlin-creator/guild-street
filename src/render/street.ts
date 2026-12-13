@@ -1,3 +1,4 @@
+import { workshop } from './kesh/workshop'
 import { cutout, facade, streetLamp, streetTime, twilight } from './kesh/art'
 import { terraces } from './kesh/terraces'
 import { districtZ, levelAt, placeWalker } from './kesh/route'
@@ -338,7 +339,7 @@ export class Street {
           this.world.add(table)
         }
       } else {
-        const prop=id==='forge'?cutout('anvil',1.36):cutout('pot',1.38)
+        const prop=workshop(id==='forge')
         prop.position.set(x,levelAt(x)+.1,RENDER.yard.workshop[id==='forge'?'forge':'alchemist'].z+districtZ(x))
         this.world.add(prop)
       }

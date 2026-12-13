@@ -1,4 +1,4 @@
-export type SpeciesId = 'goblin' | 'human' | 'burrowkin' | 'corvi' | 'mirefolk' | 'stonebound'
+export type SpeciesId = 'goblin' | 'human' | 'burrowkin' | 'corvi' | 'mirefolk' | 'stonebound' | 'elf' | 'dwarf' | 'drake'
 
 export interface SpeciesDef {
   id: SpeciesId
@@ -11,6 +11,9 @@ export interface SpeciesDef {
 }
 
 export const SPECIES: Record<SpeciesId, SpeciesDef> = {
+  elf: { id:'elf', name:'Elf', plural:'Elves', weight:12, about:'Reed archers who hear the change in pitch before a ferry rope snaps.' },
+  dwarf: { id:'dwarf', name:'Dwarf', plural:'Dwarves', weight:12, about:'Bell founders from the basalt hills. Every apprentice learns to hear cracks.' },
+  drake: { id:'drake', name:'Drake', plural:'Drakes', weight:8, about:'Warm-blooded kiln keepers. A sneeze once cost them the west granary.' },
   goblin: {
     id: 'goblin',
     name: 'Goblin',

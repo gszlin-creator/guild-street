@@ -132,7 +132,7 @@ export const RENDER = {
      */
     resBy: { stonebound: 72 } as Partial<Record<string, number>>,
     /** Standing height of each sculpted species, world units (feet to the top of the head). */
-    height: { goblin: 1.0, human: 1.25, burrowkin: 0.9, mirefolk: 1.15, corvi: 1.4, stonebound: 1.8 },
+    height: { elf:1.43, dwarf:1.02, drake:1.32, goblin: 1.0, human: 1.25, burrowkin: 0.9, mirefolk: 1.15, corvi: 1.4, stonebound: 1.8 },
   },
   /**
    * Which bodies heroes and villagers use: 'rig' (the jointed voxel rig, rig.ts, with .vox kit) or
@@ -172,7 +172,7 @@ export const RENDER = {
       burrowkin: [74, 101],
       corvi: [81],
       mirefolk: [86, 87],
-      stonebound: [],
+      stonebound: [], elf: [], dwarf: [], drake: [],
     },
     town: [
       [0x8a6a4a, 0x4a3020],
@@ -261,7 +261,7 @@ export const RENDER = {
    * follow the stone height; `footLift`: a hair of clearance.
    */
   avoid: {
-    radii: { human: 0.27, burrowkin: 0.3, mirefolk: 0.32, corvi: 0.33, goblin: 0.27, stonebound: 0.55 },
+    radii: { elf:.28, dwarf:.33, drake:.39, human: 0.27, burrowkin: 0.3, mirefolk: 0.32, corvi: 0.33, goblin: 0.27, stonebound: 0.55 },
     room: 1.0, sweeps: 8, look: 1.4, tie: 0.12, give: 1.1, maxZ: 0.9, rate: 12, heightRate: 16, footLift: 0.006,
   },
   /** Villagers pacing the legacy 2.5D street (src/render2d). The 3D street uses `travellers`. */

@@ -106,6 +106,7 @@ export function armourWant(tier: number): Roles {
 
 /** Each class's accent (the one strong colour on a hero: a scarf, a tabard, a kerchief). */
 export const CLASS_ACCENT: Record<ClassId, { accent: number; accentLo: number; accentHi: number; gem: number; gemHi: number }> = {
+  mage: { accent: 0x71418d, accentLo: 0x492657, accentHi: 0xc17ef0, gem: 0xab67e8, gemHi: 0xecdeff },
   scout: { accent: 0x4e8a46, accentLo: 0x366632, accentHi: 0x6aa85c, gem: 0x4ac46a, gemHi: 0x9ae8a8 },
   striker: { accent: 0xc8342a, accentLo: 0x8a2420, accentHi: 0xe85a3a, gem: 0xd8602a, gemHi: 0xffa860 },
   warden: { accent: 0x2a56a8, accentLo: 0x1e4084, accentHi: 0x3a6cc4, gem: 0x2aa8c4, gemHi: 0x72e0f4 },
