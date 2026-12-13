@@ -4,15 +4,15 @@
 // the game (TIME.offlineCapMs), so a long sleep loses the hours past the cap.
 import { STREET_ORDER } from '../src/data/buildings'
 import { BUILDINGS } from '../src/data/buildings'
-import { GEAR_SLOTS, ITEMS, ITEM_IDS, RECIPES, isGear, tierOf, type ItemId } from '../src/data/items'
+import { GEAR_SLOTS, tierOf } from '../src/data/items'
 import { MOD, RUN, TIME } from '../src/data/balance'
-import { claimBounty, craft, hire, nameInn, sell, sendParty, upgradeBuilding } from '../src/sim/actions'
+import { nameInn, sendParty } from '../src/sim/actions'
 import { advance } from '../src/sim/advance'
-import { bountyDone } from '../src/sim/bounties'
+import { manageTown, tally } from './sim-town'
 import { createGame } from '../src/sim/create'
-import { canCraft, partyCap, recruitCost, steadyFloor, upgradeQuote } from '../src/sim/derive'
+import { partyCap, steadyFloor, upgradeQuote } from '../src/sim/derive'
 import { findHero } from '../src/sim/heroes'
-import { kitOut, reforge, reforgeInto, setTier, worn } from '../src/sim/gear'
+import { setTier, worn } from '../src/sim/gear'
 import { quirkSlots } from '../src/sim/traits'
 import type { GameState } from '../src/sim/types'
 
@@ -31,42 +31,8 @@ const STYLES: Style[] = [
 ]
 
 const H = 3_600_000
-const keep: Partial<Record<ItemId, number>> = { mushroom: 8, ore: 14, leather: 8, hinge: 6, slime: 4, gloom: 12, pearl: 16, glass: 8, meal: 99, tonic: 99, oil: 4 }
-
-export const tally = { sell: 0, bounty: 0, sellKit: 0 }
-
 function visit(state: GameState): void {
-  let g0 = state.gold
-  for (const b of state.bounties) if (!b.claimed && bountyDone(state, b)) claimBounty(state, b.id)
-  tally.bounty += state.gold - g0
-  // Build and raise, forge first.
-  for (const id of ['forge', 'guild', 'tavern', 'market', ...STREET_ORDER] as const) {
-    const q = upgradeQuote(state, id)
-    if (q?.affordable) upgradeBuilding(state, id)
-  }
-  // Hire up to two full parties.
-  const alive = state.heroes.filter((h) => h.status === 'home' || h.status === 'away')
-  if (alive.length < partyCap(state) * 4 && state.recruits.length && state.gold >= recruitCost(state)) hire(state, state.recruits[0].id)
-  // Forge the best kit someone lacks, then reforge spares and hand it out.
-  for (let pass = 0; pass < 6; pass++) {
-    for (const slot of GEAR_SLOTS) {
-      const need = Math.min(...state.heroes.filter((h) => h.status !== 'dead' && h.status !== 'retired').map((h) => tierOf(worn(h, slot))))
-      const recipe = [...RECIPES].reverse().find((r) => ITEMS[r.item].kind === slot && tierOf(r.item) > need && canCraft(state, r))
-      if (recipe) craft(state, recipe.id)
-    }
-  }
-  for (const id of ITEM_IDS) if (isGear(id) && reforgeInto(id)) while (state.stock[id] >= 3 && reforge(state, id).ok) { /* melt */ }
-  kitOut(state)
-  // Sell surplus loot and spare kit below what everyone wears.
-  for (const id of ITEM_IDS) {
-    const item = ITEMS[id]
-    if (!item.sell) continue
-    const over = state.stock[id] - (isGear(id) ? 0 : keep[id] ?? 0)
-    g0 = state.gold
-    if (over > 0 && !(isGear(id) && state.stock[id] < 3)) sell(state, id, over)
-    if (isGear(id)) tally.sellKit += state.gold - g0
-    else tally.sell += state.gold - g0
-  }
+  manageTown(state)
   // Go to the Chapel once a party can hold its first floor.
   const zoneFor = (ids: string[]) => {
     const heroes = ids.map((id) => findHero(state, id)).filter((h): h is NonNullable<typeof h> => Boolean(h))
