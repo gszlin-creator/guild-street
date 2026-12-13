@@ -2,11 +2,11 @@
 
 This is the source of truth for what the game is. It describes what the code does today. Anything that is not built is marked **Planned**.
 
-The picture is in [RENDERER.md](RENDERER.md). Voxel files are in [MODELS.md](../MODELS.md).
+See [balance and economy](BALANCE.md), [character production](ART-STYLE.md), [town architecture](ARCHITECTURE.md) and [rendering](RENDERER.md).
 
 ## Pitch
 
-An idle RPG and tycoon set in Kesh. The player keeps a goblin guild on one street. Heroes walk into the Drowned Cellars on their own. The player answers the occasional flare, sells what they bring home, feeds them, and raises the buildings. It is a hobby of George Lin. No account, no server. The save lives in the browser.
+An idle RPG and tycoon set in Kesh. The player keeps a goblin guild on one street. Heroes delve, take West Gate requests and work the shops. The player answers the occasional flare, sells what they bring home, feeds them, and raises the buildings. It is a hobby of George Lin. No account, no server. The save lives in the browser.
 
 ## Core loop
 
@@ -17,7 +17,7 @@ An idle RPG and tycoon set in Kesh. The player keeps a goblin guild on one stree
 5. Loot and gold come home. Sell at the market, cook meals, forge blades and coats.
 6. Spend gold and materials to raise the street. The day, the season, and the Cellars each have a goal on the board.
 
-The first session is gentle. Nothing permanent is lost until the forge is lit. The first extraction cannot kill or maim. After that, a party only dies while you are away if that run was marked bold.
+The first session is gentle. Tutorial safety blocks death and lasting injuries until forge construction starts. The first extraction cannot kill or maim. After that, a party only dies while you are away if that run was marked bold.
 
 ## Time, weather, offline
 
@@ -31,9 +31,11 @@ Offline catch-up uses the same rules at normal speed, never the debug clock. Gap
 
 The first hero is a goblin. The roster also includes human, burrowkin, corvi, mirefolk, stonebound, elf, dwarf and drake. The four classes are Ranger, Rogue, Warrior and Mage. Version 1 saves still use scout, striker, warden and mage respectively. Specialisation and cross-class training are future options.
 
-Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). Unlikely pairings can reveal a story and a bonus at level three.
+Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). At level three Goblin Mage, Stonebound Rogue, Drake Ranger and Elf Warrior gain a story and +7% training power. The class root matches ranged kit for Rangers, a physical weapon for Rogues, a shield for Warriors and magic kit for Mages.
 
-A cleared floor awards 4 + floor XP before modifiers. The next level costs round(80 × 1.45^(level − 1)). Each level after the first grants a point. At level 12 a hero can spend 11 of the 12 points needed for both complete trees. One wild amber refunds the points. Materials spent on lessons stay spent.
+The active roster holds 12. Friends at 25 bond add 3% power per friend up to 9%. Close friends at 60 can protect one another. A rivalry at 20 makes shared floors 3% faster and improves loot by 4%. An off-duty hero at home may retire at level four or with two injuries. Odd retirement plaques add three percentage points of rest reduction and even ones add two points of legacy income.
+
+A cleared floor awards 4 + floor XP before modifiers. The next level costs round(80 × 1.45^(level − 1)). At dawn, each level after the first grants a point. At level 12 a hero can spend 11 of the 12 points needed for both complete trees. One wild amber refunds the points. Materials spent on lessons stay spent.
 
 | Path | Root at level 2, one point | Active at 4, two points | Passive at 6, three points |
 | --- | --- | --- | --- |
@@ -86,9 +88,9 @@ The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunk
 
 Loot is ore, rat leather, slime, hinges, mushrooms, and oil, plus gold. The King drops a seal and the Abbess drops a bell heart. Bring both trophies home for Unique recipes.
 
-**Keep delving (standing orders).** A party sent with Keep delving goes back down on its own once everyone is home, fed, and rested (and at half health or better), whenever there is room on the board. This runs offline too, so a long absence is several runs, not one. The switch is on each party card; a party waiting at home shows as a card with a Stop button. Losing a hero cancels the order. Logic in `src/sim/orders.ts`.
+**Keep delving (standing orders).** A party sent with Keep delving goes back down on its own once everyone is home and rested (and at half health or better), whenever there is room on the board. Departure packs up to two meals and one tonic if available. An empty food supply reduces party power by 16%. This runs offline too, so a long absence is several runs, not one. The switch is on each party card; a party waiting at home shows as a card with a Stop button. Losing a hero cancels the order. Logic in `src/sim/orders.ts`.
 
-Bold runs can kill heroes while you are away. A shielded run, including the tutorial extraction, refuses death and lasting injury for a few floors.
+Bold runs can kill heroes while you are away. The first extraction gives at least one shield charge. While shielded, death and lasting injury are blocked. Outside safety and shields, non-bold offline parties can still suffer lasting injuries.
 
 ## Flares
 
@@ -96,19 +98,19 @@ Three kinds: supply (food, potion, or gear), extraction, and support. A flare ha
 
 You can send what they asked for, pay a runner (12 gold) or a rescue (36 gold), or let them cope. Coping keeps less loot. An unanswered supply flare raises the party's cope penalty. Couriers take 8 seconds if they are fast and 70 if they are slow, longer in bad weather.
 
-The result card uses the same words as the ledger.
+Answering manually unlocks automatic supply orders for food, potion and gear. When enabled and stocked, these send a slow cart for eligible calls. Keep delving controls repeat departures separately.
 
 ## The larder and the market
 
-The tavern cooks barley meals on a timer and earns a small daily income (4 gold at level 1). Meals and bitter tonics can be bought. The food cap starts at 6.
+The tavern cooks barley meals on a timer and earns a small daily income (4.2 gold per day at level 1 before time, weather and legacy modifiers). Meals and bitter tonics can be bought. The food cap starts at 6.
 
-The market sells what the Cellars bring home. Prices can be nudged once a day, up or down, by a small fraction. Nudging spends a coin. Summer pays a little more. A lit forge pays a little more. The market face is pleased or put-off for the rest of the day.
+The market sells what the Cellars bring home. Prices can be nudged once a day, up or down, by a small fraction. Nudging is free. It raises prices by 15% with 55% probability and otherwise lowers them by 10% until dawn. Summer pays a little more. A lit forge pays a little more. The market face is pleased or put-off for the rest of the day.
 
 ## Gear
 
 The four slots are weapon, armour, helm and off-hand. There are 210 pieces in ten grades from Scrap through Iron, Cellar-steel, Crown, Drowned, Amber, Runic, Starforged, Mythic and Unique. See `src/data/items.ts` for the recipes.
 
-A mace takes one hand. Warhammers and greatswords take both, return displaced gear and count twice toward reach and sets. Ranged weapons use their matching ammunition. Focus items and coatings are reusable. Returning heroes with automatic upgrades enabled keep their weapon family.
+A mace takes one hand. Warhammers and greatswords take both, return displaced gear and count twice toward reach and sets. Bows take arrows, crossbows take bolts and throwing knives take coating. A staff or wand takes a fire orb or frost book. A one-handed melee weapon takes a shield or dagger. Ammunition, focus items and coatings are reusable. Returning heroes with automatic upgrades enabled keep their weapon family.
 
 Three matching pieces can be reforged up to Crown. Later recipes use the upgraded forge. The deepest Chapel floors can drop grades six through nine. Every Unique recipe needs both the King's seal and the Abbess's bell heart. Unique items are excluded from automatic supply donations.
 
@@ -116,7 +118,7 @@ Three matching pieces can be reforged up to Crown. Later recipes use the upgrade
 
 The street order is guild, tavern, alchemist, forge, market, shrine, cellar gate. A new game starts with the guild, tavern, market, and gate at level 1. The forge, alchemist, and shrine start empty.
 
-The alchemist is locked until the crown is in the hall and the market has been raised. The shrine is locked until three living heroes are in the book and one has reached level 4. Upgrades take 45 seconds and can ask for ore, mushrooms, slime, or hinges.
+The alchemist is locked until the crown is in the hall and the market has been raised. The shrine is locked until three living heroes are in the book and one has reached level 4. Upgrades take 45 seconds and can ask for ore, mushrooms, slime, hinges or wild amber.
 
 Construction costs 15,108 gold across all plots and upgrades before modifiers. Floor-count loot mastery tops out at +25%.
 
@@ -136,11 +138,11 @@ Choose Inside on a built plot. Each post accepts one rested hero without a party
 | Shrine | Acolyte | Wax |
 | East and west gates | Guards | Hinges in the east, mushrooms in the west |
 
-A base shift produces one item every 15 minutes. Upgrades add 18% speed each. Every two minutes on duty grants one XP and a finished job grants two. Related transactions such as forging or hiring count too. Rank caps at six. Apprentice adds 15% speed at rank two. At rank three a hinge unlocks double output every third production job. At rank four an amber unlocks an active that produces two items every 30 minutes.
+A base shift produces one item every 15 minutes. Upgrades add 18% speed each, additive with aptitude and Apprentice. Every two minutes on duty grants one XP and a finished job grants two. Related transactions such as forging or hiring count too. Rank caps at six. Apprentice adds 15% speed at rank two. At rank three a hinge unlocks double output every third production job. At rank four an amber unlocks a manual action that produces two items with a 30-minute cooldown. Both paid perks require Apprentice.
 
 ## Goals
 
-Three cards sit on the street.
+The goal tracks are daily, seasonal and dungeon progress.
 
 - **Today:** send a party, light the forge, answer a flare, or earn 18 gold. It rests once those are done.
 - **Season:** hire a hero, raise a building, or clear 6 cellar floors. Seasons reset the counters.
