@@ -40,12 +40,12 @@ All construction costs **15,108 gold**, 13 ore, 2 mushrooms, 6 slime, 14 hinges 
 | Cellars | 1–4 | 13, 20, 26, 37 | 300 s |
 | King | 5 | 105 | 400 s |
 | Understreet | 6–8 | 180, 255, 380 | 360 s |
-| Chapel | 9–13 | 268, 305, 342, 385, 428 | 360 s |
-| Abbess | 14 | 503 | 400 s |
-| Poison Gardens | 15–19 | 432, 474, 510, 530, 565 | 360 s |
+| Chapel | 9–13 | 268, 294, 320, 353, 391 | 360 s |
+| Abbess | 14 | 465 | 400 s |
+| Poison Gardens | 15–19 | 390, 470, 541, 574, 594 | 360 s |
 | Mother of Rue | 20 | 610 | 400 s |
 
-The first King victory sends the party home and opens the Chapel as a separate route. The threat drop from 8 to 9 compares two destinations. A route to the first King takes 27 min 25 s including both walks at neutral speed, before delays. A cleared floor gives 4 + depth XP before traits. The failed-floor award is max(2, ceil(0.4 × base)). Hero levels consume XP at dawn. Guild thresholds are cumulative.
+The first King victory sends the party home and opens the Chapel as a separate route. The threat drop from 8 to 9 compares two destinations. A route to the first King takes 27 min 25 s including both walks at neutral speed, before delays. A cleared floor gives 4 + depth XP before traits, plus 5 on successful clears of floors 9–13. Base XP for a retreat excludes that bonus. The failed-floor award is max(2, ceil(0.4 × base)). Hero levels consume XP at dawn. Guild thresholds are cumulative.
 
 ## Roads and drops
 
@@ -89,20 +89,24 @@ The dungeon forecast and floor resolution share the same power and threat calcul
 
 See [class book](DESIGN.md#class-book) for the twelve class records and [attack order](DESIGN.md#slots-and-attack-order) for the sequence. Tuning lives in PATHS in src/data/balance.ts.
 
-- Each advanced class starts with the parent’s normal level 6 stats and a fresh point budget. Class specialities add 0.06 alongside other encounter modifiers, once per matching foe. This can apply without matching equipment. A new class draws no materials from the previous class and earns no XP while inactive.
+- Each new advanced class copies the parent’s level and lessons on entry. XP starts at zero. Class specialities add 0.10 alongside other encounter modifiers, once per matching foe. This can apply without matching equipment. A new class draws no materials from the previous class and earns no XP while inactive.
 - Multiply each qualifying member’s contribution by 1.04 before shared effects. All four qualifying raises their combined contribution by 4%. Apply this once, including when a party repeats. Re-evaluate positions among survivors. The extra charter never raises party size.
-- Before tuning further, compare first clears of the Chapel, time to rebuild a new class, and gold earned per overnight session at hall level 3. Four smaller parties share twelve heroes, meals and tonics. Monitor starvation when four standing orders resume together.
+- Hall level 3 and the completed Salt Road escort unlock a fourth party and raise the living roster cap from 12 to 16. All parties share meals and tonics.
 
 ### Overnight charter check
 
-Run `npx vite-node scripts/sim-charter.ts` for seeds 100–107. Each save starts with the same twelve level-eight adventurers in tier-five gear for both configurations. The level-three hall and tavern have the charter, 14 meals and automatic kit changes disabled. Each team repeats the Chapel for eight simulated hours with default roles and the same roster order.
+Run `npx vite-node scripts/sim-charter.ts` for 48 simulated nights. Each arrangement uses seeds 100–107 with level-eight heroes, ordinary tier-five kit, a level-three hall and tavern, the charter and automatic gear changes off. Teams repeat the Chapel for eight hours with default roles. Values are means.
 
-| Arrangement | Mean returns | Mean gold gained | Mean meals left | Mean floors cleared per hero |
-| --- | ---: | ---: | ---: | ---: |
-| Three parties of four | 54.75 | 1,594 | 14.0 | 53.0 |
-| Four parties of three | 88.13 | 1,905 | 13.9 | 47.6 |
+| Parties × size | Starting meals | Returns | Gold gained | Meals left | Floors cleared per hero |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3 × 4 | 14 | 51.4 | 1,612 | 14.0 | 54.5 |
+| 4 × 3 | 14 | 85.5 | 1,910 | 13.9 | 48.4 |
+| 4 × 4 | 14 | 66.1 | 2,185 | 14.0 | 54.4 |
+| 3 × 4 | 0 | 51.3 | 1,586 | 14.0 | 54.9 |
+| 4 × 3 | 0 | 86.0 | 1,957 | 14.0 | 48.4 |
+| 4 × 4 | 0 | 66.8 | 2,151 | 13.9 | 54.3 |
 
-The split teams earned about 20% more gold and each adventurer cleared about 10% fewer floors. Grouping also changes which roles line up. These are eight simulated rosters with a well-stocked tavern. Check lower supply levels before generalising to all guilds.
+Four full parties earned about 36% more gold than three full parties while keeping personal progress within one floor per hero. This tests an equipped roster. Hiring and equipping the additional heroes takes time. The level-three tavern recovered from an empty larder in these runs. The result may differ with a smaller kitchen.
 
 ## Poison Gardens
 
@@ -113,21 +117,21 @@ Run `npx vite-node scripts/sim-gardens.ts` for 288 unattended expeditions. Each 
 | Level / tier | Formation | 15 | 16 | 17 | 18 | 19 | 20 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 9 / 5 | All three configurations | 0 | 0 | 0 | 0 | 0 | 0 |
-| 10 / 7 | All Guard | 13 | 0 | 0 | 0 | 0 | 0 |
-| 10 / 7 | Linked | 14 | 1 | 0 | 0 | 0 | 0 |
-| 10 / 7 | Linked branches | 15 | 2 | 0 | 0 | 0 | 0 |
-| 11 / 8 | All Guard | 24 | 24 | 18 | 8 | 7 | 0 |
-| 11 / 8 | Linked | 24 | 24 | 19 | 12 | 11 | 0 |
-| 11 / 8 | Linked branches | 24 | 24 | 19 | 12 | 11 | 1 |
-| 12 / 9 | All Guard | 24 | 24 | 23 | 20 | 20 | 9 |
-| 12 / 9 | Linked | 24 | 24 | 24 | 21 | 21 | 14 |
-| 12 / 9 | Linked branches | 24 | 24 | 24 | 22 | 22 | 15 |
+| 10 / 7 | All Guard | 19 | 0 | 0 | 0 | 0 | 0 |
+| 10 / 7 | Linked | 20 | 1 | 0 | 0 | 0 | 0 |
+| 10 / 7 | Linked branches | 22 | 3 | 0 | 0 | 0 | 0 |
+| 11 / 8 | All Guard | 24 | 24 | 13 | 1 | 1 | 0 |
+| 11 / 8 | Linked | 24 | 24 | 15 | 3 | 3 | 0 |
+| 11 / 8 | Linked branches | 24 | 24 | 17 | 4 | 4 | 1 |
+| 12 / 9 | All Guard | 24 | 24 | 22 | 17 | 17 | 9 |
+| 12 / 9 | Linked | 24 | 24 | 23 | 19 | 19 | 13 |
+| 12 / 9 | Linked branches | 24 | 24 | 23 | 19 | 19 | 14 |
 
 Ordering helped this crew most at the cistern and boss. Branches offer a smaller advantage that depends on the mix of foes. This sample holds species and gear constant and does not measure the campaign time required to acquire that kit.
 
 ## Fresh campaigns through Poison Gardens
 
-13 December 2026 · [48 campaign records](campaign.csv). All cleared Rue. Reproduce the two schedules with these commands.
+Historical baseline at b12753e · [48 campaign records](campaign.csv). All cleared Rue. These commands describe the original two schedules at that revision.
 
 ```sh
 npm run --silent sim:campaign -- 6 12 8
@@ -155,4 +159,36 @@ Table cells are milestone medians. The comparisons below use differences within 
 - The starter trained Mage to level four and returned to Ranger in a median 16.5 hours. The script checks restored Ranger progress. Median finish delay against early branching was five hours.
 - Both Quay groups did the optional jobs. All six four-crew runs fielded four simultaneous parties, typically around hour 159. Splitting twelve heroes into target sizes 4/3/3/2 delayed the clear on four of six starts against three parties of four, by a median 6.5 hours across all six pairs. Test the value of the extra slot for parallel errands separately.
 
-Next experiment: shorten the Chapel middle and move some progression into floors 15–19. Measure the time players spend learning pollen before changing Rue. No balance values changed in this pass.
+These baseline observations motivated the following tuning passes.
+
+## Chapel and Gardens tuning
+
+The same schedules and starting seeds were used for 48 runs per pass. Values are median elapsed hours across default roles, linked roles and early promotion, calculated per run. The last column counts arrivals at floor 20 within two hours of entering the Gardens. The two schedules cover 18 and 12 campaigns respectively.
+
+| Pass | Visits per day | Chapel to Abbess | Wait for Gardens | Gardens to victory | Total to Rue | Fast arrivals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | 8 | 83.0 | 7.0 | 8.5 | 170.1 | 10/18 |
+| First curve | 8 | 80.0 | 17.0 | 19.4 | 183.0 | 5/18 |
+| Training | 8 | 66.9 | 9.1 | 19.4 | 163.1 | 4/18 |
+| Final | 8 | 63.9 | 8.1 | 19.5 | 164.1 | 3/18 |
+| Original | 3 | 84.0 | 24.6 | 9.5 | 238.1 | 8/12 |
+| First curve | 3 | 88.4 | 32.0 | 11.0 | 237.6 | 1/12 |
+| Training | 3 | 71.0 | 32.5 | 13.9 | 234.1 | 4/12 |
+| Final | 3 | 65.0 | 15.1 | 24.5 | 218.1 | 1/12 |
+
+1. The first curve lowered Chapel threats and raised floors 16–19 to 495, 541, 574 and 602. New branches inherited the parent’s level and lessons. The charter opened four extra beds. Lowering threat alone left most of the Chapel wait.
+2. Four extra XP on successful clears of 9–13 moved the Chapel closer to the target. Players checking three times a day still waited a median 32.5 hours after the Abbess to enter the Gardens.
+3. The final tuning gives five bonus XP, opens the Glasshouse at 390 threat, smooths floors 16 and 19 to 470 and 594, and gives a matching speciality ten percentage points. Rue remains at 610. A fourth pass reran the same settings after correcting the simulator to evaluate repeat orders in attack order. That correction affected optional Quay runs. The core medians held.
+
+[Final campaign records](campaign-tuned.csv). All 48 cleared. The two Quay policies both recruit up to 16 after unlocking the charter. Fielding a fourth team beat stopping at three teams in five of six starts, with a median gain of 9.5 hours. This comparison includes the cost of optional jobs on both sides. It does not imply that doing the Quay is the shortest route to Rue.
+
+We also ran [16 validation campaigns](campaign-validation.csv) from four new seeds on both schedules. All reached victory. Across the combined 18 matched comparisons, early promotion was faster eight times, slower eight times and tied twice at the sampling resolution. This supports a situational choice. The bot interrupts repeat orders to promote and always picks the same specialities. Try a human-led crew picking a branch specifically for the next zone before increasing the bonus again.
+
+Reproduce the final comparison and the two validation groups with the following commands.
+
+```sh
+npm run --silent sim:campaign -- 6 14 8
+npm run --silent sim:campaign -- 4 16 3 default,linked,branch
+npm run --silent sim:campaign -- 4 16 8 linked,branch 9100
+npm run --silent sim:campaign -- 4 16 3 linked,branch 9100
+```

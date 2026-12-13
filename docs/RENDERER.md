@@ -31,4 +31,6 @@ See [character production](ART-STYLE.md) and [architecture](ARCHITECTURE.md). Th
 
 ## Street edges and foreground clarity
 
-Keep near sprites sharp. The street uses distance fade for depth. The bottom screen blur was removed and bloom reduced to keep orange light off the front masonry. Parapet sections share endpoints along bends. Preserve openings at the spillways and the paved strip behind each water channel. The shore tests cover geometry continuity. Check the guild, river and both gates after camera changes. Vacant sites have a visible stone rim and supplies so that unbuilt lots read as part of the street.
+The compositor reconstructs world position from the depth texture and inverse view projection. A 1,024-byte lookup from streetFocus samples lane(x), including bends and changes in district depth. Foreground blur starts 2.15 units ahead of the local lane and reaches full strength at 5.65. The half-resolution image does most of the work, with a smaller contribution from the bloom texture at the nearest roofs. The far fade uses the smaller of view depth past focus and distance behind the lane. Simple mode scales both effects down. There is no screen-height mask. Keep bloom restrained to preserve the dark stone joints.
+
+Parapet sections share endpoints along bends. Preserve openings at the spillways and the paved strip behind each water channel. The shore tests cover geometry continuity. Check the guild, river and both gates after camera changes. Vacant sites have a visible stone rim and supplies so that unbuilt lots read as part of the street.

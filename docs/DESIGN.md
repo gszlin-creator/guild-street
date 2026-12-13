@@ -56,7 +56,7 @@ Matching a weakness adds 12% power once. Fire applies burn (+6% against light fo
 
 After the first return, open Heroes, pick an adventurer and expand Class book. Pick a base class to reveal its two branches. Preview level, XP, spare points, maximum health and base power with current gear before switching. A new base class starts at level 1. Switching is free for a rested hero at home without a post or standing order.
 
-The Cellar King’s defeat lets a level 6 parent sponsor either branch. Each starts at level 6 with five unspent points and a fresh XP bar. Each uses the parent’s stat growth, training tree, affinity and gear rules. Its speciality adds six percentage points to the encounter modifier when the foe has the weakness in parentheses.
+The Cellar King’s defeat lets a level 6 parent sponsor either branch. On the first switch, copy the parent’s current level and lessons. The copied lessons already count against the new class’s point budget. No second material payment is needed. The new XP bar starts empty. Pending XP stays with the parent until dawn. A sibling always takes its starting record from the parent. Once opened, each branch keeps its own progress, including in older saves. Each uses the parent’s stat growth, training tree, affinity and gear rules. Its speciality adds ten percentage points to the encounter modifier when the foe has the weakness in parentheses.
 
 | Parent | Branch | Branch |
 | --- | --- | --- |
@@ -66,6 +66,10 @@ The Cellar King’s defeat lets a level 6 parent sponsor either branch. Each sta
 | Mage | Glasswright (frost) | Lamplighter (fire) |
 
 Levels, XP and both sets of lessons belong to the active class. Switching stores them intact. Unspent XP still levels the class that earned it at dawn. The hero keeps wounds, injuries, morale, work experience, bonds, kit and clothing. Highest level across all classes determines veteran dialogue, quirk capacity, retirement and shrine eligibility. Existing saves retain the active class and all its training.
+
+## Street focus
+
+Keep walkers, the playable road and shopfronts in focus along the bends. Stone coping should retain its joints. Let the nearest roofs and leaves soften into the frame. Distant districts lose contrast and detail with distance. Keep the amber glow close to light sources and leave the shadows on paving intact. Check both bridges and the guild in portrait and landscape. See [street rendering](RENDERER.md#street-edges-and-foreground-clarity).
 
 ## Panel environment standard
 
@@ -150,13 +154,13 @@ A party is one to four heroes. The street starts with one party slot. They march
 
 ### Slots and attack order
 
-Each guild hall level grants a concurrent expedition slot. A level 3 hall with the Salt Road escort complete can field four parties alongside a West Gate request. Each outgoing party keeps its number until it returns. With three or more tabs, the dock shows party numbers and status, with the full name in the selected panel. The roster still holds twelve adventurers, so the extra slot makes room for smaller teams.
+Each guild hall level grants a concurrent expedition slot. A level 3 hall with the Salt Road escort complete can field four parties alongside a West Gate request. Each outgoing party keeps its number until it returns. With three or more tabs, the dock shows party numbers and status, with the full name in the selected panel. The charter increases the living roster from 12 to 16. The hall and tavern show occupancy. Fill four parties of four, or leave a place for a road traveller or a stationed worker. A full roster in the field leaves nobody to take a road request. New beds still require hiring at the tavern.
 
 Pick up to four adventurers in attack order. The leader stands closest to the foe. Roles start as Guard for Warriors, Strike for Rogues and Rangers, and Aid for Mages. Branches follow their parent. Open **Edit roles & order** to move a hero or assign a different role for this party. The preview updates immediately.
 
 In a group, a Guard at the front, a Strike after Guard or Aid, and an Aid after Strike each gain 4% personal power. The bonus appears beneath the appropriate hero. A solo run has no formation adjustment. The game resolves the whole floor together and animates attacks in the selected sequence. Standing orders retain both order and roles. The last report includes each hero’s applied bonus.
 
-The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunken Chapel as a separate destination at depths 9–14.
+The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunken Chapel as a separate destination at depths 9–14. The Chapel teaches returning crews. Each successful floor from the Flooded Narthex through the Bell Stair grants five extra XP per hero before personal modifiers. The expedition forecast explains this bonus. Retreats and the Abbess use the normal XP rule.
 
 | Floor | Name |
 | --- | --- |
@@ -181,7 +185,7 @@ The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunk
 | 19 | The Shut Orchard |
 | 20 | Mother of Rue |
 
-Silencing the Abbess opens **Poison Gardens** on the expedition board. The Quay changes who brings the news. A fresh party starts at 15 with its own provisions and order. See the [three garden environments and six foes](art/gardens.webp).
+Silencing the Abbess opens **Poison Gardens** on the expedition board. The Quay changes who brings the news. A fresh party starts at 15 with its own provisions and order. The Glasshouse is a gentle introduction to pollen. The steepest increases come through the Dyers’ Beds and Hanging Nursery. The cistern and orchard test the crew before Rue. Keep the reach penalty capped at depth 14 so that equipment, class weaknesses and formation can carry the later floors. See the [three garden environments and six foes](art/gardens.webp).
 
 On floors 15, 18 and 20, violet pollen blows in as the second wave begins. Frost equipment prevents one cloud per run. Spend one packed tonic or walk the sheltered path for 20 seconds. Silence takes the path, including offline. The party can still spend its saved tonic on recovery. The garden ledger explains why Rue has been holding back the water. Clearing floor 20 frees her, sends the party home and plants a cutting by the apothecary. Repeats clear new roots from the sluice.
 
