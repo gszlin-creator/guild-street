@@ -81,6 +81,10 @@ export function paving(wet: boolean, snow: boolean) {
   }
   const { left, right } = streetBounds()
   const depth = RENDER.edges.reach
+  // Both channels start at spillways. The paving continues behind them all
+  // the way to the painted city, including the mill's two bank margins.
+  patch(CANAL.x0-.3,CANAL.x1+.3,-13,RENDER.canal.far)
+  patch(banks[0],banks[1],-13,RENDER.canal.far)
   patch(left-RENDER.edges.reach,left,-13,19.8)
   patch(right,right+depth,-13,19.8)
   const pit = pitRect()

@@ -295,8 +295,6 @@ export const RENDER = {
   authoredLamp: { xScale: 0.32, y: 1.7, z: 3.3, color: 0xffb060, intensity: 3.5, distance: 5 },
   scaffold: { min: 0.2, span: 0.8 },
   post: {
-    /** Detail: strength of the tilt-shift blur at the top and bottom edges. */
-    tilt: 0.52,
     fullBloom: 1.55,
     lightBloom: 1.12,
     /** Linear luminance where bloom starts, and how soft the knee is. */
@@ -306,8 +304,6 @@ export const RENDER = {
     blurPasses: 2,
     blurStep: 1.25,
     focusY: 0.46,
-    focusInner: 0.12,
-    focusOuter: 0.46,
     /** Depth fade, in world units past the focus point. Mid is still readable, far is soft. */
     depthFade: 1,
     lightDepthFade: 0.6,

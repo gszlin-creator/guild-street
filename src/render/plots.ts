@@ -1,4 +1,5 @@
 import { districtZ, levelAt } from './kesh/route'
+import { cutout, Mason, tiles } from './kesh/art'
 import { house } from './kesh/houses'
 import { Vector3, CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
 import { toonMaterial } from './toon'
@@ -6,7 +7,7 @@ import { RUN } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
 import type { GameState } from '../sim/types'
 import { U, stampGroup } from './blocks'
-import { PLOTS, buildingLamps, plotModel, scaffoldModel } from './buildings'
+import { FOOT, PLOTS, buildingLamps, plotModel, scaffoldModel } from './buildings'
 import { RENDER } from './config'
 
 export interface PlotNode {
@@ -37,7 +38,22 @@ export function assemblePlots(
     const group = new Group()
     group.position.set(plot.x, level>0 ? RENDER.kesh.pavingY : 0, -RENDER.yard.setBack)
     if (level > 0) group.add(house(plot.id, level, plot.w))
-    else group.add(stampGroup(plotModel(plot.id).stamps))
+    else {
+      // Give the unfinished lot a raised stone perimeter. The dark soil alone
+      // reads as a cut through the paving, especially behind the mill.
+      const w=FOOT[plot.id].w*U, d=FOOT[plot.id].d*U
+      const rim=new Mason()
+      const n=Math.ceil(w/.58)
+      for(const z of [.12,d]) for(let i=0;i<n;i++) {
+        rim.box(tiles.coping,i*w/n,.08,z,w/n-.007,.16,.15,tiles.ashlar)
+      }
+      for(const x of [0,w-.15]) rim.box(tiles.ashlar,x,.08,d-.15,.15,.16,d-.27)
+      const supplies=cutout('crates',1.18)
+      supplies.position.set(.72,.19,d-.38)
+      const growth=cutout('flowers',.89)
+      growth.position.set(w-.69,.19,d-.33)
+      group.add(stampGroup(plotModel(plot.id).stamps),rim.finish(),supplies,growth)
+    }
     const scaffold = stampGroup(scaffoldModel(plot.id).stamps)
     scaffold.position.set(plot.x, 0, -RENDER.yard.setBack)
     scaffold.visible = rising

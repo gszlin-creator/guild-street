@@ -38,6 +38,8 @@ export const tiles = {
   gate: ['materials', .5, .5, .5, .5],
   slate: ['materials', 0, 0, .5, .5],
   stone: ['materials', .5, 0, .5, .5],
+  ashlar: ['materials', .56, .12, .18, .125],
+  coping: ['materials', .55, .28, .17, .049],
   bay: ['guild', .065, .05, .22, .9],
   dormer: ['guild', .068, .12, .2, .29],
   beam: ['guild', .08, .005, .21, .03],

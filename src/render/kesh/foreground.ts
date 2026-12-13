@@ -1,8 +1,9 @@
-import { brook, levelAt, lane } from './route'
+import { banks, levelAt, lane, steps } from './route'
+import { streetBounds } from '../edges'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
 import { cutout, facade, Mason, streetLamp, tiles as t } from './art'
-import { Mesh, Group } from 'three'
+import { Group } from 'three'
 
 let cached: Group | undefined
 
@@ -33,14 +34,23 @@ export function foreground() {
   const cargo=cutout('crates',1.17)
   cargo.position.set(CANAL.x0-1.53,.09+RENDER.quay.height,.67)
   layers.add(cargo)
-  const last = PLOTS[PLOTS.length-1]
-  for (let i=0;i<21;i++) {
+  const {left,right}=streetBounds()
+  // Continue the roofline beyond both gates for landscape views.
+  for (let i=0; -12+i*3.34<right+14;i++) {
     const x=-12+i*3.34
-    if (x > last.x+7) break
     const z=-7.24-(i*5%4)*.83
     const roof=facade(i%3===0?'red':i%3===1?'homes':'blue',4.85+(i*7%5)*.61).root
     roof.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
     layers.add(roof)
+    const tree=cutout('tree',2.4+(i%3)*.46)
+    tree.position.set(x+1.5,levelAt(x+1.5)+RENDER.kesh.pavingY,-6.62)
+    layers.add(tree)
+  }
+  for (const [x,z,h] of [[right+6.8,-3,5.2],[right+8.2,.85,5.8],[right+10.7,3,4.7],
+    [left-7.8,-2,5.3],[left-9.7,2.4,5.9]]) {
+    const home=facade(z>0?'blue':'red',h).root
+    home.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
+    layers.add(home)
   }
   for (const [i,plot] of PLOTS.entries()) {
     const x=plot.x, y=levelAt(x)+3.86
@@ -95,42 +105,72 @@ export function foreground() {
   }
   const mid = (CANAL.x0+CANAL.x1)/2
   const { half } = RENDER.kesh.basin
-  for (let j = -4;j*2.52<PLOTS[PLOTS.length-1].x+4;j++) {
-    const x = j * 2.52
-    if (x+2.52 > mid-half && x < mid+half) continue
-    if (Math.abs(x+1.26-brook)<2.65) continue
-    const z = Math.max(lane(x),lane(x+1.26),lane(x+2.52))+2.83
-    m.box(t.masonry,x,.06,z,2.51,.51,.38)
-    m.box(t.stone,x,.54,z+.04,2.51,.13,.46)
-    m.box(t.masonry,x,.1,z+.06,.4,.86,.51)
-    m.box(t.stone,x-.04,.94,z+.1,.48,.12,.58)
-    if (j%2 === 0) {
-      const lamp=streetLamp(1.54)
-      lamp.position.set(x+.2,levelAt(x+.2)+1,z-.06)
+  for (const [start,end] of parapets()) {
+    // Break at terrace risers. Both ends of each course meet the next
+    // course at exactly the same depth, even on the steepest bend.
+    const joints=[start,...steps.map(s=>s.x).filter(x=>x>start && x<end),end]
+    let distance=0,lit=false
+    for (let i=1;i<joints.length;i++) {
+      const a=joints[i-1], b=joints[i], y=levelAt((a+b)/2)+RENDER.kesh.pavingY
+      const n=Math.ceil((b-a)/.64)
+      for(let j=0;j<n;j++) {
+        const x=a+(b-a)*j/n, next=a+(b-a)*(j+1)/n
+        const z=lane(x)+2.93, far=lane(next)+2.93
+        m.quad(t.ashlar,[x,y,z],[next,y,far],[next,y+.48,far],[x,y+.48,z],1.4)
+        m.quad(t.coping,[x,y+.48,z+.04],[next,y+.48,far+.04],[next,y+.61,far+.04],[x,y+.61,z+.04],1.8)
+        m.quad(t.ashlar,[x,y+.61,z+.04],[next,y+.61,far+.04],[next,y+.61,far-.38],[x,y+.61,z-.38],1.65)
+        m.quad(t.ashlar,[next,y,far-.34],[x,y,z-.34],[x,y+.48,z-.34],[next,y+.48,far-.34])
+        if(j===0 || distance>=2.45) {
+          // Piers hide the risers. Space the lights by distance even on stairs.
+          pier(x,y,z,distance>=2.45 && lit)
+          if(distance>=2.45) {
+            lit=!lit
+            distance=0
+          }
+        }
+        distance+=next-x
+      }
+    }
+    pier(end,levelAt(end)+RENDER.kesh.pavingY,lane(end)+2.93,false)
+  }
+
+  function pier(x:number,y:number,z:number,lit:boolean) {
+    m.box(t.ashlar,x-.19,y-.19,z+.08,.38,.94,.52)
+    m.box(t.coping,x-.24,y+.75,z+.13,.48,.13,.62,t.ashlar)
+    if(lit) {
+      const lamp=streetLamp(1.36)
+      lamp.position.set(x,y+.88,z-.16)
       layers.add(lamp)
     }
   }
-  const nearRoof=facade('blue',3.5).root
-  nearRoof.position.set(-1.32,levelAt(-1.32)+RENDER.kesh.pavingY,9.98)
-  layers.add(nearRoof)
-  // Staggered roofs, chimney stacks and stalls give the camera a near parallax layer.
-  for (const plot of PLOTS) {
-    const x = plot.x + plot.w*.83
-    if (x-1.7 < mid+half && x+1.7 > mid-half) continue
-    if (Math.abs(x+1.55-brook)<2.72) continue
-    const z = Math.max(lane(x),lane(x+1.55),lane(x+3.1)) + 4.64
-    const roof=facade(plot.id==='market'||plot.id==='tavern'?'red':'blue',3.52).root
-    roof.position.set(x+1.52,levelAt(x+1.52)+RENDER.kesh.pavingY,z+.66)
-    layers.add(roof)
+
+  // Overlap the lower roofs and plant the spaces between gables.
+  // Leave both waterways and the loading stages open.
+  for(const [a,b] of [[left-10,mid-half],[mid+half,banks[0]],[banks[1],right+10]]) {
+    const count=Math.ceil((b-a)/3.35)
+    for(let i=0;i<count;i++){
+      const x=a+(b-a)*(i+.5)/count
+      const z=Math.max(lane(x-1.6),lane(x),lane(x+1.6))+6.08
+      const roof=facade(i%3===0?'red':i%3===1?'blue':'homes',3.88+(i%2)*.42).root
+      roof.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
+      const shrub=cutout('tree',2.55+i%3*.27)
+      shrub.position.set(x-1.46,levelAt(x-1.46)+RENDER.kesh.pavingY,z-.42)
+      const bed=cutout(i%2?'flowers':'crates',1.12)
+      bed.position.set(x+.52,levelAt(x+.52)+RENDER.kesh.pavingY,z+.34)
+      layers.add(roof,shrub,bed)
+    }
   }
-  const near = m.finish()
-  near.traverse(o => {
-    if (!(o instanceof Mesh)) return
-    const p = o.geometry.getAttribute('position')
-    for (let i=0;i<p.count;i++) p.setY(i,p.getY(i)+levelAt(p.getX(i)))
-    o.geometry.computeVertexNormals()
-  })
+  const near=m.finish()
   cached = new Group()
   cached.add(near,back.finish(false),layers)
   return cached.clone()
+}
+
+
+// Stop just inside each landing. Only the actual water interrupts the wall.
+export function parapets() {
+  const { left,right }=streetBounds()
+  const mid=(CANAL.x0+CANAL.x1)/2
+  const {half}=RENDER.kesh.basin
+  return [[left-8,mid-half-.24],[mid+half+.24,banks[0]-.24],[banks[1]+.24,right+8]]
 }

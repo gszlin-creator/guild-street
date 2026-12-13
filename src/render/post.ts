@@ -23,10 +23,8 @@ import { RENDER, type Look } from './config'
 
 /**
  * HD-2D finish. The scene is drawn into a linear HDR target. A quarter-size
- * copy is blurred once, then the composite mixes it back in three ways: bloom
- * (only what is brighter than white), tilt-shift towards the bottom edge, and a
- * depth fade: past the street, the town softens into the half-size copy first
- * (still readable), then the blurred one, and takes on the haze colour.
+ * copy supplies bloom and the distant town's depth fade. The street and
+ * foreground keep the sharp surface irrespective of their screen position.
  * Tone mapping and sRGB happen once, at the end.
  */
 export class PostPass {
@@ -91,7 +89,7 @@ export class PostPass {
   report(): string {
     const tier = this.look === 'full' ? 'Detail' : 'Simple'
     const hdr = this.type === HalfFloatType ? 'HDR' : '8-bit'
-    return this.active ? `${tier} · on · ${this.note || (this.look === 'full' ? 'tilt-shift and bloom' : 'bloom')} · ${hdr}` : `${tier} · ${this.note}`
+    return this.active ? `${tier} · on · ${this.note || (this.look === 'full' ? 'depth fade and bloom' : 'bloom')} · ${hdr}` : `${tier} · ${this.note}`
   }
 
   render(scene: ThreeScene, camera: Camera, glideBlur = 0, surfaceY = 0): void {
@@ -178,7 +176,6 @@ export class PostPass {
   private apply(): void {
     const p = RENDER.post
     const u = this.composite.uniforms
-    u.tilt.value = this.look === 'full' ? p.tilt : 0
     u.bloom.value = this.look === 'full' ? p.fullBloom : p.lightBloom
     u.fade.value = this.look === 'full' ? p.depthFade : p.lightDepthFade
   }
@@ -269,7 +266,6 @@ function compositeMaterial(): ShaderMaterial {
       clip: { value: new Vector2(0.1, 240) },
       focal: { value: 20 },
       haze: { value: new Color(p.haze) },
-      tilt: { value: p.tilt },
       bloom: { value: p.fullBloom },
       fade: { value: p.depthFade },
     },
@@ -284,7 +280,6 @@ function compositeMaterial(): ShaderMaterial {
       uniform vec2 clip;
       uniform float focal;
       uniform vec3 haze;
-      uniform float tilt;
       uniform float bloom;
       uniform float fade;
       varying vec2 vUv;
@@ -302,10 +297,7 @@ function compositeMaterial(): ShaderMaterial {
         }
         vec3 halfBlur = texture2D(mid, vUv).rgb;
         vec3 blurred = texture2D(soft, vUv).rgb;
-        // Tilt-shift below the focus line only; above it the depth fade does the work.
-        float below = max(${p.focusY.toFixed(3)} - vUv.y, 0.0);
-        float amount = smoothstep(${p.focusInner.toFixed(3)}, ${p.focusOuter.toFixed(3)}, below) * tilt;
-        vec3 color = mix(sharp, blurred, amount);
+        vec3 color = sharp;
         // Depth fade, measured from a fixed focal distance (the street plane at the focus line).
         // Never sampled from the depth buffer: that jumped whenever a gap or lamp crossed the focus pixel while panning.
         float past = distanceAt(vUv) - focal;
@@ -318,7 +310,9 @@ function compositeMaterial(): ShaderMaterial {
         float knee = smoothstep(${p.threshold.toFixed(3)}, ${(p.threshold + p.knee).toFixed(3)}, lum);
         // Warm highlights spill into the cool dusk without lifting the entire street.
         float amber = max(0., blurred.r - max(blurred.g, blurred.b));
-        color += blurred * knee * bloom + vec3(1., .39, .095) * amber * bloom * .28;
+        // Keep a lantern halo local instead of washing the paving in orange.
+        float spill = smoothstep(.04, .24, amber);
+        color += (blurred * knee + vec3(1., .39, .095) * amber * spill * .18) * bloom;
         color += vec3(.004,.009,.022) * (1. - smoothstep(.014,.17,lum));
         vec2 v = (vUv - 0.5) * vec2(${p.vignetteX.toFixed(3)}, ${p.vignetteY.toFixed(3)});
         float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
