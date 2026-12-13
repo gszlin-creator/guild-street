@@ -1,4 +1,5 @@
-import { BoxGeometry, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry } from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { type BufferGeometry, BoxGeometry, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry } from 'three'
 
 // Geometry is shared across street rebuilds. Keep the working surface at wrist height.
 const block = new BoxGeometry()
@@ -47,5 +48,36 @@ export function workshop(smith:boolean) {
     for(const side of [-1,1]) put(ring,iron,.36*side,.52,0,.28,.24,.55)
     put(block,wood,.15,.8,0,.045,.55,.045).rotation.z=-.4
   }
+  // One static draw per finish, even with the small stones and iron bands.
+  const batches=new Map<MeshBasicMaterial|MeshStandardMaterial,BufferGeometry[]>()
+  for(const child of group.children) {
+    const mesh=child as Mesh<BufferGeometry,MeshBasicMaterial|MeshStandardMaterial>
+    mesh.updateMatrix()
+    const parts=batches.get(mesh.material)??[]
+    parts.push(mesh.geometry.clone().applyMatrix4(mesh.matrix))
+    batches.set(mesh.material,parts)
+  }
+  group.clear()
+  for(const [finish,parts] of batches) {
+    group.add(new Mesh(mergeGeometries(parts),finish))
+    for(const part of parts) part.dispose()
+  }
   return group
+}
+
+export function distillery() {
+  const group=workshop(false)
+  const foam=new MeshBasicMaterial({color:0xa7f7bd})
+  const flecks=Array.from({length:4},()=>{
+    const fleck=new Mesh(block,foam)
+    group.add(fleck)
+    return fleck
+  })
+  return {group,step(t:number) {
+    flecks.forEach((fleck,i)=>{
+      const age=(t*.72+i*.25)%1
+      fleck.position.set(.16*Math.sin(i*2+age*1.8),.63+age*.47,.12*Math.cos(i*4))
+      fleck.scale.setScalar(.047*(1-age))
+    })
+  }}
 }

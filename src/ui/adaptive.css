@@ -99,3 +99,6 @@
 .west-view .miniature .foe {height:auto;width:27%}
 .west-view .miniature canvas:last-child {width:auto;height:56%}
 .street-pane:has(.dungeon-dock:not([hidden])) .pudding {top:34%;z-index:2}
+.foe-portrait {float:right;width:72px;height:72px;image-rendering:pixelated}
+.folio {display:flow-root}
+.dungeon-panel .dungeon-caption {white-space:normal;line-height:1.1;max-height:2.3em}

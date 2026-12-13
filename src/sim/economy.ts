@@ -45,7 +45,7 @@ export function takeItem(state: GameState, id: ItemId, n: number): boolean {
 
 export function spareGear(state: GameState): ItemId | null {
   // The best spare piece goes down the stair: highest tier first, weapons and coats before hats.
-  const order = ITEM_IDS.filter((id) => isGear(id) && qty(state, id) > 0).sort(
+  const order = ITEM_IDS.filter((id) => isGear(id) && tierOf(id)<10 && qty(state, id) > 0).sort(
     (a, b) => tierOf(b) - tierOf(a) || mainFirst(a) - mainFirst(b),
   )
   return order[0] ?? null

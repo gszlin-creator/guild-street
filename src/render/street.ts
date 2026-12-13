@@ -1,4 +1,4 @@
-import { workshop } from './kesh/workshop'
+import { distillery, workshop } from './kesh/workshop'
 import { cutout, facade, streetLamp, streetTime, twilight } from './kesh/art'
 import { terraces } from './kesh/terraces'
 import { districtZ, levelAt, placeWalker } from './kesh/route'
@@ -55,6 +55,8 @@ export class Street {
   private readonly lights: StreetLights
   private readonly post: PostPass
   private readonly world = new Group()
+  private readonly smithy=workshop(true)
+  private readonly still=distillery()
   private readonly canal: Canal = createCanal()
   private readonly gateLight: GateLight = createGateLight()
   private slots: { lamp: PlacedLamp | null; fade: number }[] = []
@@ -245,6 +247,7 @@ export class Street {
     this.post.setHaze(this.lights.fog.color.getHex())
     stepMotes(this.motes, state, dt, night, this.view.cam)
     streetTime.value=now/1000
+    if(this.still.group.parent) this.still.step(streetTime.value)
     twilight.value=Math.max(0,Math.min(1,Math.abs(hour-12)-5.5))
     this.canal.step(now / 1000, night, this.waterFrozen)
     this.gateLight.step(now / 1000, night)
@@ -339,7 +342,7 @@ export class Street {
           this.world.add(table)
         }
       } else {
-        const prop=workshop(id==='forge')
+        const prop=id==='forge'?this.smithy:this.still.group
         prop.position.set(x,levelAt(x)+.1,RENDER.yard.workshop[id==='forge'?'forge':'alchemist'].z+districtZ(x))
         this.world.add(prop)
       }

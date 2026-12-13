@@ -452,7 +452,8 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       else expandedKit.delete(tier)
     })
     other.append(el('summary', 'kit-tier', tier > 5 ? 'Show recipes' : 'More weapons, ammo and off-hand kit'))
-    for (const recipe of group) {
+    if(tier===10) card.append(el('p','dim','Every unique recipe needs a King’s seal from floor 5 and a bell heart from floor 14.'))
+    const paintRecipe=(recipe:typeof group[number])=>{
       const cost = recipeCost(state, recipe)
       const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
       const row = el('div', 'row')
@@ -462,6 +463,13 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       const target = ITEMS[recipe.item].family || tier > 5 ? other : card
       target.append(row)
     }
+    const paintVariants=()=>{
+      if(other.childElementCount>1)return
+      for(const recipe of group) if(ITEMS[recipe.item].family || tier>5)paintRecipe(recipe)
+    }
+    for(const recipe of group) if(!ITEMS[recipe.item].family && tier<=5)paintRecipe(recipe)
+    if(other.open) paintVariants()
+    other.addEventListener('toggle',()=>{if(other.open) paintVariants()})
     card.append(other)
   }
   if (state.stats.crafts >= 5) card.append(el('p', 'dim', 'The smith wastes less ore now.'))

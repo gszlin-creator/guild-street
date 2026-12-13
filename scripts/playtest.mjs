@@ -381,13 +381,13 @@ async function runMode(browser, origin, mode, results) {
       await inside.click()
       await page.getByRole('button',{name:/Station .*rank/}).first().click()
       const release=page.getByRole('button',{name:/Release /}).first()
-      await release.scrollIntoViewIfNeeded()
+      await inside.evaluate(node => node.scrollIntoView({block:'start'}))
       await shot(page,'steward.png')
       await release.click()
       await page.locator('[data-testid="tab-heroes"]').click()
       await page.locator('[data-testid="hero-row"]').first().click()
       await page.locator('summary').filter({hasText:'Training'}).first().click()
-      await page.getByText('Evade',{exact:true}).first().scrollIntoViewIfNeeded()
+      await page.getByText('Evade',{exact:true}).first().evaluate(node => node.scrollIntoView({block:'start'}))
       await shot(page,'training.png')
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
@@ -477,19 +477,6 @@ async function contactSheet(browser, groups) {
   await page.goto(pathToFileURL(htmlPath), { waitUntil: 'networkidle' })
   const sheet = path.join(outDir, 'contact-sheet.png')
   await page.screenshot({ path: sheet, fullPage: true })
-  for (const name of ['hd2d-tour-forge','hd2d-tour-alchemist','steward','training','west-request','hd2d-tour-guild','hd2d-tour-canal']) {
-    const raw=(await readFile(path.join(shotDir,name+'.png'))).toString('base64')
-    const b64=await page.evaluate(async n=>{
-      const img=new Image()
-      img.src='data:image/png;base64,'+n
-      await img.decode()
-      const c=document.createElement('canvas')
-      c.width=264;c.height=572
-      c.getContext('2d').drawImage(img,0,0,264,572)
-      return c.toDataURL('image/jpeg',.78).split(',')[1]
-    },raw)
-    for(const chunk of b64.match(/.{1,5000}/g)) console.log('REVIEW-'+name+'='+chunk)
-  }
   await context.close()
   return sheet
 }
@@ -558,6 +545,12 @@ async function main() {
     for (const mode of ['hd2d']) {
       const shots = await runMode(browser, origin, mode, results)
       groups.push({ label: 'HD-2D', shots })
+    }
+    if (!results.some(item => !item.ok)) {
+      const frames = ['hd2d-tour-guild', 'hd2d-tour-canal', 'hd2d-tour-forge', 'hd2d-tour-alchemist', 'steward', 'training', 'west-request']
+      groups.push({ label: 'Kesh and the west road', shots: frames.map(name => ({
+        title: name, file: path.join(shotDir, name + '.png'), ok: true,
+      })) })
     }
     await contactSheet(browser, groups)
     if (!results.some(item => !item.ok)) {

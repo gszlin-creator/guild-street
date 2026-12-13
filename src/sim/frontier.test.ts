@@ -4,7 +4,7 @@ import { RECIPES, ITEMS } from '../data/items'
 import { advance } from './advance'
 import { createGame } from './create'
 import { sendParty, nameInn, retire } from './actions'
-import { effects, learn, points, secret } from './training'
+import { effects, learn, points, retrain, secret } from './training'
 import { parseSave, serialize } from './save'
 import { request } from './west'
 import { station, practice, workAction } from './work'
@@ -37,6 +37,13 @@ describe('Training and the west road',()=>{
     expect(s.stock.hinge).toBe(0)
     expect(effects(h,'rat',1).active).toBe('Starfall')
     expect(effects(h,'rat',2).active).toBe('')
+    s.stock.amber=0
+    expect(retrain(s,h).ok).toBe(false)
+    s.stock.amber=1
+    expect(retrain(s,h).ok).toBe(true)
+    expect(points(h)).toBe(3)
+    expect(s.stock.hinge).toBe(0)
+    expect(s.stock.amber).toBe(0)
   })
   it('makes each station exclusive, earns progress offline and keeps it on reassignment',()=>{
     for(const post of Object.keys(trades) as Post[]) {
@@ -84,6 +91,11 @@ describe('Training and the west road',()=>{
     expect(effects(h,'rat',1).weak).toBe(true)
     expect(effects(h,'rat',1).ailment).toBe('Burn')
     expect(effects(h,'king',1).tired).toBe(true)
+    h.weapon='rime2'
+    expect(effects(h,'king',1).tired).toBe(false)
+    h.weapon='thorn2'
+    expect(effects(h,'king',1).ailment).toBe('Poison')
+    expect(effects(h,'king',1).weak).toBe(true)
   })
   it('requires both boss drops on every unique recipe',()=>{
     const s=start()

@@ -14,7 +14,7 @@ export function art(page: Page): Texture {
   if (!map) {
     map = page==='kin' ? (typeof document==='undefined' ? new Texture() : new CanvasTexture(kinAtlas())) : new TextureLoader().load(import.meta.env.BASE_URL + 'kesh/' + page + '.webp', () => {
       document.documentElement.dataset.streetArt = [...textures].filter(([,t])=>t.image).map(([id])=>id).join(' ')
-      if (page === 'pair' || page === 'folk') window.dispatchEvent(new Event('kesh-'+page))
+      if (page === 'pair' || page === 'folk' || page === 'foes') window.dispatchEvent(new Event('kesh-'+page))
     })
     map.colorSpace = SRGBColorSpace
     map.magFilter = NearestFilter
@@ -149,8 +149,8 @@ const cuts = {
   market:['chapel',18,640,618,1242], homes:['chapel',647,637,1235,1244],
   arch:['quay',640,0,1250,631], blue:['quay',0,645,621,1252], red:['quay',624,642,1251,1252],
   fountain:['wares',4,5,416,418], tree:['wares',421,0,839,426], lantern:['wares',958,0,1068,144], lamp:['wares',909,0,1207,419],
-  bench:['wares',9,453,401,811], crates:['wares',419,437,825,805], pot:['wares',888,420,1213,805],
-  boat:['wares',6,840,420,1246], anvil:['wares',433,816,825,1247], flowers:['wares',834,879,1248,1238],
+  bench:['wares',9,453,401,811], crates:['wares',419,437,825,805],
+  boat:['wares',6,840,420,1246], flowers:['wares',834,879,1248,1238],
   mill:['mill',55,0,859,887], wheel:['mill',998,107,1664,774],
 } as const
 type Cut = keyof typeof cuts
@@ -191,7 +191,7 @@ function inkMaterial(id:Cut) {
       : new SpriteMaterial(options)
     const w=page==='mill'?1774:1254, h=page==='mill'?887:1254
     const rect=new Vector4(x/w,1-b/h,(r-x)/w,(b-y)/h)
-    mat.customProgramCacheKey=()=> 'paint-'+(['shrine','gate','wheel','pot','fountain'].includes(id)?id:'street')
+    mat.customProgramCacheKey=()=> 'paint-'+(['shrine','gate','wheel','fountain'].includes(id)?id:'street')
     mat.onBeforeCompile=shader=>{
       pixelMap(shader,RENDER.kesh.environmentPixels)
       Object.assign(shader.uniforms,{clockTime:streetTime, dusk:twilight, spin:millTime, frame:{value:rect},
@@ -208,20 +208,10 @@ function inkMaterial(id:Cut) {
           float centre=mix(.5,.444,smoothstep(.28,.88,p.y));
           p.x=centre+abs(p.x-.5);
         `:id==='gate'?'p.x=.5+abs(p.x-.5);':''}
-        ${id==='pot'?`
-          p.x+=.067*sin(p.y*17.-clockTime*3.)*smoothstep(.69,1.,p.y);
-        `:''}
         vec2 footprint=frame.zw/artGrid;
         vec4 ink=textureGrad(map,frame.xy+p*frame.zw,vec2(footprint.x,0.),vec2(0.,footprint.y));
         ${id==='gate'?`
           if (p.y < .272 && p.x < .61) ink=vec4(.009,.006,.014,1.);
-        `:''}
-        ${id==='pot'?`
-          for(int i=0;i<5;i++){
-            float life=fract(clockTime*.64+float(i)*.2);
-            vec2 centre=vec2(.51+.19*sin(float(i)*4.+life*2.),.65+.32*life);
-            if (length(p-centre)<.028*(1.-life*.65)) ink=vec4(.36,1.,.22,1.);
-          }
         `:''}
         if (ink.a < .45) discard;
         ${id==='fountain'?`
@@ -233,13 +223,6 @@ function inkMaterial(id:Cut) {
         float shimmer=.22*sin(time*5.+floor(p.x*8.))+.09*sin(time*9.7+p.y*4.);
         vec3 paint=ink.rgb*mix(vec3(.91,.86,.91),vec3(.29,.36,.64),dusk);
         paint+=lamp*vec3(1.,.48,.115)*(.8+dusk*1.65+shimmer);
-        ${id==='pot'?`
-          // Keep the iron lip still as bubbles rise through the painted vapour.
-          vec2 brew=(p-vec2(.53,.65))*vec2(1.,3.5);
-          float ripple=.5+.5*sin(length(brew)*36.-time*5.);
-          if (length(brew)<.23 && ink.g>ink.r) paint+=vec3(.17,1.2,.26)*(.42+ripple);
-          if (p.y>.68 && ink.g>ink.r*1.65) paint+=ink.rgb*(.7+.44*sin(time*3.+p.y*22.));
-        `:''}
         ${id==='wheel'?`
           float timber=step(ink.b,ink.r);
           paint=mix(paint,ink.rgb*vec3(.43,.40,.45)+vec3(.026,.015,.025),timber);

@@ -227,6 +227,7 @@ export function rollKitDrop(state: GameState, floor: number, boss: boolean, mul 
   if (floor >= 6 && nextRand(state) < GEAR.dropLucky) tier += 1
   // Drowned kit only drops in the Sunken Chapel.
   tier = Math.min(dungeonOfFloor(floor) === 'chapel' ? 5 : 4, tier)
+  if (floor>=11 && nextRand(state)<.28) tier=Math.min(9,floor-5)
   const slot = pick(state, GEAR_SLOTS)
   const options = ITEM_IDS.filter((id) => ITEMS[id].kind === slot && tierOf(id) === tier)
   return options.length > 1 ? pick(state, options) : options[0] ?? null

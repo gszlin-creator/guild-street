@@ -80,3 +80,13 @@ export function effects(h:Hero,id:Foe,depth:number) {
 export function matchup(h:Hero,ids:readonly Foe[],depth:number) {
   return ids.reduce((sum,id)=>sum+effects(h,id,depth).multiplier,0)/ids.length
 }
+
+// A change of path refunds points only. The trainer keeps all materials.
+export function retrain(s:GameState,h:Hero) {
+  if(!s.heroes.includes(h) || h.status!=='home' || !h.skills?.length || !takeItem(s,'amber',1)) {
+    return {ok:false,error:'Retraining costs one wild amber and requires a hero at home.'}
+  }
+  h.skills=[]
+  s.rev++
+  return {ok:true}
+}

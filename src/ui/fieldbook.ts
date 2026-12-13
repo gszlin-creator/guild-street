@@ -1,14 +1,16 @@
 import { CLASSES } from '../data/classes'
 import { SPECIES } from '../data/species'
 import { ITEMS } from '../data/items'
-import { MONSTERS } from '../data/monsters'
+import { MONSTERS, type MonsterId } from '../data/monsters'
+import { bestiary, enemyCell } from '../render/dungeon/stage'
+import { art } from '../render/kesh/art'
 import { ALL_FLOORS } from '../data/dungeon'
 import { FLOOR_WAVES } from '../data/monsters'
-import { conditions, kin, trades, roads, meadows, type Post, type Foe, type Element } from '../data/frontier'
+import { conditions, kin, trades, roads, meadows, type Post, type Foe, type FieldId, type Element } from '../data/frontier'
 import { gritOf, selfAdd, selfMul } from '../sim/traits'
 import { heroPower } from '../sim/derive'
 import { kitStats, attackSchool } from '../sim/gear'
-import { affinity, element, effects, enemy, learn, points, secret, tree } from '../sim/training'
+import { affinity, element, effects, enemy, learn, retrain, points, secret, tree } from '../sim/training'
 import { practice, grade, rank, station, workAction } from '../sim/work'
 import { request } from '../sim/west'
 import type { Hero } from '../sim/types'
@@ -42,7 +44,7 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
   if(hidden) card.append(el('p','synergy',hidden+' +7% power.'))
   if(h.post) card.append(btn('Leave post · '+trades[h.post][0],'ghost',()=>ui.act(station(ui.state,h,h.post!))))
   const d=section(h.id,'Training · '+points(h)+' points')
-  d.append(hint('Earn one point per level. Train a root first, then choose either branch. Active skills fire automatically.'))
+  d.append(hint('One point per level after the first. Study a root before its branches. Skills fire automatically. At level 12 you have 11 points for 12 points of training.'))
   tree(h).forEach((node,i)=>{
     if(i%3===0) d.append(el('h3','',i===0?CLASSES[h.classId].name:SPECIES[h.species].name))
     const row=el('div','row skill'+(i%3?' branch':''))
@@ -54,6 +56,12 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
       (node.requires>=0 && !h.skills?.includes(node.requires)) || (!!node.material && !ui.state.stock[node.material])))
     d.append(row)
   })
+  if(h.skills?.length && h.status==='home') {
+    const reset=el('details','folio')
+    reset.append(el('summary','','Change training'),hint('Refund all points for one wild amber. Materials spent on lessons are lost.'),
+      btn('Reset skills','ghost small',()=>ui.act(retrain(ui.state,h)),!ui.state.stock.amber))
+    d.append(reset)
+  }
   card.append(d)
 }
 export function interior(card:HTMLElement,ui:Ui,p:Post) {
@@ -106,6 +114,7 @@ export function pedia(host:HTMLElement,ui:Ui) {
   const glossary=section('states','Status effects')
   for(const line of Object.values(conditions)) glossary.append(hint(line))
   card.append(glossary)
+  const heroes=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs).map(h=>({h,power:heroPower(h)}))
   for(const id of ids) {
     if(id==='rat'||id==='hare') card.append(el('h3','',id==='rat'?'Under Kesh':'West of the wall'))
     if(!s.seen?.includes(id)) {card.append(el('div','unknown','◇   Unseen'));continue}
@@ -116,9 +125,30 @@ export function pedia(host:HTMLElement,ui:Ui) {
     const road=roads.find(r=>r.foes.some(m=>m===id))
     if(floor) d.append(hint('First floor · '+floor.name+' · base threat '+floor.threat))
     if(road) d.append(hint(road.place+' · request power '+road.power))
-    const candidates=s.heroes.filter(h=>h.status==='home'&&!h.post)
-    const best=candidates.sort((a,b)=>heroPower(b)*effects(b,id,1).multiplier-heroPower(a)*effects(a,id,1).multiplier)[0]
-    if(best) d.append(hint('Best at home · '+best.shortName+' · '+(heroPower(best)*effects(best,id,1).multiplier).toFixed(1)+' opening power'))
+    const encounter=floor?.n ?? (road?.foes.findIndex(k=>k===id)??0)+1
+    const best=heroes.map(({h,power})=>({h,power:power*effects(h,id,encounter).multiplier})).sort((a,b)=>b.power-a.power)[0]
+    if(best) d.append(hint('Best ready · '+best.h.shortName+' · '+best.power.toFixed(1)+' encounter power'))
+    const draw=()=>{
+      if(!d.open || d.querySelector('canvas')) return
+      if(road) {
+        const scene=grass(roads.indexOf(road),id as FieldId)
+        scene.querySelector('.strike')?.remove()
+        d.querySelector('summary')?.after(scene)
+      } else {
+        const key=id as MonsterId
+        const face=el('canvas','foe-portrait')
+        face.width=face.height=80
+        const c=face.getContext('2d')!
+        c.imageSmoothingEnabled=false
+        c.translate(40,78)
+        const paint=()=>enemyCell(c,bestiary[key][0],76)
+        if(art('foes').image) paint()
+        else window.addEventListener('kesh-foes',paint,{once:true})
+        d.querySelector('summary')?.after(face,hint(MONSTERS[key].blurb))
+      }
+    }
+    d.addEventListener('toggle',draw)
+    draw()
     card.append(d)
   }
   host.append(card)
@@ -147,6 +177,7 @@ export function board(host:HTMLElement,ui:Ui) {
       const d=section('road'+i,r.place+' · '+r.power+' power')
       d.append(hint(r.job+' · '+r.seconds+'s · '+r.gold+'g + '+(i===3?2:1)+' amber + 2 × '+ITEMS[r.goods].name))
       if(!free.length) d.append(hint('No rested heroes free.'))
+      else d.append(hint('Match or beat the listed power after effects. A failed job costs rest and any parcel.'))
       for(const h of free) d.append(btn('Send '+h.shortName+' · '+heroPower(h).toFixed(1),'ghost small',()=>ui.act(request(s,h,i)),i===1&&!s.stock.meal))
       card.append(d)
     })

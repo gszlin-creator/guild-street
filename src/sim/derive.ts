@@ -81,7 +81,7 @@ export function sellPrice(state: GameState, id: ItemId): number {
     rounded = state.marketMod > 0 ? Math.max(rounded + 1, shifted) : Math.max(1, Math.min(rounded - 1, shifted))
   }
   // No profit loop from buying and immediately reselling supplies.
-  return item.buy ? Math.min(rounded,buyPrice(state,id)) : rounded
+  return item.buy ? Math.min(rounded,buyPrice(state,id)-1) : rounded
 }
 
 export function buyPrice(state: GameState, id: ItemId): number {
