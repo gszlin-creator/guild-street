@@ -121,6 +121,9 @@ function hasArch(heroes: Hero[], id: Hero['archetype']): boolean {
   return heroes.some((h) => h.archetype === id)
 }
 
+import { matchup, training } from './training'
+import { wavesFor } from '../data/monsters'
+
 export function heroPower(hero: Hero): number {
   const arch = ARCHETYPES[hero.archetype]
   let strike = hero.strike
@@ -133,7 +136,7 @@ export function heroPower(hero: Hero): number {
   guard += selfAdd(hero, 'guard')
   const morale = 0.84 + (hero.morale / 100) * 0.26
   const set = setTier(hero) ? 1 + GEAR.setPower : 1
-  return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08) * set)
+  return Math.max(1, (strike * 1.15 + guard * 0.8 + hero.level * 1.3) * morale * (0.92 + arch.loot * 0.08) * set * training(hero))
 }
 
 /**
@@ -170,7 +173,8 @@ export function partyPower(state: GameState, party: Party): number {
   const heroes = livingParty(state, party)
   if (!heroes.length) return 0
   const ctx = ctxFor(state, party)
-  let power = heroes.reduce((sum, h) => sum + heroPower(h) * selfMul(h, 'power', ctx) * friendPower(h, heroes), 0)
+  const foes = wavesFor(party.floor).flat()
+  let power = heroes.reduce((sum, h) => sum + heroPower(h) * matchup(h,foes,party.floor) * selfMul(h, 'power', ctx) * friendPower(h, heroes), 0)
   power *= partyMul(heroes, 'power', ctx)
   power += party.mods.power
   if (hasArch(heroes, 'glory') && party.floor >= 5) power *= MOD.gloryBoss

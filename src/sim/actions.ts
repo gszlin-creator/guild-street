@@ -65,7 +65,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
   const heroes: Hero[] = []
   for (const id of unique) {
     const hero = findHero(state, id)
-    if (!hero || hero.status !== 'home') return { ok: false, error: 'Someone in that party is not at home.' }
+    if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'Someone in that party is not at home.' }
     heroes.push(hero)
   }
   const food = Math.min(2, qty(state, 'meal'))
@@ -240,7 +240,7 @@ export function hire(state: GameState, heroId: string): ActionResult {
 
 export function retire(state: GameState, heroId: string): ActionResult {
   const hero = findHero(state, heroId)
-  if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home.' }
+  if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'They need to be home.' }
   if (hero.level < 4 && hero.injuries.length < 2) {
     return { ok: false, error: 'Retirement waits on a few levels, or on hurts that will not heal.' }
   }

@@ -6,10 +6,10 @@ import { attackSchool, magicSchool, reforgeInto, bestInStock, debugDress, equip,
 import { parseSave, serialize } from './save'
 
 describe('kit', () => {
-  it('has five tiers in every slot, each with a recipe', () => {
+  it('has ten tiers in every slot, each with a recipe', () => {
     for (const slot of GEAR_SLOTS) {
       const tiers = gearForSlot(slot).map((id) => tierOf(id))
-      expect(tiers).toEqual([1, 2, 3, 4, 5])
+      expect(tiers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
       for (const id of gearForSlot(slot)) expect(RECIPES.some((r) => r.item === id)).toBe(true)
     }
   })
@@ -125,11 +125,11 @@ describe('kit', () => {
   it('debug dress cycles through every tier', () => {
     const state = createGame(11)
     const seen: number[] = []
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 11; i++) {
       debugDress(state)
       seen.push(setTier(state.heroes[0]))
     }
-    expect(seen).toEqual([1, 2, 3, 4, 5, 1])
+    expect(seen).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1])
   })
 
   it('loads an old save with no helm or offhand', () => {

@@ -208,11 +208,11 @@ export function reforge(state: GameState, id: ItemId): ActionResult {
   return { ok: true }
 }
 
-/** Debug: put the first living hero in the next tier's full set (1 to 5, then round again). */
+/** Debug: put the first living hero in the next tier's full set (1 to 10, then round again). */
 export function debugDress(state: GameState): void {
   const hero = state.heroes.find((h) => h.status !== 'dead' && h.status !== 'retired')
   if (!hero) return
-  const next = (setTier(hero) % 5) + 1
+  const next = (setTier(hero) % 10) + 1
   for (const slot of GEAR_SLOTS) hero[slot] = gearForSlot(slot).find((id) => tierOf(id) === next) ?? null
   state.rev++
 }

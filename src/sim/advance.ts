@@ -1,3 +1,6 @@
+import { tickWest } from './west'
+import { tickWork } from './work'
+import { discover, wave } from './training'
 import { BONDS, MOD, RUN, floorXp, guildXpNeed, xpToNext } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
 import { CLASSES, GUILD_TITLES } from '../data/classes'
@@ -37,6 +40,8 @@ export function advance(state: GameState, ms: number, opts: { offline: boolean }
     state.timeMs += step
     tickBuildings(state, recap)
     tickStreet(state, step, recap)
+    tickWest(state,step,recap)
+    tickWork(state,step,recap)
     for (const party of [...state.parties]) {
       if (state.parties.includes(party)) tickParty(state, party, step, recap)
     }
@@ -103,6 +108,7 @@ function tickParty(state: GameState, party: Party, step: number, recap: Recap): 
     if (party.travelled >= 1) {
       party.phase = 'delving'
       party.floor = firstFloor(party.dungeon)
+      discover(state,wave(party))
       party.progress = 0
       party.travelled = 0
       state.stats.deepest = Math.max(state.stats.deepest, party.floor)
@@ -118,6 +124,7 @@ function tickParty(state: GameState, party: Party, step: number, recap: Recap): 
   }
 
   party.progress += step / floorDuration(state, party)
+  discover(state,wave(party))
   if (party.flare && state.timeMs >= party.flare.expiresAt) copeFlare(state, party, recap)
   if (party.phase !== 'delving') return
   if (!party.flare && party.nextFlareAt >= 0 && party.progress >= party.nextFlareAt) spawnFlare(state, party, recap)
@@ -205,6 +212,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     }
     party.floor += 1
     party.progress = 0
+    discover(state,wave(party))
     party.mods.power = Math.floor(party.mods.power * 0.45)
     if (party.floor > state.stats.deepest) party.story.firstDeep = party.floor
     state.stats.deepest = Math.max(state.stats.deepest, party.floor)

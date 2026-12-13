@@ -13,6 +13,9 @@ export type FlareKind = 'supply' | 'extraction' | 'support'
 export type SupplyWant = 'food' | 'potion' | 'gear'
 
 export interface Hero {
+  skills?: number[]
+  post?: import('../data/frontier').Post
+  practice?: Partial<Record<import('../data/frontier').Post,import('./work').Practice>>
   id: string
   name: string
   shortName: string
@@ -227,6 +230,10 @@ export interface LedgerEntry {
 }
 
 export interface GameState {
+  seen?: import('../data/frontier').Foe[]
+  journey?: import('./west').Journey
+  westReport?: string
+  tips?: string[]
   version: 1
   rng: number
   seq: number

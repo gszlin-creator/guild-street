@@ -143,7 +143,7 @@ export function stepHeroes(host: Group, actors: Map<string, HeroActor>, state: G
   }
   const wants = assignStations(home.map((hero) => ({ id: hero.id, seed: hero.seed })), state.timeMs, stations, held)
   for (const hero of state.heroes) {
-    if (hero.status === 'dead' || hero.status === 'retired') continue
+    if (hero.post || state.journey?.hero===hero.id || hero.status === 'dead' || hero.status === 'retired') continue
     seen.add(hero.id)
     const key = `${hero.species}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
     let actor = actors.get(hero.id)
