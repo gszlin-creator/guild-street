@@ -1,3 +1,9 @@
+## 13 December 2026 · Poison Gardens and species appearances
+
+Local on work. [Garden panels](art/gardens.webp), [appearance sheet](art/wardrobe.webp), [balance sample](BALANCE.md#poison-gardens). The Abbess opens 15–20 even in old saves. The Quay changes the clue. Garden progress, boss memories and the rue cutting use v1 saves. POLLEN in data/balance.ts sets the floors, wave timing and duration. The planned support flare carries a pollen flag. A Frost weapon or offhand can pre-empt one cloud. Keep the reach check capped at the Abbess when tuning threat.
+
+The three appearance slots tint existing materials on each frame of the nine species. Class switching keeps that choice. Check all poses and the old numeric indices before changing atlas order. The phone captures in playtest include rue.png, pollen.png and garden-board320.png. Check physical mobile readability and the time from the Abbess to a first clear in a natural campaign. The Ways, dual classes and personal contracts remain future work. No deployment.
+
 ## 13 December 2026 · Class book and party charters
 
 Local on work. [Design and gates](DESIGN.md#class-book) and [simulation results](BALANCE.md#overnight-charter-check). The four base classes and eight branches level separately. Active progress lives on Hero and only inactive records go into Hero.classes. Route changes through switchClass to preserve wounds and pending XP. The parent ID drives equipment, species combinations and stat growth. Dual classes, personal quests and the Poison Gardens remain future work.

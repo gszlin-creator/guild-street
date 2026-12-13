@@ -602,3 +602,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 06623dc adds separate class progression, dawn settlement, ordered roles and the fourth charter. 8e6e293 adds class previews, role editing, attack sequencing and numbered dock tabs. 004c9d9 updates the design, lore and overnight balance comparison. 237b597 keeps the dispatch heading stable and scopes the phone test to the chosen request.
 - All 167 tests, lint, production build, mobile Chromium tour and offline showcase passed. Verified the class switch, dispatch order, saved roles, and five simultaneous dock tabs on disposable saves. Local screenshots are in playtest/class-book.png, sequence.png, four-parties.png, charter320.png and contact-sheet.png. Vite still reports the main chunk size warning.
 - Local commits only. Physical-device checks and player feedback on the extra slot remain open. Dual classes, personal contracts and the Poison Gardens are future work.
+
+## 13 December 2026 · Gardens and appearances
+
+- 0bff1cb rebuilds the three appearances for each species. 5d4d4b3 adds six floors, pollen, saves, boss memories and matched simulations. 31d4b00 paints the stages and foes and adds the mobile choices. acf4fd0 fits the destination labels at 320px and fixes captions. e26b0a6 records rules, examples and balance.
+- 172 tests passed, lint and production build passed. Vite warns about the main bundle size. The full Chromium tour and offline showcase passed. That run started before the final phone and journal refinements. Separate checks covered Garden saves, 320 and 390px controls, reduced motion, boss combat, all 144 traveller frames and 288 simulated expeditions. See playtest/contact-sheet.png, variants.png, gardens.png, pollen.png, rue.png and garden-board320.png.
+- Local only. Physical phone checks and organic campaign pacing remain open.
