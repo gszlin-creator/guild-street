@@ -32,7 +32,9 @@ import {
 } from '../sim/actions'
 import { answerFlare, buyAndSend, buyAndSendCost, wanted } from '../sim/flares'
 import { bellAskVisible } from '../sim/onboard'
-import { MOD, RUN, xpToNext } from '../data/balance'
+import { activePath, pathName, veteranLevel } from '../sim/classes'
+import { classBook, clearDraft, lineup, partyDraft, ranks } from './guildbook'
+import { MOD, PATHS, RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
@@ -44,6 +46,7 @@ import {
   guildTitle,
   nextPartySlotLevel,
   partyCap,
+  partySlotNote,
   partyHeroes,
   recruitCost,
   rescueCost,
@@ -375,6 +378,7 @@ function guildBody(card: HTMLElement, ui: Ui): void {
   if (state.guild.skills.includes('swift')) card.append(el('p', 'dim', 'Swift Errand: paid runners are a little faster.'))
   if (state.guild.skills.includes('rope')) card.append(el('p', 'dim', 'Rope and Lantern: rescues cost less.'))
   const nextSlot = nextPartySlotLevel(state)
+  if(!nextSlot && partyCap(state)===3) card.append(el('p','dim','Escort the Salt Road caravan to earn the fourth party charter.'))
   card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.${nextSlot ? ` Guild hall level ${nextSlot} adds another.` : ''}`))
   bountyBoard(card, ui)
   if (state.standing.unlocked) {
@@ -540,7 +544,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     const where = one.post ? trades[one.post][0] : ui.state.journey?.hero===one.id?'West road':one.status === 'away' ? 'Delving' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
     const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
     text.className = 'hero-row-text'
-    text.append(el('strong', '', one.name), el('span', 'dim', `${CLASSES[one.classId].name} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
+    text.append(el('strong', '', one.name), el('span', 'dim', `${pathName(activePath(one))} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
     row.append(text, el('span', `status ${mood}`, where))
     row.addEventListener('click', () => ui.pickHero(one.id))
     host.append(row)
@@ -591,7 +595,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   if (hero.shortName !== hero.name) left.append(el('p', 'dim', `Called ${hero.shortName} in the street.`))
   left.append(el('div', 'arch', ARCHETYPES[hero.archetype].name.toUpperCase()))
   const right = el('div')
-  right.append(el('div', '', `${CLASSES[hero.classId].name} · Level ${hero.level}`))
+  right.append(el('div', '', `${pathName(activePath(hero))} · Level ${hero.level}`))
   const need = xpToNext(hero.level)
   const bar = el('div', 'bar')
   const span = el('span')
@@ -603,6 +607,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(el('p', 'dim', `${SPECIES[hero.species].name}. ${SPECIES[hero.species].about}`))
   card.append(el('p', 'dim', ARCHETYPES[hero.archetype].dungeon))
 
+  classBook(card,ui,hero)
   stats(card,ui,hero)
   kitPanel(card, ui, hero)
 
@@ -694,7 +699,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     card.append(ul)
   } else card.append(el('p', 'dim', 'No stories yet. The Cellars will write some.'))
 
-  if (hero.status === 'home' && !hero.post && (hero.level >= 4 || hero.injuries.length >= 2)) {
+  if (hero.status === 'home' && !hero.post && (veteranLevel(hero) >= 4 || hero.injuries.length >= 2)) {
     card.append(btn('Retire to the hall', 'ghost', () => ui.act(retire(ui.state, hero.id))))
   }
   if (hero.status === 'dead') card.append(el('p', '', 'The lantern on the guild wall is theirs now.'))
@@ -719,7 +724,7 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
   const heroes = partyHeroes(ui.state, party)
   for (const hero of heroes) faces.append(stamp(hero, false, 48))
   const body = el('div')
-  body.append(el('h3', '', party.name))
+  body.append(el('h3', '', party.slot+' · '+party.name),el('p','dim',lineup(heroes,party.roles)))
   const floor = floorDef(party.floor)
   const where = party.phase === 'marching' ? 'On the street' : party.phase === 'returning' ? 'Coming home' : `${floor.name} · floor ${party.floor}`
   body.append(el('p', 'muted', where))
@@ -758,7 +763,7 @@ function orderCard(ui: Ui, order: Order): HTMLElement {
   const faces = el('div', 'portraits')
   for (const hero of heroes) faces.append(stamp(hero, false, 48))
   const body = el('div')
-  body.append(el('h3', '', order.name))
+  body.append(el('h3', '', order.name),el('p','dim',lineup(heroes,order.roles)))
   const resting = heroes.filter((h) => h.restUntil > ui.state.timeMs)
   body.append(el('p', 'muted', resting.length ? 'Resting. They go back down when everyone is fed and rested.' : 'Heading back down as soon as there is room on the board.'))
   body.append(btn('Stop the standing order', 'small ghost', () => ui.act(cancelOrder(ui.state, order.name))))
@@ -912,25 +917,45 @@ let sendZone: DungeonId = 'cellars'
 function sendForm(host: HTMLElement, ui: Ui): void {
   const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post)
   const card = el('div', 'card')
-  card.append(el('h3', '', 'Send a party'))
+  const draft=partyDraft(ui.state,home)
+  const count=ui.state.parties.length, cap=partyCap(ui.state)
+  card.append(el('h3', '', 'Send a party · '+count+'/'+cap+' out'))
+  const berths=el('div','berths')
+  for(let i=0;i<cap;i++) {
+    const p=ui.state.parties.find(p=>p.slot===i+1)
+    const mark=el('span',p?'occupied':'','◆ '+(i+1)+' '+(p?'Out':'Free'))
+    mark.title=p?.name??'Available'
+    berths.append(mark)
+  }
+  if(ui.state.flags.returnedOnce) card.append(berths)
+  if(count>=cap) card.append(el('p','dim',partySlotNote(ui.state)))
+  else if(cap===3) card.append(el('p','dim','Escort the Salt Road caravan for a fourth expedition slot.'))
   if (!home.length) {
     card.append(el('p', 'muted', 'Everyone who can walk is already out, resting, or gone.'))
     host.append(card)
     return
   }
-  const picked = new Set<string>()
+  const slots=el('div','formation')
+  const boxes=new Map<string,HTMLInputElement>()
   let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
   const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
   const showOdds = () => {
-    const heroes = home.filter((h) => picked.has(h.id))
+    const heroes=draft.ids.map(id=>home.find(h=>h.id===id)!)
+    for(const [id,input] of boxes) {
+      input.checked=draft.ids.includes(id)
+      input.disabled=!input.checked && heroes.length>=PATHS.formationSize
+    }
+    ranks(slots,heroes,draft,showOdds)
+    send.disabled=!heroes.length || count>=cap
+    send.textContent=count>=cap?'All parties out':heroes.length?'Send party · '+heroes.length+'/4':'Send them'
     if (!heroes.length) {
       odds.textContent = 'Pick who goes.'
       return
     }
-    const floor = steadyFloor(ui.state, heroes, zone)
+    const floor = steadyFloor(ui.state, heroes, zone,draft.roles)
     const first = DUNGEONS[zone].floors[0]
-    const {members,power,threat}=forecast(ui.state,heroes,first.n)
+    const {members,power,threat}=forecast(ui.state,heroes,first.n,undefined,draft.roles)
     odds.textContent = 'F'+first.n+' · '+power.toFixed(1)+' power vs '+threat.toFixed(1)+' threat. '+
       (floor?'Steady to F'+floor+', '+floorDef(floor).name+'. ':'A risky start. ')+
       'Estimate at current conditions. Rolls vary.'
@@ -961,40 +986,44 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const input = el('input')
     input.type = 'checkbox'
     input.dataset.testid = 'party-hero'
+    boxes.set(hero.id,input)
     input.addEventListener('change', () => {
-      if (input.checked) picked.add(hero.id)
-      else picked.delete(hero.id)
+      if (input.checked) draft.ids.push(hero.id)
+      else draft.ids=draft.ids.filter(id=>id!==hero.id)
       showOdds()
     })
     const resting = hero.restUntil > ui.state.timeMs ? ' · still eating' : ''
     label.className = 'check pick-hero'
     const text = el('span', 'pick-text')
-    text.append(el('strong', '', hero.name), el('span', 'dim', `${CLASSES[hero.classId].name} ${hero.level} · ${ARCHETYPES[hero.archetype].name}${resting}`))
+    text.append(el('strong', '', hero.name), el('span', 'dim', `${pathName(activePath(hero))} ${hero.level} · ${ARCHETYPES[hero.archetype].name}${resting}`))
     label.append(stamp(hero, false, 40), text, input)
     list.append(label)
   }
-  card.append(list)
-  showOdds()
-  card.append(odds)
+  card.append(el('p','dim','Pick up to four in attack order. The first hero leads.'),list,slots,odds)
   const bold = el('input')
   bold.type = 'checkbox'
   bold.disabled = ui.state.safeMode
+  bold.checked = draft.bold && !bold.disabled
+  bold.onchange=()=>{draft.bold=bold.checked}
   const boldLabel = el('label', 'check')
   boldLabel.append(bold, document.createTextNode(ui.state.safeMode ? 'Bold runs wait until the forge is lit.' : 'Bold run: while you are away, they will not turn back from a lethal floor.'))
   card.append(boldLabel)
   const again = el('input')
   again.type = 'checkbox'
   again.dataset.testid = 'party-repeat'
-  again.checked = ui.state.flags.returnedOnce
+  again.checked = draft.repeat
+  again.onchange=()=>{draft.repeat=again.checked}
   const againLabel = el('label', 'check')
   againLabel.append(again, document.createTextNode('Keep delving: when they are home and rested, they go back down on their own.'))
   card.append(againLabel)
-  card.append(el('p', 'dim small-print', 'One may go. Two to four is a proper party.'))
+
   const send = btn('Send them', '', () => {
-    const result = sendParty(ui.state, [...picked], bold.checked, again.checked, zone)
+    const result = sendParty(ui.state, draft.ids, bold.checked, again.checked, zone,draft.roles)
+    if(result.ok) clearDraft(ui.state)
     ui.act(result)
   }, ui.state.parties.length >= partyCap(ui.state))
   send.dataset.testid = 'send-party'
+  showOdds()
   card.append(send)
   host.append(card)
 }

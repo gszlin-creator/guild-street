@@ -179,3 +179,31 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .pasture[data-element=frost] .strike {color:#79edff}
 .pasture[data-element=fire] .strike {color:#ff822e}
 .pasture[data-element=venom] .strike {color:#b3ea59}
+
+/* Guild book and dispatch use the sheet width, including the narrow desktop rail. */
+.class-book .path-grid,.rank-strip {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.class-book .path-grid .btn {margin:0;display:grid;text-align:left;align-content:center;justify-content:stretch;white-space:normal;padding:8px;gap:4px;line-height:1.12;overflow-wrap:anywhere}
+.path-grid .btn span {font-size:13px;font-weight:400}
+.path-grid .btn[aria-pressed=true] {background:#493423;color:#ffe2a0;box-shadow:inset 0 0 0 2px var(--brass)}
+.path-heading {color:var(--amber);font-size:14px;margin:12px 0 6px}
+.path-preview {margin-top:10px;padding:10px;border-left:3px solid var(--brass);background:rgba(var(--well-rgb),.58)}
+.path-preview p {margin:6px 0}
+.class-book .path-preview .btn {width:100%;margin:4px 0}
+.rank-strip {grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:10px 0 6px}
+.rank {border:1px dashed var(--line);border-radius:5px;display:flex;align-items:center;flex-direction:column;gap:2px;padding:5px 1px;color:var(--muted);font-size:13px;line-height:1.18}
+.rank.filled {border:1px solid var(--brass);background:rgba(var(--well-rgb),.62);color:var(--amber)}
+.rank strong {color:var(--c-name);max-width:100%;overflow-wrap:anywhere}
+.rank small {font-size:13px}
+.rank .bonus {color:#92e4b9}
+.rank-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,1fr) 44px 44px;align-items:center;gap:4px;margin:5px 0}
+.rank-row strong {overflow-wrap:anywhere;font-size:14px}
+.rank-row select {min-width:0;min-height:44px;font:inherit;font-size:15px;color:#ffe4b0;background:#221924;border:1px solid var(--brass);border-radius:4px}
+.rank-row .btn.small {padding:0;font:22px sans-serif}
+.formation>.btn {width:100%;margin-bottom:6px}
+.pick-hero:has(input:disabled) {opacity:.55}
+.berths {display:flex;gap:3px;margin:6px 0}
+.berths span {flex:1;font-size:13px;text-align:center;padding:6px 0;border:1px solid #508577;border-radius:4px;color:#99e3c2;background:#152d2d}
+.berths .occupied {border-color:var(--brass);color:var(--amber);background:#3b291b}
+.dungeon-dock .dungeon-pick.numbered {flex-wrap:nowrap}
+.dungeon-pick.numbered .dungeon-tab {flex:1 1 0;flex-direction:column;gap:1px;padding:2px 0;justify-content:center;min-height:44px}
+.dungeon-pick.numbered .dungeon-tab-name {flex:none;max-width:100%}

@@ -165,7 +165,7 @@ export function combatNotes(h:Hero,foes:readonly Foe[],seen?:Foe[],floor?:number
   const notes=foes.map((id,i)=>{
     if(!seen?.includes(id)) return 'unseen foe'
     const fx=effects(h,id,floor??i+1)
-    const mods=[fx.weak?'weakness +'+Math.round(fx.bonus*100)+'%':'',
+    const mods=[fx.mastery?'class +'+Math.round(fx.mastery*100)+'%':'',fx.weak?'weakness +'+Math.round(fx.bonus*100)+'%':'',
       fx.tired?'fatigue −4%':'',fx.active?fx.active+' +8%':'',
       fx.ailment?fx.ailment+' +'+Math.round(fx.damage*100)+'%':''].filter(Boolean)
     return enemy(id).name+' ('+enemy(id).weak+') · '+(mods.join(', ')||'neutral')
@@ -179,7 +179,7 @@ export function battleReport(host:HTMLElement,ui:Ui) {
   d.append(hint(report.why),hint('Individual power includes matchups and bonds. Team power applies shared effects and supplies before the roll.'))
   for(const f of report.floors) {
     d.append(el('strong','','F'+f.floor+' · '+(f.cleared?'Cleared':'Withdrew')+' · '+f.power.toFixed(1)+' vs '+f.threat.toFixed(1)),
-      hint(f.members.map(m=>m.name+' '+m.power.toFixed(1)).join(' · ')+' · Rolled '+Math.round(f.margin*100)+'% of threat'))
+      hint(f.members.map(m=>m.name+(m.role?' ('+m.role+(m.bonus?' +'+Math.round(m.bonus*100)+'%':'')+')':'')+' '+m.power.toFixed(1)).join(' · ')+' · Rolled '+Math.round(f.margin*100)+'% of threat'))
   }
   host.append(d)
 }

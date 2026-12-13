@@ -159,7 +159,7 @@ export class DungeonStage {
       if (!art(sheet.page).image) continue
       const image=dressed(sheet.page,outfitIndex(hero)).image as HTMLImageElement | HTMLCanvasElement
       const school=attackSchool(hero)
-      const cycle=fighting ? (t/L.swing.period+i/members.length)%1 : 0
+      const cycle=fighting ? (t/L.swing.period+1-i/members.length)%1 : 0
       const action=strikeEnvelope(Math.min(1,cycle*1.68))
       const home=heroRank(i,members.length,w,lead)
       const melee=school==='physical'

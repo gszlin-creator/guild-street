@@ -181,13 +181,15 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   }
 
   function paintPick(state:GameState): void {
-    const tabs = state.parties.map(p=>({id:p.id,name:p.name,hint:partyHint(p),flare:!!p.flare}))
+    const tabs = state.parties.map(p=>({id:p.id,slot:p.slot,name:p.name,hint:partyHint(p),flare:!!p.flare})).sort((a,b)=>a.slot-b.slot)
     const trip=state.journey
-    if(trip) tabs.push({id:'west',name:'West Gate',hint:`${trip.stage+1}/${roads[trip.index].foes.length}`,flare:false})
+    if(trip) tabs.push({id:'west',slot:0,name:'West Gate',hint:`${trip.stage+1}/${roads[trip.index].foes.length}`,flare:false})
     const key = tabs.map(p=>p.id+p.name+p.hint).join(',')+'|'+chosen
     if (pick.dataset.key === key) return
     pick.dataset.key = key
     pick.replaceChildren()
+    const compact=tabs.length>2
+    pick.classList.toggle('numbered',compact)
     pick.hidden = tabs.length < 2
     panel.classList.toggle('multi', !pick.hidden)
     for (const p of tabs) {
@@ -198,7 +200,9 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       tab.setAttribute('role', 'tab')
       tab.setAttribute('aria-selected', String(on))
       tab.setAttribute('aria-label', `Watch ${p.name}: ${p.hint}`)
-      tab.append(el('span', 'dungeon-tab-name', p.name), el('span', 'dungeon-tab-hint', p.hint))
+      tab.title=p.name
+      const label=compact?(p.slot?'Party '+p.slot:'West'):p.name
+      tab.append(el('span', 'dungeon-tab-name', label), el('span', 'dungeon-tab-hint', p.hint))
       tab.addEventListener('click', (event) => {
         event.stopPropagation()
         chosen = p.id
@@ -328,7 +332,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       lastEncounter=''
       panel.classList.toggle('flare', Boolean(party.flare))
       const beat = stage?.beat() ?? null
-      const head = title(party)
+      const head = party.slot+' · '+title(party)
       const wave = party.phase === 'delving' && beat && beat.waveCount ? `${beat.waveIndex + 1}/${beat.waveCount}` : ''
       const line = `${head}|${wave}|${collapsed ? 1 : 0}`
       if (line !== shown) {
