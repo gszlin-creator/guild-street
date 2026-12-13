@@ -72,10 +72,10 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   gate: {
     id: 'gate',
     name: 'Cellar gate',
-    blurb: 'The stair down into the Drowned Cellars. Parties leave from here.',
-    maxLevel: 1,
-    gold: [0, 0],
-    materials: [{}, {}],
+    blurb: 'The watch keeps two gates. Upgrades improve both posts. The west road leads into the plains.',
+    maxLevel: 3,
+    gold: [0, 0, 380, 1050],
+    materials: [{}, {}, { hinge: 3 }, { hinge: 6, amber: 4 }],
   },
 }
 

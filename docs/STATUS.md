@@ -4,11 +4,9 @@ Handoff log. Newest entry at the bottom of the log. Read this before you start, 
 
 ## Current state
 
-Live game: [https://gszlin-creator.github.io/guild-street/](https://gszlin-creator.github.io/guild-street/). The 3D lit-voxel street is the default; the restyle merged on 2026-12-10. `?r=2d` is legacy. For the current picture (art direction, open PRs, next steps, deferred queue) read `docs/HANDOFF.md`, which is kept up to date.
+[Guild Street](https://gszlin-creator.github.io/guild-street/) deploys from main. See HANDOFF for the active iteration. Painted Kesh has nine species, two dungeons, four West Gate requests, eight work posts and 23 entries in Pedia. Save version 1 is retained.
 
-The sim is playable: one street, the Drowned Cellars and the Sunken Chapel, flares, parties, equipment tiers, offline catch-up, and a version-1 save. The dungeon panel shows the watched party with all 13 monsters sculpted.
-
-## Known issues
+## Earlier issues to recheck
 
 - Heroes' feet sink into the cobbles.
 - Environment is lower fidelity than the sculpted characters; architecture is being redone (see HANDOFF).
@@ -514,3 +512,55 @@ Building on 1d30a84, staggered the facades, raised the guild above the square an
 After 478dd78, deepened the bends and changed camera angles between districts, built open shop interiors, added a second row of homes, festival lights and closer roof framing. Maintained the two approved temporary silhouettes.
 
 Phone tour review on e9cb09d caught end walls obscuring the fountain and cellar. Adjusted those two angles in 501fde4 and checked the west arch, square and cellar again. All 125 tests and the ten-stop browser playtest passed. Physical foldable performance remains unmeasured.
+
+## 12 December 2026 · Stone stairs (draft PR #23)
+
+66f232c separated the shrine and vault, extended paving through the gate arches and cut three stair flights. 28240f8 switched the glide fixtures to the actual stops. ad6e855 framed the belfry and dressed the cellar approach. All 126 tests and the responsive browser tour passed. Phone screenshots reviewed. Await George’s visual approval before merging or updating the design language.
+
+## 12 December 2026 · Painted Kesh preview
+
+PR #23 continues on the same branch. baed4da added six original pixel-art sheets, animated shop lights, smoke and an independent wheel. 2272572 replaced the last baked quay and changed the offline test to check the actual street sheets. 760b81b opened the west lane. Browser playtest, offline showcase, lint, build and 126 tests passed. Reviewed all ten phone stops. Physical phone performance is unverified. Await approval before merging or changing the design language.
+
+
+## 12 December 2026 · Grounded facades
+
+fcbc8e8 locked the painted walls to their plot axes and set each threshold from the atlas. 2d76fb2 tuned the forge, tavern, shrine and canal angles. Reviewed the phone tour and checked all 127 tests, including contact with the landing during upgrades. Keep PR #23 unmerged pending visual approval.
+
+
+## 12 December 2026 · One camera angle and lantern light
+
+9cfef0d locked street tracking at 28 degrees down and zero yaw, with warm shopfront spill. e2bf087 refined stair masonry and lanterns. b02a481 aligned the west gate shafts and added a camera sweep test through all stops. All 128 tests, lint, build and browser playtest passed. Reviewed the mobile tour at dusk. Physical devices and visual sign-off are still pending. PR #23 stays in draft.
+
+## 12 December 2026 · Gate approaches, chapel and mill
+
+7b34953 aligned the chapel and dungeon, added the east stop and curved the two approaches through angled portals. e3480f1 and f95ebed added the wheel drum, extended paving and checked actual traffic both ways. bda1350 cleared the view past the quay and adjusted the vault threshold. All 130 tests, lint, build and mobile browser playtest passed. Reviewed the two gate crossings, shrine, mill and cellar. Physical phone testing and visual approval pending.
+
+## 12 December 2026 · Chapel lane
+
+cccfd93 reduced the spacing across the three stair flights and brought the chapel and dungeon views together. 47f6e54 limited the extra roof and garden to the chapel and checked tread clearance. Reviewed the phone views and midpoint of the swipe. All 131 tests, lint, build and browser tour passed. Draft PR #23 still awaits visual approval.
+
+## 12 December 2026 · Working yards, pixel scale and clipping
+
+989ef96 added residents, outdoor tables, workshop effects, lighting and rear scenery. ef47e15 and 3a32d48 aligned art density, softened the wheel and added the two spillways. Reviewed all 11 stops in portrait and wide layouts and sampled swipes. 17ba2d1 and dc11b5a cleared the doubled stair lantern, reframed the guild roof and moved the mill to reveal the water behind it. Lint, build, 133 tests and Chromium playtest passed. Removed temporary capture logging. Physical device checks and visual approval remain pending on draft PR #23.
+
+## 12 December 2026 · Guild Street live test iteration
+
+0c3aa1e seated the wheel in the channel. 37e1cd5 added the three atlases and established a dungeon baseline. 39d076f added all six species, the Canvas 2D panel, weapon school selection, plaza and lamp work. 71f3605 brought the gallery and bridge lighting across. 3a9ae54 shifted the mill lens and tightened enemy spacing. Reviewed all 14 floors in Chromium with all 13 monsters and three attack effects. Lint, build, 134 tests and browser tour passed. With the dock open the old software renderer drew two frames in 4.95 s. Three sprite runs drew 49, 56 and 32 in roughly 4.5 s each. The normal tour now checks for the sprite pages and backdrops. Physical phone profiling, evolutions and skill trees remain open.
+
+## 12 December 2026 · Stonebound and workshops
+
+d654767 slowed Stonebound, separated hammer and stirring positions from the painted tools, and adjusted reach. Checked phone views of both yards and the mobile browser tour. Lint, build and 136 tests passed. Physical phone feedback and merge approval pending.
+
+## 12 December 2026 · Weapon pairings
+
+53a73bb added five tiers of paired equipment, weapon-driven attacks, focus colours and offhand checks. b7738d5 kept expanded recipes open and added a phone forge check. 138 tests, lint, build and mobile browser tour passed. Awaiting play feedback on balancing and visual approval before merge.
+
+## 13 December 2026 · Guild trades and the west road
+
+PR #23 builds on the previous gear preview. 3dc6bd4 passed 143 tests, lint, build, the mobile Chromium tour and the offline check. Reviewed the guild, canal, forge, alchemist, training, work and road frames. edd1b79 adjusted late drops, market prices, retraining and Kingsward. Removed temporary screenshot logging and retired the two workshop cutouts. Existing shared atlas pages remain in use.
+
+Ran 48 seeds at five levels. Level six with Crown kit cleared three roads and level nine with Amber kit cleared four. An eight-hour simulation yielded 32 standard jobs or 38 with the trade affinity. Real phone performance and long-term economy still need player feedback. Pudding's portrait follows George's two ginger wizard references.
+
+### Final browser review
+
+0e93a07 passed all 143 tests, lint, TypeScript, production build, phone tour and offline check. [Contact sheet and screenshots](https://github.com/gszlin-creator/guild-street/actions/runs/49097522250/artifacts/16669122399). The browser suite now opens an empty guild room, stations a hero and opens the first hare entry. A separate save round trip with a dungeon party, an elf on the road and a dwarf in the forge reproduced the uninterrupted inventory, gold and discoveries. All 210 equipment recipes were checked for duplicates and all 36 species and class combinations were exercised. The final documentation pass aligned the Chapel, tab names, base durations and construction prices with the simulation.

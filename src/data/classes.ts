@@ -1,4 +1,4 @@
-export type ClassId = 'scout' | 'striker' | 'warden'
+export type ClassId = 'scout' | 'striker' | 'warden' | 'mage'
 
 export interface ClassDef {
   id: ClassId
@@ -12,19 +12,24 @@ export interface ClassDef {
 }
 
 export const CLASSES: Record<ClassId, ClassDef> = {
+  mage: {
+    id: 'mage', name: 'Mage', strike: 10, guard: 3, heart: 17, grit: 11,
+    abilities: ['Kindle', 'Starfall', 'Afterglow'],
+    about: 'Reads the sparks left in the air after a spell.',
+  },
   scout: {
     id: 'scout',
-    name: 'Scout',
+    name: 'Ranger',
     strike: 7,
     guard: 5,
     heart: 20,
     grit: 12,
-    abilities: ['Evade', 'Scout', 'Strike'],
+    abilities: ['Evade', 'Pinning shot', 'Keen eye'],
     about: 'First through a door, and often the one who comes back to tell of it.',
   },
   striker: {
     id: 'striker',
-    name: 'Striker',
+    name: 'Rogue',
     strike: 9,
     guard: 4,
     heart: 18,
@@ -34,7 +39,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
   warden: {
     id: 'warden',
-    name: 'Warden',
+    name: 'Warrior',
     strike: 6,
     guard: 8,
     heart: 24,

@@ -41,7 +41,12 @@ export function yardStamps(built: ReadonlySet<BuildingId>, bakedBarge = false, b
   // No kerb where the yards meet the street: the cobbles just run on (George, 12-11).
   // A yard whose baked props (scripts/arch/yards.ts) have loaded keeps only its live lamps here.
   const none = make([])
-  if (built.has('tavern')) tavernYard(baked.has('tavern') ? none : box)
+  if (built.has('tavern')) {
+    if (!baked.has('tavern')) tavernYard(box)
+    for (const dx of RENDER.yard.tables) {
+      lamps.push({x:plotCentre('tavern')+dx,y:.82,z:RENDER.yard.tableZ,color:0xffab49,intensity:3.2,distance:2.7})
+    }
+  }
   if (built.has('forge')) forgeYard(baked.has('forge') ? none : box, lamps)
   if (built.has('alchemist')) alchemistYard(baked.has('alchemist') ? none : box, lamps)
   quay(box, bakedBarge, bakedQuay)
@@ -107,7 +112,7 @@ function alchemistYard(box: Box, lamps: YardLamp[]): void {
   box(ax - 1.5, 0, 0.9, ax - 1.44, 0.9, 0.96, 0x4a3220)
   box(ax - 1.5, 0.84, 0.9, ax - 0.9, 0.9, 0.96, 0x4a3220)
   for (let k = 0; k < 4; k++) box(ax - 1.45 + k * 0.14, 0.55, 0.92, ax - 1.4 + k * 0.14, 0.84, 0.94, k % 2 ? 0x4a7a3a : 0x7a8a3a)
-  lamps.push({ x: ax, y: 0.9, z: 1.9, color: 0x60ff9a, intensity: 3.5, distance: 3.2 })
+  lamps.push({ x: ax, y: 0.9, z: 1.9, color: 0x60ff9a, intensity: 5.4, distance: 3.4 })
 }
 
 /** The quay on the near bank: flagstones, bollards, crates, a net, a barrel, and a barge moored in the canal. */
@@ -165,22 +170,43 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   for (let k = 0; k < stair.steps; k++) {
     const top = -stair.riser * (k + 1)
     const zFront = stair.headZ - (k + 1) * run
-    box(stair.x - half, top - 0.1, zFront, stair.x + half, top, zFront + run, shade(spec.tread[k % 2], spec.dark, (k / stair.steps) * 0.8))
+    const shadow = k / stair.steps
+    const slab = stair.width / 3
+    for (let i=0;i<3;i++) {
+      const x=stair.x-half+i*slab
+      box(x,top-stair.riser,zFront,x+slab,top,zFront+run,
+        shade(spec.tread[(k+i)%2],spec.dark,shadow*.85))
+      // The far edge remains visible above the nearer tread in the low camera.
+      box(x+.008,top-.024,zFront,x+slab-.008,top+.012,zFront+.095,
+        shade(0xc5a07d,spec.dark,shadow),{emissive:0xf8a45c,intensity:.16*(1-shadow)})
+    }
   }
+  // The shallow street view sees the back wall almost straight on.
+  // Recess the dark throat between damp courses of stone.
+  for (let row=0;row<6;row++) {
+    const y=-.16-row*.17
+    for (const side of [-1,1]) {
+      const edge=stair.x+side*half
+      const inner=stair.x+side*(.55+.06*(row%2))
+      box(Math.min(edge,inner),y,stair.footZ,Math.max(edge,inner),y+.16,stair.footZ+.04,
+        shade(spec.wall,spec.dark,.18+row*.13))
+    }
+  }
+  // Continue the approach to the first tread and catch the light along each edge.
+  box(stair.x-half,-.12,stair.headZ,stair.x+half,0,pit.z1,spec.tread[0])
   // Walls with a coping, from the trench floor to just above the street.
   for (const [a, b] of [[pit.x0, stair.x - half], [stair.x + half, pit.x1]] as const) {
     box(a, -depth - 0.15, pit.z0, b, 0.1, pit.z1, spec.wall)
-    for (let z = pit.z0; z < pit.z1 - 0.1; z += 0.28) box(a - 0.02, 0.1, z, b + 0.02, 0.15, z + 0.2, 0x7a746a)
+    for (let z = pit.z0; z < pit.z1 - 0.1; z += 0.45) box(a - 0.02, 0.1, z, b + 0.02, 0.17, Math.min(z + .43,pit.z1), 0x7a746a)
   }
   // Under the gate house: dark all the way down, and a doorway panel at its foot.
   box(stair.x - half, -depth - 0.15, pit.z0 - 0.9, stair.x + half, 0.1, stair.footZ - 0.05, spec.dark)
-  box(stair.x - half - 0.1, -depth - 0.15, pit.z0 - 0.9, stair.x + half + 0.1, 0.1, pit.z0, spec.wall)
+  box(stair.x - half - 0.1, -depth - 0.15, pit.z0 - 0.9, stair.x + half + 0.1, 0.09, pit.z0, spec.dark)
   box(stair.x - half, -depth - 0.15, stair.footZ - 0.05, stair.x + half, -0.1, stair.footZ, spec.dark)
-  // Lantern post at the head and a lantern light down the stair.
-  const px = pit.x0 - 0.1
-  box(px - 0.05, 0.1, pit.z1 - 0.2, px + 0.05, 0.85, pit.z1 - 0.1, 0x23201e)
-  box(px - 0.1, 0.85, pit.z1 - 0.25, px + 0.1, 1.05, pit.z1 - 0.05, 0xffc060, { emissive: 0xffa040, intensity: 3 })
-  lamps.push({ x: px, y: 1.1, z: pit.z1 - 0.15, color: 0xffa850, intensity: 6, distance: 5 })
+  // The two lanterns are part of the terrace coping. Leave the stair mouth clear.
+  for (const x of [pit.x0,pit.x1]) {
+    lamps.push({x,y:.82,z:pit.z1-.15,color:0x8bd9cf,intensity:1.35,distance:2.6})
+  }
 }
 
 /** Where fishers' bobbers float: the water just out from each quay spot. */

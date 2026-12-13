@@ -72,6 +72,9 @@ export const INTRO: Record<SpeciesId, string[]> = {
     '{name} never seems to hurry, and never seems to be late.',
     '{name} believes every drain in Kesh leads home, eventually.',
   ],
+  elf: ['{name} came in with the reed boats. The ferryman still owes me change.'],
+  dwarf: ['{name}. Bell founder. Something under your floorboards rings hollow.'],
+  drake: ['{name}. I paid for the granary. Ask anyone.'],
   stonebound: [
     '{name} answers a question after everyone else has finished a second one. Townsfolk shorten the name.',
     '{name} remembers a street that Kesh built over, and is patient about being believed.',

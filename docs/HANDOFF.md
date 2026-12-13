@@ -1,3 +1,49 @@
+## 13 December 2026 · West Gate and guild trades
+
+This entry supersedes the preview notes below. Follow DESIGN for play, RENDERER for scene ownership and ART-STYLE for the current grids. Keep the version 1 class keys. Start with a first return, try a West Gate job under Parties, then inspect a sighting in Pedia. Station the same hero only once rested. Each gate has its own worker. The guide and first-use tips live in familiar.ts.
+
+Check the Playtest contact sheet, including the canal, guild, forge, alchemist, steward, training and road. Keep the offline export independent of the live save. The release candidate 0e93a07 passed the [phone and offline checks](https://github.com/gszlin-creator/guild-street/actions/runs/49097522250/artifacts/16669122399). Outstanding checks are physical device performance and a longer playthrough for balance. The private Chapel Lane preview is separate from the live game.
+
+## 12 December 2026 · Paired weapons
+
+The forge offers additional weapons and matching gear in each tier. The original blade and shield ladders supply recipe costs and gates. Use stockOptions and fitsOffhand for the picker and automatic upgrades. Auto-kit stays within an equipped family. A greatsword counts for both hands for reach and set bonuses. Ammo and coatings are reusable. Fire and Frost currently change focus stats and hit colours. No elemental weaknesses or skill trees yet. Legacy attack choices last until the next weapon swap. Preview only. PR #23 is still a draft.
+
+## 12 December 2026 · Stonebound and workshop clearance
+
+RENDER.hero.stoneboundPace controls street travel and dungeon stepping. Party timings are unchanged. The shared workshop settings in RENDER.yard place the workers behind the props and align kerb approaches. Keep wider bodies clear of the prop when adjusting hand reach. Current changes are on the private preview only. PR #23 remains a draft pending explicit visual approval.
+
+## 12 December 2026 · Combined live test iteration, PR #23
+
+George authorised preview followed by live testing. The six species use pair.webp and folk.webp. The three backdrops in depths.webp cover six floor themes. Check ?monsters&strike=1 for all 13 foes. Choose the attack school in an equipped hero’s weapon slot at home. Keep evolutions, trees and combat balance out of this iteration. Use the performance numbers in STATUS as software Chromium diagnostics only. Check the channel from the alchemist and bridge, with the wheel turning along Z and its shaft extending into the right bank. Further design-language revisions await visual feedback.
+
+## 12 December 2026 · Working yards and river (draft PR #23)
+
+RENDER.kesh uses 20 detail pixels per world unit for painted scenery and 28 for travellers. The adaptive framebuffer has its own budget. Keep sprite sampling in local coordinates before flipping or selecting a frame. The tavern, forge and alchemist use reserved stations and the hero activity clips. Check guest capacity when editing seats. Keep the rear falls visible past the wheel from both the mill and the alchemist. Check the guild roof on short screens and the paired lanterns at the dungeon. Keep the live game and design language unchanged pending George’s visual approval.
+
+## 12 December 2026 · Chapel lane (draft PR #23)
+
+RENDER.terraces.stairGap adds clearance to the usual plot gap for all three stair flights. Six steps carry the original .86 drop from chapel to dungeon. The upper garden and recessed roof use existing artwork in kesh/foreground.ts. If changing the spacing, check the route tests, both landings and the view during a swipe. Keep live and the design language unchanged pending approval.
+
+## 12 December 2026 · Through the gates (draft PR #23)
+
+The dungeon is still gate. Swipe once more to east, the new opposite stop to west. gatelight.ts places the paired arches, tunnel backs and shafts. RENDER.gateLight drives both their angle and the traveller turn after avoidance. The chapel and dungeon use the front of their existing atlas art. The wheel face and timber drum share millTime. Keep live and the design language unchanged until George approves.
+
+## 12 December 2026 · Fixed street view (draft PR #23)
+
+StreetCamera.aim uses the same pitch on every stop. Glide tracks position with a pullback on swipes. Compose by moving the focus using glide.offset in config.ts. The west arch and its light share gateLight coordinates. The painted doors use a shared spill material, lamps use framed amber glass and post.ts grades the glow. Keep the live build and design language unchanged until George approves. The cellar trench still reads very dark from this angle.
+
+## 12 December 2026 · Grounded facades (draft PR #23)
+
+The building planes in kesh/art.ts stand upright with their bases along local X. Sill values are source pixel rows. Recheck those rows if the atlas changes. The guild landing and stairs share RENDER.terraces dimensions. Moving characters and small props still use camera-facing sprites. Keep the design language unchanged until George approves.
+
+## 12 December 2026 · Painted Kesh preview
+
+PR #23 now includes the painted town. No merge or design language edit until George approves. The atlas rectangles and animation uniforms are in kesh/art.ts, buildings in kesh/houses.ts, and the separate wheel in canal.ts. The street uses sprites over the existing 3D walkable surfaces. Each building has one painted view. The offline showcase now packages the WebP sheets and checks that they load. Character progression is still on hold.
+
+## 12 December 2026 · Stone stairs (pending review)
+
+PR #23 is a preview. Keep main and the design language unchanged pending George’s approval. The stair breaks in kesh/route.ts drive walking heights, flat paving cuts and the risers in kesh/terraces.ts. Check the forge, shrine and vault views after changing plot spacing.
+
 ## 12 December 2026 · Lantern quarter
 
 The road, shop pivots, activity yards and camera now share districtZ in kesh/route.ts. The stepped street still uses ten stops. The camera shows the market crossing lengthways from the shrine. Lower shop interiors use the existing atlases with emissive amber and jade glass. Background houses are batched separately from the near roofs. Keep character progression art on hold.

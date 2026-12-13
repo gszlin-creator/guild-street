@@ -213,6 +213,8 @@ async function runMode(browser, origin, mode, results) {
 
   try {
     await page.goto(`${origin}${query}`, { waitUntil: 'networkidle' })
+    await page.locator('.welcome-cat').waitFor({state:'visible'})
+    await shot(page, 'welcome.png')
     await page.locator('[data-testid="inn-name"]').fill('The Last Lantern')
     await page.locator('[data-testid="hang-sign"]').click()
     await page.locator('[data-testid="inn-name"]').waitFor({ state: 'hidden' })
@@ -232,8 +234,8 @@ async function runMode(browser, origin, mode, results) {
           const a = await frames()
           await page.waitForTimeout(2000)
           const b = await frames()
-          const arch = await page.evaluate(() => document.documentElement.dataset.arch ?? 'none', undefined).catch(() => 'no answer')
-          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} arch ${arch}`)
+          const art = await page.evaluate(() => document.documentElement.dataset.streetArt ?? 'none', undefined).catch(() => 'no answer')
+          console.log(`[diag] ${mode} t+${((Date.now() - t0) / 1000).toFixed(1)}s fps ${((b - a) / 2).toFixed(2)} art ${art}`)
         }
       } catch (error) {
         console.log(`[diag] ${mode} page stopped answering after ${((Date.now() - t0) / 1000).toFixed(1)}s: ${error instanceof Error ? error.message.split('\n')[0] : error}`)
@@ -310,7 +312,9 @@ async function runMode(browser, origin, mode, results) {
       // The live dungeon window opens in the street dock and draws on its own canvas.
       await page.waitForFunction(() => {
         const canvas = document.querySelector('[data-testid="dungeon-canvas"]')
-        return Number(canvas?.getAttribute('data-frames') || '0') >= 3
+        const pages = (document.documentElement.dataset.streetArt ?? '').split(' ')
+        return Number(canvas?.getAttribute('data-frames') || '0') >= 3 &&
+          ['pair','folk','foes','depths'].every(id=>pages.includes(id))
       })
       return shot(page, `${mode}-04-party.png`)
     })
@@ -349,7 +353,7 @@ async function runMode(browser, origin, mode, results) {
       await page.goto(origin + '?showcase', { waitUntil: 'networkidle' })
       const beforeSave = await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))
       const surface = page.locator('[data-testid="street-canvas"]')
-      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate']) {
+      for (const id of ['guild', 'square', 'west', 'square', 'guild', 'tavern', 'alchemist', 'canal', 'forge', 'market', 'shrine', 'gate', 'east']) {
         const from = await surface.getAttribute('data-scene')
         if (from !== id && (id !== 'guild' || from === 'square')) {
           await drag(page, id === 'west' || id === 'square' && from === 'guild' ? 'right' : 'left')
@@ -361,9 +365,62 @@ async function runMode(browser, origin, mode, results) {
         await shot(page, `hd2d-tour-${id}${id === 'guild' && from === 'square' ? '-return' : ''}.png`)
         console.log('[tour]', id, await surface.getAttribute('data-tris'))
       }
+      await page.locator('[data-testid="tab-street"]').click()
+      const smith = page.locator('[data-testid="plot-forge"]')
+      await smith.click()
+      await page.locator('summary.kit-tier').first().click()
+      const bow = page.getByText('Scrap bow ·', { exact: false }).first()
+      await bow.waitFor({ state: 'visible' })
+      await smith.click()
+      await bow.waitFor({ state: 'visible' })
+      await bow.scrollIntoViewIfNeeded()
+      await shot(page, 'hd2d-forge-weapons.png')
+      await page.locator('[data-testid="tab-pedia"]').click()
+      await page.getByText('Field notes', {exact:false}).first().waitFor()
+      await page.locator('[data-testid="tab-street"]').click()
+      await page.locator('[data-testid="plot-guild"]').click()
+      const inside=page.locator('summary').filter({hasText:'Steward'}).first()
+      await inside.click()
+      await page.locator('.room').first().waitFor({state:'visible'})
+      await page.getByRole('button',{name:/Station .*rank/}).first().click()
+      const release=page.getByRole('button',{name:/Release /}).first()
+      await inside.evaluate(node => node.scrollIntoView({block:'start'}))
+      await shot(page,'steward.png')
+      await release.click()
+      await page.locator('[data-testid="tab-heroes"]').click()
+      await page.locator('[data-testid="hero-row"]').first().click()
+      await page.locator('summary').filter({hasText:'Training'}).first().click()
+      await page.getByText('Evade',{exact:true}).first().evaluate(node => node.scrollIntoView({block:'start'}))
+      await shot(page,'training.png')
       if (beforeSave !== await page.evaluate(() => localStorage.getItem('guild-street-save-v1'))) {
         throw new Error('Showcase changed the stored game')
       }
+      // A disposable save exercises the actual West Gate entry and encounter journal.
+      await page.evaluate(()=>{
+        const key='guild-street-save-v1'
+        const blob=JSON.parse(localStorage.getItem(key))
+        const s=blob.state
+        s.onboard='done'
+        s.heroes[0].species='drake'
+        s.heroes[0].status='home'
+        s.heroes[0].restUntil=0
+        s.parties=[]
+        s.orders=[]
+        s.flags.returnedOnce=true
+        s.flags.bellDismissed=true
+        blob.savedAt=Date.now()
+        localStorage.setItem(key,JSON.stringify(blob))
+      })
+      await page.goto(origin,{waitUntil:'networkidle'})
+      await page.locator('[data-testid="tab-expeditions"]').click()
+      await page.locator('summary').filter({hasText:'Clover Downs'}).click()
+      await page.getByRole('button',{name:/Send .* · /}).first().click()
+      await page.locator('.west-travel').waitFor({state:'visible'})
+      await shot(page,'west-request.png')
+      await page.locator('[data-testid="tab-pedia"]').click()
+      await page.locator('summary').filter({hasText:'Thistle hare'}).first().click()
+      await page.locator('.folio .pasture .foe').first().waitFor({state:'visible'})
+
       if (problems.length) throw new Error(problems.join('\n'))
     }
   } catch (error) {
@@ -491,6 +548,12 @@ async function main() {
       const shots = await runMode(browser, origin, mode, results)
       groups.push({ label: 'HD-2D', shots })
     }
+    if (!results.some(item => !item.ok)) {
+      const frames = ['welcome', 'hd2d-tour-guild', 'hd2d-tour-canal', 'hd2d-tour-forge', 'hd2d-tour-alchemist', 'steward', 'training', 'west-request']
+      groups.push({ label: 'Kesh and the west road', shots: frames.map(name => ({
+        title: name, file: path.join(shotDir, name + '.png'), ok: true,
+      })) })
+    }
     await contactSheet(browser, groups)
     if (!results.some(item => !item.ok)) {
       const file = path.join(shotDir, 'Kesh.html')
@@ -504,8 +567,8 @@ async function main() {
         await tab.goto(pathToFileURL(file))
         await tab.waitForFunction(() => {
           const c = document.querySelector('[data-testid="street-canvas"]')
-          const status = document.documentElement.dataset.arch ?? ''
-          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && status.includes(' ok ')
+          const pages = (document.documentElement.dataset.streetArt ?? '').split(' ')
+          return c?.dataset.scene === 'guild' && Number(c.dataset.frames) > 4 && ['hall','chapel','wares','mill','quay','vista','pair','folk','materials'].every(id=>pages.includes(id))
         }, undefined, { timeout: ACTION_TIMEOUT })
         if (errors.length) throw new Error(errors.join('\n'))
         await shot(tab, 'Kesh-offline.png')

@@ -1,5 +1,15 @@
 # Art style: character design language
 
+## Painted Kesh · 13 December 2026
+
+Use 20 detail pixels per world unit for scenery and 28 for travellers. Anchor buildings, feet, tools and shadows to the same ground plane. Keep a warm pool of light around each occupied window. Preserve cool canal reflections between the lamps. Check the guild square, both yards and canal at phone size before changing depth or bloom.
+
+Rooms and grasslands use 160 × 64 scenes. Keep a clear centre for a worker and two distinct silhouettes for combat. Show upgrades through additional fittings, and time of day through the sky and distant hills. Use crisp, integer pixel edges on the canvas.
+
+Pudding is a 48 × 48 ginger cat with a wide belly, short paws, a cream ruff, narrowed eyes, bell, hazel staff and broad charcoal hat. Let him peek from the edge. Keep text clear of controls, allow clicks through his speech and respect reduced motion.
+
+## Earlier character and voxel references
+
 George approved this as the default on 2026-12-10. The first part applies to **heroes, villagers and monsters**.
 Buildings and environment have their own section at the end ([Buildings and environment](#buildings-and-environment)).
 

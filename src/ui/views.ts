@@ -62,7 +62,10 @@ import { look, setLook as setLookPrefs } from './look'
 /** The trait chip left open on the Heroes page, kept across redraws. */
 let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
-export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'ledger'
+import { board, stats, interior, pedia } from './fieldbook'
+import { tree } from '../sim/training'
+import { kin, trades } from '../data/frontier'
+export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'pedia' | 'ledger'
 
 export interface Ui {
   state: GameState
@@ -147,7 +150,13 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
   else if (ui.tab === 'heroes') heroSheet(host, ui)
   else if (ui.tab === 'expeditions') expeditionSheet(host, ui)
   else if (ui.tab === 'stock') stockSheet(host, ui)
-  else ledgerSheet(host, ui)
+  else if(ui.tab==='pedia') {
+    host.append(btn('Ledger · settings & saves','ghost small',()=>ui.go('ledger')))
+    pedia(host,ui)
+  } else {
+    host.append(btn('‹ Pedia','ghost small',()=>ui.go('pedia')))
+    ledgerSheet(host, ui)
+  }
   foldable(host, ui.tab)
   host.scrollTop = scroll
   const strip = host.querySelector<HTMLElement>('.plot-strip')
@@ -188,7 +197,7 @@ const SHEET_TITLES: Record<Tab, string> = {
   heroes: 'Heroes',
   expeditions: 'Expeditions',
   stock: 'Stockroom',
-  ledger: 'Ledger',
+  ledger: 'Ledger', pedia:'Pedia',
 }
 
 function head(_state: GameState, title: string): HTMLElement {
@@ -271,7 +280,8 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   title.append(el('h2', '', ui.building === 'guild' && ui.state.innName ? ui.state.innName : def.name))
   title.append(levelBadge(building.level, def.maxLevel, Boolean(building.upgradingTo)))
   card.append(title)
-  card.append(el('p', 'muted', def.blurb))
+  const opened=building.level && (ui.building==='alchemist'||ui.building==='shrine')
+  card.append(el('p', 'muted', opened ? (ui.building==='shrine'?'Tend injuries from the hero’s card. The acolyte keeps the candles burning.':'A steady supply of tonics for the road.') : def.blurb))
   const synergies = activeSynergies(ui.state).filter((s) => {
     if (ui.building === 'guild' || ui.building === 'tavern') return s.name === 'Shared hearth'
     if (ui.building === 'forge' || ui.building === 'market') return s.name === 'Trade heat'
@@ -284,12 +294,17 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   }
   const quote = upgradeQuote(ui.state, ui.building)
   if (quote) card.append(upgradeBox(ui, quote))
+  interior(card,ui,ui.building)
+  if(ui.building==='gate') {
+    interior(card,ui,'west')
+    card.append(btn('West Gate requests','ghost small',()=>ui.go('expeditions')))
+  }
   if (ui.building === 'guild') guildBody(card, ui)
   else if (ui.building === 'tavern') tavernBody(card, ui)
   else if (ui.building === 'forge') forgeBody(card, ui)
   else if (ui.building === 'market') marketBody(card, ui)
   else if (ui.building === 'gate') gateBody(card, ui)
-  else card.append(el('p', '', def.lockNote ?? 'Locked.'))
+  else if(!building.level) card.append(el('p', '', def.lockNote ?? 'Locked.'))
   host.append(card)
 }
 
@@ -400,10 +415,14 @@ function tavernBody(card: HTMLElement, ui: Ui): void {
     row.append(el('strong', '', recruit.name))
     row.append(el('p', 'dim', `${SPECIES[recruit.species].name} · ${ARCHETYPES[recruit.archetype].name} · ${CLASSES[recruit.classId].name}`))
     row.append(el('p', 'muted', recruit.voice))
+    const [best,post]=kin[recruit.species]
+    row.append(el('p','dim','Aptitude · '+trades[post][0]+' +20% · '+CLASSES[best].name+' +4% power'))
     row.append(btn(`Hire · ${cost}g`, '', () => ui.act(hire(state, recruit.id)), state.gold < cost))
     card.append(row)
   }
 }
+
+const expandedKit = new Set<number>()
 
 function forgeBody(card: HTMLElement, ui: Ui): void {
   const state = ui.state
@@ -415,7 +434,7 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
     card.append(el('p', '', 'Scaffolding is up. The first fire is on its way.'))
   }
   // Recipes come in tiers. Show every tier the forge can make, and name the next one.
-  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort()
+  const tiers = [...new Set(RECIPES.map((r) => ITEMS[r.item].tier ?? 1))].sort((a,b)=>a-b)
   for (const tier of tiers) {
     const group = RECIPES.filter((r) => (ITEMS[r.item].tier ?? 1) === tier)
     const forgeOk = group.every((r) => state.buildings.forge.level >= r.forge)
@@ -426,14 +445,32 @@ function forgeBody(card: HTMLElement, ui: Ui): void {
       card.append(el('p', 'dim', need))
       break
     }
-    for (const recipe of group) {
+    const other = el('details')
+    other.open = expandedKit.has(tier)
+    other.addEventListener('toggle', () => {
+      if (other.open) expandedKit.add(tier)
+      else expandedKit.delete(tier)
+    })
+    other.append(el('summary', 'kit-tier', tier > 5 ? 'Show recipes' : 'More weapons, ammo and off-hand kit'))
+    if(tier===10) card.append(el('p','dim','Every unique recipe needs a King’s seal from floor 5 and a bell heart from floor 14.'))
+    const paintRecipe=(recipe:typeof group[number])=>{
       const cost = recipeCost(state, recipe)
       const bits = Object.entries(cost).map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`)
       const row = el('div', 'row')
       row.append(el('span', '', `${ITEMS[recipe.item].name} · ${bits.join(', ')}`))
       row.append(btn('Craft', 'small', () => ui.act(craft(state, recipe.id)), !canCraft(state, recipe)))
-      card.append(row)
+      row.title = ITEMS[recipe.item].blurb
+      const target = ITEMS[recipe.item].family || tier > 5 ? other : card
+      target.append(row)
     }
+    const paintVariants=()=>{
+      if(other.childElementCount>1)return
+      for(const recipe of group) if(ITEMS[recipe.item].family || tier>5)paintRecipe(recipe)
+    }
+    for(const recipe of group) if(!ITEMS[recipe.item].family && tier<=5)paintRecipe(recipe)
+    if(other.open) paintVariants()
+    other.addEventListener('toggle',()=>{if(other.open) paintVariants()})
+    card.append(other)
   }
   if (state.stats.crafts >= 5) card.append(el('p', 'dim', 'The smith wastes less ore now.'))
 }
@@ -500,7 +537,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     row.dataset.testid = 'hero-row'
     row.append(stamp(one, false, 48))
     const text = el('span')
-    const where = one.status === 'away' ? 'In the Cellars' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
+    const where = one.post ? trades[one.post][0] : ui.state.journey?.hero===one.id?'West road':one.status === 'away' ? 'Delving' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
     const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
     text.className = 'hero-row-text'
     text.append(el('strong', '', one.name), el('span', 'dim', `${CLASSES[one.classId].name} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
@@ -553,11 +590,17 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
   card.append(el('p', 'dim', `${SPECIES[hero.species].name}. ${SPECIES[hero.species].about}`))
   card.append(el('p', 'dim', ARCHETYPES[hero.archetype].dungeon))
 
+  stats(card,ui,hero)
   kitPanel(card, ui, hero)
 
   const pills = el('div', 'pills')
-  for (const name of CLASSES[hero.classId].abilities) pills.append(el('span', 'pill ability', name.toUpperCase()))
+
   const traits: { key: string; name: string; kind: string; text: string; effect: string }[] = []
+  const arch=ARCHETYPES[hero.archetype]
+  traits.push({key:'personality',name:arch.name,kind:'ability',text:arch.dungeon+' '+arch.request,
+    effect:'Loot ×'+arch.loot+' · injury ×'+arch.injury+' · speed ×'+arch.speed+' · retreat tolerance '+Math.round(arch.retreat*100)+'%'})
+  tree(hero).forEach((skill,i)=>traits.push({key:'skill'+i,name:skill.name,kind:'ability',
+    text:hero.skills?.includes(i)?'Learnt':'Untrained · available from level '+skill.level,effect:skill.effect}))
   for (const id of hero.quirks) {
     const q = QUIRKS[id]
     const turning = q.becomes
@@ -575,6 +618,13 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     const chip = el('button', `pill trait ${t.kind}`.trim(), t.name.toUpperCase())
     chip.type = 'button'
     chip.dataset.testid = 'trait'
+    chip.title=t.text+' '+(t.effect||'Story only. No stat change.')
+    const preview=()=>{
+      detail.hidden=false
+      detail.replaceChildren(el('strong','',t.name),el('p','',t.text),el('p','effect',t.effect||'Story only. No stat change.'))
+    }
+    chip.addEventListener('mouseenter',preview)
+    chip.addEventListener('focus',preview)
     const show = (open: boolean): void => {
       chip.classList.toggle('on', open)
       chip.setAttribute('aria-pressed', String(open))
@@ -631,7 +681,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     card.append(ul)
   } else card.append(el('p', 'dim', 'No stories yet. The Cellars will write some.'))
 
-  if (hero.status === 'home' && (hero.level >= 4 || hero.injuries.length >= 2)) {
+  if (hero.status === 'home' && !hero.post && (hero.level >= 4 || hero.injuries.length >= 2)) {
     card.append(btn('Retire to the hall', 'ghost', () => ui.act(retire(ui.state, hero.id))))
   }
   if (hero.status === 'dead') card.append(el('p', '', 'The lantern on the guild wall is theirs now.'))
@@ -643,7 +693,9 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
   if (!ui.state.parties.length) host.append(el('p', 'muted', 'The board is empty. The Cellars are not.'))
   for (const party of ui.state.parties) host.append(partyCard(ui, party))
   for (const order of ui.state.orders) host.append(orderCard(ui, order))
+  if(ui.state.journey) board(host,ui)
   sendForm(host, ui)
+  if(!ui.state.journey) board(host,ui)
 }
 
 function partyCard(ui: Ui, party: Party): HTMLElement {
@@ -837,7 +889,7 @@ function twoLine(node: HTMLButtonElement): void {
 let sendZone: DungeonId = 'cellars'
 
 function sendForm(host: HTMLElement, ui: Ui): void {
-  const home = ui.state.heroes.filter((h) => h.status === 'home')
+  const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post)
   const card = el('div', 'card')
   card.append(el('h3', '', 'Send a party'))
   if (!home.length) {
@@ -1040,7 +1092,7 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
     { id: 'heroes', label: 'Heroes', icon: 'heroes' },
     { id: 'expeditions', label: 'Parties', icon: 'expeditions' },
     { id: 'stock', label: 'Stock', icon: 'stock' },
-    { id: 'ledger', label: 'Ledger', icon: 'ledger' },
+    { id: 'pedia', label: 'Pedia', icon: 'ledger' },
   ]
   for (const item of tabs) {
     const button = el('button', tab === item.id ? 'tab on' : 'tab')
@@ -1058,6 +1110,12 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
 }
 
 export function paintLive(state: GameState): void {
+  const journey=document.querySelector<HTMLProgressElement>('[data-journey]')
+  if(journey&&state.journey) journey.value=state.journey.elapsed
+  for(const bar of document.querySelectorAll<HTMLProgressElement>('[data-worker]')) {
+    const hero=state.heroes.find(h=>h.id===bar.dataset.worker)
+    if(hero?.post) bar.value=hero.practice?.[hero.post]?.progress??0
+  }
   for (const node of document.querySelectorAll<HTMLElement>('[data-gold]')) node.textContent = coins(state.gold)
   for (const party of state.parties) {
     const bar = document.querySelector<HTMLElement>(`[data-bar="${party.id}"]`)

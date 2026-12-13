@@ -1,515 +1,210 @@
-import { hd } from '../kesh/art'
-import {
-  ACESFilmicToneMapping,
-  BoxGeometry,
-  DirectionalLight,
-  Fog,
-  Group,
-  HemisphereLight,
-  Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
-  PointLight,
-  Scene,
-  SRGBColorSpace,
-  Vector3,
-  WebGLRenderer,
-} from 'three'
-import { MONSTERS, wavesFor, type MonsterId } from '../../data/monsters'
+import { MONSTERS, type MonsterId } from '../../data/monsters'
+import { element, effects as encounter } from '../../sim/training'
+import { attackSchool } from '../../sim/gear'
 import type { GameState, Hero, Party } from '../../sim/types'
-import { makeFigure, type Figure } from '../kesh/travellers'
-import { buildCorridor, THEMES, themeForFloor, type Corridor, type ThemeId } from './corridor'
+import { RENDER } from '../config'
+import { art } from '../kesh/art'
+import { travellers } from '../kesh/travellers'
 import { DUNGEON_LOOK as L } from './look'
-import { makeMonster, preloadMonsters, type Monster } from './monsters'
-import { beatFor, type Beat } from './script'
+import { beatFor, strikeEnvelope, themeForFloor, type Beat } from './script'
 
-interface HeroSlot {
-  id: string
-  key: string
-  figure: Figure
-  holder: Group
-  /** Distance behind the leader along the corridor (see line()). */
-  back: number
-  /** Furthest forward this hero may lunge (stays out of the hero ahead). */
-  slack: number
+// Atlas order is independent of encounter order. Last three cells are attack effects.
+export const bestiary: Record<MonsterId, [number, number]> = {
+  rat:[0,.78], slime:[1,.94], smuggler:[2,1.37], mimic:[3,1.09],
+  eel:[4,1.16], king:[5,1.89], wisp:[6,.81], warden:[7,1.77],
+  acolyte:[8,1.34], candlewisp:[9,.89], bellmimic:[10,1.27], pewcrab:[11,1.04], abbess:[12,1.98],
 }
 
-interface FoeSlot {
-  key: string
-  monster: Monster
+export function enemyCell(ctx:CanvasRenderingContext2D, cell:number, size:number) {
+  const img=art('foes').image as HTMLImageElement
+  if (!img) return
+  // The illustration has uneven gutters between rows.
+  const top=[0,153,302,455][cell>>2]
+  const bottom=[148,300,453,624][cell>>2]
+  const left=[0,162,317,475][cell%4]
+  const right=[162,317,475,640][cell%4]
+  ctx.drawImage(img,left,top,right-left,bottom-top,-size/2,-size,size,size)
 }
 
-const SPARK_GEO = new BoxGeometry(0.06, 0.06, 0.06)
-const SPARK_MAT = new MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false })
-const COIN_GEO = new BoxGeometry(0.09, 0.09, 0.03)
-const COIN_MAT = new MeshBasicMaterial({ color: 0xffc84a, toneMapped: false })
-const FLARE_MAT = new MeshBasicMaterial({ color: 0xff5a40, toneMapped: false })
-const HURT_MAT = new MeshBasicMaterial({ color: 0xff6050, toneMapped: false })
+const unit=RENDER.kesh.characterPixels
+const effects={physical:13,ranged:14,magic:15}
+const floorRows={cellar:0,hall:0,understreet:1,gate:1,chapel:2,apse:2}
 
-function figureKey(hero: Hero): string {
-  return `${hero.species}:${hero.seed}:${hero.weapon ?? ''}:${hero.armour ?? ''}:${hero.helm ?? ''}:${hero.offhand ?? ''}:${hero.classId}`
-}
-
-function frac(v: number): number {
-  return v - Math.floor(v)
-}
-
-/**
- * The live view of one party in the Cellars. Own small WebGL canvas, no post
- * pass, no shadows, capped frame rate. Reads sim state only.
- */
+/** One low-resolution canvas. The street owns the only live WebGL context. */
 export class DungeonStage {
-  private readonly renderer: WebGLRenderer
-  private readonly scene = new Scene()
-  private readonly camera: PerspectiveCamera
-  private corridor: Corridor
-  private readonly corridors = new Map<ThemeId, Corridor>()
-  private readonly torches: PointLight[]
-  private readonly lantern: PointLight
-  private readonly flareLight: PointLight
-  private readonly flareStick: Mesh
-  private readonly cast = new Group()
-  private readonly sparks: { mesh: Mesh; vx: number; vy: number; life: number }[] = []
-  private readonly coins: Mesh[] = []
-  private heroes: HeroSlot[] = []
-  private foes: FoeSlot[] = []
-  private partyId = ''
-  private floorKey = ''
-  private lastDraw = 0
-  private lastPeak: number[] = []
-  private cssW = 0
-  private cssH = 0
-  private lastBeat: Beat | null = null
-  private cameraBase = { x: 0, y: 0, z: 0 }
+  private readonly ctx: CanvasRenderingContext2D
+  private lastDraw=-Infinity
+  private lastBeat: Beat | null=null
+  private heads=new Map<string,{x:number; y:number}>()
+  private readonly resize: ResizeObserver
+  private readonly backdrop=art('depths')
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power', stencil: false })
-    this.renderer.outputColorSpace = SRGBColorSpace
-    this.renderer.toneMapping = ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = L.exposure
-    this.renderer.setClearColor(L.clear, 1)
-    this.scene.fog = new Fog(L.fog.color, L.fog.near, L.fog.far)
-    const cam = L.camera
-    this.camera = new PerspectiveCamera(cam.fov, 16 / 9, 0.1, 40)
-    this.camera.position.set(cam.x, cam.y, cam.z)
-    this.camera.lookAt(cam.lookX, cam.lookY, cam.lookZ)
-    // Idle-time warm-up of every monster, earliest floor first, so no boss build lands on a frame.
-    const order: MonsterId[] = []
-    for (let f = 1; f <= 14; f++) for (const id of wavesFor(f).flat() as MonsterId[]) if (!order.includes(id)) order.push(id)
-    preloadMonsters(order)
-
-    this.scene.add(new HemisphereLight(L.hemi.sky, L.hemi.ground, L.hemi.power))
-    const key = new DirectionalLight(L.key.color, L.key.power)
-    key.position.set(L.key.x, L.key.y, L.key.z)
-    this.scene.add(key)
-    this.corridor = buildCorridor(THEMES.cellar)
-    this.corridors.set('cellar', this.corridor)
-    this.scene.add(this.corridor.group, this.cast)
-    this.torches = [0, 1].map(() => {
-      const light = new PointLight(L.torch.color, L.torch.power, L.torch.distance, L.torch.decay)
-      this.scene.add(light)
-      return light
-    })
-    this.lantern = new PointLight(L.lantern.color, L.lantern.power, L.lantern.distance, L.lantern.decay)
-    this.scene.add(this.lantern)
-    this.flareLight = new PointLight(L.flare.color, 0, L.flare.distance, 1.4)
-    this.flareStick = new Mesh(new BoxGeometry(0.08, 0.2, 0.08), FLARE_MAT)
-    this.scene.add(this.flareLight, this.flareStick)
-    for (let i = 0; i < L.sparks; i++) {
-      const mesh = new Mesh(SPARK_GEO, SPARK_MAT)
-      mesh.visible = false
-      this.scene.add(mesh)
-      this.sparks.push({ mesh, vx: 0, vy: 0, life: 0 })
+  constructor(private readonly canvas:HTMLCanvasElement) {
+    const ctx=canvas.getContext('2d',{alpha:false})
+    if (!ctx) throw new Error('Dungeon canvas unavailable')
+    this.ctx=ctx
+    const fit=(width:number,height:number)=>{
+      if (!width || !height) return
+      const scale=Math.min(1,unit*9/width,unit*5.5/height)
+      canvas.width=Math.round(width*scale)
+      canvas.height=Math.round(height*scale)
+      ctx.imageSmoothingEnabled=false
     }
-    for (let i = 0; i < L.coins; i++) {
-      const mesh = new Mesh(COIN_GEO, COIN_MAT)
-      mesh.visible = false
-      this.scene.add(mesh)
-      this.coins.push(mesh)
+    fit(canvas.clientWidth,canvas.clientHeight)
+    this.resize=new ResizeObserver(([entry])=>fit(entry.contentRect.width,entry.contentRect.height))
+    this.resize.observe(canvas)
+    art('foes')
+  }
+
+  dispose() { this.resize.disconnect() }
+  beat() { return this.lastBeat }
+  headAt(id:string) { return this.heads.get(id) ?? null }
+
+  private ground(x:number,y:number,size:number) {
+    const c=this.ctx
+    c.fillStyle='rgba(9,4,18,.63)'
+    c.beginPath()
+    c.ellipse(x,y,size*.36,size*.062,0,0,Math.PI*2)
+    c.fill()
+  }
+
+  private corridor(beat:Beat,t:number) {
+    const c=this.ctx, {width:w,height:h}=this.canvas
+    const image=this.backdrop.image as HTMLImageElement
+    c.fillStyle='#151327'
+    c.fillRect(0,0,w,h)
+    if (!image) return
+    const row=floorRows[themeForFloor(beat.floor)]
+    const [top,bottom]=[[1,217],[220,476],[480,767]][row]
+    // A mirrored repeat keeps the stone courses continuous on long walks.
+    const span=Math.max(w,Math.round(h*image.width/(bottom-top)))
+    const shift=Math.round(beat.scroll*RENDER.kesh.environmentPixels)
+    const start=Math.floor(shift/span)
+    for (let i=start;i<=start+1;i++) {
+      c.save()
+      c.translate(i*span-shift+(i%2?span:0),0)
+      if (i%2) c.scale(-1,1)
+      c.drawImage(image,0,top,image.width,bottom-top,0,0,span,h)
+      c.restore()
     }
-  }
-
-  dispose(): void {
-    this.clearCast()
-    this.renderer.dispose()
-  }
-
-  private readonly probe = new Vector3()
-
-  /** Where a hero's head is on the canvas, 0 to 1 from the top left, for speech bubbles. Null if not in the party. */
-  headAt(heroId: string): { x: number; y: number } | null {
-    const slot = this.heroes.find((item) => item.id === heroId)
-    if (!slot) return null
-    this.probe.copy(slot.holder.position)
-    this.probe.y += L.bubbleLift
-    this.probe.project(this.camera)
-    return { x: (this.probe.x + 1) / 2, y: (1 - this.probe.y) / 2 }
-  }
-
-  /** The beat drawn last, for the panel's captions. */
-  beat(): Beat | null {
-    return this.lastBeat
-  }
-
-  private resize(): void {
-    const rect = this.canvas.getBoundingClientRect()
-    const w = Math.max(1, Math.round(rect.width))
-    const hgt = Math.max(1, Math.round(rect.height))
-    if (w === this.cssW && hgt === this.cssH) return
-    this.cssW = w
-    this.cssH = hgt
-    if (hd) this.canvas.style.imageRendering = 'pixelated'
-    this.renderer.setPixelRatio(hd ? .75 : Math.min(L.pixelRatioCap, window.devicePixelRatio || 1))
-    this.renderer.setSize(w, hgt, false)
-    this.camera.aspect = w / hgt
-    // Keep the corridor's height in frame on narrow panels by pulling back.
-    const base = L.camera
-    const pull = Math.max(1, (16 / 9) / this.camera.aspect)
-    this.camera.position.set(base.x, base.y, base.z * pull)
-    this.camera.lookAt(base.lookX, base.lookY, base.lookZ)
-    this.cameraBase = { x: base.x, y: base.y, z: base.z * pull }
-    this.camera.updateProjectionMatrix()
-  }
-
-  private clearCast(): void {
-    for (const slot of this.heroes) { slot.figure.dispose(); this.cast.remove(slot.holder) }
-    for (const slot of this.foes) {
-      this.cast.remove(slot.monster.root)
-      slot.monster.dispose()
+    c.fillStyle='rgba(15,9,30,.26)'
+    c.fillRect(0,0,w,h)
+    for (let i=0;i<12;i++) {
+      c.fillStyle=i%3?'#ffba60':'#ffe2ac'
+      c.globalAlpha=.44+.34*Math.sin(t*3+i)
+      c.fillRect(Math.round((i*71+Math.sin(i+t)*4+w)%w),Math.floor(h*.78-(t*7+i*11)%(h*.65)),1,1)
     }
-    this.heroes = []
-    this.foes = []
+    c.globalAlpha=1
   }
 
-  /** Draws the party if enough time has passed. Returns true when a frame was drawn. */
-  frame(state: GameState, party: Party, nowMs: number, force = false): boolean {
-    if (!force && nowMs - this.lastDraw < 1000 / L.fps - 2) return false
-    const dt = this.lastDraw ? Math.min(0.1, (nowMs - this.lastDraw) / 1000) : 1 / L.fps
-    this.lastDraw = nowMs
-    this.resize()
-    const t = nowMs / 1000
-    if (party.id !== this.partyId) {
-      this.clearCast()
-      this.partyId = party.id
-      this.floorKey = ''
+  frame(state:GameState,party:Party,nowMs:number,force=false) {
+    if (!force && nowMs-this.lastDraw<1000/L.fps-2) return false
+    this.lastDraw=nowMs
+    const t=nowMs/1000, c=this.ctx, {width:w,height:h}=this.canvas
+    const beat=this.lastBeat=beatFor(party)
+    const fighting=beat.mode==='fight'
+    const members=party.heroIds.map(id=>state.heroes.find(hero=>hero.id===id))
+      .filter((hero):hero is Hero=>!!hero && hero.status!=='dead')
+    this.corridor(beat,t)
+    this.heads.clear()
+    const scale=Math.min(unit,h*.34,w*.132)
+    const foot=Math.round(h*.77)
+    const lead=Math.round(w*(beat.foes.length ? .4 : .58))
+    const target=Math.round(w*.61+(beat.foes.length?beat.gap*scale:0))
+    const live=beat.foes.filter(f=>f.fallen<1)
+    const counter=fighting ? strikeEnvelope(Math.min(1,(t/L.swing.foePeriod%1)*1.8)).l : 0
+    for (let i=live.length-1;i>=0;i--) {
+      const f=live[i], def=MONSTERS[f.id], [cell,height]=bestiary[f.id]
+      const size=Math.round(scale*height)
+      const bob=Math.sin(t*(def.gait==='scurry'?13:4)+i)
+      const hover=(def.hover??0)*scale+(def.gait==='hop'?Math.max(0,bob)*4:bob*1.3)
+      const x=Math.round(target+i*w*.255/Math.max(1,live.length-1)-(f.engaged?counter*scale*.65:0))
+      const y=foot-(i%2)*5
+      if (x>w+size) continue
+      this.ground(x,y,size)
+      c.save()
+      c.translate(x,y-Math.round(hover))
+      c.globalAlpha=1-f.fallen
+      c.rotate(-f.fallen*1.42-(f.engaged?counter*.23:0))
+      enemyCell(c,cell,size)
+      if (f.hp>0 && f.hp<1) {
+        c.fillStyle='#231724'
+        c.fillRect(-10,-size-5,20,3)
+        c.fillStyle='#fa805b'
+        c.fillRect(-9,-size-4,Math.ceil(18*f.hp),1)
+      }
+      c.restore()
     }
-    const beat = beatFor(party)
-    this.lastBeat = beat
-    this.useTheme(themeForFloor(beat.floor))
-    this.syncHeroes(state, party)
-    this.syncFoes(beat)
-
-    // Offset so fights happen between torches; standing under one washes the foes out.
-    const along = beat.scroll + L.torchPhase
-    this.corridor.group.position.x = -(((along % L.period) + L.period) % L.period)
-    ;(this.corridor.water.uniforms.uTime as { value: number }).value = t
-    this.aimTorches(t)
-
-    const fighting = beat.mode === 'fight'
-    const flaring = Boolean(party.flare)
-    this.poseHeroes(beat, t, fighting, flaring, party)
-    this.poseFoes(beat, t, fighting)
-    this.stepSparks(dt)
-    this.poseCoins(beat)
-    this.poseFlare(flaring, t)
-
-    this.shake(beat, t, fighting)
-    this.renderer.render(this.scene, this.camera)
-    return true
-  }
-
-  /** Swap the corridor when the party reaches a floor with a different look. Built once per look. */
-  private useTheme(id: ThemeId): void {
-    if (this.corridor.theme.id === id) return
-    let next = this.corridors.get(id)
-    if (!next) {
-      next = buildCorridor(THEMES[id])
-      this.corridors.set(id, next)
-    }
-    this.scene.remove(this.corridor.group)
-    this.scene.add(next.group)
-    this.corridor = next
-    this.renderer.setClearColor(next.theme.clear, 1)
-    ;(this.scene.fog as Fog).color.setHex(next.theme.clear)
-    for (const light of this.torches) light.color.setHex(next.theme.torchLight)
-  }
-
-  private syncHeroes(state: GameState, party: Party): void {
-    const members = party.heroIds
-      .map((id) => state.heroes.find((h) => h.id === id))
-      .filter((h): h is Hero => Boolean(h && h.status !== 'dead'))
-    const want = members.map((hero) => `${hero.id}|${figureKey(hero)}`).join(',')
-    const have = this.heroes.map((slot) => `${slot.id}|${slot.key}`).join(',')
-    if (want === have) return
-    for (const slot of this.heroes) { slot.figure.dispose(); this.cast.remove(slot.holder) }
-    this.heroes = members.map((hero) => {
-      const figure = makeFigure({ species: hero.species, seed: hero.seed, weapon: hero.weapon, armour: hero.armour, helm: hero.helm, offhand: hero.offhand, classId: hero.classId })
-      const holder = new Group()
-      holder.add(figure.root)
-      this.cast.add(holder)
-      return { id: hero.id, key: figureKey(hero), figure, holder, back: 0, slack: Infinity }
-    })
-    this.line()
-    this.lastPeak = this.heroes.map(() => -1)
-  }
-
-  /**
-   * Space the party along the corridor: P.spacing apart, or more when two neighbours are wide
-   * enough to stand in each other (a sculpted stonebound is twice a goblin's width).
-   */
-  private line(): void {
-    const P = L.party
-    const reach = this.heroes.map((slot) => {
-      slot.figure.setStep(0, false)
-      return slot.figure.width * .5 * P.footprint
-    })
-    let back = 0
-    this.heroes.forEach((slot, i) => {
-      const gap = i > 0 ? Math.max(P.spacing, reach[i - 1] + reach[i]) : 0
-      back += gap
-      slot.back = back
-      // How far this hero can step forward before it stands inside the one ahead.
-      slot.slack = i > 0 ? Math.max(0.05, gap - (reach[i - 1] + reach[i]) * 0.75) : Infinity
-    })
-  }
-
-  private syncFoes(beat: Beat): void {
-    const key = `${beat.floor}:${beat.waveIndex}:${beat.foes.map((f) => f.id).join('+')}`
-    if (key === this.floorKey) return
-    this.floorKey = key
-    for (const slot of this.foes) {
-      this.cast.remove(slot.monster.root)
-      slot.monster.dispose()
-    }
-    this.foes = beat.foes.map((foe) => {
-      const monster = makeMonster(foe.id)
-      this.cast.add(monster.root)
-      return { key: foe.id, monster }
-    })
-    // Warm the next floor's models so the next wave does not pop in.
-    const next = wavesFor(beat.floor + 1).flat() as MonsterId[]
-    preloadMonsters([...new Set([...beat.foes.map((f) => f.id), ...next])])
-  }
-
-  private aimTorches(t: number): void {
-    const offset = this.corridor.group.position.x
-    const near = this.corridor.torchX
-      .map((x) => x + offset)
-      .sort((a, b) => Math.abs(a) - Math.abs(b))
-    this.torches.forEach((light, i) => {
-      const x = near[i] ?? 0
-      light.position.set(x, this.corridor.torchY + 0.1, this.corridor.torchZ + 0.3)
-      light.intensity = L.torch.power * (0.88 + Math.sin(t * 11 + i * 3) * 0.07 + Math.sin(t * 23 + i) * 0.05)
-    })
-  }
-
-  private poseHeroes(beat: Beat, t: number, fighting: boolean, flaring: boolean, party: Party): void {
-    const P = L.party
-    const n = this.heroes.length
-    const face = beat.homeward ? -Math.PI / 2 + P.turn : Math.PI / 2 - P.turn
-    const dir = beat.homeward ? -1 : 1
-    const walking = beat.walking && !flaring
-    const carry = beat.homeward && (party.gold > 0 || party.loot.length > 0)
-    this.heroes.forEach((slot, i) => {
-      const x = (P.frontX - slot.back) * dir
-      const z = (i % 2 ? -P.zigzag : P.zigzag * 0.3) + 0.15
-      let lunge = 0
-      let strike = 0
-      if (fighting) {
-        const cycle = frac(t / L.swing.period + i / Math.max(1, n))
-        strike = cycle < 0.45 ? cycle / 0.45 : 0
-        lunge = Math.min(slot.slack, Math.sin(strike * Math.PI) * L.swing.lunge * (i < 2 ? 1 : 0.4))
-        // Count the strike once, at its peak, for the hit spark.
-        const peakAt = Math.floor(t / L.swing.period + i / Math.max(1, n))
-        if (i < 2 && strike >= L.swing.contact && this.lastPeak[i] !== peakAt) {
-          this.lastPeak[i] = peakAt
-          this.onHeroHit(i)
+    for (let i=members.length-1;i>=0;i--) {
+      const hero=members[i], sheet=travellers[hero.species]
+      const image=art(sheet.page).image as HTMLImageElement
+      if (!image) continue
+      const school=attackSchool(hero)
+      const cycle=fighting ? (t/L.swing.period+i/members.length)%1 : 0
+      const action=strikeEnvelope(Math.min(1,cycle*1.68))
+      const reach=school==='physical'?Math.max(0,target-lead-scale*1.12):scale*.12
+      const x=Math.round(lead-i*w*.29/Math.max(1,members.length-1)+action.l*reach-action.w*3-(i?0:counter*4))
+      const y=foot-(i%2)*5
+      const size=Math.round(scale*RENDER.sculpt.height[hero.species]/sheet.ink)
+      const width=Math.round(size*sheet.ratio)
+      const pace=hero.species==='stonebound' ? RENDER.hero.stoneboundPace : 1
+      const frame=beat.walking?Math.floor(t*7*pace+i)%4:action.l>.25?2:action.w>.5?3:1
+      this.ground(x,y,width)
+      this.heads.set(hero.id,{x:x/w,y:(y-size)/h})
+      c.save()
+      c.translate(x,y)
+      if (beat.homeward) c.scale(-1,1)
+      c.rotate(action.l*.19-action.w*.16-(i?0:counter*.14))
+      const sw=image.width/4, sh=image.height/sheet.rows
+      c.drawImage(image,frame*sw,sheet.row*sh,sw,sh,-Math.round(width/2),-Math.round(size*(1-sheet.foot)),width,size)
+      c.restore()
+      if (fighting && cycle>.22 && cycle<.54) {
+        const progress=Math.min(1,(cycle-.22)/.22)
+        const end=target-scale*.25
+        const hitY=foot-scale*.55
+        const melee=school==='physical'
+        const px=melee ? end : x+(end-x)*progress
+        const arc=school==='ranged'?Math.sin(progress*Math.PI)*9:0
+        const radius=scale*(melee?1.22:school==='magic'?.91:.82)
+        c.save()
+        c.translate(Math.round(px),Math.round(hitY-arc+radius/2))
+        c.globalAlpha=Math.min(1,(.54-cycle)*10)
+        if (melee) {
+          c.translate(0,-radius/2)
+          c.scale(-1,1)
+          c.rotate((progress-.5)*1.1)
+          c.translate(0,radius/2)
+        }
+        enemyCell(c,effects[school],radius)
+        c.restore()
+        if (progress===1) {
+          const focus=element(hero)
+          c.fillStyle=focus==='fire'?'#ff8d40':focus==='frost'?'#86eeff':focus==='venom'?'#b3e363':school==='magic'?'#e5b8ff':'#fff0ac'
+          const foe=live.find(f=>f.engaged)
+          if(foe && encounter(hero,foe.id,party.floor).active) {
+            c.fillStyle=party.floor%2?'#ffe1a1':'#8afadc'
+            for(let k=0;k<12;k++) {
+              const a=k*Math.PI/6+t*3
+              c.fillRect(Math.round(x+Math.cos(a)*scale*.63),Math.round(y-size*.5+Math.sin(a)*scale*.63),2,2)
+            }
+          }
+          for (let j=0;j<7;j++) {
+            const r=(cycle-.44)*145
+            c.fillRect(Math.round(end+Math.cos(j*2.7)*r),Math.round(hitY+Math.sin(j*2.7)*r),2,2)
+          }
         }
       }
-      // A foe's strike lands on the front hero.
-      const foeCycle = frac(t / L.swing.foePeriod)
-      const hitT = fighting && i === 0 && foeCycle > 0.45 && foeCycle < 0.7 ? (foeCycle - 0.45) / 0.25 : 0
-      const hurt = hitT > 0 ? Math.sin(hitT * Math.PI) : 0
-      if (hitT > 0.3) this.foeStrike(t)
-      slot.holder.position.set(x + lunge - hurt * 0.1, 0, z)
-      slot.holder.rotation.y = face
-      const phase = walking ? t * 9 + i * 1.7 : t * 2 + i
-      slot.figure.setStep(phase, walking)
-      if (strike > 0) slot.figure.setPose('attack', strike)
-      else if (hitT > 0) slot.figure.setPose('hit', hitT)
-      else if (beat.mode === 'loot' && beat.loot < 0.6) slot.figure.setPose('cheer', frac(beat.loot * 2.5))
-      else if (flaring && i === 0) slot.figure.setPose('block', 0.5)
-      else slot.figure.setPose('none', 0)
-      slot.figure.setGlow(t)
-      slot.figure.setCarry(carry)
-    })
-    const lead = this.heroes[0]
-    if (lead) this.lantern.position.set(lead.holder.position.x + 0.3 * dir, L.lantern.y, lead.holder.position.z + 0.6)
-    this.lantern.intensity = this.heroes.length ? L.lantern.power * (0.94 + Math.sin(t * 7) * 0.04) : 0
-  }
-
-  /** Shrinks a crowded wave so the whole queue fits the corridor. 1 means no shrinking. */
-  private foeFit(beat: Beat): number {
-    const F = L.foes
-    let total = 0
-    beat.foes.forEach((foe, j) => {
-      const reach = this.foes[j]?.monster.reach ?? 0.3
-      const alive = 1 - Math.min(1, foe.fallen * 1.5)
-      total += (reach * 2 + F.pad) * alive
-    })
-    return total <= F.budget ? 1 : Math.max(F.minFit, F.budget / total)
-  }
-
-  /**
-   * Foes queue up front to back, each one a full body length behind the last,
-   * so big ones never sink into each other. A falling foe gives up its place.
-   * A crowded queue is scaled down to fit (see foeFit).
-   */
-  private foeX(beat: Beat, index: number): number {
-    const F = L.foes
-    const fit = this.foeFit(beat)
-    let edge = F.engageX - F.front
-    let x = edge
-    for (let j = 0; j <= index; j++) {
-      const reach = (this.foes[j]?.monster.reach ?? 0.3) * fit
-      x = edge + reach
-      const alive = 1 - Math.min(1, beat.foes[j].fallen * 1.5)
-      edge += (reach * 2 + F.pad * fit) * alive
     }
-    return x + beat.gap
-  }
-
-
-
-  private poseFoes(beat: Beat, t: number, fighting: boolean): void {
-    const F = L.foes
-    beat.foes.forEach((foe, i) => {
-      const slot = this.foes[i]
-      if (!slot) return
-      const def = MONSTERS[foe.id]
-      const m = slot.monster
-      const inWater = def.gait === 'sway'
-      const z = inWater ? (L.waterZ[0] + L.waterZ[1]) / 2 - 0.25 : (i % 2 ? -F.zigzag : F.zigzag * 0.3) + 0.15
-      m.root.position.set(this.foeX(beat, i), inWater ? L.waterY - 0.05 : 0, z)
-      m.root.rotation.y = -Math.PI / 2 + F.turn
-      m.root.scale.setScalar(this.foeFit(beat))
-      const foeCycle = frac(t / L.swing.foePeriod + i * 0.37)
-      const strike = fighting && foe.engaged && foeCycle > 0.3 && foeCycle < 0.6 ? (foeCycle - 0.3) / 0.3 : 0
-      const hurtAge = foe.engaged ? t - this.hurtAt : 99
-      m.pose({
-        time: t + i * 1.3,
-        hp: foe.hp,
-        fallen: foe.fallen,
-        strike,
-        hurt: hurtAge < 0.22 ? 1 - hurtAge / 0.22 : 0,
-        showBar: beat.mode !== 'walk' || beat.gap < 2.5,
-      })
-    })
-  }
-
-  private hurtAt = -99
-  private lastFoePeak = -1
-
-  /** A boss's blows rattle the camera. */
-  private shake(beat: Beat, t: number, fighting: boolean): void {
-    const base = this.cameraBase
-    let dx = 0
-    let dy = 0
-    if (fighting && beat.boss) {
-      const cycle = frac(t / L.swing.foePeriod)
-      if (cycle > 0.45 && cycle < 0.6) {
-        const k = 1 - (cycle - 0.45) / 0.15
-        dx = Math.sin(t * 90) * 0.06 * k
-        dy = Math.cos(t * 77) * 0.04 * k
-      }
+    if (party.flare) {
+      c.fillStyle='#ff6348'
+      c.fillRect(lead+5,foot-scale*1.55,3,7)
+      c.fillStyle='rgba(255,62,31,.14)'
+      c.fillRect(0,0,w,h)
     }
-    this.camera.position.set(base.x + dx, base.y + dy, base.z)
-  }
-
-  private foeStrike(t: number): void {
-    const peak = Math.floor(t / L.swing.foePeriod)
-    if (peak === this.lastFoePeak) return
-    this.lastFoePeak = peak
-    const lead = this.heroes[0]
-    if (!lead) return
-    let spawned = 0
-    for (const spark of this.sparks) {
-      if (spark.life > 0) continue
-      spark.mesh.visible = true
-      spark.mesh.material = HURT_MAT
-      spark.mesh.position.set(lead.holder.position.x + 0.2, 0.8, lead.holder.position.z + 0.2)
-      const a = (spawned / 5) * Math.PI + Math.PI * 0.5
-      spark.vx = Math.cos(a) * 1.4
-      spark.vy = Math.sin(a) * 1.2 + 0.6
-      spark.life = 0.28
-      if (++spawned >= 5) break
+    if (beat.mode==='loot') {
+      c.fillStyle='#ffce69'
+      for (let i=0;i<7;i++) c.fillRect(target+i*4,foot-Math.round(Math.abs(Math.sin(i+beat.loot*7))*14*(1-beat.loot)),3,3)
     }
-  }
-
-  private onHeroHit(heroIndex: number): void {
-    const beat = this.lastBeat
-    if (!beat) return
-    const index = beat.foes.findIndex((f) => f.engaged)
-    if (index < 0) return
-    this.hurtAt = this.lastDraw / 1000
-    const x = this.foeX(beat, index) - 0.35
-    const y = 0.55 + (heroIndex % 2) * 0.25
-    let spawned = 0
-    for (const spark of this.sparks) {
-      if (spark.life > 0) continue
-      spark.mesh.visible = true
-      spark.mesh.material = SPARK_MAT
-      spark.mesh.position.set(x, y, 0.3)
-      const a = (spawned / 6) * Math.PI * 2 + heroIndex
-      spark.vx = Math.cos(a) * 1.6
-      spark.vy = Math.sin(a) * 1.6 + 0.8
-      spark.life = 0.28
-      if (++spawned >= 6) break
-    }
-  }
-
-  private stepSparks(dt: number): void {
-    for (const spark of this.sparks) {
-      if (spark.life <= 0) continue
-      spark.life -= dt
-      spark.vy -= 6 * dt
-      spark.mesh.position.x += spark.vx * dt
-      spark.mesh.position.y += spark.vy * dt
-      spark.mesh.scale.setScalar(Math.max(0.01, spark.life / 0.28))
-      if (spark.life <= 0) spark.mesh.visible = false
-    }
-  }
-
-  private poseCoins(beat: Beat): void {
-    const show = beat.mode === 'loot' && beat.foes.length > 0
-    const fromX = show ? this.foeX(beat, beat.foes.length - 1) : 0
-    const toX = L.party.frontX
-    this.coins.forEach((coin, i) => {
-      if (!show) {
-        coin.visible = false
-        return
-      }
-      const delay = (i / this.coins.length) * 0.35
-      const k = Math.min(1, Math.max(0, (beat.loot - delay) / 0.55))
-      coin.visible = k > 0 && k < 1
-      const spread = ((i * 37) % 11) / 11 - 0.5
-      coin.position.set(fromX + (toX - fromX) * k + spread * 0.2, 0.3 + Math.sin(k * Math.PI) * (1 + spread * 0.4), 0.2 + spread * 0.3)
-      coin.rotation.y = k * 12 + i
-    })
-  }
-
-  private poseFlare(on: boolean, t: number): void {
-    this.flareStick.visible = on
-    const lead = this.heroes[0]
-    if (!on || !lead) {
-      this.flareLight.intensity = 0
-      return
-    }
-    const k = frac(t / 1.6)
-    const x = lead.holder.position.x - 0.2
-    this.flareStick.position.set(x, 1.4 + k * 1.6, 0.1)
-    this.flareStick.rotation.z = t * 6
-    this.flareLight.position.copy(this.flareStick.position)
-    this.flareLight.intensity = L.flare.power * (0.6 + Math.sin(t * 18) * 0.15) * (1 - k * 0.5)
+    return true
   }
 }

@@ -1,4 +1,20 @@
-export type ItemId =
+const MAIN_HAND = {
+  mace: 'mace', warhammer: 'warhammer', brand: 'ember sabre', rime: 'frost axe', thorn: 'venom dirk',
+  bow: 'bow', crossbow: 'crossbow', knives: 'throwing knives',
+  staff: 'staff', wand: 'wand', greatsword: 'greatsword',
+} as const
+const OFF_HAND = {
+  arrows: 'arrows', bolts: 'bolts', coating: 'venom coating',
+  orb: 'ember orb', book: 'frost tome', dagger: 'parrying dagger',
+} as const
+type Family = keyof typeof MAIN_HAND | keyof typeof OFF_HAND
+type Variant = `${Family}${Tier}`
+export type Grade = 6 | 7 | 8 | 9 | 10
+type Elder = `${GearSlot}${Grade}`
+type BaseItem =
+  | 'seal'
+  | 'bellheart'
+  | 'amber'
   | 'ore'
   | 'leather'
   | 'slime'
@@ -33,12 +49,14 @@ export type ItemId =
   | 'crownshield'
   | 'tideward'
 
+export type ItemId = BaseItem | Variant | Elder
+
 export type ItemKind = 'material' | 'loot' | 'food' | 'potion' | 'weapon' | 'armour' | 'helm' | 'offhand' | 'relic' | 'supply'
 
 /** Where a piece of kit is worn. The kind of a gear item is its slot. */
 export type GearSlot = 'weapon' | 'armour' | 'helm' | 'offhand'
 export const GEAR_SLOTS: GearSlot[] = ['weapon', 'armour', 'helm', 'offhand']
-export type Tier = 1 | 2 | 3 | 4 | 5
+export type Tier = 1 | 2 | 3 | 4 | 5 | Grade
 
 export interface ItemDef {
   id: ItemId
@@ -53,11 +71,15 @@ export interface ItemDef {
   guard: number
   /** Extra max hp while worn. */
   heart?: number
-  /** Gear only: 1 (scrap) to 5 (drowned). */
+  /** Gear only: 1 (scrap) to 10 (unique). */
   tier?: Tier
+  family?: Family
 }
 
-export const ITEMS: Record<ItemId, ItemDef> = {
+const baseItems: Record<BaseItem, ItemDef> = {
+  seal: { id:'seal', name:'King’s seal', blurb:'Taken from the Cellar King.', kind:'relic', sell:0, buy:0, strike:0, guard:0 },
+  bellheart: { id:'bellheart', name:'Bell heart', blurb:'Taken from the Drowned Abbess.', kind:'relic', sell:0, buy:0, strike:0, guard:0 },
+  amber: { id:'amber', name:'Wild amber', blurb:'Earned on West Gate requests.', kind:'material', sell:6, buy:0, strike:0, guard:0 },
   ore: { id: 'ore', name: 'Cellar ore', blurb: 'Cold iron still wet from the stacks.', kind: 'material', sell: 3, buy: 0, strike: 0, guard: 0 },
   leather: { id: 'leather', name: 'Rat leather', blurb: 'The tanner pretends not to know the source.', kind: 'loot', sell: 5, buy: 0, strike: 0, guard: 0 },
   slime: { id: 'slime', name: 'Slime jelly', blurb: 'It wobbles, and it stains a bench green.', kind: 'loot', sell: 4, buy: 0, strike: 0, guard: 0 },
@@ -93,7 +115,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   crown: { id: 'crown', name: 'Rusted crown', blurb: 'Stamped with a street that is not on any map of Kesh.', kind: 'relic', sell: 0, buy: 0, strike: 0, guard: 0 },
 }
 
-export const ITEM_IDS = Object.keys(ITEMS) as ItemId[]
+
 
 export interface Recipe {
   id: string
@@ -104,7 +126,7 @@ export interface Recipe {
   crown?: boolean
 }
 
-export const RECIPES: Recipe[] = [
+const baseRecipes: Recipe[] = [
   // Tier 1: scrap. Cheap, so a new hero is never sent out bare.
   { id: 'chipped', item: 'chipped', forge: 1, cost: { ore: 1 } },
   { id: 'jerkin', item: 'jerkin', forge: 1, cost: { leather: 1 } },
@@ -132,13 +154,53 @@ export const RECIPES: Recipe[] = [
   { id: 'tideward', item: 'tideward', forge: 3, crown: true, cost: { pearl: 4, glass: 2, gloom: 2, hinge: 1 } },
 ]
 
+export const TIER_NAMES: Record<Tier, string> = { 1: 'Scrap', 2: 'Iron', 3: 'Cellar-steel', 4: 'Crown', 5: 'Drowned', 6:'Amber', 7:'Runic', 8:'Starforged', 9:'Mythic', 10:'Unique' }
+
+// Each family follows the original blade or shield forge ladder, including Chapel gates.
+export const ITEMS = { ...baseItems } as Record<ItemId, ItemDef>
+export const RECIPES = [...baseRecipes]
+const heirlooms = { weapon:'The Last Verdict', helm:'Crown of the Deep', armour:'Vesper Mantle', offhand:'The Ninth Toll' }
+for (const tier of [6,7,8,9,10] as const) {
+  for (const kind of GEAR_SLOTS) {
+    const id: Elder = `${kind}${tier}`
+    const base = Object.values(baseItems).find(i => i.kind === kind && i.tier === 5)!
+    const unique = tier === 10
+    ITEMS[id] = { ...base, id, tier, name:unique ? heirlooms[kind] : TIER_NAMES[tier]+' '+({weapon:'blade',armour:'mail',helm:'helm',offhand:'shield'})[kind],
+      strike:base.strike ? base.strike+tier-5 : 0, guard:base.guard ? base.guard+tier-5 : 0,
+      sell:unique ? 0 : tier*10, blurb:unique ? 'Bound to the voices of the two drowned rulers.' : 'Tempered in wild amber.' }
+    RECIPES.push({id,item:id,forge:3,crown:true,cost:{ amber:tier-5, glass:tier-4, pearl:tier-3, gloom:tier-2,
+      ...(unique ? {seal:1,bellheart:1} : {}) }})
+  }
+}
+for (const recipe of [...RECIPES]) {
+  const base = ITEMS[recipe.item]
+  if (!base.tier || (base.kind !== 'weapon' && base.kind !== 'offhand')) continue
+  const names = base.kind === 'weapon' ? MAIN_HAND : OFF_HAND
+  for (const [key, name] of Object.entries(names)) {
+    const family = key as Family
+    const id: Variant = `${family}${base.tier}`
+    const item = { ...base, id, family, name: `${TIER_NAMES[base.tier]} ${name}`, blurb: (family === 'greatsword' || family === 'warhammer') ? 'Two-handed. Locks the off-hand slot.' : 'Reusable kit. Change it at home.' }
+    if (base.kind === 'offhand') {
+      item.strike = base.tier
+      item.guard = base.strike
+      if (family === 'book') [item.guard, item.strike] = [base.guard, base.strike]
+    }
+    if ((family === 'greatsword' || family === 'warhammer')) item.strike += base.tier
+    if (family === 'brand') item.blurb = 'Fire · burns foes.'
+    if (family === 'rime') item.blurb = 'Frost · chills foes.'
+    if (family === 'thorn') item.blurb = 'Venom · poisons foes.'
+    if (base.tier === 10) item.name = 'Vesper’s ' + name
+    ITEMS[id] = item
+    RECIPES.push({ ...recipe, item: id, id })
+  }
+}
+export const ITEM_IDS = Object.keys(ITEMS) as ItemId[]
+
 export function emptyStock(): Record<ItemId, number> {
   const stock = {} as Record<ItemId, number>
   for (const id of ITEM_IDS) stock[id] = 0
   return stock
 }
-
-export const TIER_NAMES: Record<Tier, string> = { 1: 'Scrap', 2: 'Iron', 3: 'Cellar-steel', 4: 'Crown', 5: 'Drowned' }
 
 export function isGear(id: ItemId): boolean {
   const kind = ITEMS[id].kind
@@ -153,7 +215,7 @@ export function tierOf(id: ItemId | null): number {
   return id ? (ITEMS[id].tier ?? 0) : 0
 }
 
-/** Every gear item for a slot, lowest tier first. */
-export function gearForSlot(slot: GearSlot): ItemId[] {
-  return ITEM_IDS.filter((id) => ITEMS[id].kind === slot).sort((a, b) => tierOf(a) - tierOf(b))
+/** One forge ladder (original kit by default), lowest tier first. */
+export function gearForSlot(slot: GearSlot, family?: Family): ItemId[] {
+  return ITEM_IDS.filter((id) => ITEMS[id].kind === slot && ITEMS[id].family === family).sort((a, b) => tierOf(a) - tierOf(b))
 }

@@ -5,16 +5,18 @@ import { framing, Glide, swipeStep, type Stop } from './glide'
 import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 
-function streetStops(): Stop[] {
+export function streetStops(): Stop[] {
   const left = PLOTS[0].x - RENDER.edges.leftPad
   const stops: Stop[] = [
     { id: 'west', x: left + RENDER.camera.gateView },
     { id: 'square', x: left + RENDER.edges.square.fx },
   ]
   for (const plot of PLOTS) {
-    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + (RENDER.glide.offset[plot.id] ?? 0) })
+    stops.push({ id: plot.id, x: plot.x + plot.w / 2 + RENDER.glide.offset[plot.id] })
     if (plot.id === RENDER.canal.after) stops.push({ id: 'canal', x: (CANAL.x0 + CANAL.x1) / 2 })
   }
+  const last = PLOTS[PLOTS.length - 1]
+  stops.push({ id: 'east', x: last.x + last.w + RENDER.edges.rightPad - RENDER.camera.gateView })
   return stops
 }
 
@@ -83,15 +85,18 @@ export class StreetCamera {
   }
 
   aim(): void {
-    const { yaw, pitch, z: targetZ } = this.glide.current
-    const az = yaw * Math.PI / 180
-    const el = pitch * Math.PI / 180
-    const { distance, fov } = framing(this.camera.aspect)
+    const { z: targetZ } = this.glide.current
+    const el = RENDER.camera.pitchDeg * Math.PI / 180
+    const { distance, fov } = framing(this.camera.aspect, this.glide.current.minHeight)
     const flat = Math.cos(el) * distance
     const targetY = this.glide.current.y
     this.camera.fov = fov
-    this.camera.position.set(this.cam + Math.sin(az) * flat, targetY + Math.sin(el) * distance, targetZ + Math.cos(az) * flat)
-    this.camera.lookAt(this.cam, targetY, targetZ)
+    // Track from the bank with a shifted lens. Keep the bridge on axis
+    // and the facades parallel while revealing the wheel's upstream side.
+    const offset=this.glide.current.offset
+    this.camera.filmOffset=offset*this.camera.getFilmWidth()/(distance+2)
+    this.camera.position.set(this.cam-offset, targetY + Math.sin(el) * distance, targetZ + flat)
+    this.camera.lookAt(this.cam-offset, targetY, targetZ)
     this.camera.updateProjectionMatrix()
   }
 
@@ -122,6 +127,7 @@ export class StreetCamera {
     if (step) return this.nudge(step)
     if (Math.max(Math.abs(dx), Math.abs(dy)) > RENDER.camera.dragSlop || this.glide.blur > 0) return
     if (this.moved) return
+    if(this.glide.destination==='west'||this.glide.destination==='east') return this.onSelect('gate')
     const rect = this.canvas.getBoundingClientRect()
     this.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
     this.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1

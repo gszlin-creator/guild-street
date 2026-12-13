@@ -1,3 +1,4 @@
+import { creditJob } from './work'
 import { DUNGEONS, firstFloor, type DungeonId } from '../data/dungeon'
 import { MOD, RUN, TRAITS } from '../data/balance'
 import { BUILDINGS, type BuildingId } from '../data/buildings'
@@ -65,7 +66,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
   const heroes: Hero[] = []
   for (const id of unique) {
     const hero = findHero(state, id)
-    if (!hero || hero.status !== 'home') return { ok: false, error: 'Someone in that party is not at home.' }
+    if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'Someone in that party is not at home.' }
     heroes.push(hero)
   }
   const food = Math.min(2, qty(state, 'meal'))
@@ -160,6 +161,7 @@ export function craft(state: GameState, recipeId: string): ActionResult {
   }
   for (const [item, n] of Object.entries(cost)) takeItem(state, item as ItemId, n ?? 0)
   addItem(state, recipe.item, 1)
+  creditJob(state,'forge')
   state.stats.crafts += 1
   state.guild.xp += 2
   say(state, null, `The forge turned out a ${ITEMS[recipe.item].name.toLowerCase()}.`, 'street')
@@ -173,6 +175,7 @@ export function sell(state: GameState, id: ItemId, count: number): ActionResult 
   const n = Math.max(1, Math.floor(count))
   if (!takeItem(state, id, n)) return { ok: false, error: 'Not enough in the stockroom.' }
   addGold(state, price * n, null, 'sell')
+  creditJob(state,'market')
   state.rev++
   return { ok: true }
 }
@@ -230,6 +233,7 @@ export function hire(state: GameState, heroId: string): ActionResult {
   if (!spendGold(state, cost)) return { ok: false, error: `Hiring costs ${cost} gold.` }
   const [hero] = state.recruits.splice(index, 1)
   state.heroes.push(hero)
+  creditJob(state,'tavern')
   state.stats.hires += 1
   state.season.hired += 1
   state.guild.xp += 6
@@ -240,7 +244,7 @@ export function hire(state: GameState, heroId: string): ActionResult {
 
 export function retire(state: GameState, heroId: string): ActionResult {
   const hero = findHero(state, heroId)
-  if (!hero || hero.status !== 'home') return { ok: false, error: 'They need to be home.' }
+  if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'They need to be home.' }
   if (hero.level < 4 && hero.injuries.length < 2) {
     return { ok: false, error: 'Retirement waits on a few levels, or on hurts that will not heal.' }
   }
@@ -327,6 +331,7 @@ export function tendHero(state: GameState, heroId: string): ActionResult {
   if (!spendGold(state, quote.gold)) return { ok: false, error: `Tending costs ${quote.gold} gold.` }
   const id = hero.injuries.shift()
   if (!id) return { ok: false, error: 'Nothing lasting to tend.' }
+  creditJob(state,'shrine')
   let text = `The shrine took ${INJURIES[id].name.toLowerCase()} off ${hero.shortName}.`
   if (!quote.full) {
     const scar = SCAR_OF[id]

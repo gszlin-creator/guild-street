@@ -33,11 +33,11 @@ export function buildCity(length: number, night: boolean): City {
   const stars = starField(length)
   sky.add(stars)
   const group = new Group()
-  const map = art('skyline')
+  const map = art('vista')
   map.wrapS = MirroredRepeatWrapping
-  map.repeat.x = 4.6
-  const backdrop = new Mesh(new PlaneGeometry(220, 30), new MeshBasicMaterial({
-    map, color: night ? 0x7167a3 : 0xf5e4df, fog: false,
+  map.repeat.x = 7.3
+  const backdrop = new Mesh(new PlaneGeometry(220, 22), new MeshBasicMaterial({
+    map, color: night ? 0x7167a3 : 0x9997b6, fog: false,
   }))
   backdrop.position.set(0, 7.4, -13.4)
   group.add(backdrop)

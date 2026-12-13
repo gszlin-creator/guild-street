@@ -88,7 +88,7 @@ export function applyLighting(
     lights.hemi.color.setHex(night ? 0x8ca9f5 : 0xcad9ff)
     lights.hemi.groundColor.setHex(night ? 0x6a6498 : 0xb4a6bb)
     lights.hemi.intensity = night ? .89 : 1.65
-    lights.fog.color.setHex(night ? 0x202747 : dusk ? 0x988da9 : horizon)
+    lights.fog.color.setHex(night ? 0x192442 : dusk ? 0x706e94 : horizon)
     if (dusk && !night) sun = 0xffdbb2
   }
   lights.sun.color.setHex(sun)

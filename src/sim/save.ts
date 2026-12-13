@@ -42,6 +42,8 @@ function repair(state: GameState): GameState {
   state.ledger ??= []
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  state.seen ??= []
+  state.tips ??= []
   state.orders ??= []
   for (const order of state.orders) order.dungeon ??= 'cellars'
   state.bounties ??= []
@@ -73,6 +75,9 @@ function repair(state: GameState): GameState {
   state.flags.autoKit ??= true
   state.stats.abbess ??= false
   for (const hero of [...state.heroes, ...state.recruits]) {
+    if (!['physical','ranged','magic'].includes(hero.attackSchool ?? '')) delete hero.attackSchool
+    hero.skills ??= []
+    hero.practice ??= {}
     hero.helm ??= null
     hero.offhand ??= null
     hero.record = { ...emptyRecord(), ...hero.record }

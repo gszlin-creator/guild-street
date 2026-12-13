@@ -1,3 +1,4 @@
+import { familiar, pudding } from './familiar'
 import { BUILDINGS as streetDefs } from '../data/buildings'
 import type { BuildingId } from '../data/buildings'
 import { Street, type Look } from '../render/street'
@@ -43,7 +44,7 @@ interface StreetHandle {
   nudge(dir: number): void
   setPanelOpen?(open: boolean): void
   /** False when the renderer skipped the tick to pace against the dungeon panel. */
-  frame(state: GameState, now: number, panelDrew?: boolean): boolean | void
+  frame(state: GameState, now: number): boolean | void
 }
 
 
@@ -194,13 +195,14 @@ export function start(root: HTMLElement): void {
   const modals = el('div')
   const devHost = el('div', 'dev-overlay')
   root.replaceChildren(app, modals, devHost, toast)
+  const guide=familiar(pane,()=>session.state)
 
   const onPick = (id: BuildingId): void => {
     session.sheetOpen = true
     session.building = id
     session.tab = 'street'
     session.error = ''
-    street.focus(id)
+    if(id!=='gate' || !['west','east'].includes(canvas.dataset.scene??'')) street.focus(id)
     render()
   }
   function createStreet(): StreetHandle {
@@ -350,6 +352,7 @@ export function start(root: HTMLElement): void {
     }
     const modalOpen = session.recap !== null || session.state.onboard === 'name'
     if (session.dev && session.devOpen && !modalOpen) devHost.append(devPanel())
+    guide(view,modalOpen||session.devOpen||session.sheetFull||showcase)
     session.drawn = session.state.rev
   }
 
@@ -362,7 +365,9 @@ export function start(root: HTMLElement): void {
   function nameModal(): HTMLElement {
     const root = el('div', 'modal-root')
     const box = el('div', 'modal')
-    box.append(el('h2', '', 'The sign is blank'))
+    const wizard=pudding()
+    wizard.className='welcome-cat'
+    box.append(wizard,el('h2', '', 'The sign is blank'),el('p','dim','“Name the inn. I’ve already reserved the warm chair.”  — Pudding'))
     box.append(el('p', '', 'You have a guild hall in Kesh, a lantern, and one goblin who stayed. What do you call the inn?'))
     const form = el('form')
     const input = el('input')
@@ -522,10 +527,9 @@ export function start(root: HTMLElement): void {
       if (recap.levels.length || recap.homes.length || recap.deaths.length) note(recap)
       if (session.state.rev !== session.drawn) render()
     }
-    // The dungeon draws first; the street then sits out that tick so the two canvases never share a frame.
-    const panelDrew = dungeon.frame(session.state, nowMs)
+    dungeon.frame(session.state, nowMs)
     street.setPanelOpen?.(dungeon.drawing())
-    if (street.frame(session.state, nowMs, panelDrew) !== false) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
+    if (street.frame(session.state, nowMs) !== false) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
     paintLive(session.state)
     paintClock()
     requestAnimationFrame(frame)

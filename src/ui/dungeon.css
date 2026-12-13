@@ -63,6 +63,7 @@
 .app.short .dungeon-panel.boss:not(.collapsed) .dungeon-view,
 .app.tiny .dungeon-panel.boss:not(.collapsed) .dungeon-view { aspect-ratio: 1.8 / 1; max-height: 31vh; }
 .street-pane .dungeon-view canvas.dungeon-canvas {
+  image-rendering: pixelated;
   position: absolute;
   inset: 0;
   width: 100%;
