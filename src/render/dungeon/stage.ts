@@ -191,6 +191,16 @@ export class DungeonStage {
         c.save()
         c.translate(Math.round(px),Math.round((melee?hitY:y-size*.52+(hitY-y+size*.52)*progress)-arc+radius/2))
         c.globalAlpha=Math.min(1,(contact+.11-cycle)*10)
+        const focus=element(hero)
+        const tint=focus==='fire'?'#ff8d40':focus==='frost'?'#86eeff':focus==='venom'?'#b3e363':school==='magic'?'#e5b8ff':'#fff0ac'
+        c.fillStyle=tint
+        if (!melee) {
+          // A straight fletching trail or two orbiting spell motes.
+          for(let j=1;j<=6;j++) {
+            const offset=school==='magic'?Math.round(Math.sin(t*14+j)*scale*.1):0
+            c.fillRect(-3*j,Math.round(-radius/2)+offset,school==='magic'?2:3,2)
+          }
+        }
         if (melee) {
           c.translate(0,-radius/2)
           c.scale(-1,1)
@@ -200,8 +210,30 @@ export class DungeonStage {
         enemyCell(c,effects[school],radius)
         c.restore()
         if (progress===1) {
-          const focus=element(hero)
-          c.fillStyle=focus==='fire'?'#ff8d40':focus==='frost'?'#86eeff':focus==='venom'?'#b3e363':school==='magic'?'#e5b8ff':'#fff0ac'
+          c.fillStyle=tint
+          const burst=(cycle-contact)/.11
+          c.save()
+          c.translate(Math.round(end),Math.round(hitY))
+          c.globalAlpha=1-burst
+          for(let k=0;k<6;k++) {
+            const dx=Math.round((k-2.5)*scale*.09)
+            if(focus==='fire') {
+              const rise=Math.round(scale*(burst*.55+.08*(k%3)))
+              c.fillRect(dx,-rise,3,Math.round(scale*.22))
+            } else if(focus==='frost') {
+              c.rotate(Math.PI/3)
+              c.fillRect(-1,0,2,Math.round(scale*(.18+.32*burst)))
+              c.fillRect(-3,Math.round(scale*.15),6,2)
+            } else if(focus==='venom') {
+              c.strokeStyle=tint
+              c.beginPath()
+              c.arc(dx,-Math.round(burst*scale*(.3+k%3*.18)),2+k%2,0,2*Math.PI)
+              c.stroke()
+            } else if(melee) {
+              c.fillRect(dx,Math.round(-dx*(1+burst)),4,2)
+            }
+          }
+          c.restore()
           const foe=live.find(f=>f.engaged)
           if(foe && encounter(hero,foe.id,party.floor).active) {
             c.fillStyle=party.floor%2?'#ffe1a1':'#8afadc'

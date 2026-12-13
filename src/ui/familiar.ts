@@ -88,7 +88,7 @@ const advice:Record<string,string>={
   gate:'Both watches hire separately. Look under Parties for the road west.',
   training:'Take a root first. Choose either branch once you have the point and the material.',
   duty:'Workers gain XP as time passes and jobs finish. Release them before sending them out.',
-  road:'One rested traveller per request. Deliveries cost a meal. Wild amber pays for rare kit.',
+  road:'One rested traveller per request. Honey Crossing takes a meal. Scarlet Ferry takes silverfin.',
   gear:'Match ammo to your weapon. Two-handed kit takes both slots. Count the paws.',
   upgrade:'Construction pauses work. Unlike me, your staff resume automatically.',
   trait:'A flaw can improve with experience. I’m told this also applies to the person at the keyboard.',

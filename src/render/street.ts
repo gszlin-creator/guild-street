@@ -12,7 +12,7 @@ import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
 import type { GameState } from '../sim/types'
 import { stampGroup } from './blocks'
-import { PLOTS, STREET_END } from './buildings'
+import { CANAL, PLOTS, STREET_END } from './buildings'
 import { buildCity, type City } from './city'
 import { StreetCamera } from './camera'
 import { RENDER, type Look } from './config'
@@ -292,7 +292,7 @@ export class Street {
       const built = state.buildings[plot.id]
       return `${plot.id}:${built.level}:${built.upgradingTo}`
     }).join(',')
-    const key = `${parts}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
+    const key = `${parts}|${state.quay.cleared}|${night ? 1 : 0}|${season}|${wet ? 1 : 0}|${snowy ? 1 : 0}|${state.innName}|${modelEpoch()}`
     if (key === this.builtKey) {
       raisePlots(this.roots, state)
       return
@@ -366,6 +366,17 @@ export class Street {
       const boat=cutout('boat',h)
       boat.position.set(x,at.y,z)
       this.world.add(boat)
+    }
+    const milestones = [
+      ['boat',1.76,at.x+1.72,at.y,RENDER.kesh.basin.near+1.95],
+      ['lamp',1.62,CANAL.x0-.38,RENDER.quay.height+.09,2.45],
+      ['crates',1.02,CANAL.x0-.52,RENDER.quay.height+.09,1.08],
+      ['flowers',.86,CANAL.x0-1.36,RENDER.quay.height+.09,2.66],
+    ] as const
+    for(const [sprite,height,x,y,z] of milestones.slice(0,state.quay.cleared)) {
+      const prop=cutout(sprite,height)
+      prop.position.set(x,y,z)
+      this.world.add(prop)
     }
     this.world.add(lifted(yards.stamps))
     const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })

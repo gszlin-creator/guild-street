@@ -6,13 +6,14 @@ import { bestiary, enemyCell } from '../render/dungeon/stage'
 import { art } from '../render/kesh/art'
 import { ALL_FLOORS } from '../data/dungeon'
 import { FLOOR_WAVES } from '../data/monsters'
-import { conditions, kin, trades, roads, meadows, type Post, type Foe, type FieldId, type Element } from '../data/frontier'
+import { conditions, kin, trades, routes as roads, quayJobs, meadows, type Post, type Foe, type FieldId, type Element } from '../data/frontier'
 import { gritOf, selfAdd, selfMul } from '../sim/traits'
 import { heroPower } from '../sim/derive'
-import { kitStats, attackSchool } from '../sim/gear'
+import { GEAR } from '../data/balance'
+import { kitStats, setTier, attackSchool } from '../sim/gear'
 import { affinity, element, effects, enemy, learn, retrain, points, secret, tree } from '../sim/training'
 import { practice, grade, rank, station, workAction } from '../sim/work'
-import { request } from '../sim/west'
+import { request, roadRange, routeLock } from '../sim/west'
 import type { Hero } from '../sim/types'
 import { miniature } from '../render/actors'
 import { room, grass } from './scenes'
@@ -122,9 +123,14 @@ export function pedia(host:HTMLElement,ui:Ui) {
     const d=section('foe'+id,f.name+' · '+f.weak)
     d.append(hint('Toughness ×'+f.weight+(f.weight>=2?' · inflicts fatigue':' · light')),el('p','',counters[f.weak]))
     const floor=ALL_FLOORS.find(f=>FLOOR_WAVES[f.n].some(w=>w.some(m=>m===id)))
-    const road=roads.find(r=>r.foes.some(m=>m===id))
+    const places=roads.filter((r,i)=>r.foes.some(m=>m===id) &&
+      (i<roads.length-quayJobs.length || s.stats.king && (i<roads.length-1 || s.stats.abbess)))
+    const road=places.find(r=>r===roads[s.journey?.index??-1])??places[0]
     if(floor) d.append(hint('First floor · '+floor.name+' · base threat '+floor.threat))
-    if(road) d.append(hint(road.place+' · request power '+road.power))
+    if(road) {
+      d.append(hint(road.place+' · request power '+road.power))
+      if(places.length>1) d.append(hint('Also found at '+places.filter(r=>r!==road).map(r=>r.place).join(', ')))
+    }
     const encounter=floor?.n ?? (road?.foes.findIndex(k=>k===id)??0)+1
     const best=heroes.map(({h,power})=>({h,power:power*effects(h,id,encounter).multiplier})).sort((a,b)=>b.power-a.power)[0]
     if(best) d.append(hint('Best ready · '+best.h.shortName+' · '+best.power.toFixed(1)+' encounter power'))
@@ -153,6 +159,30 @@ export function pedia(host:HTMLElement,ui:Ui) {
   }
   host.append(card)
 }
+export function combatNotes(h:Hero,foes:readonly Foe[],seen?:Foe[],floor?:number) {
+  const kit=kitStats(h)
+  const set=setTier(h)?' · set +'+Math.round(GEAR.setPower*100)+'%':''
+  const notes=foes.map((id,i)=>{
+    if(!seen?.includes(id)) return 'unseen foe'
+    const fx=effects(h,id,floor??i+1)
+    const mods=[fx.weak?'weakness +'+Math.round(fx.bonus*100)+'%':'',
+      fx.tired?'fatigue −4%':'',fx.active?fx.active+' +8%':'',
+      fx.ailment?fx.ailment+' +'+Math.round(fx.damage*100)+'%':''].filter(Boolean)
+    return enemy(id).name+' ('+enemy(id).weak+') · '+(mods.join(', ')||'neutral')
+  })
+  return hint('Base '+heroPower(h).toFixed(1)+' includes kit (+'+kit.strike+' strike, +'+(kit.guard+kit.heart*.5)+' guard)'+set+'. Foe weaknesses · '+[...new Set(notes)].join(' / ')+'.')
+}
+export function battleReport(host:HTMLElement,ui:Ui) {
+  const report=ui.state.lastBattle
+  if(!report) return
+  const d=section('lastBattle','Last return · '+report.party)
+  d.append(hint(report.why),hint('Individual power includes matchups and bonds. Team power applies shared effects and supplies before the roll.'))
+  for(const f of report.floors) {
+    d.append(el('strong','','F'+f.floor+' · '+(f.cleared?'Cleared':'Withdrew')+' · '+f.power.toFixed(1)+' vs '+f.threat.toFixed(1)),
+      hint(f.members.map(m=>m.name+' '+m.power.toFixed(1)).join(' · ')+' · Rolled '+Math.round(f.margin*100)+'% of threat'))
+  }
+  host.append(d)
+}
 export function board(host:HTMLElement,ui:Ui) {
   const s=ui.state,j=s.journey
   const card=el('div','card')
@@ -162,7 +192,7 @@ export function board(host:HTMLElement,ui:Ui) {
     const h=s.heroes.find(hero=>hero.id===j.hero)!
     const r=roads[j.index],id=r.foes[j.stage]
     const fx=effects(h,id,j.stage+1)
-    const scene=grass(j.index,id)
+    const scene=grass(j.index,id,h)
     scene.append(miniature(h))
     const timer=el('progress')
     timer.max=r.seconds*1000
@@ -174,11 +204,24 @@ export function board(host:HTMLElement,ui:Ui) {
     if(s.westReport) card.append(hint(s.westReport))
     const free=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs&&!s.orders.some(o=>o.heroIds.includes(h.id)))
     roads.forEach((r,i)=>{
+      if(i===roads.length-quayJobs.length) {
+        card.append(el('h3','','The Reopened Quay · '+s.quay.cleared+'/4'))
+        if(!s.stats.king) {card.append(hint(routeLock(s,i)));return}
+        card.append(hint('Silverfin baskets · '+s.quay.baskets))
+      }
+      if(!s.stats.king && i>=roads.length-quayJobs.length) return
       const d=section('road'+i,r.place+' · '+r.power+' power')
       d.append(hint(r.job+' · '+r.seconds+'s · '+r.gold+'g + '+(i===3?2:1)+' amber + 2 × '+ITEMS[r.goods].name))
+      const lock=routeLock(s,i)
+      if(lock) {d.append(hint(lock));card.append(d);return}
       if(!free.length) d.append(hint('No rested heroes free.'))
-      else d.append(hint('Match or beat the listed power after effects. A failed job costs rest and any parcel.'))
-      for(const h of free) d.append(btn('Send '+h.shortName+' · '+heroPower(h).toFixed(1),'ghost small',()=>ui.act(request(s,h,i)),i===1&&!s.stock.meal))
+      else d.append(hint('Match or beat the listed power after effects. Unseen foes give a range. Failure costs about ¼ HP, 45s rest and any parcel.'))
+      for(const h of free) {
+        const {low,high}=roadRange(s,h,r)
+        const score=low===high?low.toFixed(2):low.toFixed(2)+'–'+high.toFixed(2)
+        const verdict=low>=r.power?' ✓':high<r.power?' · short':' · uncertain'
+        d.append(btn('Send '+h.shortName+' · '+score+verdict,'ghost small',()=>ui.act(request(s,h,i))),combatNotes(h,r.foes,s.seen))
+      }
       card.append(d)
     })
   }

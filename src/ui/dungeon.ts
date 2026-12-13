@@ -14,7 +14,7 @@ const INTRO_GAP = 4.5
 
 import { grass } from './scenes'
 import { miniature } from '../render/actors'
-import { roads } from '../data/frontier'
+import { routes as roads } from '../data/frontier'
 import { enemy, effects } from '../sim/training'
 export interface DungeonDock {
   /** Draws if due; true when the panel's canvas was drawn this tick. */
@@ -310,14 +310,14 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
         const road=roads[trip.index], foe=road.foes[trip.stage]
         const hero=state.heroes.find(h=>h.id===trip.hero)
         if(!hero) return false
-        const key=[trip.hero,hero.outfit,foe,collapsed].join(':')
+        const key=[trip.index,trip.stage,trip.hero,hero.outfit,foe,collapsed].join(':')
         if(key!==lastEncounter) {
           lastEncounter=key
           barText.textContent=road.place+' · '+enemy(foe).name
           barWave.textContent=`${trip.stage+1}/${road.foes.length}`
           chevron.textContent=collapsed?'▸':'▾'
           bar.setAttribute('aria-expanded',String(!collapsed))
-          const scene=grass(trip.index,foe)
+          const scene=grass(trip.index,foe,hero)
           scene.append(miniature(hero))
           progress.max=road.seconds*1000
           landscape.replaceChildren(scene,progress)

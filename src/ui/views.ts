@@ -32,13 +32,13 @@ import {
 } from '../sim/actions'
 import { answerFlare, buyAndSend, buyAndSendCost, wanted } from '../sim/flares'
 import { bellAskVisible } from '../sim/onboard'
-import { RUN, xpToNext } from '../data/balance'
+import { MOD, RUN, xpToNext } from '../data/balance'
 import {
   activeSynergies,
   buyPrice,
   canCraft,
   dungeonOpen,
-  heroPower,
+  forecast,
   steadyFloor,
   goalStrip,
   guildTitle,
@@ -63,7 +63,8 @@ import { look, setLook as setLookPrefs } from './look'
 /** The trait chip left open on the Heroes page, kept across redraws. */
 let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
-import { board, stats, interior, pedia } from './fieldbook'
+import { wavesFor } from '../data/monsters'
+import { combatNotes, battleReport, board, stats, interior, pedia } from './fieldbook'
 import { tree } from '../sim/training'
 import { kin, trades } from '../data/frontier'
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'pedia' | 'ledger'
@@ -482,6 +483,7 @@ function marketBody(card: HTMLElement, ui: Ui): void {
       ? `The buyer looks pleased. Prices are ${pct}% higher until dawn.`
       : `The buyer walked off. Prices are ${pct}% lower until dawn.`))
   }
+  if(state.quay.cleared>=4) card.append(el('p','synergy','Salt merchant · +1g per Cellar ore included in prices.'))
   card.append(btn('Mention the rats', 'ghost', () => ui.act(nudgePrice(state))))
   card.append(el('h3', '', 'Sell'))
   const sellable = (Object.keys(ITEMS) as ItemId[]).filter((id) => ITEMS[id].sell > 0 && state.stock[id] > 0)
@@ -706,6 +708,7 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
   for (const order of ui.state.orders) host.append(orderCard(ui, order))
   if(ui.state.journey) board(host,ui)
   sendForm(host, ui)
+  battleReport(host,ui)
   if(!ui.state.journey) board(host,ui)
 }
 
@@ -917,7 +920,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   }
   const picked = new Set<string>()
   let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
-  const odds = el('p', 'odds')
+  const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
   const showOdds = () => {
     const heroes = home.filter((h) => picked.has(h.id))
@@ -925,12 +928,16 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       odds.textContent = 'Pick who goes.'
       return
     }
-    const power = Math.round(heroes.reduce((sum, h) => sum + heroPower(h), 0))
     const floor = steadyFloor(ui.state, heroes, zone)
     const first = DUNGEONS[zone].floors[0]
-    odds.textContent = floor
-      ? `Power ${power}. Steady down to floor ${floor}, ${floorDef(floor).name}.`
-      : `Power ${power}. Even ${first.name.replace(/^The /, 'the ')} will be a fight.`
+    const {members,power,threat}=forecast(ui.state,heroes,first.n)
+    odds.textContent = 'F'+first.n+' · '+power.toFixed(1)+' power vs '+threat.toFixed(1)+' threat. '+
+      (floor?'Steady to F'+floor+', '+floorDef(floor).name+'. ':'A risky start. ')+
+      'Estimate at current conditions. Rolls vary.'
+    const detail=el('details','folio')
+    detail.append(el('summary','','Party breakdown'+(!ui.state.stock.meal?' · No meals, −'+Math.round(100*(1-MOD.noFoodPower))+'% power':'')))
+    heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(first.n).flat(),ui.state.seen,first.n)))
+    odds.append(detail)
   }
   if (dungeonOpen(ui.state, 'chapel')) {
     const pickZone = el('div', 'row zone-pick')

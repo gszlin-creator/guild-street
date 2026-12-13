@@ -2,6 +2,9 @@ import { RENDER } from '../render/config'
 import { art } from '../render/kesh/art'
 import { paintWild } from '../render/kesh/kin'
 import type { FieldId, Post } from '../data/frontier'
+import { attackSchool } from '../sim/gear'
+import { element } from '../sim/training'
+import type { Hero } from '../sim/types'
 import { el } from './dom'
 
 const rooms:Record<Post,number>={guild:0,tavern:1,alchemist:2,forge:3,market:4,shrine:5,gate:6,west:7}
@@ -9,8 +12,8 @@ const focus=[.51,.54,.55,.50]
 const unit=RENDER.kesh.characterPixels
 
 /** Preserve the source aspect ratio and inset each crop to keep adjacent scenes out. */
-function panel(page:'roads'|'workshops',index:number) {
-  const outdoor=page==='roads'
+function panel(page:'harbour'|'roads'|'workshops',index:number) {
+  const outdoor=page!=='workshops'
   const root=el('div','miniature '+(outdoor?'pasture':'room'))
   const canvas=el('canvas')
   canvas.width=8*unit
@@ -50,8 +53,12 @@ export function room(post:Post,level:number) {
   return root
 }
 
-export function grass(index:number,id:FieldId) {
-  const root=panel('roads',index)
+export function grass(index:number,id:FieldId,hero?:Hero) {
+  const root=index<4?panel('roads',index):panel('harbour',index-4)
+  if(hero) {
+    root.dataset.school=attackSchool(hero)
+    root.dataset.element=element(hero)
+  }
   const flying=['wasp','rook','moth'].includes(id)
   const foe=el('canvas',flying?'foe flying':'foe')
   paintWild(foe,id)
