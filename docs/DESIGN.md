@@ -73,7 +73,7 @@ A level-three hall after the King can sponsor a base class below level 6. Open t
 
 ## Street focus
 
-Keep walkers, the playable road and shopfronts in focus along the bends. Stone coping should retain its joints. Let the nearest roofs and leaves soften into the frame. Distant districts lose contrast and detail with distance. Keep the amber glow close to light sources and leave the shadows on paving intact. Check both bridges and the guild in portrait and landscape. See [street rendering](RENDERER.md#street-edges-and-foreground-clarity).
+Frame the street like the expedition stages. Use a straight walking lane, upright painted frontages and an orthographic camera pitched down 25 degrees. Pan sideways at a fixed scale, following changes in terrace height. Preserve Z for foot placement, bridge crossings, the cellar descent and overlapping scenery. Centre the cellar arch, walking line and stair opening together. Use the same painted lamp heads and flicker as the guild steps on the two stone piers. Keep walkers, the playable road and shopfronts in focus. Stone coping should retain its joints. Let the nearest roofs and leaves soften into the frame. Distant districts lose contrast and detail with distance. Keep the amber glow close to light sources and leave the shadows on paving intact. Check both bridges and the guild in portrait and landscape. See [street rendering](RENDERER.md#street-edges-and-foreground-clarity).
 
 ## Panel environment standard
 
@@ -169,6 +169,8 @@ Tap a floor number to inspect the local threat, the floor note and the party bre
 In a group, a Guard at the front, a Strike after Guard or Aid, and an Aid after Strike each gain 4% personal power. The bonus appears beneath the appropriate hero. A solo run has no formation adjustment. The game resolves the whole floor together and animates attacks in the selected sequence. Standing orders retain both order and roles. The last report includes each hero’s applied bonus.
 
 The Drowned Cellars cover floors 1–8. Defeating the Cellar King opens the Sunken Chapel as a separate destination at depths 9–14. The Chapel teaches returning crews. Each successful floor from the Flooded Narthex through the Bell Stair grants five extra XP per hero before personal modifiers. The expedition forecast explains this bonus. Retreats and the Abbess use the normal XP rule.
+
+**The Sluice Keeper’s Contract.** At F12 a West Gate courier offers a stained half-map. Accept it and complete any road request to find the missing leaf. Clear the Reliquary with Guard → Strike → Aid in the first three positions, then clear the Bell Stair with any crew. Both can happen on one run. West Gate pays three hinges and six slime jelly once. The clean orchard channel hints at Rue. The Gardens ledger still tells her story. The contract is optional and leaves dungeon unlocks unchanged.
 
 | Floor | Name |
 | --- | --- |
@@ -275,7 +277,13 @@ Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to n
 
 **Reset save.** Settings offers Export save beside Reset save. Keep the scale reset independent. Name the inn before confirming a permanent reset, focus Keep playing first, and leave graphics, colour and scale preferences intact. On confirmation, write a fresh guild and return to naming the inn. The unsaved showcase omits these actions.
 
-**Guild desk.** After the first expedition returns, Street gains a folded desk above the building selector. The header gives unclaimed bounties priority over the ready count. Opening the desk reveals the bounty board when payment is due, available and resting heroes, party capacity and supplies, return reports, active West Gate travel and the latest Street entry in the Ledger. Use the planner’s readiness rules so posted, tired, low-health and reserved heroes stay out of the ready count. Full capacity changes the planning shortcut to party tracking. Opening a shortcut never claims, spends or dispatches. The fold lasts for the session.
+**Guild desk.** After the first expedition returns, Street gains a folded desk above the building selector. The header gives first victories priority, followed by unclaimed bounties and then the ready count. Opening the desk reveals the bounty board when payment is due, available and resting heroes, party capacity and supplies, return reports, active West Gate travel and the latest Street entry in the Ledger. Use the planner’s readiness rules so posted, tired, low-health and reserved heroes stay out of the ready count. Full capacity changes the planning shortcut to party tracking. Opening a shortcut never claims, spends or dispatches. The fold lasts for the session.
+
+The desk separates the next street task from campaign progress. Morning reports put the totals first and fold longer entries. Returns keeps the latest run for each of the last eight distinct crews. First boss victories stay pinned until read, even if the same crew repeats overnight.
+
+**Repeat support.** Automatic calls start off. Choose scouts or mercenaries, a daily limit of 24, 48 or 96 gold and a treasury floor of 0, 50, 100 or 500 gold. The default floor is 100. Only repeat parties qualify. Spending resets at dawn. Extractions and pollen decisions stay with the player. A queued class change takes effect after rest before repeat dispatch. Players can revise or cancel it in the class book.
+
+**Stock.** Reserve materials for the next building level. Earlier reservations take priority as stock arrives. Selling, crafting, training and competing upgrades only use free stock. Building or releasing a reservation ends the hold. Gold stays available.
 
 Start with a single dispatch form. After the first return, Parties opens three views. **Delves** holds active crews, repeat orders and the draft. **West Gate** holds requests, locked routes and the travelling hero. **Returns** combines the most recent dungeon and road reports with current readiness, injuries, supplies and actions for the next run. Changing the board view never pauses either trip. The live scene selector remains independent.
 
@@ -289,7 +297,7 @@ Verify a fresh sign → starter profile → draft → dispatch → Forge goal �
 
 ### Text and values
 
-Use Pixelify Sans 700 for major headings and Atkinson Hyperlegible Next for decisions, names, dialogue and numbers. Use 16 px for prose, at least 14 px for compact information at default scale and tabular figures for changing values. Aim for at least 4.5 to 1 contrast for ordinary text. Use an opaque or near-opaque backing over moving scenery. Spell out what a comparison measures. On the dispatch sheet, the first line identifies where the party starts and its safe range. The second names the inspected floor, power and threat. The player always enters at the beginning of the selected dungeon.
+Use Pixelify Sans 700 for major headings and Nunito Variable at 650–800 for decisions, names and numbers. Use Bitter Variable at 570–740 for narrative and report copy. Use 16 px for prose, at least 14 px for compact information at default scale and tabular figures for changing values. Aim for at least 4.5 to 1 contrast for ordinary text. Use an opaque or near-opaque backing over moving scenery. Spell out what a comparison measures. On the dispatch sheet, the first line identifies where the party starts and its safe range. The second names the inspected floor, power and threat. The player always enters at the beginning of the selected dungeon.
 
 Keep the coin and objective visible. Below 461 px of street width the goal takes a row of its own. Measure the HUD and tabs before placing the dungeon and open sheet. Let long names wrap, reduce grid columns and put stock actions below the item when space is tight. Check Street, Heroes, Parties, Stock and Pedia at 320 and 390 px at 85%, 100% and 120%, then repeat on the wide side rail. Read “Illusion”, “1 Oil”, “18:58”, “5 / 6” and “+8%” at normal viewing distance.
 

@@ -1,3 +1,13 @@
+## 14 December 2026 · Street projection, guild orders and the sluice map
+
+538d2df keeps recent crew reports and unread first wins, supports construction reserves, daily support budgets and class changes after rest, and adds the optional Sluice Keeper’s Contract from F12. Version 1 saves migrate with automatic spending off. c357eb8 integrates the desk, Returns, Stock, West Gate, class book and morning report. Nunito carries labels and figures, Bitter carries narrative and Pixelify remains on headings. 81887a9 extends the board test and corrects singular counts.
+
+6bdf795 gives the eleven stops one orthographic scale and a straight lane. Maintain the same projection at the river. The wheel sits at an angle so the spokes show. The gate, cellar path and stairs use the full plot centre and the near lights use streetLamp. The regression tests check the projected centre, upright facades, walking route and camera movement.
+
+The linked and tutor campaigns on seed 5180 at eight visits per day matched the prior first kills at 148 and 170.08 hours. In one unattended hour on the four-crew Gardens checkpoint, daily scout caps of 0, 24, 48 and 96 gold left 26, 22, 18 and 10 manual calls. This sample covers one save without a dawn crossing. Check longer-term treasury impact before changing defaults. Leave the Way Hall for a later chapter.
+
+All 191 tests, lint, the production build, the phone tour with offline showcase and scripts/playtest-board.mjs passed. The layout probe found no horizontal panel overflow across 135 combinations. Local review files are playtest/guild-update.html and playtest/contact-sheet.png. Physical devices remain unchecked. Vite still flags the main bundle size. Committed locally on work, unpublished.
+
 ## 14 December 2026 · Fresh campaign review
 
 Reviewed the published f6519aa locally. The browser save Thistle and Thorn reached Rue via accelerated simulation. Guild desk, Fill, tonic purchase, pollen response and return report were exercised in Chromium at restored checkpoints. See the local playtest/campaign/field-report.html and campaigns.csv. No gameplay changes.
