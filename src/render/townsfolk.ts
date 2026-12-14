@@ -2,7 +2,7 @@ import type { Group } from 'three'
 import { SPECIES_IDS, type SpeciesId } from '../data/species'
 import { CANAL } from './buildings'
 import { U } from './blocks'
-import { lane, throughGate } from './kesh/route'
+import { throughGate } from './kesh/route'
 import { RENDER } from './config'
 import { streetBounds } from './edges'
 import { makeFigure, type Figure } from './kesh/travellers'
@@ -128,8 +128,7 @@ export function stepTownsfolk(towns: Town[], dt: number, parent: Group): void {
       town.pause -= secs
       town.figure.setStep(town.phase, false)
     } else {
-      const slope = (lane(town.x+.1)-lane(town.x-.1)) * 5
-      town.x += town.dir * town.speed * secs / Math.hypot(1,slope)
+      town.x += town.dir * town.speed * secs
       town.phase += secs * spec.stride * town.speed
       town.nextPause -= secs
       if (town.nextPause <= 0 && Math.min(town.x-left,right-town.x)>RENDER.gateLight.approach) {

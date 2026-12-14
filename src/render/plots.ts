@@ -1,4 +1,4 @@
-import { districtZ, levelAt } from './kesh/route'
+import { levelAt } from './kesh/route'
 import { cutout, Mason, tiles } from './kesh/art'
 import { house } from './kesh/houses'
 import { Vector3, CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
@@ -60,7 +60,7 @@ export function assemblePlots(
     const [depth,turn] = RENDER.terraces.fronts[plot.id]
     const pivot = new Group()
     const centre = plot.x+plot.w/2
-    pivot.position.set(centre, levelAt(centre)+(plot.id==='guild'?RENDER.terraces.guildRise+RENDER.terraces.guildCap:0),depth + districtZ(centre))
+    pivot.position.set(centre, levelAt(centre)+(plot.id==='guild'?RENDER.terraces.guildRise+RENDER.terraces.guildCap:0),depth)
     pivot.rotation.y = turn
     group.position.x -= centre
     scaffold.position.x -= centre

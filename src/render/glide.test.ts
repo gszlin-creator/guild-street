@@ -1,6 +1,6 @@
 import { levelAt } from './kesh/route'
 import { RENDER } from './config'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { OrthographicCamera, Vector3 } from 'three'
 import { StreetCamera, streetStops } from './camera'
 import { describe, expect, it, vi } from 'vitest'
 import { framing, Glide, swipeStep, type Stop } from './glide'
@@ -48,50 +48,31 @@ describe('street compositions', () => {
 describe('street viewport fit', () => {
   it('retains the full scene width and enough height for the street at every aspect', () => {
     for (const aspect of [320 / 880, 390 / 780, 466 / 480, 626 / 830, 534 / 626, 1, 1.5, 2.4]) {
-      const { distance, fov } = framing(aspect)
-      const height = 2 * distance * Math.tan(fov * Math.PI / 360)
-      expect(height * aspect).toBeGreaterThan(8.96)
-      expect(height).toBeGreaterThan(11.79)
-      expect(distance).toBe(framing(0.5).distance)
+      const { width, height } = framing(aspect)
+      expect(width).toBeGreaterThan(8.96)
+      expect(height).toBeGreaterThanOrEqual(RENDER.glide.minHeight)
+      expect(width/height).toBeCloseTo(aspect)
     }
   })
 })
 
-it('opens the river frame continuously and returns to the road', () => {
+it('crosses the mill without dollying or bobbing', () => {
   const ride = new Glide(streetStops(), 'alchemist')
-  const start = ride.current.z
-  ride.step(1, 0, false)
-  ride.tick(200)
-  const half = ride.current.z
-  ride.tick(400)
-  expect(half).toBeGreaterThan(start)
-  expect(ride.current.z).toBeGreaterThan(half)
-  ride.step(1, 400, false)
-  ride.tick(800)
-  expect(ride.current.z).toBeLessThan(half)
-  expect(ride.current.z).not.toBe(start)
-  ride.focus('alchemist', 900, false)
-  ride.tick(1300)
-  expect(ride.current.z).toBe(start)
-})
-
-it('tracks across the bridge and settles on the opposite bank', () => {
-  const ride = new Glide(streetStops(), 'market')
   const start = ride.current
-  ride.step(1, 0, false)
-  ride.tick(200)
-  const middle = ride.current
-  ride.tick(400)
-  expect(middle.x).toBeGreaterThan(start.x)
-  expect(middle.x).toBeLessThan(ride.current.x)
-  expect(middle.z).toBeGreaterThan(start.z)
-  expect(middle.z).toBeLessThan(ride.current.z)
-  expect(ride.current.z-start.z).toBeGreaterThan(5)
+  for (const t of [0, 400]) {
+    ride.step(1,t,false)
+    for (const dt of [100,200,300,400]) {
+      ride.tick(t+dt)
+      expect(ride.current.z).toBe(start.z)
+      expect(ride.current.y).toBe(start.y)
+      expect(ride.current.x).toBeGreaterThan(start.x)
+    }
+  }
 })
 
 it('keeps the painted horizon and verticals stable at every stop and during swipes', () => {
   const route = streetStops()
-  const camera = new PerspectiveCamera()
+  const camera = new OrthographicCamera()
   const direction = new Vector3()
   const canvas = Object.assign(new EventTarget(), { style: {}, dataset: {} }) as HTMLCanvasElement
   let now = 0
@@ -108,8 +89,10 @@ it('keeps the painted horizon and verticals stable at every stop and during swip
         view.tick()
         view.aim()
         camera.getWorldDirection(direction)
+        const project = (z:number) => new Vector3(stop.x,0,z).project(camera).x
+        expect(project(0)).toBeCloseTo(project(9))
         expect(direction.x).toBeCloseTo(0)
-        expect(direction.y).toBeCloseTo(-Math.sin(28 * Math.PI / 180))
+        expect(direction.y).toBeCloseTo(-Math.sin(RENDER.camera.pitchDeg * Math.PI / 180))
         expect(direction.z).toBeLessThan(0)
       }
       expect(view.cam).toBeCloseTo(stop.x)
@@ -126,8 +109,9 @@ it('keeps the guild chimneys and the street below the stairs in frame on short s
   const base = levelAt(pose.x)
   const pitch = RENDER.camera.pitchDeg * Math.PI / 180
   for (const aspect of [390/844, 1, 1.5, 2.4]) {
-    const { distance, fov } = framing(aspect, pose.minHeight)
-    const camera = new PerspectiveCamera(fov, aspect)
+    const { width, height } = framing(aspect)
+    const { distance } = RENDER.camera
+    const camera = new OrthographicCamera(-width/2,width/2,height/2,-height/2)
     camera.position.set(pose.x,pose.y+distance*Math.sin(pitch),pose.z+distance*Math.cos(pitch))
     camera.lookAt(pose.x,pose.y,pose.z)
     camera.updateMatrixWorld()

@@ -1,4 +1,4 @@
-import { banks, levelAt, lane, steps } from './route'
+import { banks, levelAt, steps } from './route'
 import { streetBounds } from '../edges'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
@@ -57,7 +57,7 @@ export function foreground() {
     if (plot.id==='tavern' || plot.id==='forge') {
       // Fill both oblique sightlines with a second row behind the working yard.
       const inn=plot.id==='tavern'
-      const rear=inn ? .12 : -3.12
+      const rear=-3.12
       for (const side of [-1,1]) {
         const at=x+plot.w/2+side*(inn?2.58:2.1)
         const home=facade(side<0?'blue':'red',side<0?5.45:4.9).root
@@ -84,7 +84,7 @@ export function foreground() {
       const edge=x+plot.w, lower=PLOTS[i+1].x
       const base=levelAt(edge)+RENDER.kesh.pavingY
       const roof=facade('blue',4.62).root
-      roof.position.set((edge+lower)/2,levelAt(lower)+RENDER.kesh.pavingY,lane(lower)-7.1)
+      roof.position.set((edge+lower)/2,levelAt(lower)+RENDER.kesh.pavingY,RENDER.yard.laneZ-7.1)
       const tree=cutout('tree',3.25)
       tree.position.set(edge,base,3.01)
       const flowers=cutout('flowers',.92)
@@ -93,7 +93,7 @@ export function foreground() {
       back.box(t.stone,edge-.86,base+.26,3.81,1.12,.075,.56)
       layers.add(roof,tree,flowers)
     }
-    const z=lane(x)-3.74
+    const z=RENDER.yard.laneZ-3.74
     if (plot.id==='guild' || plot.id==='market' || plot.id==='alchemist') {
       const end=plot.id==='alchemist' ? CANAL.x0-1.62 : x+plot.w+.84
       garland(back,x-1.84,z,y,end-x+1.84,-.54)
@@ -105,9 +105,10 @@ export function foreground() {
   }
   const mid = (CANAL.x0+CANAL.x1)/2
   const { half } = RENDER.kesh.basin
+  const parapetZ=RENDER.yard.laneZ+2.93
   for (const [start,end] of parapets()) {
     // Break at terrace risers. Both ends of each course meet the next
-    // course at exactly the same depth, even on the steepest bend.
+    // course at exactly the same depth, at each landing.
     const joints=[start,...steps.map(s=>s.x).filter(x=>x>start && x<end),end]
     let distance=0,lit=false
     for (let i=1;i<joints.length;i++) {
@@ -115,11 +116,11 @@ export function foreground() {
       const n=Math.ceil((b-a)/.64)
       for(let j=0;j<n;j++) {
         const x=a+(b-a)*j/n, next=a+(b-a)*(j+1)/n
-        const z=lane(x)+2.93, far=lane(next)+2.93
-        m.quad(t.ashlar,[x,y,z],[next,y,far],[next,y+.48,far],[x,y+.48,z],1.4)
-        m.quad(t.coping,[x,y+.48,z+.04],[next,y+.48,far+.04],[next,y+.61,far+.04],[x,y+.61,z+.04],1.8)
-        m.quad(t.ashlar,[x,y+.61,z+.04],[next,y+.61,far+.04],[next,y+.61,far-.38],[x,y+.61,z-.38],1.65)
-        m.quad(t.ashlar,[next,y,far-.34],[x,y,z-.34],[x,y+.48,z-.34],[next,y+.48,far-.34])
+        const z=parapetZ
+        m.quad(t.ashlar,[x,y,z],[next,y,z],[next,y+.48,z],[x,y+.48,z],1.4)
+        m.quad(t.coping,[x,y+.48,z+.04],[next,y+.48,z+.04],[next,y+.61,z+.04],[x,y+.61,z+.04],1.8)
+        m.quad(t.ashlar,[x,y+.61,z+.04],[next,y+.61,z+.04],[next,y+.61,z-.38],[x,y+.61,z-.38],1.65)
+        m.quad(t.ashlar,[next,y,z-.34],[x,y,z-.34],[x,y+.48,z-.34],[next,y+.48,z-.34])
         if(j===0 || distance>=2.45) {
           // Piers hide the risers. Space the lights by distance even on stairs.
           pier(x,y,z,distance>=2.45 && lit)
@@ -131,7 +132,7 @@ export function foreground() {
         distance+=next-x
       }
     }
-    pier(end,levelAt(end)+RENDER.kesh.pavingY,lane(end)+2.93,false)
+    pier(end,levelAt(end)+RENDER.kesh.pavingY,parapetZ,false)
   }
 
   function pier(x:number,y:number,z:number,lit:boolean) {
@@ -150,12 +151,12 @@ export function foreground() {
     const count=Math.ceil((b-a)/3.35)
     for(let i=0;i<count;i++){
       const x=a+(b-a)*(i+.5)/count
-      const z=Math.max(lane(x-1.6),lane(x),lane(x+1.6))+6.08
-      const roof=facade(i%3===0?'red':i%3===1?'blue':'homes',3.88+(i%2)*.42).root
+      const z=RENDER.yard.laneZ+11.75+(i%3)*.32
+      const roof=facade(i%3===0?'red':i%3===1?'blue':'homes',5.24+(i%2)*.48).root
       roof.position.set(x,levelAt(x)+RENDER.kesh.pavingY,z)
-      const shrub=cutout('tree',2.55+i%3*.27)
-      shrub.position.set(x-1.46,levelAt(x-1.46)+RENDER.kesh.pavingY,z-.42)
-      const bed=cutout(i%2?'flowers':'crates',1.12)
+      const shrub=cutout('tree',3.7+i%3*.27)
+      shrub.position.set(x-1.46,levelAt(x-1.46)+RENDER.kesh.pavingY,z+.52)
+      const bed=cutout(i%2?'flowers':'crates',1.42)
       bed.position.set(x+.52,levelAt(x+.52)+RENDER.kesh.pavingY,z+.34)
       layers.add(roof,shrub,bed)
     }

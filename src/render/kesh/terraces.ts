@@ -4,7 +4,7 @@ import { RENDER } from '../config'
 import { pitRect } from '../layout'
 import { streetBounds } from '../edges'
 import { Mason, streetLamp, tiles as t } from './art'
-import { banks, bridgeLift, brook, lane, levelAt, steps } from './route'
+import { banks, bridgeLift, brook, levelAt, steps } from './route'
 
 let cached: Group | undefined
 export function terraces() {
@@ -15,7 +15,7 @@ export function terraces() {
   const y = (x:number) => levelAt(x)+RENDER.kesh.pavingY
   // Full-width stone risers, with a lighter projecting lip across the lane.
   for (const {x,rise} of steps) {
-    const bottom=y(x), top=bottom+rise, centre=lane(x)
+    const bottom=y(x), top=bottom+rise, centre=RENDER.yard.laneZ
     for (let z=-13;z<19.8;z+=1.6) {
       m.quad(t.masonry,[x,bottom,z],[x,top+.017,z],[x,top+.017,z+1.6],[x,bottom,z+1.6],.65)
     }
@@ -32,9 +32,8 @@ export function terraces() {
     const b=x+.35
     if (y(x)!==y(b)) continue
     for (const side of [-1,1]) {
-      const z=lane(x)+side*RENDER.terraces.width/2
-      const end=lane(b)+side*RENDER.terraces.width/2
-      m.quad(t.stone,[x,y(x)+.033,z],[b,y(b)+.033,end],[b,y(b)+.033,end+.13],[x,y(x)+.033,z+.13],side === 1 ? .74 : .93)
+      const z=RENDER.yard.laneZ+side*RENDER.terraces.width/2
+      m.quad(t.stone,[x,y(x)+.033,z],[b,y(b)+.033,z],[b,y(b)+.033,z+.13],[x,y(x)+.033,z+.13],side === 1 ? .74 : .93)
     }
   }
 
@@ -60,9 +59,11 @@ export function terraces() {
       m.box(t.masonry,x-.14,base,z,.28,.28,depth)
       m.box(t.stone,x-.17,base+.28,z+.01,.34,.08,depth-.01)
     }
-    m.box(t.beam,x-.12,base+.36,pit.z1-.02,.24,.14,.24)
-    m.box(t.jade,x-.08,base+.5,pit.z1-.06,.16,.27,.16)
-    m.box(t.slate,x-.14,base+.77,pit.z1,.28,.08,.28)
+    m.box(t.masonry,x-.18,base+.36,pit.z1,.36,.21,.36)
+    m.box(t.stone,x-.21,base+.57,pit.z1+.03,.42,.08,.42)
+    const lamp=streetLamp(.58,true)
+    lamp.position.set(x,base+.65,pit.z1-.15)
+    lamps.push(lamp)
   }
 
   // The guild terrace overlooks the west fountain. A wide fan of stairs
@@ -103,13 +104,13 @@ export function terraces() {
     for (let j=0;j<24;j++) {
       const z = -5.8+j*1.05
       m.box(t.masonry,x-.1,floor-1.4,z,.2,1.39,1.05)
-      if (Math.abs(z-.53-lane(x)) < 2.2) continue
+      if (Math.abs(z-.53-RENDER.yard.laneZ) < 2.2) continue
       m.box(t.stone,x-.16,floor-.03,z,.32,.19,1.03)
       if (j%3===0) m.box(t.masonry,x-.15,floor+.14,z,.3,.35,.31)
     }
   }
   for (let j=0;j<18;j++) {
-    const x=brook-1.62+j*.18, z=lane(x+.09), top=floor+bridgeLift(x+.09)
+    const x=brook-1.62+j*.18, z=RENDER.yard.laneZ, top=floor+bridgeLift(x+.09)
     // Recess the beam below individual deck boards so the seams stay solid.
     m.box(t.beam,x,top-.18,z+1.65,.181,.168,3.3)
     const joint=.68+((j*7)%11)*.17

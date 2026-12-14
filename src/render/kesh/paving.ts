@@ -1,4 +1,4 @@
-import { banks, lane, levelAt, steps } from './route'
+import { banks, levelAt, steps } from './route'
 import { CANAL } from '../buildings'
 import { RENDER } from '../config'
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three'
@@ -34,7 +34,7 @@ export function paving(wet: boolean, snow: boolean) {
     `)
   }
   // Duplicate vertices at each break so the treads have flat normals.
-  // World-space UVs keep the same stone scale throughout tight turns.
+  // World-space UVs keep the same stone scale across the landings.
   function patch(a:number, b:number, z0:number, z1:number, surface=mat) {
     if (a >= b || z0 >= z1) return
     const road = surface !== mat
@@ -42,17 +42,16 @@ export function paving(wet: boolean, snow: boolean) {
     const cuts = steps.filter(s=>s.x>a && s.x<b).map(s=>s.x)
     let start = a
     for (const end of [...cuts,b]) {
-      const n = road ? Math.ceil((end-start)*8) : 1
       const y = levelAt((start+end)/2)+RENDER.kesh.pavingY+(road ? .016 : 0)
-      for (let i=0;i<=n;i++) {
-        const x = start+(end-start)*i/n
+      for (let i=0;i<=1;i++) {
+        const x = start+(end-start)*i
         const k = positions.length/3
-        const shift = road ? lane(x) : 0
+        const shift = road ? RENDER.yard.laneZ : 0
         for (const z of [z0+shift,z1+shift]) {
           positions.push(x,y,z)
           uv.push(x/2.35,-z/2.12)
         }
-        if (i<n) indices.push(k,k+1,k+2,k+2,k+1,k+3)
+        if (i===0) indices.push(k,k+1,k+2,k+2,k+1,k+3)
       }
       start = end
     }
@@ -97,7 +96,7 @@ export function paving(wet: boolean, snow: boolean) {
       band(pit.x0,pit.x1,pit.z1,19.8)
     }
   }
-  // A separate ribbon carries the wear of foot traffic through the bends.
+  // A separate ribbon carries the wear of foot traffic across the terraces.
   const road = mat.clone()
   road.color.multiplyScalar(1.44)
   road.onBeforeCompile = mat.onBeforeCompile

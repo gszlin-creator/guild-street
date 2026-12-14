@@ -2,7 +2,6 @@ import {
   DepthTexture,
   Matrix4,
   HalfFloatType,
-  PerspectiveCamera,
   LinearFilter,
   Mesh,
   OrthographicCamera,
@@ -20,7 +19,6 @@ import {
   type Scene as ThreeScene,
   type TextureDataType,
 } from 'three'
-import { streetFocus } from './focus'
 import { RENDER, type Look } from './config'
 
 /**
@@ -121,7 +119,7 @@ export class PostPass {
     u.mid.value = this.half.texture
     u.soft.value = this.blurA.texture
     u.depth.value = this.full.depthTexture
-    if (camera instanceof PerspectiveCamera) {
+    if (camera instanceof OrthographicCamera) {
       u.clip.value.set(camera.near, camera.far)
       u.focal.value = this.focalDistance(camera, surfaceY)
       u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse)
@@ -132,7 +130,7 @@ export class PostPass {
   }
 
   /** View-space distance to the local road plane along the focus line. Constant while the camera pans sideways. */
-  private focalDistance(camera: PerspectiveCamera, surfaceY: number): number {
+  private focalDistance(camera: OrthographicCamera, surfaceY: number): number {
     camera.updateMatrixWorld()
     this.ray.setFromCamera(this.focusNdc.set(0, RENDER.post.focusY * 2 - 1), camera)
     const dir = this.ray.ray.direction
@@ -144,7 +142,6 @@ export class PostPass {
   }
 
   dispose(): void {
-    this.composite.uniforms.road.value.dispose()
     this.quad.geometry.dispose()
     for (const material of [this.composite, this.blur, this.down]) material.dispose()
     for (const t of [this.full, this.half, this.blurA, this.blurB]) t.dispose()
@@ -262,7 +259,6 @@ function blurMaterial(): ShaderMaterial {
 
 function compositeMaterial(): ShaderMaterial {
   const p = RENDER.post
-  const focus = streetFocus()
   return new ShaderMaterial({
     uniforms: {
       glideBlur: { value: 0 },
@@ -272,8 +268,6 @@ function compositeMaterial(): ShaderMaterial {
       depth: { value: null },
       clip: { value: new Vector2(0.1, 240) },
       toWorld: { value: new Matrix4() },
-      road: { value: focus.texture },
-      roadRange: { value: focus.range },
       focal: { value: 20 },
       haze: { value: new Color(p.haze) },
       bloom: { value: p.fullBloom },
@@ -289,8 +283,6 @@ function compositeMaterial(): ShaderMaterial {
       uniform highp sampler2D depth;
       uniform vec2 clip;
       uniform mat4 toWorld;
-      uniform sampler2D road;
-      uniform vec4 roadRange;
       uniform float focal;
       uniform vec3 haze;
       uniform float bloom;
@@ -310,14 +302,13 @@ function compositeMaterial(): ShaderMaterial {
         float z = texture2D(depth, vUv).x;
         vec4 world = toWorld * vec4(vec3(vUv, z) * 2.0 - 1.0, 1.0);
         vec2 pos = world.xz / world.w;
-        float u = (pos.x - roadRange.x) * roadRange.y;
-        float laneZ = roadRange.z + texture2D(road, vec2(u, .5)).r * roadRange.w;
+        float laneZ = ${RENDER.yard.laneZ.toFixed(3)};
         float front = pos.y - laneZ;
         float closeUp = smoothstep(${p.foregroundStart}, ${p.foregroundEnd}, front) * fade;
         vec3 color = mix(sharp, halfBlur, closeUp * ${p.foregroundBlur});
         color = mix(color, blurred, closeUp * closeUp * ${p.foregroundSoft});
-        // The far fade follows view depth, guarded against blurring distant walkers on bends.
-        float past = min(-perspectiveDepthToViewZ(z, clip.x, clip.y) - focal, -front);
+        // The far fade follows view depth, guarded against blurring walkers.
+        float past = min(-orthographicDepthToViewZ(z, clip.x, clip.y) - focal, -front);
         float near = smoothstep(${p.fadeStart.toFixed(3)}, ${p.fadeMid.toFixed(3)}, past) * fade;
         float far = smoothstep(${p.fadeMid.toFixed(3)}, ${p.fadeEnd.toFixed(3)}, past) * fade;
         color = mix(color, halfBlur, near * ${p.midBlur.toFixed(3)});

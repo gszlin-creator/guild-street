@@ -7,14 +7,12 @@ import { createGame } from '../../sim/create'
 import { assemblePlots, raisePlots } from '../plots'
 import { CANAL, PLOTS } from '../buildings'
 import { RENDER } from '../config'
-import { bend, bridgeLift, brook, lane, levelAt, placeWalker, steps, throughGate } from './route'
+import { bridgeLift, brook, levelAt, placeWalker, steps, throughGate } from './route'
 
-it('winds in both directions and descends towards the cellar', () => {
+it('descends towards the cellar', () => {
   const samples = Array.from({length:420},(_,i)=>i/10)
-  expect(Math.max(...samples.map(bend))-Math.min(...samples.map(bend))).toBeGreaterThan(2)
   for (const x of samples) {
     expect(levelAt(x+.1)).toBeLessThanOrEqual(levelAt(x))
-    expect(Math.abs(bend(x+.1)-bend(x))).toBeLessThan(.13)
   }
   expect(levelAt(2)-levelAt(PLOTS[PLOTS.length-1].x+2)).toBeGreaterThan(2)
 })
@@ -24,34 +22,25 @@ it('keeps traffic between both pairs of parapets', () => {
     for (const z of [4.13,4.75,5.75]) {
       const p = {x:mid,y:0,z}
       placeWalker(p)
-      expect(Math.abs(p.z-lane(mid))).toBeLessThan(.65)
+      expect(Math.abs(p.z-RENDER.yard.laneZ)).toBeLessThan(.65)
       expect(p.y).toBeCloseTo(levelAt(mid)+bridgeLift(mid)+.018)
     }
   }
   expect(bridgeLift(brook)).toBeGreaterThan(0)
-  expect(lane(CANAL.x0)).toBe(RENDER.yard.laneZ)
 })
 
-it('leaves the cellar stair open beside the last bend', () => {
+it('centres the gate on the stair and keeps paving clear of the first step', () => {
   const pit = pitRect()
-  for (let x=pit.x0;x<=pit.x1;x+=.05) {
-    expect(lane(x)-RENDER.terraces.width/2).toBeGreaterThan(pit.z1)
-  }
+  expect((pit.x0+pit.x1)/2).toBeCloseTo(plotCentre('gate')+RENDER.glide.offset.gate)
+  expect(RENDER.yard.laneZ-RENDER.terraces.width/2).toBeGreaterThan(pit.z1)
 })
 
-it('takes walkers down a deep lane, out to the mill and back around the shrine', () => {
-  const walk = (x: number) => {
+it('keeps the centre of the road straight through every district', () => {
+  for (let x=0;x<plotCentre('gate');x+=.1) {
     const p = { x, y: 0, z: RENDER.yard.laneZ }
     placeWalker(p)
-    expect(p.z).toBeCloseTo(lane(x))
-    return p.z
+    expect(p.z).toBeCloseTo(RENDER.yard.laneZ)
   }
-  const inn = walk(plotCentre('tavern'))
-  const apothecary = walk(plotCentre('alchemist'))
-  expect(inn-apothecary).toBeGreaterThan(4)
-  expect(walk(plotCentre('shrine'))-walk(plotCentre('market'))).toBeGreaterThan(7)
-  const last = plotCentre('gate')
-  for (let x=0;x<last;x+=.1) expect(Math.abs(walk(x+.1)-walk(x))).toBeLessThan(.36)
 })
 
 it('keeps the full chapel descent within the two landings with room for each tread', () => {
@@ -63,7 +52,7 @@ it('keeps the full chapel descent within the two landings with room for each tre
   for (const [i,step] of flight.entries()) {
     const previous=i ? flight[i-1].x : upper
     expect(step.x-previous).toBeGreaterThan(.17)
-    expect(lane(step.x)-RENDER.terraces.width/2).toBeGreaterThan(pitRect().z1)
+    expect(RENDER.yard.laneZ-RENDER.terraces.width/2).toBeGreaterThan(pitRect().z1)
   }
 })
 
@@ -121,7 +110,11 @@ it('plants painted thresholds on the landing during construction and at full hei
         const top=wall.localToWorld(new Vector3(0,.5,0))
         expect(bottom.y).toBeLessThanOrEqual(surface)
         expect((surface-bottom.y)/(top.y-bottom.y)).toBeLessThan(.09)
-        if (id==='gate') expect(bottom.z).toBeCloseTo(pitRect().z0+.02)
+        if (id==='gate') {
+          const pit=pitRect()
+          expect(bottom.z).toBeCloseTo(pit.z0+.02)
+          expect(bottom.x).toBeCloseTo((pit.x0+pit.x1)/2)
+        }
       }
     }
   } finally {

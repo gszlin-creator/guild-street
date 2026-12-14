@@ -1,4 +1,3 @@
-import { bend } from './kesh/route'
 import { put, type Stamp } from './blocks'
 import { CANAL, PLOTS } from './buildings'
 import { U } from './blocks'
@@ -70,7 +69,7 @@ export function streetLamps(night: boolean): { stamps: Stamp[]; lamps: StreetLam
   const spots = [PLOTS[0].x - spec.edgePad, ...PLOTS.map((plot) => plot.id === RENDER.canal.after ? CANAL.x0 - 1.62 : plot.x + plot.w + spec.gapPad)]
   for (const x of spots) {
     const bx = x / U
-    const z = spec.z + bend(x) - .97
+    const z = spec.z - .97
     const bz = z / U
     put(stamps, bx - 0.4, 0, bz - 0.4, 0.8, spec.height, 0.8, spec.iron)
     put(stamps, bx - 0.9, 0, bz - 0.9, 1.8, 1, 1.8, spec.iron)

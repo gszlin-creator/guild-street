@@ -35,7 +35,7 @@ export const RENDER = {
   duskEnd: 20,
   dawnEnd: 8,
   kesh: {
-    basin: { half: 5.6, near: 7.8, far: 12.6, focusZ: 6.35, eyeOffset: 7.8 },
+    basin: { half: 5.6, near: 7.8, far: 12.6 },
     // Painted detail per world unit, independent of the adaptive render target.
     environmentPixels: 28,
     // Fixed reference density for painted actors, including dungeon and road enemies.
@@ -45,30 +45,30 @@ export const RENDER = {
   },
   terraces: {
     // World units. Setbacks and turns are relative to the centre of each plot.
-    crossing: 3.6, stairGap: 1.26, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 3.06,
+    crossing: 3.6, stairGap: 1.26, guildRise: 1.52, guildLip: .66, guildCap: .02, width: 2.24,
     fronts: {
       guild: [0, 0], tavern: [.34, 0], alchemist: [-.32, 0],
       forge: [.38, 0], market: [-.2, 0], shrine: [-.52, 0], gate: [0, 0],
     },
   },
   glide: {
-    durationMs: 400, zoomOut: 1.18, minHeight: 11.8, guildHeight: 17.3, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
-    blurWidth: 0.009, targetY: 1.7, targetZ: 2.35,
+    durationMs: 400, zoomOut: 1.18, minHeight: 16, swipePx: 32, wheelPx: 32, wheelQuietMs: 175,
+    blurWidth: 0.009, targetY: 2.55, targetZ: 2.35,
     // Compose by tracking the street. Every stop shares the painted perspective.
     offset: { west: 0, square: 0, guild: .44, tavern: -.16, alchemist: .18, canal: 0,
-      forge: .12, market: .35, shrine: .48, gate: -.46, east: 0 },
+      forge: .12, market: .35, shrine: .48, gate: 0, east: 0 },
   },
   camera: {
     near: 1,
     far: 240,
-    hFovDeg: 26,
+    distance: 21,
     minAspect: 0.45,
     spanWide: 13,
     spanMid: 10,
     spanPhone: 7.6,
     aspectWide: 1.05,
     aspectMid: 0.8,
-    pitchDeg: 28,
+    pitchDeg: 25,
     lookY: 1.7,
     lookZ: 1.9,
     nudge: 0.35,

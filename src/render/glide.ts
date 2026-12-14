@@ -1,29 +1,19 @@
-import { bend, districtZ, levelAt } from './kesh/route'
+import { levelAt } from './kesh/route'
 import { RENDER } from './config'
 
 const spec = RENDER.glide
 export type SceneId = keyof typeof spec.offset
 export type Stop = { id: SceneId; x: number }
-type Pose = { x: number; y: number; z: number; minHeight: number; offset: number }
+type Pose = { x: number; y: number; z: number }
 
-/**
- * Frame the actual canvas, which can lose width to the unfolded side panel.
- * Keep the eye inside the walls at every aspect. Reveal more scenery on the
- * long axis instead of stepping the camera backwards at device breakpoints.
- */
-export function framing(aspect: number, minHeight:number = spec.minHeight) {
-  const width = RENDER.camera.spanPhone * spec.zoomOut
-  const distance = width / (2 * Math.tan(RENDER.camera.hFovDeg * Math.PI / 360))
-  const height = Math.max(minHeight, width / aspect)
-  const fov = 360 / Math.PI * Math.atan(height / (2 * distance))
-  return { distance, fov }
+// A fixed screen scale across all stops, including the river.
+export function framing(aspect: number) {
+  const height = Math.max(spec.minHeight, RENDER.camera.spanPhone * spec.zoomOut / aspect)
+  return { width: height * aspect, height }
 }
 
 function pose(stop: Stop): Pose {
-  const centre = stop.x - spec.offset[stop.id]
-  const z = stop.id === 'canal' ? RENDER.kesh.basin.focusZ : spec.targetZ + districtZ(centre) + bend(centre)*.48
-  const y = spec.targetY + levelAt(centre) + (stop.id === 'guild' ? 1.2 : stop.id === 'shrine' ? 1.45 : 0)
-  return { x: stop.x, y, z, offset: stop.id==='canal' ? RENDER.kesh.basin.eyeOffset : 0, minHeight: stop.id==='guild' ? spec.guildHeight : spec.minHeight }
+  return { x: stop.x, y: spec.targetY + levelAt(stop.x), z: spec.targetZ }
 }
 
 export function swipeStep(dx: number, dy: number): number {
@@ -72,11 +62,9 @@ export class Glide {
     const p = t * t * (3 - 2 * t)
     const mix = (a: number, b: number) => a + (b - a) * p
     this.current = {
-      offset: mix(this.from.offset,this.to.offset),
-      minHeight: mix(this.from.minHeight,this.to.minHeight),
       x: mix(this.from.x, this.to.x),
-      y: mix(this.from.y, this.to.y) + .43 * Math.sin(Math.PI*p),
-      z: mix(this.from.z, this.to.z) + 1.14 * Math.sin(Math.PI*p),
+      y: mix(this.from.y, this.to.y),
+      z: mix(this.from.z, this.to.z),
     }
     this.blur = 4 * t * (1 - t) * spec.blurWidth
   }

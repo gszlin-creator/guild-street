@@ -1,6 +1,5 @@
 import type { BuildingId } from '../data/buildings'
-import { U } from './blocks'
-import { CANAL, FOOT, PLOTS } from './buildings'
+import { CANAL, PLOTS } from './buildings'
 import { RENDER } from './config'
 import { hash } from './hash'
 
@@ -34,7 +33,7 @@ export interface Station extends Vec2 {
 /** Centre of a building's model along the street. */
 export function plotCentre(id: BuildingId): number {
   const plot = PLOTS.find((item) => item.id === id) ?? PLOTS[0]
-  return plot.x + (FOOT[id].w * U) / 2
+  return plot.x + plot.w / 2
 }
 
 /** The cellar stair: the head on the yard side and the dark doorway at its foot. */

@@ -1,12 +1,12 @@
 import { distillery, workshop } from './kesh/workshop'
 import { cutout, facade, streetLamp, streetTime, twilight } from './kesh/art'
 import { terraces } from './kesh/terraces'
-import { districtZ, levelAt, placeWalker } from './kesh/route'
+import { levelAt, placeWalker } from './kesh/route'
 import { U, type Stamp } from './blocks'
 import { foreground } from './kesh/foreground'
 import { paving } from './kesh/paving'
 import { createGateLight, type GateLight } from './gatelight'
-import { Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
+import { Group, OrthographicCamera, Scene, WebGLRenderer } from 'three'
 import type { BuildingId } from '../data/buildings'
 import type { SeasonId } from '../data/weather'
 import { hourOf, seasonOf } from '../sim/time'
@@ -42,7 +42,6 @@ function lifted(stamps: Stamp[]) {
   for (const item of stamps) {
     const x = (item.x + item.w / 2) * U
     item.y += levelAt(x) / U
-    item.z += districtZ(x) / U
   }
   return stampGroup(stamps)
 }
@@ -50,7 +49,7 @@ function lifted(stamps: Stamp[]) {
 export class Street {
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
-  private readonly camera: PerspectiveCamera
+  private readonly camera: OrthographicCamera
   private readonly view: StreetCamera
   private readonly lights: StreetLights
   private readonly post: PostPass
@@ -95,7 +94,7 @@ export class Street {
     const shadows = look === 'full' && new URLSearchParams(location.search).get('shadow') !== '0'
     canvas.style.imageRendering = 'pixelated'
     this.renderer = createRenderer(canvas, false, shadows)
-    this.camera = new PerspectiveCamera(36, 1, RENDER.camera.near, RENDER.camera.far)
+    this.camera = new OrthographicCamera(-1, 1, 1, -1, RENDER.camera.near, RENDER.camera.far)
     this.scene.add(this.world, this.actors, this.canal.group, this.gateLight.group)
     this.lights = createLights(this.scene)
     this.post = new PostPass(this.renderer, look)
@@ -168,7 +167,6 @@ export class Street {
     if (width === this.cssW && height === this.cssH && ratio === this.renderer.getPixelRatio()) return
     this.renderer.setPixelRatio(ratio)
     this.renderer.setSize(width, height, false)
-    this.camera.aspect = width / height
     this.view.cssW = width
     this.view.cssH = height
     this.view.aim()
@@ -333,7 +331,7 @@ export class Street {
     const posts = streetLamps(night)
     for (const p of posts.lamps) {
       const lamp=streetLamp(2.9)
-      lamp.position.set(p.x,levelAt(p.x)+.1,p.z+districtZ(p.x))
+      lamp.position.set(p.x,levelAt(p.x)+.1,p.z)
       this.world.add(lamp)
     }
     const standing = new Set(PLOTS.filter((plot) => state.buildings[plot.id].level > 0 && state.buildings[plot.id].upgradingTo === 0).map((plot) => plot.id))
@@ -344,12 +342,12 @@ export class Street {
       if (id==='tavern') {
         for (const dx of RENDER.yard.tables) {
           const table=cutout('bench',1.43)
-          table.position.set(x+dx,levelAt(x)+.1,RENDER.yard.tableZ+districtZ(x+dx))
+          table.position.set(x+dx,levelAt(x)+.1,RENDER.yard.tableZ)
           this.world.add(table)
         }
       } else {
         const prop=id==='forge'?this.smithy:this.still.group
-        prop.position.set(x,levelAt(x)+.1,RENDER.yard.workshop[id==='forge'?'forge':'alchemist'].z+districtZ(x))
+        prop.position.set(x,levelAt(x)+.1,RENDER.yard.workshop[id==='forge'?'forge':'alchemist'].z)
         this.world.add(prop)
       }
     }
@@ -357,13 +355,13 @@ export class Street {
       if (!standing.has(plot.id) || plot.id==='gate') continue
       const x=plot.x+.42
       const prop=cutout(plot.id==='guild'||plot.id==='forge'?'crates':'flowers',.91)
-      prop.position.set(x,levelAt(x)+.1,districtZ(plotCentre(plot.id))+1.07)
+      prop.position.set(x,levelAt(x)+.1,1.07)
       this.world.add(prop)
     }
     if(state.stats.rue) {
       const rue=cutout('flowers',1.18)
       const x=plotCentre('alchemist')
-      rue.position.set(x+.92,levelAt(x)+.1,districtZ(x)+1.32)
+      rue.position.set(x+.92,levelAt(x)+.1,1.32)
       this.world.add(rue)
     }
     const yards = yardStamps(standing,true,bakedYards,true)
@@ -385,7 +383,7 @@ export class Street {
       this.world.add(prop)
     }
     this.world.add(lifted(yards.stamps))
-    const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x), z:p.z+districtZ(p.x) })
+    const raised = <T extends {x:number; y:number; z:number}>(p:T) => ({ ...p, y:p.y+levelAt(p.x) })
     this.placedLamps = [...placed.lamps, ...posts.lamps.map(raised), ...yards.lamps.map(raised)]
     this.lampNight = night
 

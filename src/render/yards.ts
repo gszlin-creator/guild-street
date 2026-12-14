@@ -205,7 +205,7 @@ function cellarStairStamps(box: Box, lamps: YardLamp[]): void {
   box(stair.x - half, -depth - 0.15, stair.footZ - 0.05, stair.x + half, -0.1, stair.footZ, spec.dark)
   // The two lanterns are part of the terrace coping. Leave the stair mouth clear.
   for (const x of [pit.x0,pit.x1]) {
-    lamps.push({x,y:.82,z:pit.z1-.15,color:0x8bd9cf,intensity:1.35,distance:2.6})
+    lamps.push({x,y:1.12,z:pit.z1-.15,color:0xffab49,intensity:1.35,distance:2.6})
   }
 }
 

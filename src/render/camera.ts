@@ -1,5 +1,5 @@
 import { levelAt } from './kesh/route'
-import { PerspectiveCamera, Raycaster, Vector2, Vector3, Plane } from 'three'
+import { OrthographicCamera, Raycaster, Vector2, Vector3, Plane } from 'three'
 import type { BuildingId } from '../data/buildings'
 import { framing, Glide, swipeStep, type Stop } from './glide'
 import { CANAL, PLOTS } from './buildings'
@@ -42,7 +42,7 @@ export class StreetCamera {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly camera: PerspectiveCamera,
+    private readonly camera: OrthographicCamera,
     private readonly onSelect: (id: BuildingId) => void,
     private readonly pickModel: (ray: Raycaster) => BuildingId | undefined,
   ) {
@@ -87,16 +87,15 @@ export class StreetCamera {
   aim(): void {
     const { z: targetZ } = this.glide.current
     const el = RENDER.camera.pitchDeg * Math.PI / 180
-    const { distance, fov } = framing(this.camera.aspect, this.glide.current.minHeight)
-    const flat = Math.cos(el) * distance
+    const { width, height } = framing(this.cssW / this.cssH)
+    const { distance } = RENDER.camera
     const targetY = this.glide.current.y
-    this.camera.fov = fov
-    // Track from the bank with a shifted lens. Keep the bridge on axis
-    // and the facades parallel while revealing the wheel's upstream side.
-    const offset=this.glide.current.offset
-    this.camera.filmOffset=offset*this.camera.getFilmWidth()/(distance+2)
-    this.camera.position.set(this.cam-offset, targetY + Math.sin(el) * distance, targetZ + flat)
-    this.camera.lookAt(this.cam-offset, targetY, targetZ)
+    this.camera.left = -width / 2
+    this.camera.right = width / 2
+    this.camera.top = height / 2
+    this.camera.bottom = -height / 2
+    this.camera.position.set(this.cam, targetY + Math.sin(el) * distance, targetZ + Math.cos(el) * distance)
+    this.camera.lookAt(this.cam, targetY, targetZ)
     this.camera.updateProjectionMatrix()
   }
 

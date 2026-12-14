@@ -175,12 +175,23 @@ export function createCanal(): Canal {
   const base=RENDER.kesh.pavingY
   const front=spec.millZ+.74
   mill.position.set(bank+spec.millX,base,front)
-  // Local +X follows the current (+Z), local -Z points into the right bank.
+  // Angle the wheel towards the street so its spokes read in parallel projection.
   const {axle,blades}=millWheel()
   const hub=spec.waterY+spec.wheelRadius-spec.wheelDepth
   const z=spec.wheelZ
-  axle.position.set((CANAL.x0+bank-spec.wheelWidth)/2,hub,z)
-  axle.rotation.y=-Math.PI/2
+  const angle=1.1
+  axle.rotation.y=-angle
+  axle.position.set((CANAL.x0+bank-spec.wheelWidth*Math.sin(angle))/2,hub,z+spec.wheelWidth*Math.cos(angle)/2)
+  // Dress the exposed tops of both banks, leaving the quay open.
+  const {near,far}=RENDER.kesh.basin
+  for (const edge of [CANAL.x0-.3, bank]) {
+    for (const [start,end] of [[spec.far,near],[far,spec.near]]) {
+      for (let at=start;at<end;at+=.48) {
+        const length=Math.min(.48,end-at)
+        stone.box(tiles.coping,edge,.06,at+length,.3,.04,length-.008)
+      }
+    }
+  }
   // Return the painted wall along the bank to the shaft bearing.
   stone.box(tiles.masonry,bank+.03,spec.waterY,z+.4,.88,hub-spec.waterY+.19,z+.4-front)
   stone.box(tiles.stone,bank,hub+.19,z+.44,.96,.1,z+.44-front)
