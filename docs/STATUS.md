@@ -626,3 +626,8 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - Published c3993c1. Verified the main and gh-pages refs and matching JS checksum on d893a96. Public HTTPS check blocked by the network proxy.
 - Local 7576f4d adds optional tutoring and party suggestions. 308f0fa updates Heroes and Parties. 72808f5 adds the full-roster browser check and tutoring results. New work awaits deployment.
 - All 183 tests passed, plus lint, production build, the phone tour, offline showcase and separate board test on 390px and 320px. Main bundle warning remains. Review physical phone usability and gold spending with players.
+
+## 14 December 2026 · Art and text audit
+
+- Reviewed 282cab4 across 22 painted masters, 36 rendered panels and 117 Chromium layout combinations. Local illustrated report in ignored playtest/design-review.html. No build or deployment changes.
+- Open work includes small-screen scaling, legible text and figures, forecast labels, Gardens silhouette contrast and real-device checks. See HANDOFF.md.

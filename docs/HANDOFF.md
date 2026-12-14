@@ -1,3 +1,9 @@
+## 14 December 2026 · Visual and readability review
+
+Reviewed 282cab4. Start with narrow phone text. Pixelify Sans makes small counters and repeated strokes difficult to distinguish. Trial a companion face for controls, numbers and prose. At 320px the bottom navigation stays at 10.78px across UI scales. Keep the currency unit and full objective visible. Separate entry risk from inspected floor power and threat in the local planner. Recheck Stock at 120% and building name wrapping at 390px.
+
+Preserve the species and street palette. Quiet the glass and blossom highlights behind Gardens enemies, check the canal paving join and reconcile the 160 × 64 art note with the current 224 × 90 room and road canvas. Review only. No gameplay changes.
+
 ## 14 December 2026 · Deployment, hall tutor and expedition planner
 
 Published c3993c1 to main. The Pages branch d893a96 contains the matching build. The network blocked the public URL check. The following work remains local on work.
