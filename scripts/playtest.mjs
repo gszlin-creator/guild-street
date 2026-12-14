@@ -265,7 +265,7 @@ async function runMode(browser, origin, mode, results) {
         await settings.getByLabel('Increase UI scale').click()
         if(await settings.locator('output').textContent()!=='105%') throw Error('Scale did not increase')
         await shot(page,'settings.png')
-        await settings.getByRole('button',{name:'Reset',exact:true}).click()
+        await settings.getByRole('button',{name:'Reset UI scale',exact:true}).click()
         await settings.getByRole('button',{name:'Done',exact:true}).click()
         if(await page.evaluate(()=>localStorage.getItem('guild-street-ui-scale'))!=='100') throw Error('UI scale did not reset')
         const phones = VIEWPORTS.filter(v => /^(iphone18|duo-|fold8)/.test(v.id))

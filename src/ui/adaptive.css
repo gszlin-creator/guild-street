@@ -242,3 +242,9 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .pollen-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:6px }
 .pollen-actions .btn.small { padding-inline:3px; white-space:normal; min-height:44px }
 .pollen-actions span { grid-column:1/-1 }
+.preferences .save-controls { margin-bottom:14px; flex-wrap:wrap }
+.preferences .save-controls .btn { flex:1 1 110px; min-height:44px }
+.preferences .btn.erase-save { color:#ffc4ae; border-color:#b56953; background:#42262b }
+.reset-confirm p { overflow-wrap:anywhere; line-height:1.45 }
+.reset-confirm .btn { margin-top:10px; min-height:46px }
+.reset-confirm .error:empty { display:none }

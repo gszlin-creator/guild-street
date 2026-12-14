@@ -5,7 +5,7 @@ import { displaySettings, type Ui } from './views'
 const key='guild-street-ui-scale'
 const sizes=[85,90,95,100,105,110,115,120]
 
-export function mountSettings(side:HTMLElement,ui:()=>Ui) {
+export function mountSettings(side:HTMLElement,ui:()=>Ui,resetSave?:()=>void) {
   const gear=el('button','icon-btn settings-toggle')
   gear.type='button'
   gear.setAttribute('aria-label','Settings')
@@ -26,6 +26,7 @@ export function mountSettings(side:HTMLElement,ui:()=>Ui) {
   smaller.setAttribute('aria-label','Decrease UI scale')
   larger.setAttribute('aria-label','Increase UI scale')
   const reset=btn('Reset','ghost small',()=>apply(100))
+  reset.setAttribute('aria-label','Reset UI scale')
   scale.append(smaller,value,larger,reset)
   const options=el('div')
   const close=btn('Done','',()=>panel.close())
@@ -41,7 +42,15 @@ export function mountSettings(side:HTMLElement,ui:()=>Ui) {
     }
   }
   try { apply(Number(localStorage.getItem(key)),false) } catch { apply(100,false) }
-  panel.append(title,el('h3','','UI scale'),scale,options,close)
+  panel.append(title,el('h3','','UI scale'),scale,options)
+  if (resetSave) {
+    const actions=el('div','actions save-controls')
+    const erase=btn('Reset save','ghost small erase-save',()=>confirmReset(ui(),resetSave))
+    erase.setAttribute('aria-haspopup','dialog')
+    actions.append(btn('Export save','ghost small',()=>ui().exportSave()),erase)
+    panel.append(el('h3','','Save'),actions)
+  }
+  panel.append(close)
   document.body.append(panel)
   function refresh() {
     options.replaceChildren(displaySettings(ui()))
@@ -59,4 +68,30 @@ export function mountSettings(side:HTMLElement,ui:()=>Ui) {
     panel.scrollTop=0
   }
   panel.onclose=()=>gear.focus({preventScroll:true})
+}
+
+
+function confirmReset(ui: Ui, resetSave: () => void): void {
+  const dialog = el('dialog','preferences reset-confirm')
+  const title = el('h2','','Reset save?')
+  title.id = 'reset-title'
+  const warning = el('p','',`This permanently replaces “${ui.state.innName}” and all its progress in this browser. Export a copy first if you want to keep it. Your display settings will stay the same.`)
+  warning.id = 'reset-warning'
+  dialog.setAttribute('aria-labelledby', title.id)
+  dialog.setAttribute('aria-describedby', warning.id)
+  const error = el('div','error')
+  error.setAttribute('role','alert')
+  const cancel = btn('Keep playing','',()=>dialog.close())
+  cancel.autofocus = true
+  const erase = btn('Erase and start over','ghost erase-save',()=>{
+    try {
+      resetSave()
+    } catch {
+      error.textContent = 'Could not reset the save. Check your browser storage and try again.'
+    }
+  })
+  dialog.append(title,warning,error,cancel,erase)
+  dialog.onclose = ()=>dialog.remove()
+  document.body.append(dialog)
+  dialog.showModal()
 }

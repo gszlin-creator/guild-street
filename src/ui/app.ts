@@ -15,7 +15,7 @@ import {
 } from '../sim/actions'
 import { advance } from '../sim/advance'
 import { createGame } from '../sim/create'
-import { offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/save'
+import { SAVE_KEY, offlinePlan, parseSave, readSave, serialize, writeSave } from '../sim/save'
 import type { GameState, Recap } from '../sim/types'
 import { ITEMS, type ItemId } from '../data/items'
 import { isNight } from '../sim/time'
@@ -319,7 +319,25 @@ export function start(root: HTMLElement): void {
     },
   })
 
-  mountSettings(side,ui)
+  // Stop visibilitychange and periodic saves from restoring the previous guild.
+  let restarting = false
+  function restart(): void {
+    restarting = true
+    location.reload()
+  }
+  function resetSave(): void {
+    const now = Date.now()
+    const fresh = createGame(now % 1_000_000_000 || 1)
+    writeSave(localStorage, fresh, now)
+    restart()
+  }
+  if (!showcase) {
+    window.addEventListener('storage', event => {
+      if (event.key !== SAVE_KEY || !event.newValue || session.state.onboard === 'name') return
+      if (parseSave(event.newValue, Date.now())?.state.onboard === 'name') restart()
+    })
+  }
+  mountSettings(side, ui, showcase ? undefined : resetSave)
   let shownTab: Tab | null = null
   function render(): void {
     const view = ui()
@@ -513,7 +531,7 @@ export function start(root: HTMLElement): void {
   }
 
   function save(): void {
-    if (!showcase) writeSave(localStorage, session.state, Date.now())
+    if (!showcase && !restarting) writeSave(localStorage, session.state, Date.now())
   }
 
   function applyLayout(): void {
