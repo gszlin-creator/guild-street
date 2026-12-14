@@ -1,3 +1,5 @@
+import { portrait } from '../render/actors'
+import { bookLesson, lessonQuote } from '../sim/lessons'
 import { PATHS, RUN, xpToNext } from '../data/balance'
 import { CLASS_IDS, CLASSES } from '../data/classes'
 import { activePath, branchIds, branches, classLock, isBranch, pathName, previewClass, progress, switchClass, type Path } from '../sim/classes'
@@ -46,6 +48,17 @@ export function classBook(card:HTMLElement,ui:Ui,h:Hero) {
       el('p','dim','Power '+heroPower(h).toFixed(1)+(current?'':' → '+heroPower(next).toFixed(1))+' · '+next.heart+' max HP · '+points(next)+' SP'))
     if(isBranch(selected) && !progress(h,selected))
       detail.append(el('p','dim','Inherits '+CLASSES[base].name+' level and lessons once. XP starts at zero.'))
+    const lesson=current && lessonQuote(ui.state,h)
+    if(lesson && !lock) {
+      const tuition=el('div','tuition')
+      tuition.append(el('strong','','Hall tutor'))
+      if(lesson.xp) {
+        tuition.append(el('p','dim',`+${lesson.xp} XP · Level ${h.level+1} at dawn. Lessons end at level ${PATHS.promotion}.`))
+        tuition.append(btn(`Book lesson · ${lesson.gold}g`,'small',()=>ui.act(bookLesson(ui.state,h)),!!lesson.reason))
+      }
+      if(lesson.reason) tuition.append(el('p','dim',lesson.reason))
+      detail.append(tuition)
+    }
     if(lock) detail.append(el('p','dim',lock))
     else if(!current) detail.append(btn('Switch to '+pathName(selected),'small',()=>ui.act(switchClass(ui.state,h,selected))))
     body.replaceChildren(roots,el('div','path-heading',CLASSES[base].name+' branches'),paths,detail,
@@ -62,13 +75,16 @@ export function classBook(card:HTMLElement,ui:Ui,h:Hero) {
 interface Draft {
   ids:string[]
   roles:Roles
+  inspect?:number
+  breakdown?:boolean
+  folded:boolean
   edit:boolean
   bold:boolean
   repeat:boolean
 }
 const drafts=new WeakMap<GameState,Draft>()
-export function partyDraft(s:GameState,home:Hero[]) {
-  const draft=drafts.get(s)??{ids:[],roles:{},edit:false,bold:false,repeat:s.flags.returnedOnce}
+export function partyDraft(s:GameState,home:Hero[]):Draft {
+  const draft=drafts.get(s)??{ids:[],roles:{},folded:false,edit:false,bold:false,repeat:s.flags.returnedOnce}
   draft.ids=draft.ids.filter(id=>home.some(h=>h.id===id))
   drafts.set(s,draft)
   return draft
@@ -87,7 +103,13 @@ export function ranks(host:HTMLElement,heroes:Hero[],draft:Draft,refresh:()=>voi
   for(let i=0;i<PATHS.formationSize;i++) {
     const h=heroes[i],p=positions[i]
     const slot=el('div',h?'rank filled':'rank')
-    slot.append(el('span','',String(i+1)),el('strong','',h?.shortName??'—'))
+    slot.append(el('span','rank-index',String(i+1)))
+    if(h) {
+      const face=portrait(h,false)
+      face.setAttribute('aria-hidden','true')
+      slot.append(face)
+    }
+    slot.append(el('strong','',h?.shortName??'—'))
     if(h) slot.append(el('small','',p.role),el('small','bonus',p.bonus?'+'+percent(p.bonus):''))
     strip.append(slot)
   }

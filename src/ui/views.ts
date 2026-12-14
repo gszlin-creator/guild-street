@@ -1,3 +1,5 @@
+import { completeParty, readyForParty } from '../sim/recommend'
+import './board.css'
 import { looksFor, outfitIndex } from '../render/kesh/wardrobe'
 import { BUILDINGS, STREET_ORDER, type BuildingId } from '../data/buildings'
 import { CLASSES } from '../data/classes'
@@ -539,6 +541,8 @@ function gateBody(card: HTMLElement, ui: Ui): void {
   card.append(btn('Expedition board', 'ghost', () => ui.go('expeditions')))
 }
 
+const rosterFilter=new WeakMap<GameState,'All'|'Ready'|'Away'>()
+
 function heroSheet(host: HTMLElement, ui: Ui): void {
   const hero = ui.state.heroes.find((h) => h.id === ui.heroId && h.status !== 'retired')
   if (hero) {
@@ -547,6 +551,24 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
   }
   const alive = ui.state.heroes.filter((h) => h.status !== 'retired')
   if (!alive.length) host.append(el('p', 'muted', 'The book is empty.'))
+  const filter=rosterFilter.get(ui.state)??'All'
+  const filters=el('div','crew-tools')
+  const rows=el('div','crew-list')
+  const groups={All:alive,Ready:alive.filter(h=>readyForParty(ui.state,h)),Away:alive.filter(h=>h.status==='away')}
+  const empty=el('p','muted','No adventurers in this group.')
+  const choose=(key:keyof typeof groups)=>{
+    rosterFilter.set(ui.state,key)
+    Array.from(filters.children).forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute('data-group')===key)))
+    Array.from(rows.children).forEach((row,i)=>row.toggleAttribute('hidden',!groups[key].includes(alive[i])))
+    empty.hidden=groups[key].length>0
+  }
+  for(const key of ['All','Ready','Away'] as const){
+    const b=btn(key+' '+groups[key].length,'small ghost',()=>choose(key))
+    b.dataset.group=key
+    filters.append(b)
+  }
+  if(alive.length>3) host.append(filters)
+  host.append(rows,empty)
   for (const one of alive) {
     const row = el('button', 'list-btn')
     row.type = 'button'
@@ -557,10 +579,21 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
     text.className = 'hero-row-text'
     text.append(el('strong', '', one.name), el('span', 'dim', `${pathName(activePath(one))} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
-    row.append(text, el('span', `status ${mood}`, where))
+    if(one.status!=='dead'){
+      const meter=el('span','crew-xp')
+      const fill=el('span')
+      const need=xpToNext(one.level)
+      fill.style.width=(one.level===RUN.maxLevel?100:Math.min(100,100*one.xp/need))+'%'
+      meter.title=one.level===RUN.maxLevel?'Mastered':one.xp+' / '+need+' XP'
+      meter.append(fill)
+      text.append(meter)
+    }
+    const reserved=ui.state.orders.some(o=>o.heroIds.includes(one.id))
+    row.append(text, el('span', `status ${mood}`, reserved?'On order':where))
     row.addEventListener('click', () => ui.pickHero(one.id))
-    host.append(row)
+    rows.append(row)
   }
+  choose(alive.length>3?filter:'All')
 }
 
 function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
@@ -938,6 +971,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const card = el('div', 'card')
   const draft=partyDraft(ui.state,home)
   const count=ui.state.parties.length, cap=partyCap(ui.state)
+  card.classList.add('dispatch')
   card.append(el('h3', '', 'Send a party'))
   const berths=el('div','berths')
   for(let i=0;i<cap;i++) {
@@ -956,6 +990,28 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   }
   const slots=el('div','formation')
   const boxes=new Map<string,HTMLInputElement>()
+  const ready=home.filter(h=>readyForParty(ui.state,h))
+  const roster=el('details','dispatch-roster')
+  const summary=el('summary')
+  roster.open=!draft.folded
+  roster.ontoggle=()=>{if(roster.isConnected) draft.folded=!roster.open}
+  const tools=el('div','crew-tools')
+  const picked=()=>draft.ids.map(id=>home.find(h=>h.id===id)!)
+  const fill=btn('Fill party','small',()=>{
+    Object.assign(draft,completeParty(ui.state,zone,picked(),draft.roles))
+    roster.open=false
+    draft.folded=true
+    showOdds()
+  })
+  fill.title='Add ready adventurers by first-floor power and assign linked roles.'
+  const clear=btn('Clear','small ghost',()=>{
+    Object.assign(draft,{ids:[],roles:{},edit:false,folded:false,inspect:undefined,breakdown:false})
+    roster.open=true
+    showOdds()
+  })
+  tools.append(fill,clear)
+  const helper=el('p','dim','Fill adds ready heroes by first-floor power. Your picks stay in order.')
+  const zoneFloors=()=>DUNGEONS[zone].floors
   let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
   const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
@@ -963,7 +1019,12 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const chapelTip=`Training · +${chapelTraining.bonus} XP per hero for clearing each floor from ${chapelTraining.start} to ${chapelTraining.end}.`
   const showOdds = () => {
     const tip=zone==='gardens'?pollenTip:zone==='chapel'?chapelTip:''
-    const heroes=draft.ids.map(id=>home.find(h=>h.id===id)!)
+    const heroes=picked()
+    summary.textContent=`Roster · ${heroes.length}/${PATHS.formationSize} picked · ${ready.length} ready`
+    clear.disabled=!heroes.length
+    helper.hidden=heroes.length>0
+    fill.disabled=heroes.length>=PATHS.formationSize || !ready.some(h=>!heroes.includes(h))
+    fill.textContent=heroes.length?'Fill open slots':'Fill party'
     for(const [id,input] of boxes) {
       input.checked=draft.ids.includes(id)
       input.disabled=!input.checked && heroes.length>=PATHS.formationSize
@@ -976,14 +1037,35 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       return
     }
     const floor = steadyFloor(ui.state, heroes, zone,draft.roles)
-    const first = DUNGEONS[zone].floors[0]
-    const {members,power,threat}=forecast(ui.state,heroes,first.n,undefined,draft.roles)
-    odds.textContent = 'F'+first.n+' · '+power.toFixed(1)+' power vs '+threat.toFixed(1)+' threat. '+
-      (floor?'Steady to F'+floor+', '+floorDef(floor).name+'. ':'A risky start. ')+
-      'Estimate at current conditions. Rolls vary.'
+    const first = zoneFloors()[0]
+    const selected=zoneFloors().find(f=>f.n===draft.inspect)??first
+    const {members,power,threat}=forecast(ui.state,heroes,selected.n,undefined,draft.roles)
+    const outlook=el('div','outlook')
+    outlook.append(el('strong','',floor?'Steady to F'+floor:'Risky start'),el('span','dim','F'+selected.n+' · '+Math.round(power)+' vs '+Math.round(threat)))
+    const steps=el('div','route-steps')
+    for(const f of zoneFloors()) {
+      const step=btn(String(f.n),f.n<=floor?'steady':'',()=>{
+        draft.inspect=f.n
+        showOdds()
+        odds.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true})
+      })
+      step.title=f.name
+      step.setAttribute('aria-label','Forecast floor '+f.n+' · '+f.name)
+      step.setAttribute('aria-pressed',String(selected===f))
+      if(f.boss) step.classList.add('boss')
+      steps.append(step)
+    }
+    const bag=ui.state.stock
+    odds.replaceChildren(outlook,steps,el('p','dim',`${Math.min(2,bag.meal)} meals · ${Math.min(1,bag.tonic)} tonic · Rolls vary`))
+    if(draft.inspect) odds.append(el('p','floor-note',selected.name+' · '+selected.note))
+    const orders=ui.state.orders.filter(o=>o.heroIds.some(id=>draft.ids.includes(id)))
+    if(orders.length) odds.append(el('p','order-alert','Sending cancels orders for '+orders.map(o=>o.name).join(', ')+'.'))
     const detail=el('details','folio')
+    detail.open=draft.breakdown??false
+    detail.ontoggle=()=>{if(detail.isConnected) draft.breakdown=detail.open}
     detail.append(el('summary','','Party breakdown'+(!ui.state.stock.meal?' · No meals, −'+Math.round(100*(1-MOD.noFoodPower))+'% power':'')))
-    heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(first.n).flat(),ui.state.seen,first.n)))
+    detail.append(el('p','dim',selected.name+' · '+power.toFixed(1)+' power vs '+threat.toFixed(1)+' threat with current supplies.'+(floor?' Steady to '+floorDef(floor).name+'.':'')))
+    heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(selected.n).flat(),ui.state.seen,selected.n)))
     if(tip) odds.append(el('p','dim',tip))
     odds.append(detail)
   }
@@ -995,6 +1077,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       const label=DUNGEONS[id].name.replace(/^The /, '')
       const node = btn(choices.length===3 ? label.split(' ').at(-1)! : label, id === zone ? 'small' : 'small ghost', () => {
         zone = id
+        draft.inspect=undefined
         sendZone = id
         for (const [i, other] of buttons.entries()) {
           other.className = `btn small${choices[i] === zone ? '' : ' ghost'}`
@@ -1022,30 +1105,45 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       else draft.ids=draft.ids.filter(id=>id!==hero.id)
       showOdds()
     })
-    const resting = hero.restUntil > ui.state.timeMs ? ' · still eating' : ''
+    const held=ui.state.orders.some(o=>o.heroIds.includes(hero.id))
+    const resting = held?' · On order':hero.restUntil > ui.state.timeMs ? ' · Resting' : ''
     label.className = 'check pick-hero'
     const text = el('span', 'pick-text')
     text.append(el('strong', '', hero.name), el('span', 'dim', `${pathName(activePath(hero))} ${hero.level} · ${ARCHETYPES[hero.archetype].name}${resting}`))
     label.append(stamp(hero, false, 40), text, input)
     list.append(label)
   }
-  card.append(el('p','dim','Pick up to four in attack order. The first hero leads.'),list,slots,odds)
+  roster.append(summary,el('p','dim','Pick in attack order. The first hero leads.'),list)
+  if(home.length>1 && ui.state.flags.returnedOnce) {
+    card.append(tools,helper)
+  } else roster.open=true
+  card.append(roster,slots,odds)
   const bold = el('input')
   bold.type = 'checkbox'
   bold.disabled = ui.state.safeMode
   bold.checked = draft.bold && !bold.disabled
   bold.onchange=()=>{draft.bold=bold.checked}
   const boldLabel = el('label', 'check')
-  boldLabel.append(bold, document.createTextNode(ui.state.safeMode ? 'Bold runs wait until the forge is lit.' : 'Bold run: while you are away, they will not turn back from a lethal floor.'))
-  card.append(boldLabel)
+  boldLabel.append(bold, document.createTextNode('Bold run'))
   const again = el('input')
   again.type = 'checkbox'
   again.dataset.testid = 'party-repeat'
   again.checked = draft.repeat
   again.onchange=()=>{draft.repeat=again.checked}
   const againLabel = el('label', 'check')
-  againLabel.append(again, document.createTextNode('Keep delving: when they are home and rested, they go back down on their own.'))
-  card.append(againLabel)
+  againLabel.append(again, document.createTextNode('Repeat'))
+  const choices=el('div','run-options')
+  const risk=el('p','dim')
+  const explain=()=>{
+    risk.className=bold.checked?'order-alert':'dim'
+    risk.textContent=(bold.checked?'Bold runs risk death while away. ':bold.disabled?'Light the forge to unlock bold runs. ':'')+
+      (again.checked?'Repeat sends this party back after resting.':'One trip only.')
+  }
+  bold.addEventListener('change',explain)
+  again.addEventListener('change',explain)
+  explain()
+  choices.append(againLabel,boldLabel)
+  card.append(choices,risk)
 
   const send = btn('Send them', '', () => {
     const result = sendParty(ui.state, draft.ids, bold.checked, again.checked, zone,draft.roles)
