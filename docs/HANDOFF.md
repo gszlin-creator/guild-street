@@ -1,3 +1,9 @@
+## 14 December 2026 · Fresh campaign review
+
+Reviewed the published f6519aa locally. The browser save Thistle and Thorn reached Rue via accelerated simulation. Guild desk, Fill, tonic purchase, pollen response and return report were exercised in Chromium at restored checkpoints. See the local playtest/campaign/field-report.html and campaigns.csv. No gameplay changes.
+
+Next candidates are goal eligibility at full capacity, a separate campaign objective, first-clear reports retained across other returns and optional support rules for repeat crews. Test material reserves before changing drops. Keep Way Hall for a later chapter.
+
 ## 14 December 2026 · Settings and release
 
 0e9e4f6 adds a confirmed guild reset and export in Settings. Run node scripts/playtest-reset.mjs after npm run build for an isolated export, cancellation, reset, reload and scale check. Ledger still imports backup files. The release includes the party planner, art and readability pass, Pudding, linked menus and Guild desk.

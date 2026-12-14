@@ -654,3 +654,10 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 
 - 0e9e4f6 adds export and confirmed reset in Settings. Replaces the guild without clearing display preferences. The showcase omits both actions.
 - 187 tests, lint, build and isolated Chromium reset flow passed. See playtest/reset-save.png. Release targets GitHub Pages from main. Real phone checks and the existing bundle warning remain open.
+
+## 14 December 2026 · Fresh save through Poison Gardens
+
+- Reviewed f6519aa, published by GitHub Pages as 1090157. One new browser guild continued through the simulator with Quay and tutoring. King 31.5 h, Chapel 71.1 h, Abbess 114.3 h, Gardens 135.0 h, Rue 149.7 h. Phone checkpoint replays were separate from the timed path.
+- Reproduced Hire a hero at 16/16 and shrine guidance during Gardens. Another crew overwrote the detailed victory after 414 seconds from the clear checkpoint. A separate eight-hour replay from Gardens returned 58 crews. The one-hour no-response replay at Gardens entry produced 26 calls, 22 for support.
+- Eight matched linked starts with three hinges and six slime reserved for building opened the Alchemist seven times by Rue versus once under the normal simulation policy. This is a bot comparison. The usual bot sells slime above four.
+- 96 of 96 comparison runs cleared Rue. Eight seeds starting at 5180, stride 131. Eight visits per day over 14 days with default, linked, branch, switch, quay, tutor and two experimental policies (Fill and reserves). Three visits over 16 days with linked, branch, quay and tutor. Across the four shared policies, median Chapel duration was 63.4 h at eight visits and 73 h at three. Phone captures and raw rows are in the local playtest/campaign directory. No game changes. Physical phone testing and proposed improvements remain open.
