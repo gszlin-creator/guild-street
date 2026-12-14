@@ -32,6 +32,10 @@ try {
     s.buildings.guild.level = 3
     s.onboard = 'done'
     s.gold = 800
+    const {tickBounties}=await mod('bounties')
+    tickBounties(s)
+    Object.assign(s.bounties[0], {kind:'runs',base:0,target:1})
+    s.stats.runs=1
     s.stock.meal = s.stock.tonic = 0
     s.lastBattle = { party:'Lantern watch', why:'Retreated at the cistern.', floors:[
       {floor:18, members:[{name:'Fen',role:'Guard',power:100}], power:100, threat:150, margin:0.75, cleared:false}
@@ -74,7 +78,23 @@ try {
   await page.locator('.aside-cat').waitFor({ state: 'visible' })
   await page.screenshot({ path: 'playtest/pudding-advice.png' })
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await test('tab-heroes').click()
+  await hit(test('tab-street'))
+  const desk=page.locator('.guild-desk')
+  const deskLink=name=>desk.locator('button').filter({hasText:name})
+  await desk.locator('summary').click()
+  await capture('.guild-desk','guild-desk')
+  assert.match(await desk.innerText(),/1 reward to claim/)
+  await hit(deskLink('Bounty board'))
+  await hit(page.locator('.bounty button:enabled').first())
+  assert.equal(await desk.locator('.due').count(),0)
+  await hit(deskLink('Return reports'))
+  await page.locator('.folio').last().waitFor()
+  await hit(test('tab-street'))
+  await hit(deskLink('Plan a run'))
+  await page.locator('.dispatch').waitFor()
+  await hit(test('tab-street'))
+  await hit(deskLink('Ready heroes'))
+  assert.equal(await page.locator('[data-group=Ready]').getAttribute('aria-pressed'),'true')
   await hit(page.getByRole('button', { name: 'Make the panel full height' }))
   await hit(page.locator('[data-group=Ready]'))
   await capture('.crew-tools', 'roster-next')
@@ -148,6 +168,7 @@ try {
   const byId = id=>fresh.getByTestId(id)
   await byId('inn-name').fill('The Candle')
   await byId('hang-sign').click()
+  assert.equal(await fresh.locator('.guild-desk').count(),0)
   await fresh.getByRole('button',{name:'Meet them'}).click()
   await byId('hero-plan').waitFor()
   await byId('sheet-size').click()

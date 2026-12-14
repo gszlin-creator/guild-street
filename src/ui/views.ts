@@ -283,12 +283,50 @@ function coachCard(ui: Ui): HTMLElement | null {
   return card
 }
 
+function guildDesk(ui: Ui, rewards: number): HTMLElement {
+  const s=ui.state
+  const nav=menu(s)
+  const ready=s.heroes.filter(h=>readyForParty(s,h)).length
+  const resting=s.heroes.filter(h=>h.status==='home' && h.restUntil>s.timeMs).length
+  const cap=partyCap(s)
+  const full=s.parties.length>=cap
+  const desk=el('details','guild-desk')
+  desk.open=!!nav.deskOpen
+  desk.addEventListener('toggle',()=>{ if(desk.isConnected) nav.deskOpen=desk.open })
+  const summary=el('summary')
+  const badge=rewards ? rewards+(rewards===1?' reward':' rewards') : ready+' ready'
+  summary.append(el('strong','','Guild desk'),el('span',rewards?'due':'',badge))
+  desk.append(summary)
+  function link(title:string, detail:string, run:()=>void, kind='') {
+    const row=btn('','ghost small desk-row '+kind,run)
+    row.append(el('strong','',title),el('span','',detail))
+    desk.append(row)
+  }
+  if(rewards) link('Bounty board',badge+' to claim',()=>{
+    nav.target='bounty-list'
+    ui.pickBuilding('guild')
+  },'due')
+  link(ready?'Ready heroes':'Review roster',ready+' ready · '+resting+' resting',()=>{
+    rosterFilter.set(s,ready?'Ready':'All')
+    ui.pickHero(null)
+  })
+  const out=s.parties.length+'/'+cap+' parties out'
+  if(full) link('Track parties',out,()=>openBoard(ui,'runs','new-party'))
+  else link(ready?'Plan a run':'Review party slots',out+' · '+s.stock.meal+' meals · '+s.stock.tonic+' tonics',
+    ()=>openBoard(ui,'runs','dispatch'))
+  if(s.lastBattle || s.westReport) {
+    const latest=[s.lastBattle?.party,s.westReport && 'West Gate'].filter(Boolean).join(' · ')
+    link('Return reports',latest,()=>openBoard(ui,'returns'))
+  }
+  if(s.journey) link('West Gate','Journey in progress',()=>openBoard(ui,'west'))
+  const work=s.ledger.find(entry=>entry.tag==='street')
+  link('Ledger',work ? 'Day '+(work.day+1)+' · '+work.text : 'Recent work and earnings',()=>ui.go('ledger'))
+  return desk
+}
+
 function streetSheet(host: HTMLElement, ui: Ui): void {
   const rewards=ui.state.bounties.filter(b=>!b.claimed && bountyDone(ui.state,b))
-  if(rewards.length) host.append(btn('Guild · '+rewards.length+' '+(rewards.length===1?'reward':'rewards')+' ready ›','small task-link',()=>{
-    menu(ui.state).target='bounty-list'
-    ui.pickBuilding('guild')
-  }))
+  if(ui.state.flags.returnedOnce) host.append(guildDesk(ui,rewards.length))
   host.append(plotStrip(ui))
   const def = BUILDINGS[ui.building]
   const building = ui.state.buildings[ui.building]
@@ -577,7 +615,8 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     b.dataset.group=key
     filters.append(b)
   }
-  if(alive.length>3) host.append(filters)
+  const showFilters=alive.length>3 || (ui.state.flags.returnedOnce && alive.length>1)
+  if(showFilters) host.append(filters)
   host.append(rows,empty)
   for (const one of alive) {
     const row = el('button', 'list-btn')
@@ -603,7 +642,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     row.addEventListener('click', () => ui.pickHero(one.id))
     rows.append(row)
   }
-  choose(alive.length>3?filter:'All')
+  choose(showFilters?filter:'All')
 }
 
 function profile(host: HTMLElement, ui: Ui, hero: Hero): void {

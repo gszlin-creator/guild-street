@@ -9,6 +9,7 @@ interface Navigation {
   stock: string
   target?: 'dispatch' | 'building-card' | 'bounty-list' | 'flare-pin' | 'new-party' | 'care' | 'market-buy'
   rosterScroll: number
+  deskOpen?: boolean
   page?: string
 }
 
