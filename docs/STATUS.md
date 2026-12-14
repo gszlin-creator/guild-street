@@ -637,3 +637,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 8e68836 brings painted masonry to the mill crossing, closes Market plank seams and adjusts contrast in the Gardens and harbour.
 - 5889e43 pairs Atkinson Hyperlegible Next with pixel headings, reflows small screens, labels forecasts and gives Pudding a resting pose and panel-aware advice.
 - All 183 tests, lint, build, production phone tour, offline showcase and full-roster browser checks passed. Chromium layout sweep covered 117 combinations. Local captures are in playtest/. The bundle size warning, physical device review and deployment remain open.
+
+## 14 December 2026 · Gameplay menus
+
+- 623cd4e routes goals to the relevant facility, party action or dungeon.
+- a8d5dd5 connects hero preparation, Delves, West Gate, Returns, Stock and urgent requests. The first dispatch stays focused until the first return.
+- 187 tests, lint and production build passed. Phone tour and offline check passed. Fresh and full-roster browser checks covered dispatch, resupply and draft retention. The fresh scenario also verified the revised flare buttons and response. Physical phone review, the existing bundle size warning and deployment remain open.

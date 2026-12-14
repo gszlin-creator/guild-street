@@ -122,7 +122,7 @@ Check the following at 390 × 844 and at 320 CSS pixels wide, then on a physical
 
 ## West Gate requests
 
-After the first return, open Parties. The live panel shows the request with its location, monster, stage and progress. When a dungeon party is out too, switch between its tab and West Gate without interrupting either trip. One rested hero can take a request alongside dungeon parties. Each stage contributes its share of encounter power. Meet the target to earn gold, amber, two supplies and a chance at kit. A failed request costs HP and extra rest. The ferryman's meal is taken at departure.
+After the first return, open Parties → West Gate. The live panel shows the request with its location, monster, stage and progress. When a dungeon party is out too, switch between its tab and West Gate without interrupting either trip. One rested hero can take a request alongside dungeon parties. Each stage contributes its share of encounter power. Meet the target to earn gold, amber, two supplies and a chance at kit. A failed request costs HP and extra rest. The ferryman's meal is taken at departure.
 
 | Place | Work | Power | Time | Gold |
 | --- | --- | --- | --- | --- |
@@ -270,6 +270,18 @@ Once the first party is home, the guild card shows three notices on staggered cl
 The top bar shows the day (day index plus one), the clock, and gold. The tabs are Street, Heroes, Parties, Stock and Pedia. The ledger is inside Pedia. The gear button opens Settings with 85–120% UI scale, graphics quality and colour theme. UI scale persists locally and leaves camera framing, art density and game speed alone. Swipe the street to travel. Menus scroll vertically and the plot buttons wrap. The phone layout is a full-bleed street with a floating navy card. Wide windows put the card in a column.
 
 Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to night or noon, end the day, set weather, force a flare, add gold, fill the larder, place the crown, dress the goblin, and simulate hours away. While a flare is open, speed is capped at ×3.
+
+### Menus and gameplay loops
+
+Start with a single dispatch form. After the first return, Parties opens three views. **Delves** holds active crews, repeat orders and the draft. **West Gate** holds requests, locked routes and the travelling hero. **Returns** combines the most recent dungeon and road reports with current readiness, injuries, supplies and actions for the next run. Changing the board view never pauses either trip. The live scene selector remains independent.
+
+- **Prepare.** From Heroes, review class, training or kit. A ready hero can join the next draft from their profile. Adding someone preserves existing picks and role assignments. Keep Send as the explicit commitment. Use Fill to add ready heroes, or manually review resting and reserved heroes. Warn before overriding standing orders.
+- **Provision.** The planner offers individual meals and tonics when short, at the current market price. A purchase adds to Stock and updates the forecast. Only dispatch packs the supplies. Stock groups related items and links to Market, Forge and the planner.
+- **Respond.** Present the soonest expiring flare first, including when away from the board or scrolled below the choices. Show one alert banner and a count when several calls are waiting. Opening the banner takes the player to the choices. Show costs and actions before the expandable party message. Keep the draft intact.
+- **Recover.** Returns links to injury care, the roster, Stock and the next draft. Completed, unclaimed bounties surface on Street and lead to the guild board. The player claims them individually.
+- **Navigate.** Each goal carries a destination independent of its label. Selecting a named dungeon goal opens the corresponding forecast. Cross-links reveal their target even when folded. Roster → hero → roster restores the list position. Board section, forecast selection, filters and draft are temporary interface state. They do not change the save format.
+
+Verify a fresh sign → starter profile → draft → dispatch → Forge goal → Stock → flare. For a full roster, check class tutoring, the return to the filtered list, intentional restocking and an inspected Gardens floor across board and stock changes. Repeat the phone layout check at 320 px with enlarged text.
 
 ### Text and values
 

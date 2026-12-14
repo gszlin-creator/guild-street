@@ -1,3 +1,7 @@
+## 14 December 2026 · Gameplay menus
+
+Local on work. See [Menus and gameplay loops](DESIGN.md#menus-and-gameplay-loops). Goals carry destinations (623cd4e). The board, hero actions, resupply, flare decisions and return links share temporary menu state (a8d5dd5). No migration. Run scripts/playtest-board.mjs against the development server for the first dispatch and the 16-hero Gardens draft. The fresh scenario forces a supply flare. Local captures are collected in playtest/gameplay-menus.html. Check touch and scrolling on a physical phone before release.
+
 ## 14 December 2026 · Readable interface and Pudding
 
 Local work on `work`. The art and type audit below is implemented in 8e68836 and 5889e43. See [Text and values](DESIGN.md#text-and-values) and [Pudding](ART-STYLE.md#pudding). Run `npm run playtest` for the street tour and offline check, then `node scripts/playtest-board.mjs` for resting and speaking poses, sheet alignment, enlarged type and a 16-hero dispatch. Review on a physical phone before drawing conclusions about touch and performance. No deployment this pass.
