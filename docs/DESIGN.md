@@ -35,9 +35,9 @@ Choose Original or one of three [species-specific appearances](art/wardrobe.webp
 
 Open a hero to inspect HP, strike, guard, grit, morale, power, kit and affinities. Hover, focus or tap a trait for its effect. A species has a favoured class (+4% power) and trade (+20% work rate). At level three Goblin Mage, Stonebound Rogue, Drake Ranger and Elf Warrior gain a story and +7% training power. The class root matches ranged kit for Rangers, a physical weapon for Rogues, a shield for Warriors and magic kit for Mages.
 
-The active roster holds 12. Friends at 25 bond add 3% power per friend up to 9%. Close friends at 60 can protect one another. A rivalry at 20 makes shared floors 3% faster and improves loot by 4%. An off-duty hero at home may retire at level four or with two injuries. Odd retirement plaques add three percentage points of rest reduction and even ones add two points of legacy income.
+The active roster holds 12 until the fourth charter raises capacity to 16. The roster shows class XP and filters for All, Ready and Away. Ready means at home with at least half health, rested, free of a post and outside a standing order. Friends at 25 bond add 3% power per friend up to 9%. Close friends at 60 can protect one another. A rivalry at 20 makes shared floors 3% faster and improves loot by 4%. An off-duty hero at home may retire at level four or with two injuries. Odd retirement plaques add three percentage points of rest reduction and even ones add two points of legacy income.
 
-A cleared floor awards 4 + floor XP before modifiers. The next level costs round(80 × 1.45^(level − 1)). At dawn, each level after the first grants a point. At level 12 a hero can spend 11 of the 12 points needed for both complete trees. One wild amber refunds the points. Materials spent on lessons stay spent.
+A cleared floor awards 4 + floor XP before modifiers, with 5 extra on Chapel floors 9–13. The next level costs round(80 × 1.45^(level − 1)). At dawn, each level after the first grants a point. At level 12 a hero can spend 11 of the 12 points needed for both complete trees. One wild amber refunds the points. Materials spent on lessons stay spent.
 
 | Path | Root at level 2, one point | Active at 4, two points | Passive at 6, three points |
 | --- | --- | --- | --- |
@@ -66,6 +66,10 @@ The Cellar King’s defeat lets a level 6 parent sponsor either branch. On the f
 | Mage | Glasswright (frost) | Lamplighter (fire) |
 
 Levels, XP and both sets of lessons belong to the active class. Switching stores them intact. Unspent XP still levels the class that earned it at dawn. The hero keeps wounds, injuries, morale, work experience, bonds, kit and clothing. Highest level across all classes determines veteran dialogue, quirk capacity, retirement and shrine eligibility. Existing saves retain the active class and all its training.
+
+### Hall tutor
+
+A level-three hall after the King can sponsor a base class below level 6. Open the class book and select the active class. The tutor charges one gold per missing XP for the current level. The hero must meet the same rest, station and order checks as a class switch. The XP arrives now and settles at dawn in its original class. Already earned experience reduces the price. No payment is possible once the bar is full. The tutor never books another lesson automatically.
 
 ## Street focus
 
@@ -157,6 +161,10 @@ A party is one to four heroes. The street starts with one party slot. They march
 Each guild hall level grants a concurrent expedition slot. A level 3 hall with the Salt Road escort complete can field four parties alongside a West Gate request. Each outgoing party keeps its number until it returns. With three or more tabs, the dock shows party numbers and status, with the full name in the selected panel. The charter increases the living roster from 12 to 16. The hall and tavern show occupancy. Fill four parties of four, or leave a place for a road traveller or a stationed worker. A full roster in the field leaves nobody to take a road request. New beds still require hiring at the tavern.
 
 Pick up to four adventurers in attack order. The leader stands closest to the foe. Roles start as Guard for Warriors, Strike for Rogues and Rangers, and Aid for Mages. Branches follow their parent. Open **Edit roles & order** to move a hero or assign a different role for this party. The preview updates immediately.
+
+After the first return, **Fill party** can complete a draft when at least two adventurers are home. It keeps every existing pick and role. At each open position it tries each ready candidate against the first floor of the selected dungeon, with the next linked role. It keeps the highest projected team power at that step. The forecast includes class matchups and team effects. Players can edit, clear or send the result. Manual selection can override an order and the board names any orders that would be cancelled.
+
+Tap a floor number to inspect the local threat, the floor note and the party breakdown. This leaves the entry floor unchanged. Green marks the predicted steady stretch. Later floors use the supplies and conditions available at preview time. The portrait strip follows attack order. Repeat and Bold are independent, with the risk of death called out when Bold is selected.
 
 In a group, a Guard at the front, a Strike after Guard or Aid, and an Aid after Strike each gain 4% personal power. The bonus appears beneath the appropriate hero. A solo run has no formation adjustment. The game resolves the whole floor together and animates attacks in the selected sequence. Standing orders retain both order and roles. The last report includes each hero’s applied bonus.
 

@@ -192,3 +192,21 @@ npm run --silent sim:campaign -- 4 16 3 default,linked,branch
 npm run --silent sim:campaign -- 4 16 8 linked,branch 9100
 npm run --silent sim:campaign -- 4 16 3 linked,branch 9100
 ```
+
+## Hall tutor
+
+A new class needs 80, 116, 168, 244 and 354 XP to reach the next five levels. At one gold per missing XP, a fully funded 1–6 course costs at most 962 gold across five dawns. The tutor uses existing class XP and dawn settlement. Ordinary adventuring reduces the cost. The hall level and price multiplier are in PATHS. There is no automatic charge.
+
+[Ten paired starts](tutor.csv) compared four-party Quay runs with optional lessons. The tutor policy reserved 500 gold, kept normal town priorities and bought available lessons during visits. Six controls came from campaign-tuned.csv. The four slower schedules used new control runs. Reproduce the groups with these commands.
+
+```sh
+npm run --silent sim:campaign -- 6 14 8 quay,tutor
+npm run --silent sim:campaign -- 4 16 3 quay,tutor 9100
+```
+
+| Visits per day | Pairs | Median tuition | Median change in first Rue clear | Earlier clears |
+| --- | ---: | ---: | ---: | ---: |
+| 8 | 6 | 1,265g | −5.0 h | 4 |
+| 3 | 4 | 1,225.5g | −8.5 h | 3 |
+
+All ten tutored saves cleared Rue. The largest delay was 33 hours. Early spending, changing party composition and diverging random draws make the finish time uncertain. Keep the choice manual. The simulation tests tuition independently of the new Fill party helper, which does not change the underlying battle math.
