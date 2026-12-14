@@ -28,10 +28,10 @@ export function progress(h:Hero,id:Path):Progress|undefined {
   return {level,xp,skills:skills??[],strike,guard,heart,grit}
 }
 
-export function classLock(s:GameState,h:Hero,id:Path) {
+export function classLock(s:GameState,h:Hero,id:Path,afterRest=false) {
   if(!s.heroes.includes(h) || (!isBranch(id) && !Object.hasOwn(CLASSES,id))) return 'Unknown hero or class.'
   if(!s.flags.returnedOnce) return 'The guild opens its class book after the first return.'
-  if(h.status!=='home' || h.post || h.restUntil>s.timeMs || s.orders.some(o=>o.heroIds.includes(h.id)))
+  if(h.post || (!afterRest && (h.status!=='home' || h.restUntil>s.timeMs || s.orders.some(o=>o.heroIds.includes(h.id)))))
     return 'Return rested and release any post or standing order first.'
   if(isBranch(id)) {
     const base=branches[id].base
@@ -58,8 +58,20 @@ export function previewClass(h:Hero,id:Path):Hero {
   return next
 }
 
-export function switchClass(s:GameState,h:Hero,id:Path) {
-  const error=classLock(s,h,id)
+export function queuePath(s:GameState,h:Hero,id?:Path) {
+  if (id) {
+    const error=classLock(s,h,id,true)
+    if (error || activePath(h)===id || !(h.status==='away' || (h.status==='home' && h.restUntil>s.timeMs)))
+      return {ok:false,error:error || 'Choose a different class while away or resting.'}
+    h.nextPath=id
+  } else delete h.nextPath
+  s.rev++
+  return {ok:true}
+}
+
+export function switchClass(s:GameState,h:Hero,id:Path,afterRest=false) {
+  if(afterRest && (h.nextPath!==id || h.status!=='home' || h.restUntil)) return {ok:false,error:'Wait until rest ends.'}
+  const error=classLock(s,h,id,afterRest)
   if(error) return {ok:false,error}
   if(activePath(h)===id) return {ok:false,error:'Already active.'}
   const next=previewClass(h,id)
@@ -67,6 +79,7 @@ export function switchClass(s:GameState,h:Hero,id:Path) {
   const classes={...h.classes,[activePath(h)]:progress(h,activePath(h))}
   delete classes[id]
   Object.assign(h,next,{classes})
+  delete h.nextPath
   s.rev++
   return {ok:true}
 }

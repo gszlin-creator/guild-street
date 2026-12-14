@@ -1,13 +1,13 @@
 import { veteranLevel } from './classes'
 import { formation, type Roles } from './formation'
 import { PATHS, BONDS, GEAR, MOD, RUN, TIME, guildXpNeed } from '../data/balance'
-import { BUILDINGS, SYNERGIES, type BuildingId } from '../data/buildings'
+import { BUILDINGS, STREET_ORDER, SYNERGIES, type BuildingId } from '../data/buildings'
 import { GUILD_TITLES } from '../data/classes'
 import { ABBESS_FLOOR, DUNGEONS, floorDef, type DungeonId } from '../data/dungeon'
 import { ITEMS, RECIPES, type ItemId, type Recipe } from '../data/items'
 import { ARCHETYPES } from '../data/personalities'
 import { WEATHER_INFO, WEATHER_WEIGHTS, type WeatherId } from '../data/weather'
-import { qty } from './economy'
+import { available, qty } from './economy'
 import { kitReach, kitStats, setTier } from './gear'
 import { findHero } from './heroes'
 import { nextRand, type RngState } from './rng'
@@ -108,7 +108,7 @@ export function canCraft(state: GameState, recipe: Recipe): boolean {
   if (recipe.crown && !state.loreCrown) return false
   const cost = recipeCost(state, recipe)
   for (const [id, n] of Object.entries(cost)) {
-    if (qty(state, id as ItemId) < (n ?? 0)) return false
+    if (available(state, id as ItemId) < (n ?? 0)) return false
   }
   return true
 }
@@ -368,7 +368,7 @@ export function upgradeQuote(state: GameState, id: BuildingId): UpgradeQuote | n
   const gold = def.gold[next] ?? 0
   let affordable = state.gold >= gold
   for (const [item, n] of Object.entries(materials)) {
-    if (qty(state, item as ItemId) < (n ?? 0)) affordable = false
+    if (available(state, item as ItemId, id) < (n ?? 0)) affordable = false
   }
   const lock = plotLock(state, id)
   return {
@@ -400,21 +400,25 @@ export function plotLock(state: GameState, id: BuildingId): { locked: boolean; h
   return { locked: false, how: '' }
 }
 
-function chainGoal(state: GameState): GoalView {
+function streetGoal(state: GameState): GoalView | undefined {
   const livingHeroes = state.heroes.filter((hero) => hero.status === 'home' || hero.status === 'away')
-  if (state.stats.crafts < 1) return { destination: 'forge', kicker: 'Next', label: 'Forge a weapon or a coat', progress: 0, target: 1 }
-  if (livingHeroes.length < 3) return { destination: 'tavern', kicker: 'Next', label: 'Hire a third hero', progress: livingHeroes.length, target: 3 }
+  if (state.stats.crafts < 1) return { destination: 'forge', kicker: 'Street', label: 'Forge a weapon or a coat', progress: 0, target: 1 }
+  if (livingHeroes.length < 3) return { destination: 'tavern', kicker: 'Street', label: 'Hire a third hero', progress: livingHeroes.length, target: 3 }
   if (state.buildings.market.level < 2) {
-    return { destination: 'market', kicker: 'Next', label: 'Raise the market', progress: state.buildings.market.level, target: 2 }
+    return { destination: 'market', kicker: 'Street', label: 'Raise the market', progress: state.buildings.market.level, target: 2 }
   }
   if (state.buildings.shrine.level < 1) {
     const open = !plotLock(state, 'shrine').locked
-    return { destination: 'shrine', kicker: 'Next', label: open ? 'Build the old shrine' : 'Unlock the old shrine', progress: open ? 0 : livingHeroes.length, target: open ? 1 : 3 }
+    return { destination: 'shrine', kicker: 'Street', label: open ? 'Build the old shrine' : 'Unlock the old shrine', progress: 0, target: 1 }
   }
   if (state.buildings.alchemist.level < 1) {
     const open = !plotLock(state, 'alchemist').locked
-    return { destination: 'alchemist', kicker: 'Next', label: open ? 'Raise the alchemist' : 'Unlock the alchemist', progress: open ? 0 : state.buildings.market.level, target: open ? 1 : 2 }
+    return { destination: 'alchemist', kicker: 'Street', label: open ? 'Raise the alchemist' : 'Unlock the alchemist', progress: open ? 0 : state.buildings.market.level, target: open ? 1 : 2 }
   }
+  return undefined
+}
+
+function campaignGoal(state: GameState): GoalView {
   if (state.stats.deepest < 7) return { destination: 'cellars', kicker: 'Understreet', label: 'Reach floor 7', progress: state.stats.deepest, target: 7 }
   if (state.stats.deepest < 9) return { destination: 'chapel', kicker: 'Chapel', label: 'Enter the Sunken Chapel', progress: 0, target: 1 }
   if (state.stats.deepest < 12) return { destination: 'chapel', kicker: 'Chapel', label: 'Reach the Reliquary', progress: state.stats.deepest - 8, target: 4 }
@@ -422,7 +426,7 @@ function chainGoal(state: GameState): GoalView {
   return { destination: 'gardens', kicker:'Gardens',label:state.stats.rue?'The water runs clear':'Free Mother of Rue',progress:Number(state.stats.rue),target:1 }
 }
 
-export function goalStrip(state: GameState): { today: GoalView; season: GoalView; dungeon: GoalView } {
+export function goalStrip(state: GameState): { today: GoalView; season: GoalView; dungeon: GoalView; street?: GoalView } {
   const out = state.parties.length > 0 || state.today.runs > 0
   let today: GoalView
   if (!out) {
@@ -439,12 +443,14 @@ export function goalStrip(state: GameState): { today: GoalView; season: GoalView
 
   const seasonKind = state.season.index % 3
   let season: GoalView
-  if (seasonKind === 0) {
+  const upgrade = STREET_ORDER.find(id => upgradeQuote(state,id)?.affordable) ??
+    STREET_ORDER.find(id => {const q=upgradeQuote(state,id);return q && !q.locked})
+  if (seasonKind === 0 && (state.season.hired || rosterSize(state)<rosterCap(state))) {
     season = { destination: 'tavern', kicker: 'Season', label: 'Hire a hero', progress: Math.min(1, state.season.hired), target: 1 }
-  } else if (seasonKind === 1) {
-    season = { destination: 'guild', kicker: 'Season', label: 'Raise a building', progress: Math.min(1, state.season.raised), target: 1 }
+  } else if (seasonKind === 1 && (upgrade || state.season.raised)) {
+    season = { destination: upgrade ?? 'guild', kicker: 'Season', label: 'Raise a building', progress: Math.min(1, state.season.raised), target: 1 }
   } else {
-    season = { destination: 'cellars', kicker: 'Season', label: 'Clear 6 cellar floors', progress: Math.min(6, state.season.floors), target: 6 }
+    season = { destination: 'cellars', kicker: 'Season', label: 'Clear 6 floors', progress: Math.min(6, state.season.floors), target: 6 }
   }
 
   let dungeon: GoalView
@@ -455,9 +461,9 @@ export function goalStrip(state: GameState): { today: GoalView; season: GoalView
   } else if (!state.loreCrown) {
     dungeon = { destination: 'guild', kicker: 'Cellars', label: 'The crown is in the hall', progress: 0, target: 1 }
   } else {
-    dungeon = chainGoal(state)
+    dungeon = campaignGoal(state)
   }
-  return { today, season, dungeon }
+  return { today, season, dungeon, street: state.stats.king ? streetGoal(state) : undefined }
 }
 
 export function recipesFor(state: GameState): Recipe[] {

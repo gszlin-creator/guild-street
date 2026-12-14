@@ -13,6 +13,7 @@ export type FlareKind = 'supply' | 'extraction' | 'support'
 export type SupplyWant = 'food' | 'potion' | 'gear'
 
 export interface Hero {
+  nextPath?: import('./classes').Path
   branch?: import('./classes').Branch
   classes?: Partial<Record<import('./classes').Path,import('./classes').Progress>>
   skills?: number[]
@@ -161,6 +162,7 @@ export interface FloorReport {
   cleared: boolean
 }
 export interface Party {
+  firstClear?: boolean
   frostUsed?: boolean
   detourMs?: number
   slot: number
@@ -247,11 +249,25 @@ export interface LedgerEntry {
   count: number
 }
 
+export interface BattleReport {
+  party: string
+  why: string
+  floors: FloorReport[]
+  crew?: string
+  run?: string
+  at?: number
+  gold?: number
+}
 export interface GameState {
+  history: BattleReport[]
+  victories: BattleReport[]
+  contract: 'offer' | 'road' | 'map' | 'sample' | 'due' | 'paid'
+  projects: BuildingId[]
+  support: { kind: 'scout'|'merc'; cap: number; reserve: number; spent: number }
   seen?: import('../data/frontier').Foe[]
   journey?: import('./west').Journey
   quay: { cleared: number; baskets: number }
-  lastBattle?: { party: string; why: string; floors: FloorReport[] }
+  lastBattle?: BattleReport
   westReport?: string
   tips?: string[]
   version: 1
@@ -333,6 +349,7 @@ export interface Recap {
   moments: string[]
   homes: string[]
   sleeps: number
+  supportGold?: number
   flareSpawned: boolean
 }
 

@@ -1,9 +1,10 @@
+import { traceWater } from './desk'
 import { creditJob, tickWork } from './work'
 import { tickWest } from './west'
 import { discover, wave } from './training'
 import { BONDS, MOD, RUN, floorXp, guildXpNeed } from '../data/balance'
 import { BUILDINGS, STREET_ORDER } from '../data/buildings'
-import { settleClasses } from './classes'
+import { settleClasses, switchClass, pathName } from './classes'
 import { GUILD_TITLES } from '../data/classes'
 import { RUE_FLOOR, ABBESS_FLOOR, DUNGEONS, KING_FLOOR, firstFloor, floorDef, lastFloor } from '../data/dungeon'
 import { ITEMS } from '../data/items'
@@ -90,6 +91,13 @@ function tickStreet(state: GameState, step: number, recap: Recap): void {
       hero.hp = hero.heart
       hero.morale = Math.min(100, hero.morale + 12)
       hero.restUntil = 0
+      if (hero.nextPath) {
+        const path = hero.nextPath
+        const result = switchClass(state,hero,path,true)
+        delete hero.nextPath
+        say(state,recap,result.ok ? hero.shortName+' returned to duty as '+pathName(path)+'.' :
+          hero.shortName+' stayed in class. '+result.error,'level',{offlineToo:true,moment:true})
+      }
       state.rev++
     }
   }
@@ -197,9 +205,11 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
   if (cleared) {
     if (margin < 1) bruise(state, party, heroes, floor.name, margin, recap, offline, false)
     grant(state, party, heroes, floor, recap)
+    traceWater(state,party,recap)
     if (party.shield > 0) party.shield -= 1
     fadeBruises(party, heroes)
     if (floor.n === KING_FLOOR && !state.stats.king) {
+      party.firstClear = true
       state.stats.king = true
       const line = `${who(heroes)} brought down the Cellar King.`
       const speaker = textPick(heroes, state.timeMs, 'boss')
@@ -209,6 +219,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
       return
     }
     if (floor.n === ABBESS_FLOOR && !state.stats.abbess) {
+      party.firstClear = true
       state.stats.abbess = true
       const speaker = textPick(heroes, state.timeMs, 'boss')
       chatter(state, party, speaker.id, talk(state, speaker, 'boss', { party: heroes, floor: floor.n }), 'boss')
@@ -221,6 +232,7 @@ function resolveFloor(state: GameState, party: Party, recap: Recap): void {
     }
     if(floor.n===RUE_FLOOR) {
       const first=!state.stats.rue
+      party.firstClear=first
       state.stats.rue=true
       const line=first?'Mother of Rue is free. The sluice runs clear. A cutting blooms by the apothecary.':'The guild cleared the roots from the sluice again.'
       say(state,recap,line,'moment',{offlineToo:true,moment:first})
@@ -512,6 +524,7 @@ function sleep(state: GameState, recap: Recap): void {
   }
   state.guild.skills = skills
 
+  state.support.spent = 0
   const nextSeason = seasonNumber(state.timeMs)
   if (nextSeason !== state.season.index) {
     state.season = { hired: 0, raised: 0, floors: 0, index: nextSeason }

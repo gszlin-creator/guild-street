@@ -178,6 +178,16 @@ export function spawnFlare(state: GameState, party: Party, recap: Recap): void {
     if (sent.ok) return
   }
 
+  const rule = state.support
+  const fee = rule.kind==='merc' ? RUN.mercCost : RUN.scoutCost
+  if (kind==='support' && !pollen && party.repeat && state.standing.unlocked &&
+      rule.spent+fee<=rule.cap && state.gold-fee>=rule.reserve) {
+    if (resolveSupport(state,party,flare,rule.kind,heroes,true).ok) {
+      rule.spent+=fee
+      recap.supportGold=(recap.supportGold??0)+fee
+      return
+    }
+  }
   party.flare = flare
   speaker.voice = bark
   chatter(state, party, speaker.id, bark, 'flare')
@@ -350,6 +360,7 @@ function resolveSupport(
   flare: Flare,
   kind: 'merc' | 'healer' | 'scout',
   heroes: Hero[],
+  standing = false,
 ): ActionResult {
   if (kind === 'merc' && state.gold < RUN.mercCost) return { ok: false, error: `A mercenary costs ${RUN.mercCost} gold.` }
   if (kind === 'healer' && qty(state, 'tonic') < 1) return { ok: false, error: 'No tonic to send.' }
@@ -359,7 +370,7 @@ function resolveSupport(
   if (kind === 'merc') {
     spendGold(state, RUN.mercCost)
     party.mods.power += MOD.mercPower
-    noteResult(state, party, `Mercenary: −${RUN.mercCost}g, +${MOD.mercPower} power this floor. No extra loot.`, null)
+    if (!standing) noteResult(state, party, `Mercenary: −${RUN.mercCost}g, +${MOD.mercPower} power this floor. No extra loot.`, null)
   } else if (kind === 'healer') {
     spendGold(state, RUN.healerGold)
     takeItem(state, 'tonic', 1)
@@ -369,11 +380,11 @@ function resolveSupport(
     spendGold(state, RUN.scoutCost)
     party.mods.loot += MOD.scoutLoot
     party.mods.injury -= 0.1
-    noteResult(state, party, `Scout report: −${RUN.scoutCost}g, +${Math.round(MOD.scoutLoot * 100)}% loot, fewer traps this floor.`, null)
+    if (!standing) noteResult(state, party, `Scout report: −${RUN.scoutCost}g, +${Math.round(MOD.scoutLoot * 100)}% loot, fewer traps this floor.`, null)
   }
   party.flare = null
   markShield(state, party, flare)
-  markAnswered(state, false)
+  markAnswered(state, standing)
   syncOnboard(state)
   state.rev++
   return { ok: true }

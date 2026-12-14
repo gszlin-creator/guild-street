@@ -8,7 +8,7 @@ import { ITEMS, RECIPES, type ItemId } from '../data/items'
 import { INJURIES, SCARS, SCAR_OF } from '../data/traits'
 import { advance } from './advance'
 import { buyPrice, dungeonOpen, partyCap, partySlotNote, recipeCost, recruitCost, rosterCap, rosterSize, sellPrice, upgradeQuote } from './derive'
-import { addGold, addItem, qty, spendGold, takeItem } from './economy'
+import { addGold, addItem, available, qty, spendGold, takeItem } from './economy'
 import { answerFlare, spawnFlare, type ActionResult, type FlareChoice } from './flares'
 import { findHero, nextId, remember } from './heroes'
 import { say } from './journal'
@@ -69,6 +69,7 @@ export function sendParty(state: GameState, heroIds: string[], bold: boolean, re
   for (const id of unique) {
     const hero = findHero(state, id)
     if (!hero || hero.post || hero.status !== 'home') return { ok: false, error: 'Someone in that party is not at home.' }
+    if (hero.nextPath) return {ok:false,error:'Wait for '+hero.shortName+' to change class or cancel it in the class book.'}
     heroes.push(hero)
   }
   const food = Math.min(2, qty(state, 'meal'))
@@ -140,10 +141,11 @@ export function upgradeBuilding(state: GameState, id: BuildingId): ActionResult 
   if (quote.locked) return { ok: false, error: quote.note || 'That plot is locked.' }
   if (state.gold < quote.gold) return { ok: false, error: 'Not enough gold.' }
   for (const [item, n] of Object.entries(quote.materials)) {
-    if (qty(state, item as ItemId) < (n ?? 0)) return { ok: false, error: 'Short on materials.' }
+    if (available(state, item as ItemId, id) < (n ?? 0)) return { ok: false, error: 'Check materials and reservations in Stock.' }
   }
   spendGold(state, quote.gold)
-  for (const [item, n] of Object.entries(quote.materials)) takeItem(state, item as ItemId, n ?? 0)
+  for (const [item, n] of Object.entries(quote.materials)) takeItem(state, item as ItemId, n ?? 0, id)
+  state.projects = state.projects.filter(p=>p!==id)
   const building = state.buildings[id]
   building.upgradingTo = quote.next
   building.upgradeDoneAt = state.timeMs + RUN.upgradeMs
@@ -161,7 +163,7 @@ export function craft(state: GameState, recipeId: string): ActionResult {
   if (recipe.crown && !state.loreCrown) return { ok: false, error: 'Drowned kit needs the rusted crown in the hall.' }
   const cost = recipeCost(state, recipe)
   for (const [item, n] of Object.entries(cost)) {
-    if (qty(state, item as ItemId) < (n ?? 0)) return { ok: false, error: 'Short on materials.' }
+    if (available(state, item as ItemId) < (n ?? 0)) return { ok: false, error: 'Short on materials.' }
   }
   for (const [item, n] of Object.entries(cost)) takeItem(state, item as ItemId, n ?? 0)
   addItem(state, recipe.item, 1)

@@ -1,4 +1,4 @@
-import { RUN, TIME } from '../data/balance'
+import { DESK, RUN, TIME } from '../data/balance'
 import type { BuildingId } from '../data/buildings'
 import { emptyStock } from '../data/items'
 import { rollWeather } from './derive'
@@ -20,9 +20,14 @@ const LEVELS: Record<BuildingId, number> = {
   gate: 1,
 }
 
+export function defaultSupport(): GameState['support'] {
+  return {kind:'scout',cap:0,reserve:DESK.defaultReserve,spent:0}
+}
+
 export function createGame(seed: number): GameState {
   const timeMs = (TIME.startHour / 24) * TIME.dayMs
   const state: GameState = {
+    history: [], victories: [], projects: [], contract: 'offer', support: defaultSupport(),
     version: 1,
     rng: seed >>> 0 || 1,
     seq: 0,

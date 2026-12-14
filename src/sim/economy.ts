@@ -1,3 +1,4 @@
+import { BUILDINGS, type BuildingId } from '../data/buildings'
 import { ITEM_IDS, ITEMS, isGear, tierOf, type ItemId } from '../data/items'
 import type { GameState, Recap } from './types'
 
@@ -37,8 +38,28 @@ export function addItem(state: GameState, id: ItemId, n: number, recap?: Recap |
   if (id === 'crown') state.loreCrown = true
 }
 
-export function takeItem(state: GameState, id: ItemId, n: number): boolean {
-  if (qty(state, id) < n) return false
+// A project holds its next upgrade costs as stock arrives. Earlier requests have priority.
+export function available(s: GameState, id: ItemId, building?: BuildingId): number {
+  let free = qty(s,id)
+  for (const plot of s.projects) {
+    if (plot === building) break
+    const b = s.buildings[plot]
+    if (!b.upgradingTo) free -= BUILDINGS[plot].materials[b.level+1]?.[id] ?? 0
+  }
+  return Math.max(0,free)
+}
+
+export function toggleProject(s: GameState, id: BuildingId) {
+  if (s.projects.includes(id)) s.projects = s.projects.filter(p=>p!==id)
+  else {
+    const b = s.buildings[id]
+    if (!b.upgradingTo && Object.keys(BUILDINGS[id].materials[b.level+1] ?? {}).length) s.projects.push(id)
+  }
+  s.rev++
+}
+
+export function takeItem(state: GameState, id: ItemId, n: number, building?: BuildingId): boolean {
+  if (available(state, id, building) < n) return false
   state.stock[id] -= n
   return true
 }

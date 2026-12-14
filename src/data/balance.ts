@@ -260,3 +260,13 @@ export const PATHS = {
   charterHall: 3,
   charterJobs: 4,
 }
+
+export const DESK = {
+  reports: 8,
+  supportCaps: [0, 24, 48, 96],
+  reserves: [0, 50, 100, 500],
+  defaultReserve: 100,
+  reliquary: 12,
+  bellStair: 13,
+  contractReward: { hinge: 3, slime: 6 },
+} as const

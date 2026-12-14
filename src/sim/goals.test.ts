@@ -10,7 +10,7 @@ describe('goal destinations', () => {
     s.season.index=0
     expect(goalStrip(s).season.destination).toBe('tavern')
     s.season.index=1
-    expect(goalStrip(s).season.destination).toBe('guild')
+    expect(goalStrip(s).season.label).toBe('Raise a building')
     s.season.index=2
     expect(goalStrip(s).season.destination).toBe('cellars')
     expect(goalStrip(s).today.destination).toBe('cellars')
@@ -27,9 +27,9 @@ describe('goal destinations', () => {
     nameInn(s,'Lamp')
     s.stats.king=s.loreCrown=true
     s.stats.deepest=8
-    expect(goalStrip(s).dungeon.destination).toBe('forge')
+    expect(goalStrip(s).street?.destination).toBe('forge')
     s.stats.crafts=1
-    expect(goalStrip(s).dungeon.destination).toBe('tavern')
+    expect(goalStrip(s).street?.destination).toBe('tavern')
     s.heroes.push(makeHero(s),makeHero(s))
     s.buildings.market.level=2
     s.buildings.shrine.level=s.buildings.alchemist.level=1

@@ -78,6 +78,10 @@ export function tickWest(s:GameState,step:number,recap:Recap) {
   let line=h.shortName+' returned from '+road.place
   if(win) {
     creditJob(s,'west')
+    if (s.contract === 'road') {
+      s.contract = 'map'
+      say(s,recap,'The missing leaf came back through West Gate. Three hands can open the Reliquary chest.', 'moment',{offlineToo:true,moment:true})
+    }
     const amber=j.index===3?2:1
     addGold(s,road.gold,recap,'loot')
     addItem(s,'amber',amber,recap)

@@ -1,3 +1,6 @@
+import { defaultSupport } from './create'
+import { DESK } from '../data/balance'
+import { STREET_ORDER } from '../data/buildings'
 import { availableSlot } from './formation'
 import { TIME } from '../data/balance'
 import { emptyStock, ITEM_IDS } from '../data/items'
@@ -43,6 +46,14 @@ function repair(state: GameState): GameState {
   state.ledger ??= []
   for (const entry of state.ledger) entry.count ??= 1
   state.parties ??= []
+  state.history = (state.history ?? (state.lastBattle ? [state.lastBattle] : [])).slice(0,DESK.reports)
+  state.victories ??= []
+  state.contract ??= 'offer'
+  state.projects = [...new Set((state.projects ?? []).filter(id=>STREET_ORDER.includes(id)))]
+  state.support ??= defaultSupport()
+  if (!DESK.supportCaps.some(n=>n===state.support.cap) || !DESK.reserves.some(n=>n===state.support.reserve)
+    || !['merc','scout'].includes(state.support.kind) || !Number.isSafeInteger(state.support.spent) || state.support.spent<0)
+    state.support = defaultSupport()
   state.quay ??= { cleared: 0, baskets: 0 }
   state.seen ??= []
   state.tips ??= []
