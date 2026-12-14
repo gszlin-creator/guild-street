@@ -620,3 +620,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 55e0553 restores selective depth of field. 9256fae retunes the Chapel, Gardens, class book and charter. 3d2dc96 simplifies the campaign bot, checks repeat forecasts in attack order and expands overnight simulations. 5fd59fb updates design and renderer notes and records the results.
 - 192 fresh campaigns across four passes plus 16 validation campaigns, 48 simulated nights and 288 Garden expeditions. See [balance results](BALANCE.md#chapel-and-gardens-tuning). All 179 tests, lint, strict type checks, production build, mobile Chromium tour and offline showcase passed. The Vite chunk size warning remains.
 - Checked the class preview and ordering at 390px, then four teams plus a road request with a 16-person roster at 320px. A test fixture injected during play was overwritten on reload. Loading the prepared save before startup verified all five tabs. Check physical phone performance, human choices and late gold spending next. Local only.
+
+## 14 December 2026 · Deployment and party planning
+
+- Published c3993c1. Verified the main and gh-pages refs and matching JS checksum on d893a96. Public HTTPS check blocked by the network proxy.
+- Local 7576f4d adds optional tutoring and party suggestions. 308f0fa updates Heroes and Parties. 72808f5 adds the full-roster browser check and tutoring results. New work awaits deployment.
+- All 183 tests passed, plus lint, production build, the phone tour, offline showcase and separate board test on 390px and 320px. Main bundle warning remains. Review physical phone usability and gold spending with players.

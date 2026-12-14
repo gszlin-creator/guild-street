@@ -1,3 +1,9 @@
+## 14 December 2026 · Deployment, hall tutor and expedition planner
+
+Published c3993c1 to main. The Pages branch d893a96 contains the matching build. The network blocked the public URL check. The following work remains local on work.
+
+[Hall tutor](DESIGN.md#hall-tutor) uses existing XP settlement. [Matched tests](BALANCE.md#hall-tutor) document the optional expense. Run node scripts/playtest-board.mjs with PLAYTEST_CHROME if needed for a 16-hero fixture. The board uses party order for every forecast. Check phone touch targets on actual hardware and ask players whether they can distinguish the inspected floor from the starting floor.
+
 ## 13 December 2026 · Chapel pacing, four full teams and street focus
 
 Local work based on b12753e. [Final campaign comparisons](BALANCE.md#chapel-and-gardens-tuning) and [overnight charter checks](BALANCE.md#overnight-charter-check) use the actual repeat order. Keep the formation order in the simulator. New branches inherit lessons and parent level once. The Salt Road charter opens four extra beds. Verify the late-game gold sinks with human players now that four complete crews can earn more gold.
