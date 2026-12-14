@@ -631,3 +631,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 
 - Reviewed 282cab4 across 22 painted masters, 36 rendered panels and 117 Chromium layout combinations. Local illustrated report in ignored playtest/design-review.html. No build or deployment changes.
 - Open work includes small-screen scaling, legible text and figures, forecast labels, Gardens silhouette contrast and real-device checks. See HANDOFF.md.
+
+## 14 December 2026 · Art, text and Pudding
+
+- 8e68836 brings painted masonry to the mill crossing, closes Market plank seams and adjusts contrast in the Gardens and harbour.
+- 5889e43 pairs Atkinson Hyperlegible Next with pixel headings, reflows small screens, labels forecasts and gives Pudding a resting pose and panel-aware advice.
+- All 183 tests, lint, build, production phone tour, offline showcase and full-roster browser checks passed. Chromium layout sweep covered 117 combinations. Local captures are in playtest/. The bundle size warning, physical device review and deployment remain open.

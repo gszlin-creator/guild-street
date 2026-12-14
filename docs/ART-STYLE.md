@@ -26,7 +26,11 @@ Use `RENDER.kesh.characterPixels` at **28 cells per world unit** for all travell
 | Drake / Corvi / Elf | 1.32 / 1.40 / 1.43 | 37 / 39 / 40 |
 | Stonebound | 1.80 | 50 |
 
-Dungeon actors share a fit factor when space is tight. Workrooms and roads use 160 × 64 scene cells. UI portraits are close-ups. Pudding's 144 × 148 portrait (up to 90 CSS pixels wide on the street and 96 on the welcome card) is a UI crop, with no implied height on the street. Keep his broad charcoal hat, ginger belly, cream ruff, bell, short paws, crooked staff and unimpressed eyes. Keep speech clear of controls and allow clicks through it.
+Dungeon actors share a fit factor when space is tight. Workrooms and roads use the canvas in `src/ui/scenes.ts`, eight by 3.2 world units, currently **224 × 90 cells**. Check contrast after cropping. In the glasshouse and orchard, keep saturated details in the upper canopy and lower reflections. Darken the middle behind actors without softening their outlines. Continue the painted masonry over the canal bridge. Use staggered planks at the Market brook. Keep an unbroken surface under the joints at both crossings.
+
+### Pudding
+
+The inn portrait and advice share a **48 × 50** pixel grid. The sideways rest uses **72 × 48** with the ledge at 80% of frame height. Sample the master once with smoothing, then display that small grid with nearest-neighbour scaling. Check beside the goblin at phone size. Preserve the charcoal hat, warm band, ginger stripes, cream ruff, brass bell and short paws. The staff accompanies the upright poses. Ground the body on the panel border and allow the forepaw to hang past it. The button ends at the border.
 
 ## Asset register
 
@@ -39,7 +43,8 @@ Dungeon actors share a fit factor when space is tight. Workrooms and roads use 1
 | [blooms](../public/kesh/blooms.webp) | Six garden foes, ordered by first appearance in the field guide. |
 | [gardens](../public/kesh/gardens.webp) | Three full-width strips for the glasshouse, cistern and orchard. |
 | [wild](../public/kesh/wild.webp) | Hare, rook, slug, wasp / boar, ram, wolf, moth / grub, stag and two unused cells. Use kesh/kin.ts for the uneven edges. |
-| [pudding](../public/kesh/pudding.webp) | Four frames per row. Rest, blink and yawn / wave / staff spell. Measure the paw baseline for each row. Reduced motion holds the resting frame. |
+| [pudding](../public/kesh/pudding.webp) | Four frames per row. Rest, blink and yawn / wave / staff spell. Measure the paw baseline for each row. Reduced motion holds a still pose. |
+| [lounge](../public/kesh/lounge.webp) | Single transparent resting pose with the head on the left. Keep the horizontal baseline in the crop. |
 
 The dungeon sheet already has the painted material range. Watch the rat and king at small scale, the two mimics' silhouettes and the wisps against lit scenery. Keep the crown, bell and lantern readable without relying on colour.
 

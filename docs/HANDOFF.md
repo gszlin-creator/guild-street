@@ -1,3 +1,7 @@
+## 14 December 2026 · Readable interface and Pudding
+
+Local work on `work`. The art and type audit below is implemented in 8e68836 and 5889e43. See [Text and values](DESIGN.md#text-and-values) and [Pudding](ART-STYLE.md#pudding). Run `npm run playtest` for the street tour and offline check, then `node scripts/playtest-board.mjs` for resting and speaking poses, sheet alignment, enlarged type and a 16-hero dispatch. Review on a physical phone before drawing conclusions about touch and performance. No deployment this pass.
+
 ## 14 December 2026 · Visual and readability review
 
 Reviewed 282cab4. Start with narrow phone text. Pixelify Sans makes small counters and repeated strokes difficult to distinguish. Trial a companion face for controls, numbers and prose. At 320px the bottom navigation stays at 10.78px across UI scales. Keep the currency unit and full objective visible. Separate entry risk from inspected floor power and threat in the local planner. Recheck Stock at 120% and building name wrapping at 390px.

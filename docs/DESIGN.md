@@ -271,9 +271,15 @@ The top bar shows the day (day index plus one), the clock, and gold. The tabs ar
 
 Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to night or noon, end the day, set weather, force a flare, add gold, fill the larder, place the crown, dress the goblin, and simulate hours away. While a flare is open, speed is capped at ×3.
 
+### Text and values
+
+Use Pixelify Sans 700 for major headings and Atkinson Hyperlegible Next for decisions, names, dialogue and numbers. Use 16 px for prose, at least 14 px for compact information at default scale and tabular figures for changing values. Aim for at least 4.5 to 1 contrast for ordinary text. Use an opaque or near-opaque backing over moving scenery. Spell out what a comparison measures. On the dispatch sheet, the first line identifies where the party starts and its safe range. The second names the inspected floor, power and threat. The player always enters at the beginning of the selected dungeon.
+
+Keep the coin and objective visible. Below 461 px of street width the goal takes a row of its own. Measure the HUD and tabs before placing the dungeon and open sheet. Let long names wrap, reduce grid columns and put stock actions below the item when space is tight. Check Street, Heroes, Parties, Stock and Pedia at 320 and 390 px at 85%, 100% and 120%, then repeat on the wide side rail. Read “Illusion”, “1 Oil”, “18:58”, “5 / 6” and “+8%” at normal viewing distance.
+
 ## Art direction
 
-Painted Kesh uses layered pixel scenery, grounded 3D workshop props, animated travellers, warm practical lights and a fixed camera pitch. See [Art style](ART-STYLE.md) and [Renderer](RENDERER.md). Pudding greets the player at the inn and offers first-use advice from the edge of the street. Press him again for a comment on the current game.
+Painted Kesh uses layered pixel scenery, grounded 3D workshop props, animated travellers, warm practical lights and a fixed camera pitch. See [Art style](ART-STYLE.md) and [Renderer](RENDERER.md). Pudding greets the player at the inn and lounges across the sheet rim, following it when lowered. Wide screens provide a small ledge beside the menu. Tap Pudding to hear the current tip, then tap again for a comment on the guild. Advice uses the panel colours and passes taps through. Keep clear of street arrows, the HUD and dungeon. Give the full-height sheet and modals priority. With reduced motion, switch directly between still poses.
 
 ## Platforms
 
