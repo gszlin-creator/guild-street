@@ -64,14 +64,7 @@ export function canalStamps(): Stamp[] {
   }
   // The bridge deck, then its arched faces front and back.
   const cx = (x0 + x1) / 2
-  const half = (x1 - x0) / 2 + 0.3
-  box(out, x0 - 0.35, spec.deckY - 0.22, spec.bridgeZ0, x1 + 0.35, spec.deckY, spec.bridgeZ1, spec.wall)
-  for (let z = spec.bridgeZ0 + 0.05, row = 0; z < spec.bridgeZ1 - 0.05; z += 0.2, row++) {
-    for (let x = x0 - 0.3 + (row % 2) * 0.12; x < x1 + 0.3; x += 0.26) {
-      const top = spec.deckY + Math.max(0, spec.hump * (1 - ((x + 0.12 - cx) / half) ** 2))
-      box(out, x, spec.deckY, z, Math.min(x + 0.23, x1 + 0.35), top + 0.04, z + 0.17, stoneTone(row * 31, Math.round(x * 40)))
-    }
-  }
+  box(out, x0 - 0.35, spec.deckY - 0.22, spec.bridgeZ0, x1 + 0.35, spec.deckY, spec.bridgeZ1, spec.mortar)
   for (const face of [spec.bridgeZ0, spec.bridgeZ1 - 0.18]) {
     const rise = spec.deckY - spec.waterY
     for (let y = spec.waterY - 0.1, row = 0; y < spec.deckY - 0.02; y += 0.1, row++) {
@@ -84,14 +77,6 @@ export function canalStamps(): Stamp[] {
     }
     // Keystone.
     box(out, cx - 0.1, spec.waterY + rise * spec.arch * 1.6 - 0.02, face - 0.02, cx + 0.1, spec.waterY + rise * spec.arch * 1.6 + 0.16, face + 0.2, RENDER.canal.stone[2])
-  }
-  // Low parapets along both edges of the deck, rising over the middle.
-  for (const z of [spec.bridgeZ0 + 0.02, spec.bridgeZ1 - 0.2]) {
-    for (let x = x0 - 0.35, n = 0; x < x1 + 0.35; x += 0.24, n++) {
-      const top = spec.deckY + spec.parapet + spec.hump * (1 - ((x + 0.12 - cx) / half) ** 2)
-      box(out, x, spec.deckY, z, x + 0.22, top, z + 0.18, stoneTone(n, Math.round(z)))
-      box(out, x - 0.01, top, z - 0.02, x + 0.23, top + 0.05, z + 0.22, RENDER.canal.stone[2])
-    }
   }
   return out
 }
@@ -128,6 +113,30 @@ export interface Canal {
   step(seconds: number, night: boolean, frozen: boolean): void
 }
 
+// Painted blocks share the walker curve. Offset the first stone in alternate
+// rows but trim both ends to the bank, leaving solid mortar below the joints.
+function bridgeStone(stone: Mason) {
+  const { deckY, bridgeZ0, bridgeZ1, parapet, hump } = RENDER.canal
+  const left = CANAL.x0 - .3, right = CANAL.x1 + .3
+  const rise = (x: number) => hump * (1 - ((2*x-left-right)/(right-left))**2)
+  for (let row=0, z=bridgeZ0+.05; z<bridgeZ1-.05; z+=.2,row++) {
+    for (let x=left-(row%2)*.13; x<right; x+=.26) {
+      const a=Math.max(left,x), b=Math.min(right,x+.245)
+      if (b-a<.02) continue
+      // Vary the crop of the same painted stone used on the street walls.
+      const u=.53+hash(row,x)*.35, v=.04+hash(x,row)*.35
+      stone.box(['materials',u,v,.072,.048],a,deckY,z+.19,b-a,.04+rise((a+b)/2),.19)
+    }
+  }
+  for (const z of [bridgeZ0+.02,bridgeZ1-.2]) {
+    for (let x=left-.05; x<right+.05; x+=.24) {
+      const h=parapet+rise(x+.12)
+      stone.box(tiles.ashlar,x,deckY,z+.18,.232,h,.18)
+      stone.box(tiles.coping,x-.01,deckY+h,z+.22,.239,.05,.24)
+    }
+  }
+}
+
 /** The water surface, the mill and its wheel. Built once; the mill appears when its file has loaded. */
 export function createCanal(): Canal {
   const spec = RENDER.canal
@@ -140,6 +149,7 @@ export function createCanal(): Canal {
   group.add(water.mesh,stream.mesh)
   // Raised spillways feed the channels at the back of the street.
   const stone = new Mason()
+  bridgeStone(stone)
   const falls = [water,stream].map(({mesh},i)=>{
     const {x,y}=mesh.position
     const width=i===0 ? spec.width : banks[1]-banks[0]

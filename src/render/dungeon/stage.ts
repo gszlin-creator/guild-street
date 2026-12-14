@@ -102,7 +102,15 @@ export class DungeonStage {
       c.drawImage(image,0,top,image.width,bottom-top,0,0,span,h)
       c.restore()
     }
-    c.fillStyle='rgba(15,9,30,.26)'
+    // Quiet the glass behind silhouettes, keeping the canopy and reflections lit.
+    if (garden) {
+      const shade=c.createLinearGradient(0,0,0,h)
+      shade.addColorStop(0,'#130e2d22')
+      shade.addColorStop(.58,'#130e2d85')
+      shade.addColorStop(.78,'#130e2d78')
+      shade.addColorStop(1,'#130e2d39')
+      c.fillStyle=shade
+    } else c.fillStyle='rgba(15,9,30,.26)'
     c.fillRect(0,0,w,h)
     for (let i=0;i<12;i++) {
       c.fillStyle=garden?'#ffabfc':i%3?'#ffba60':'#ffe2ac'

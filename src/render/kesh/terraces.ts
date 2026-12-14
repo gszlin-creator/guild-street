@@ -110,7 +110,11 @@ export function terraces() {
   }
   for (let j=0;j<18;j++) {
     const x=brook-1.62+j*.18, z=lane(x+.09), top=floor+bridgeLift(x+.09)
-    m.box(t.beam,x,top-.18,z+1.65,.179,.19,3.3)
+    // Recess the beam below individual deck boards so the seams stay solid.
+    m.box(t.beam,x,top-.18,z+1.65,.181,.168,3.3)
+    const joint=.68+((j*7)%11)*.17
+    m.box(t.beam,x,top-.02,z+1.65,.167,.03,joint-.01)
+    m.box(t.beam,x,top-.02,z+1.65-joint,.167,.03,3.3-joint-.01)
     for (const side of [-1,1]) {
       const edge=z+side*1.49
       m.box(t.masonry,x,top-.38,edge+.08,.19,.39,.19)

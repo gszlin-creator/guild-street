@@ -34,7 +34,7 @@ function panel(page:'harbour'|'roads'|'workshops',index:number) {
     // Cool the midground behind the actors, retaining reflections under their feet.
     const veil=ctx.createLinearGradient(0,0,0,canvas.height)
     veil.addColorStop(0,'rgba(15,9,30,.10)')
-    veil.addColorStop(.64,'rgba(15,9,30,.36)')
+    veil.addColorStop(.64,page==='harbour'?'rgba(15,9,30,.48)':'rgba(15,9,30,.36)')
     veil.addColorStop(1,'rgba(15,9,30,.17)')
     ctx.fillStyle=veil
     ctx.fillRect(0,0,canvas.width,canvas.height)
