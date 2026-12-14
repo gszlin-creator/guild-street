@@ -337,6 +337,7 @@ export interface Recap {
 }
 
 export interface GoalView {
+  destination: BuildingId | DungeonId | 'flares'
   kicker: string
   label: string
   progress: number
