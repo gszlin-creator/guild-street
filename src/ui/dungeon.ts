@@ -88,7 +88,7 @@ export function chatterIcon(kind: string): string {
 /** A few characters on a party's switch button: where it is, or that it needs you. */
 export function partyHint(party: Party): string {
   if (party.flare) return 'Flare!'
-  if (party.phase === 'marching') return 'Stair'
+  if (party.phase === 'marching') return party.dungeon==='gardens'?'Gardens':party.dungeon==='chapel'?'Chapel':'Cellars'
   if (party.phase === 'returning') return 'Home'
   return `F${party.floor}`
 }
@@ -98,7 +98,7 @@ export function caption(party: Party, beat: Beat | null): string {
   if(party.detourMs) return 'Sheltered path · '+Math.ceil(party.detourMs/1000)+'s'
   if(party.flare?.pollen) return 'Pollen · wash or detour'
   if (party.flare) return `Flare up: ${party.flare.reason || 'they need you'}`
-  if (party.phase === 'marching') return 'Down the wet stair'
+  if (party.phase === 'marching') return 'Travelling to the '+partyHint(party)
   if (party.phase === 'returning') return party.gold > 0 ? `Heading home with ${party.gold} gold` : 'Heading home'
   if (!beat) return floorName(party.floor)
   if (beat.arrive < 1 && beat.waveIndex === 0) return `Floor ${party.floor}: ${floorName(party.floor)}`
@@ -112,8 +112,7 @@ export function caption(party: Party, beat: Beat | null): string {
 function title(party: Party): string {
   if (party.phase === 'marching') return party.name+' · '+(party.dungeon==='gardens'?'to the Gardens':party.dungeon==='chapel'?'to the Chapel':'to the Cellars')
   if (party.phase === 'returning') return `${party.name} · coming home`
-  if(party.dungeon==='gardens') return `F${party.floor} · ${floorName(party.floor)} · ${party.name}`
-  return `${party.name} · floor ${party.floor} · ${floorName(party.floor)}`
+  return `F${party.floor} · ${floorName(party.floor)} · ${party.name}`
 }
 
 /**
@@ -185,9 +184,9 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
   }
 
   function paintPick(state:GameState): void {
-    const tabs = state.parties.map(p=>({id:p.id,slot:p.slot,name:p.name,hint:partyHint(p),flare:!!p.flare})).sort((a,b)=>a.slot-b.slot)
+    const tabs = state.parties.map(p=>({id:p.id,slot:p.slot,name:p.name,hint:partyHint(p),travel:p.phase==='marching'&&!p.flare?'→F'+p.floor:'',flare:!!p.flare})).sort((a,b)=>a.slot-b.slot)
     const trip=state.journey
-    if(trip) tabs.push({id:'west',slot:0,name:'West Gate',hint:`${trip.stage+1}/${roads[trip.index].foes.length}`,flare:false})
+    if(trip) tabs.push({id:'west',slot:0,name:'West Gate',travel:'',hint:`${trip.stage+1}/${roads[trip.index].foes.length}`,flare:false})
     const key = tabs.map(p=>p.id+p.name+p.hint).join(',')+'|'+chosen
     if (pick.dataset.key === key) return
     pick.dataset.key = key
@@ -205,8 +204,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       tab.setAttribute('aria-selected', String(on))
       tab.setAttribute('aria-label', `Watch ${p.name}: ${p.hint}`)
       tab.title=p.name
-      const label=compact?(p.slot?'Party '+p.slot:'West'):p.name
-      tab.append(el('span', 'dungeon-tab-name', label), el('span', 'dungeon-tab-hint', p.hint))
+      const label=compact?(p.slot?(tabs.length===5?'#':'Party ')+p.slot:'West'):p.name
+      tab.append(el('span', 'dungeon-tab-name', label), el('span', 'dungeon-tab-hint', compact && p.travel ? p.travel : p.hint))
       tab.addEventListener('click', (event) => {
         event.stopPropagation()
         chosen = p.id
@@ -364,7 +363,8 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       paintHp(heroes)
       if (drew) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       listen(state, party, nowMs)
-      paintBubble(nowMs)
+      if (party.flare?.pollen) bubble.hidden = true
+      else paintBubble(nowMs)
       const now = stage?.beat() ?? null
       let text = caption(party, now)
       const foe=now?.foes.find(f=>f.engaged)

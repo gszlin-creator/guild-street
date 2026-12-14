@@ -154,6 +154,9 @@ export function start(root: HTMLElement): void {
   devToggle.dataset.testid = 'debug-toggle'
   side.append(gold, devToggle)
   hud.append(clock, goals, side)
+  new ResizeObserver(([entry]) => {
+    app.style.setProperty('--dock-top', Math.ceil(entry.contentRect.height + 14) + 'px')
+  }).observe(hud)
   const dock = el('div', 'dungeon-dock')
   dock.dataset.testid = 'dungeon-dock'
   const panLeft = el('button', 'pan left')
@@ -197,10 +200,13 @@ export function start(root: HTMLElement): void {
   const tabs = el('nav', 'tabs')
   const toast = el('div', 'toast')
   app.append(pane, sheetWrap, tabs)
+  new ResizeObserver(() => {
+    app.style.setProperty('--tabs-height', tabs.offsetHeight + 'px')
+  }).observe(tabs)
   const modals = el('div')
   const devHost = el('div', 'dev-overlay')
   root.replaceChildren(app, modals, devHost, toast)
-  const guide=familiar(pane,()=>session.state)
+  const guide=familiar(pane,sheetWrap,dock,()=>session.state)
 
   const onPick = (id: BuildingId): void => {
     session.sheetOpen = true

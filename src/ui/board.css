@@ -16,12 +16,12 @@
 .dispatch .rank { position:relative; justify-content:center; min-height:94px; overflow:hidden }
 .dispatch .rank.filled { background:linear-gradient(#27364d,#141727 58%); border-color:#96724b }
 .dispatch .rank canvas { width:38px; height:auto; image-rendering:pixelated }
-.dispatch .rank-index { position:absolute; top:1px; left:2px; color:#ffe0a0; font-size:12px; text-shadow:1px 1px 2px #000 }
+.dispatch .rank-index { position:absolute; top:1px; left:2px; color:#ffe0a0; font-size:14px; text-shadow:1px 1px 2px #000 }
 .dispatch .rank strong { padding:0 2px }
 .dispatch .odds { border:1px solid #927245; border-radius:5px; background:linear-gradient(145deg,#222e41,#131929); padding:10px; margin:8px 0 }
 .dispatch .odds p { margin:6px 0; line-height:1.25; font-size:14px }
 .dispatch .order-alert { color:#ffb690 }
-.outlook { display:flex; flex-wrap:wrap; gap:4px; align-items:baseline; justify-content:space-between }
+.outlook { display:grid; gap:4px }
 .outlook .dim { font-size:14px }
 .route-steps { display:flex; gap:3px; margin:9px 0 }
 .route-steps .btn { flex:1; min-width:0; min-height:44px; margin:0; box-shadow:none; color:#c7c3bf; text-align:center; background:#35384a; padding:4px 0; border:1px solid #56586a; font-size:14px; border-radius:3px }
@@ -34,4 +34,4 @@
 .run-options .check { border-radius:4px; padding:4px 6px; gap:6px; background:#161d30; border:1px solid var(--line); font-size:15px }
 .run-options .check:has(:checked) { background:#203e3c; border-color:#4e968a; color:#c8ffe1 }
 .run-options .check:last-child:has(:checked) { background:#542c33; border-color:#b86b52; color:#ffcfb1 }
-.dispatch .rank strong { font-size:12px }
+.dispatch .rank strong { font-size:14px }

@@ -51,6 +51,25 @@ try {
     assert.equal(overflow, 0, file)
     await page.screenshot({ path: 'playtest/' + file + '.png' })
   }
+  // At rest the paw can overhang the sheet. The hit box must stop at its rim.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const pudding = page.locator('.pudding')
+  await pudding.locator('.lounge').waitFor({ state: 'visible' })
+  const aligned = () => pudding.evaluate(cat => {
+    const rim = document.querySelector('.sheet').getBoundingClientRect().top
+    return Math.abs(cat.getBoundingClientRect().bottom - rim) <= 1
+      && cat.querySelector('.lounge').getBoundingClientRect().bottom > rim
+  })
+  assert.ok(await aligned(), 'Pudding should rest on the sheet')
+  await page.screenshot({ path: 'playtest/pudding.png' })
+  await test('sheet-grip').click()
+  await page.waitForFunction(() => document.querySelector('.sheet.collapsed'))
+  await page.waitForTimeout(300)
+  assert.ok(await aligned(), 'Pudding should follow the lowered sheet')
+  await pudding.click()
+  await page.locator('.aside-cat').waitFor({ state: 'visible' })
+  await page.screenshot({ path: 'playtest/pudding-advice.png' })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await test('tab-heroes').click()
   await hit(page.getByRole('button', { name: 'Make the panel full height' }))
   await hit(page.locator('[data-group=Ready]'))
@@ -74,6 +93,16 @@ try {
   assert.equal(await page.locator('.odds details').evaluate(node => node.open), true)
   await page.setViewportSize({ width: 320, height: 810 })
   await capture('.dispatch', 'board320')
+  assert.match(await page.locator('.outlook').innerText(), /Start on F15.*\nF18 · Power .*Threat /)
+  await page.evaluate(() => document.documentElement.style.setProperty('--ui-scale', '1.2'))
+  await capture('.dispatch', 'board320-large')
+  assert.ok(await page.evaluate(() => {
+    const fits = n => n.scrollWidth <= n.clientWidth && getComputedStyle(n).fontSize === '16.8px'
+    return [...document.querySelectorAll('.tab span:not(.mark,.tab-badge)')].every(fits)
+      && document.querySelector('.street-hud').getBoundingClientRect().bottom <= document.querySelector('.sheet').getBoundingClientRect().top
+      && document.querySelector('.coin').clientWidth > 0
+  }), 'Large navigation, goal and currency must fit')
+  await page.evaluate(() => document.documentElement.style.setProperty('--ui-scale', '1'))
   await hit(tools.last())
   assert.equal(await page.locator('.rank.filled').count(), 0)
   await hit(test('party-hero').first())

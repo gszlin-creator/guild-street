@@ -21,35 +21,50 @@ function drawCat(c:HTMLCanvasElement,frame:number) {
   ctx.clearRect(0,0,c.width,c.height)
   ctx.imageSmoothingQuality='high'
   const base=[187,388,593][frame>>2]
-  ctx.drawImage(sheet,160*(frame%4),base-182,160,187,8,0,128,148)
+  ctx.drawImage(sheet,160*(frame%4),base-182,160,187,2,0,44,50)
   c.dataset.frame=String(frame)
 }
 export function pudding() {
   const c=el('canvas')
-  c.width=144
-  c.height=148
+  c.width=48
+  c.height=50
   if(art('pudding').image) drawCat(c,0)
   else window.addEventListener('kesh-pudding',()=>drawCat(c,0),{once:true})
   return c
 }
 
+// Match the street's sampled clusters. The dangling paw sits below the rim.
+function lounge(cat:HTMLElement) {
+  const canvas=el('canvas','lounge')
+  canvas.width=72
+  canvas.height=48
+  const sprite=art('lounge')
+  const paint=()=>{
+    const ctx=canvas.getContext('2d')!
+    ctx.imageSmoothingQuality='high'
+    ctx.drawImage(sprite.image as HTMLImageElement,0,0,canvas.width,canvas.height)
+    cat.classList.add('can-lounge')
+  }
+  if(sprite.image) paint()
+  else window.addEventListener('kesh-lounge',paint,{once:true})
+  return canvas
+}
+
 function animateCat(cat:HTMLButtonElement,canvas:HTMLCanvasElement) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const idles:Clip[]=['blink','watch','blink','yawn']
+  const idles:Clip[]=['watch','blink','yawn']
   let timer=0,cycle=0
   function rest() {
     clearTimeout(timer)
-    cat.classList.remove('performing')
     cat.dataset.pose='rest'
     drawCat(canvas,0)
-    if(!document.hidden && !cat.hidden && !reduced.matches)
-      timer=window.setTimeout(()=>play(idles[cycle++%idles.length]),4200+cycle%3*1100)
+    if(cat.classList.contains('speaking') && !document.hidden && !cat.hidden && !reduced.matches)
+      timer=window.setTimeout(()=>play(idles[cycle++%idles.length]),2600+cycle%3*500)
   }
   function play(id:Clip) {
     clearTimeout(timer)
     if(reduced.matches || document.hidden || cat.hidden) return rest()
     cat.dataset.pose=id
-    cat.classList.toggle('performing',id!=='blink')
     const frames=clips[id]
     let i=0
     function next() {
@@ -103,27 +118,54 @@ const advice:Record<string,string>={
   repeat:'Standing orders send the same team back after rest. Cancel them to free the workers.',
   craft:'Check the kit in Heroes. The smith needs both drowned rulers’ trophies for unique work.',
 }
-export function familiar(pane:HTMLElement,current:()=>GameState) {
+function perch(pane:HTMLElement,sheet:HTMLElement,dock:HTMLElement,cat:HTMLElement,line:HTMLElement) {
+  // The side rail on wide screens leaves the whole street free.
+  const hud=pane.querySelector('.street-hud')!
+  const layout=()=>{
+    const street=pane.getBoundingClientRect()
+    const panel=sheet.getBoundingClientRect()
+    const rail=panel.left>=street.right-1
+    const rim=rail ? street.bottom-12 : panel.top
+    const top=Math.max(dock.getBoundingClientRect().bottom,hud.getBoundingClientRect().bottom)
+    const space=rim-top-8
+    pane.style.setProperty('--perch',Math.round(street.bottom-rim)+'px')
+    pane.classList.toggle('no-perch',space<cat.offsetHeight)
+    pane.classList.toggle('no-advice',space<line.offsetHeight)
+  }
+  const observer=new ResizeObserver(layout)
+  for(const node of [pane,sheet,dock,cat,line,hud]) observer.observe(node)
+}
+
+export function familiar(pane:HTMLElement,sheet:HTMLElement,dock:HTMLElement,current:()=>GameState) {
   const cat=el('button','pudding')
   cat.type='button'
   cat.setAttribute('aria-label','Ask Pudding for advice')
   const canvas=pudding()
-  cat.append(canvas)
+  cat.append(canvas,lounge(cat))
   const pose=animateCat(cat,canvas)
   const line=el('div','aside-cat')
   line.setAttribute('role','status')
   pane.append(cat,line)
+  perch(pane,sheet,dock,cat,line)
   let timer=0,turn=0,last='meet'
+  function quiet() {
+    clearTimeout(timer)
+    line.hidden=true
+    cat.classList.remove('speaking')
+    pose.rest()
+  }
   function speak(message:string) {
     clearTimeout(timer)
     line.textContent=message
     line.hidden=false
     cat.classList.add('speaking')
-    timer=window.setTimeout(()=>{line.hidden=true;cat.classList.remove('speaking')},6700)
+    pose.rest()
+    timer=window.setTimeout(quiet,8500)
   }
   function teach(key:string) {
     const s=current()
     if(!Object.hasOwn(advice,key) || cat.hidden) return
+    if(last!==key) turn=0
     last=key
     const known=s.tips??=[]
     if(known.includes(key)) return
@@ -136,7 +178,7 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
       s.gold<15?'Low on gold. Sell a spare hide. My purse is a decorative illusion.':
       s.heroes.some(h=>points(h)>0)?'Someone has unspent points. Check Training before I sell them.':'You’ve clicked me again. The developer insisted this was a feature.',
       'I was nowhere near that ledger. Which ledger?', 'My next spell skips the loading screen. It’s on cooldown.']
-    speak(lines[(++turn)%lines.length])
+    speak(lines[turn++%lines.length])
     pose.play(turn%2?'wave':'spell')
   }
   line.hidden=true
@@ -161,7 +203,7 @@ export function familiar(pane:HTMLElement,current:()=>GameState) {
       cat.hidden=hidden
       pose.rest()
     }
-    if(hidden){line.hidden=true;previous='';step='';return}
+    if(hidden){if(!line.hidden) quiet();previous='';step='';return}
     const context=ui.tab==='street'?ui.building:ui.tab==='heroes'&&ui.heroId?'profile':ui.tab
     const tutorial=ui.state.onboard
     const phase=tutorial==='flare'&&!ui.state.parties.some(p=>p.flare)?'marching':tutorial

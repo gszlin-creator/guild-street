@@ -976,7 +976,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const berths=el('div','berths')
   for(let i=0;i<cap;i++) {
     const p=ui.state.parties.find(p=>p.slot===i+1)
-    const mark=el('span',p?'occupied':'','◆ '+(i+1)+' '+(p?'Out':'Free'))
+    const mark=el('span',p?'occupied':'',(i+1)+' '+(p?'Out':'Free'))
     mark.title=p?.name??'Available'
     berths.append(mark)
   }
@@ -1041,7 +1041,10 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const selected=zoneFloors().find(f=>f.n===draft.inspect)??first
     const {members,power,threat}=forecast(ui.state,heroes,selected.n,undefined,draft.roles)
     const outlook=el('div','outlook')
-    outlook.append(el('strong','',floor?'Steady to F'+floor:'Risky start'),el('span','dim','F'+selected.n+' · '+Math.round(power)+' vs '+Math.round(threat)))
+    const entry = floor ? 'Steady to F'+floor : 'Risky'
+    const format = (n:number) => Math.round(n).toLocaleString('en-GB')
+    outlook.append(el('strong','',`Start on F${first.n} · ${entry}`),
+      el('span','dim',`F${selected.n} · Power ${format(power)} / Threat ${format(threat)}`))
     const steps=el('div','route-steps')
     for(const f of zoneFloors()) {
       const step=btn(String(f.n),f.n<=floor?'steady':'',()=>{

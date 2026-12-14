@@ -426,7 +426,7 @@ export function goalStrip(state: GameState): { today: GoalView; season: GoalView
   const out = state.parties.length > 0 || state.today.runs > 0
   let today: GoalView
   if (!out) {
-    today = { kicker: 'Today', label: 'Send a party into the Cellars', progress: 0, target: 1 }
+    today = { kicker: 'Today', label: 'Enter the Cellars', progress: 0, target: 1 }
   } else if (state.buildings.forge.level < 1 && !state.buildings.forge.upgradingTo) {
     today = { kicker: 'Today', label: 'Light the forge', progress: 0, target: 1 }
   } else if (state.today.flares < 1) {

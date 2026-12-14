@@ -248,7 +248,7 @@ async function runMode(browser, origin, mode, results) {
       // The UI fonts are bundled; if an import goes missing the page silently falls back to Times.
       const fonts = await page.evaluate(async () => {
         await document.fonts.ready
-        return ['500 16px "Pixelify Sans"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
+        return ['500 16px "Atkinson Hyperlegible Next Variable"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
       })
       if (fonts.length) throw new Error(`UI fonts not loaded: ${fonts.join(', ')} (check the @fontsource imports in src/main.ts)`)
       if (mode === 'hd2d') {
@@ -257,7 +257,7 @@ async function runMode(browser, origin, mode, results) {
         const before = await cam(page)
         await page.waitForFunction(()=>document.querySelector('.pudding canvas')?.dataset.frame !== undefined)
         const cat=page.locator('.pudding')
-        if(!await cat.evaluate(el=>el.clientWidth>=85 && el.querySelector('canvas').width>=144))
+        if(!await cat.evaluate(el=>el.clientWidth>=85 && el.querySelector('canvas').width===48 && getComputedStyle(el.querySelector('canvas')).imageRendering==='pixelated'))
           throw Error('Pudding is too small at phone scale')
         await cat.click()
         await page.locator('[data-testid="settings"]').click()

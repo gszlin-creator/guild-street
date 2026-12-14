@@ -1,4 +1,4 @@
-import '@fontsource/pixelify-sans/latin-500.css'
+import '@fontsource-variable/atkinson-hyperlegible-next'
 import '@fontsource/pixelify-sans/latin-700.css'
 import { loadLook } from './ui/look'
 import { start } from './ui/app'
