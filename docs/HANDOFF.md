@@ -1,3 +1,7 @@
+## 14 December 2026 · Settings and release
+
+0e9e4f6 adds a confirmed guild reset and export in Settings. Run node scripts/playtest-reset.mjs after npm run build for an isolated export, cancellation, reset, reload and scale check. Ledger still imports backup files. The release includes the party planner, art and readability pass, Pudding, linked menus and Guild desk.
+
 ## 14 December 2026 · Guild desk
 
 3daea37 adds a folded Guild desk to Street after the first return. See [Menus and gameplay loops](DESIGN.md#menus-and-gameplay-loops). Run node scripts/playtest-board.mjs for the desk capture and reward, report, planning and roster checks. Local on work. No save changes or deployment.

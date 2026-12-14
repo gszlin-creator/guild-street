@@ -649,3 +649,8 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 3daea37 connects Street to outstanding rewards, ready heroes, available party slots, supplies, reports, travel and the Ledger. No rules or save changes.
 - 187 tests, lint, production build, phone tour and offline check passed. Fresh and 16-hero browser scenarios passed, with a separate check for resting and full capacity. See playtest/guild-desk.png and playtest/contact-sheet.png.
 - Physical phone review, existing bundle size warning and release remain open.
+
+## 14 December 2026 · Reset save
+
+- 0e9e4f6 adds export and confirmed reset in Settings. Replaces the guild without clearing display preferences. The showcase omits both actions.
+- 187 tests, lint, build and isolated Chromium reset flow passed. See playtest/reset-save.png. Release targets GitHub Pages from main. Real phone checks and the existing bundle warning remain open.
