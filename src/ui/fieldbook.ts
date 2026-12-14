@@ -1,3 +1,4 @@
+import { menu } from './navigation'
 import { CLASSES } from '../data/classes'
 import { SPECIES } from '../data/species'
 import { ITEMS } from '../data/items'
@@ -45,6 +46,7 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
   if(hidden) card.append(el('p','synergy',hidden+' +7% power.'))
   if(h.post) card.append(btn('Leave post · '+trades[h.post][0],'ghost',()=>ui.act(station(ui.state,h,h.post!))))
   const d=section(h.id,'Training · '+points(h)+' points')
+  d.classList.add('training')
   d.append(hint('One point per level after the first. Study a root before its branches. Skills fire automatically. At level 12 you have 11 points for 12 points of training.'))
   tree(h).forEach((node,i)=>{
     if(i%3===0) d.append(el('h3','',i===0?CLASSES[h.classId].name:SPECIES[h.species].name))
@@ -134,7 +136,7 @@ export function pedia(host:HTMLElement,ui:Ui) {
     }
     const encounter=floor?.n ?? (road?.foes.findIndex(k=>k===id)??0)+1
     const best=heroes.map(({h,power})=>({h,power:power*effects(h,id,encounter).multiplier})).sort((a,b)=>b.power-a.power)[0]
-    if(best) d.append(hint('Best ready · '+best.h.shortName+' · '+best.power.toFixed(1)+' encounter power'))
+    if(best) d.append(btn('Review '+best.h.shortName+' · '+best.power.toFixed(1)+' encounter power','small ghost',()=>ui.pickHero(best.h.id)))
     const draw=()=>{
       if(!d.open || d.querySelector('canvas')) return
       if(road) {
@@ -178,9 +180,10 @@ export function battleReport(host:HTMLElement,ui:Ui) {
   const report=ui.state.lastBattle
   if(!report) return
   const d=section('lastBattle','Last return · '+report.party)
+  d.open=true
   d.append(hint(report.why),hint('Individual power includes matchups and bonds. Team power applies shared effects and supplies before the roll.'))
   for(const f of report.floors) {
-    d.append(el('strong','','F'+f.floor+' · '+(f.cleared?'Cleared':'Withdrew')+' · '+f.power.toFixed(1)+' vs '+f.threat.toFixed(1)),
+    d.append(el('strong','','F'+f.floor+' · '+(f.cleared?'Cleared':'Withdrew')+' · Power '+f.power.toFixed(1)+' / Threat '+f.threat.toFixed(1)),
       hint(f.members.map(m=>m.name+(m.role?' ('+m.role+(m.bonus?' +'+Math.round(m.bonus*100)+'%':'')+')':'')+' '+m.power.toFixed(1)).join(' · ')+' · Rolled '+Math.round(f.margin*100)+'% of threat'))
   }
   host.append(d)
@@ -205,6 +208,7 @@ export function board(host:HTMLElement,ui:Ui) {
   } else {
     if(s.westReport) card.append(hint(s.westReport))
     const free=s.heroes.filter(h=>h.status==='home'&&!h.post&&h.restUntil<=s.timeMs&&!s.orders.some(o=>o.heroIds.includes(h.id)))
+    if(!free.length) card.append(btn('Check hero duties','small ghost',()=>ui.pickHero(null)))
     roads.forEach((r,i)=>{
       if(i===roads.length-quayJobs.length) {
         card.append(el('h3','','The Reopened Quay · '+s.quay.cleared+'/4'))
@@ -212,10 +216,21 @@ export function board(host:HTMLElement,ui:Ui) {
         card.append(hint('Silverfin baskets · '+s.quay.baskets))
       }
       if(!s.stats.king && i>=roads.length-quayJobs.length) return
-      const d=section('road'+i,r.place+' · '+r.power+' power')
-      d.append(hint(r.job+' · '+r.seconds+'s · '+r.gold+'g + '+(i===3?2:1)+' amber + 2 × '+ITEMS[r.goods].name))
       const lock=routeLock(s,i)
-      if(lock) {d.append(hint(lock));card.append(d);return}
+      const status=lock ? (lock==='Ferry restored'?' · Restored':' · Locked') : ''
+      const d=section('road'+i,r.place+' · '+r.power+' power'+status)
+      d.append(hint(r.job+' · '+r.seconds+'s · '+r.gold+'g + '+(i===3?2:1)+' amber + 2 × '+ITEMS[r.goods].name))
+      if(lock) {
+        d.append(hint(lock))
+        if(i===1 && !s.stock.meal) {
+          d.append(btn('Buy supplies at market','small ghost',()=>{
+            menu(s).target='market-buy'
+            ui.pickBuilding('market')
+          }))
+        }
+        card.append(d)
+        return
+      }
       if(!free.length) d.append(hint('No rested heroes free.'))
       else d.append(hint('Match or beat the listed power after effects. Unseen foes give a range. Failure costs about ¼ HP, 45s rest and any parcel.'))
       for(const h of free) {

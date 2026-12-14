@@ -447,6 +447,7 @@ async function runMode(browser, origin, mode, results) {
       })
       await page.goto(origin,{waitUntil:'networkidle'})
       await page.locator('[data-testid="tab-expeditions"]').click()
+      await page.locator('[data-board=west]').click()
       await page.locator('summary').filter({hasText:'Clover Downs'}).click()
       const clover = page.locator('details').filter({has:page.locator('summary').filter({hasText:'Clover Downs'})})
       await clover.getByRole('button',{name:/Send .* · /}).first().click()
@@ -455,6 +456,7 @@ async function runMode(browser, origin, mode, results) {
       await page.locator('[data-testid=west-quest] canvas[data-art=ready]').waitFor({state:'visible'})
       await shot(page,'west-request.png')
       // Keep the road quest running while a different hero enters the Cellars.
+      await page.locator('[data-board=runs]').click()
       await page.getByTestId('party-hero').first().check()
       await page.getByTestId('send-party').click()
       const tabs=page.getByTestId('dungeon-tab')

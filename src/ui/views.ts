@@ -1,3 +1,5 @@
+import { menu, openBoard, beginPage, urgent } from './navigation'
+import { bountyDone } from '../sim/bounties'
 import { completeParty, readyForParty } from '../sim/recommend'
 import './board.css'
 import { looksFor, outfitIndex } from '../render/kesh/wardrobe'
@@ -73,7 +75,7 @@ let openTrait: { hero: string; key: string } = { hero: '', key: '' }
 
 import { wavesFor } from '../data/monsters'
 import { combatNotes, battleReport, board, stats, interior, pedia } from './fieldbook'
-import { tree } from '../sim/training'
+import { points, tree } from '../sim/training'
 import { kin, trades } from '../data/frontier'
 export type Tab = 'street' | 'heroes' | 'expeditions' | 'stock' | 'pedia' | 'ledger'
 
@@ -96,7 +98,8 @@ export interface Ui {
   setLook(look: 'full' | 'light'): void
 }
 
-export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) => void, pick: (id: BuildingId) => void): void {
+export function paintGoals(host: HTMLElement, ui: Ui): void {
+  const {state}=ui
   host.replaceChildren()
   const goals = goalStrip(state)
   const all = [goals.today, goals.season, goals.dungeon]
@@ -109,7 +112,7 @@ export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) =
   chip.append(el('span', 'kicker', lead.kicker), el('span', 'label', lead.label), goalBar(lead), svg('chevron', 'chev'))
   chip.addEventListener('click', () => {
     host.classList.toggle('open')
-    paintGoals(host, state, go, pick)
+    paintGoals(host, ui)
   })
   host.append(chip)
   if (!open) return
@@ -120,11 +123,16 @@ export function paintGoals(host: HTMLElement, state: GameState, go: (tab: Tab) =
     button.append(el('span', 'kicker', goal.kicker), el('span', 'label', goal.label), el('span', 'count', `${goal.progress}/${goal.target}`), goalBar(goal))
     button.addEventListener('click', () => {
       host.classList.remove('open')
-      if (goal.kicker === 'Today' && goal.label.includes('forge')) {
-        pick('forge')
-        go('street')
-      } else if (goal.kicker === 'Season') go('heroes')
-      else go('expeditions')
+      const id=goal.destination
+      if (id==='flares') {
+        openBoard(ui,'runs',urgent(state).length?'flare-pin':undefined)
+      } else if (id==='gardens'||id==='chapel'||id==='cellars') {
+        menu(state).zone=id
+        openBoard(ui,'runs','dispatch')
+      } else {
+        menu(state).target='building-card'
+        ui.pickBuilding(id)
+      }
     })
     list.append(button)
   }
@@ -139,12 +147,8 @@ function goalBar(goal: { progress: number; target: number }): HTMLElement {
   return bar
 }
 
-let lastFilledTab: Tab | null = null
-
 export function fillSheet(host: HTMLElement, ui: Ui): void {
-  // A new tab opens at its title; a redraw of the same tab keeps the player's place.
-  const scroll = lastFilledTab === ui.tab ? host.scrollTop : 0
-  lastFilledTab = ui.tab
+  const restore=beginPage(host,ui)
   host.replaceChildren()
   host.append(head(ui.state, SHEET_TITLES[ui.tab]))
   if (ui.error) host.append(el('p', 'error', ui.error))
@@ -168,7 +172,7 @@ export function fillSheet(host: HTMLElement, ui: Ui): void {
     ledgerSheet(host, ui)
   }
   foldable(host, ui.tab)
-  host.scrollTop = scroll
+  restore()
 }
 
 /* Every card that starts with a heading can be folded to that heading, so
@@ -229,15 +233,16 @@ function coachCard(ui: Ui): HTMLElement | null {
     label = 'Meet them'
     run = () => {
       ui.pickHero(hero.id)
-      ui.go('heroes')
     }
   } else if (state.onboard === 'send') {
     text = `The Drowned Cellars sit under the street. Send ${hero.shortName} out. One hero is enough for a first look. A full party is two to four.`
     if (ui.tab === 'expeditions') {
-      text = `Tick ${hero.shortName} below and press Send them. One hero is enough for a first look.`
+      text = partyDraft(state,state.heroes.filter(h=>h.status==='home' && !h.post)).ids.length ? 'Your crew is picked. Check supplies, then press Send them.' : `Tick ${hero.shortName} below and press Send them. One hero is enough for a first look.`
+    } else if(ui.tab==='heroes' && ui.heroId===hero.id) {
+      text='Add '+hero.shortName+' to your draft below. You’ll check supplies before sending anyone.'
     } else {
       label = 'Open the board'
-      run = () => ui.go('expeditions')
+      run = () => openBoard(ui,'runs','dispatch')
     }
   } else if (state.onboard === 'flare') {
     text = state.parties.some((p) => p.flare)
@@ -248,11 +253,11 @@ function coachCard(ui: Ui): HTMLElement | null {
       ? 'Sell what you do not need at the market, then light the forge.'
       : 'They come home on their own. Meals and a little coin keep arriving at the tavern.'
     label = state.flags.returnedOnce ? 'See the market' : ''
-    run = state.flags.returnedOnce ? () => { ui.pickBuilding('market'); ui.go('street') } : null
+    run = state.flags.returnedOnce ? () => { menu(state).target='building-card'; ui.pickBuilding('market') } : null
   } else if (state.onboard === 'forge') {
     text = 'The forge is cold. The first tools want a little gold and the ore you already have.'
     label = 'Look at the forge'
-    run = () => { ui.pickBuilding('forge'); ui.go('street') }
+    run = () => { menu(state).target='building-card'; ui.pickBuilding('forge') }
   }
   if (!text) return null
   const card = el('div', 'card note')
@@ -279,6 +284,11 @@ function coachCard(ui: Ui): HTMLElement | null {
 }
 
 function streetSheet(host: HTMLElement, ui: Ui): void {
+  const rewards=ui.state.bounties.filter(b=>!b.claimed && bountyDone(ui.state,b))
+  if(rewards.length) host.append(btn('Guild · '+rewards.length+' '+(rewards.length===1?'reward':'rewards')+' ready ›','small task-link',()=>{
+    menu(ui.state).target='bounty-list'
+    ui.pickBuilding('guild')
+  }))
   host.append(plotStrip(ui))
   const def = BUILDINGS[ui.building]
   const building = ui.state.buildings[ui.building]
@@ -304,7 +314,7 @@ function streetSheet(host: HTMLElement, ui: Ui): void {
   interior(card,ui,ui.building)
   if(ui.building==='gate') {
     interior(card,ui,'west')
-    card.append(btn('West Gate requests','ghost small',()=>ui.go('expeditions')))
+    card.append(btn('West Gate requests','ghost small',()=>openBoard(ui,'west')))
   }
   if (ui.building === 'guild') guildBody(card, ui)
   else if (ui.building === 'tavern') tavernBody(card, ui)
@@ -508,7 +518,7 @@ function marketBody(card: HTMLElement, ui: Ui): void {
     row.append(btn('Sell', 'small', () => ui.act(sell(state, id, 1))))
     card.append(row)
   }
-  card.append(el('h3', '', 'Buy'))
+  card.append(el('h3', 'market-buy', 'Buy'))
   for (const id of ['meal', 'tonic', 'oil'] as ItemId[]) {
     const row = el('div', 'row')
     row.append(el('span', '', `${ITEMS[id].name} · ${buyPrice(state, id)}g`))
@@ -615,6 +625,37 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     nav.append(step)
   }
   host.append(nav)
+  if(hero.status!=='dead') {
+    const shortcuts=el('div','crew-tools')
+    const jumps=[['Class','.class-book'],['Training · '+points(hero),'.training'],['Kit','.kit']]
+    for(const [title,selector] of jumps) {
+      shortcuts.append(btn(title,'small ghost',()=>{
+        const node=host.querySelector<HTMLElement>(selector)
+        if(node instanceof HTMLDetailsElement) node.open=true
+        node?.scrollIntoView({block:'start'})
+      }))
+    }
+    host.append(shortcuts)
+    const state=ui.state
+    if(hero.status==='home' && !hero.post) {
+      const draft=partyDraft(state,state.heroes.filter(h=>h.status==='home' && !h.post))
+      const add=readyForParty(state,hero) && !draft.ids.includes(hero.id) && draft.ids.length<PATHS.formationSize && state.parties.length<partyCap(state)
+      const plan=btn(add?'Add '+hero.shortName+' to party draft':'View party planner','small task-link',()=>{
+        if(add) draft.ids.push(hero.id)
+        openBoard(ui,'runs','dispatch')
+      })
+      plan.dataset.testid='hero-plan'
+      host.append(plan)
+    } else if(hero.post) {
+      const post=hero.post
+      host.append(btn('On duty · '+trades[post][0]+' ›','small task-link',()=>{
+        menu(state).target='building-card'
+        ui.pickBuilding(post==='west'?'gate':post)
+      }))
+    } else if(hero.status==='away') {
+      host.append(btn('View expedition','small task-link',()=>openBoard(ui,state.journey?.hero===hero.id?'west':'runs')))
+    }
+  }
   const stage = el('div', 'hero-stage')
   stage.append(stamp(hero, true, 220))
   host.append(stage)
@@ -721,6 +762,7 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
     const quote = tendQuote(ui.state, hero)
     const label = quote.full ? `Heal at the shrine · ${quote.gold}g` : `Tend at the shrine · ${quote.gold}g`
     const tend = btn(label, 'small', () => ui.act(tendHero(ui.state, hero.id)), !quote.ok)
+    tend.classList.add('care')
     tend.title = quote.note
     tend.dataset.testid = 'tend'
     card.append(tend)
@@ -753,13 +795,56 @@ function profile(host: HTMLElement, ui: Ui, hero: Hero): void {
 }
 
 function expeditionSheet(host: HTMLElement, ui: Ui): void {
-  if (!ui.state.parties.length) host.append(el('p', 'muted', 'The board is empty. The Cellars are not.'))
-  for (const party of ui.state.parties) host.append(partyCard(ui, party))
-  for (const order of ui.state.orders) host.append(orderCard(ui, order))
-  if(ui.state.journey) board(host,ui)
+  const s=ui.state
+  const nav=menu(s)
+  const tools=el('div','crew-tools board-nav')
+  tools.setAttribute('role','group')
+  tools.setAttribute('aria-label','Expedition board')
+  for(const [id,label] of [['runs','Delves'],['west','West Gate'],['returns','Returns']] as const) {
+    const button=btn(label,'small ghost',()=>openBoard(ui,id))
+    if((id==='west' && s.journey) || (id==='runs' && s.parties.length)) {
+      button.append(el('span','board-count',id==='west'?'1':String(s.parties.length)))
+    }
+    button.dataset.board=id
+    button.setAttribute('aria-pressed',String(nav.board===id))
+    tools.append(button)
+  }
+  if(s.flags.returnedOnce || nav.board!=='runs') host.append(tools)
+  if(nav.board==='west') {
+    board(host,ui)
+    return
+  }
+  if(nav.board==='returns') {
+    const links=el('div','crew-tools')
+    links.append(btn('Heroes','small ghost',()=>ui.pickHero(null)),
+      btn('Stock','small ghost',()=>{nav.stock='All'; ui.go('stock')}),
+      btn('Plan next run','small',()=>openBoard(ui,'runs','dispatch')))
+    host.append(links)
+    const resting=s.heroes.filter(h=>h.status==='home' && h.restUntil>s.timeMs).length
+    const injured=s.heroes.filter(h=>h.status==='home' && h.injuries.length)
+    const summary=el('div','card')
+    summary.append(el('strong','',s.heroes.filter(h=>readyForParty(s,h)).length+' ready · '+resting+' resting'),
+      el('p','dim',s.stock.meal+' meals · '+s.stock.tonic+' tonics · '+s.orders.length+' repeat orders'))
+    for(const h of injured) summary.append(btn('Check injuries · '+h.shortName,'small ghost',()=>{
+      nav.target='care'
+      ui.pickHero(h.id)
+    }))
+    host.append(summary)
+    if(!s.lastBattle && !s.westReport) host.append(el('p','muted','Reports appear when a crew comes home.'))
+    battleReport(host,ui)
+    if(s.westReport) host.append(el('div','card','West Gate · '+s.westReport))
+    return
+  }
+  if(s.parties.length && s.parties.length<partyCap(s)) {
+    host.append(btn('Plan another party · '+s.parties.length+'/'+partyCap(s)+' out','small task-link',()=>openBoard(ui,'runs','dispatch')))
+  }
+  for (const party of s.parties) {
+    const card=partyCard(ui,party)
+    if(party===s.parties.at(-1)) card.classList.add('new-party')
+    host.append(card)
+  }
+  for (const order of s.orders) host.append(orderCard(ui, order))
   sendForm(host, ui)
-  battleReport(host,ui)
-  if(!ui.state.journey) board(host,ui)
 }
 
 function partyCard(ui: Ui, party: Party): HTMLElement {
@@ -784,12 +869,11 @@ function partyCard(ui: Ui, party: Party): HTMLElement {
   const sup = party.supplies.food + party.supplies.potions
   const loot = party.loot.reduce((s, stack) => s + stack.qty, 0)
   const pips = el('div', 'pips')
-  pips.append(el('span', '', 'HP '), el('b', '', `${hp}`), el('span', '', ' SUP '), el('b', '', `${sup}`), el('span', '', ' L '), el('b', '', `${loot}`))
+  pips.textContent=`HP ${hp}% · Supplies ${sup} · Loot ${loot}`
   body.append(pips)
   if (party.flare) {
-    body.append(el('p', 'dim', 'The choice is pinned at the top of this panel.'))
+    body.append(btn('Answer flare','small',()=>openBoard(ui,'runs','flare-pin')))
   }
-  if (party.notice) body.append(resultCard(ui, party))
   const repeat = el('label', 'check')
   const box = el('input')
   box.type = 'checkbox'
@@ -818,7 +902,7 @@ function orderCard(ui: Ui, order: Order): HTMLElement {
 
 function pinnedFlares(ui: Ui): HTMLElement | null {
   const onBoard = ui.tab === 'expeditions'
-  const active = ui.state.parties.filter((party) => (onBoard && party.flare) || party.notice)
+  const active = [...(onBoard ? urgent(ui.state) : []), ...ui.state.parties.filter(p=>p.notice && !p.flare)]
   if (!active.length) return null
   const pin = el('div', 'flare-pin')
   for (const party of active) {
@@ -832,10 +916,12 @@ function pinnedFlares(ui: Ui): HTMLElement | null {
    never buries the menu the player opened. Answer jumps to the full card. */
 export function paintFlareBanner(host: HTMLElement, state: GameState, tab: Tab, open: boolean, answer: () => void): void {
   host.replaceChildren()
-  if (tab === 'expeditions' && open) return
-  for (const party of state.parties) {
+  host.classList.toggle('on-board',tab === 'expeditions' && open)
+  const pending=urgent(state)
+  const party=pending[0]
+  if(party) {
     const flare = party.flare
-    if (!flare) continue
+    if (!flare) return
     const row = el('div', 'flare-banner')
     row.dataset.testid = 'flare-banner'
     row.append(el('span', 'flag', flare.pollen?'Pollen':flareLabel(flare.kind)))
@@ -845,7 +931,7 @@ export function paintFlareBanner(host: HTMLElement, state: GameState, tab: Tab, 
     timer.dataset.live = `flare:${party.id}`
     text.append(timer)
     row.append(text)
-    row.append(btn('Answer', 'small', answer))
+    row.append(btn(pending.length>1?'Answer · '+pending.length:'Answer', 'small', answer))
     host.append(row)
   }
 }
@@ -891,10 +977,13 @@ function flareBlock(ui: Ui, party: Party, pinned: boolean): HTMLElement {
   row.append(el('span', 'flag', flare.pollen?'Pollen':flareLabel(flare.kind)))
   const timer = el('span', 'dim', '')
   timer.dataset.live = `flare:${party.id}`
-  row.append(timer)
-  card.append(el('h3', '', party.name), row)
-  if(!flare.pollen) card.append(el('p', 'bark', `“${flare.bark}”`))
-  card.append(flareActions(ui, party))
+  row.append(el('strong','',party.name),timer)
+  card.append(row,flareActions(ui, party))
+  if(!flare.pollen && flare.bark) {
+    const message=el('details','folio')
+    message.append(el('summary','','Party message'),el('p','bark',`“${flare.bark}”`))
+    card.append(message)
+  }
   return card
 }
 
@@ -913,12 +1002,7 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
   if (flare.kind === 'supply') {
     const asked = wanted(state, flare.want)
     const have = Boolean(asked.id)
-    const elsewhere = !have && (state.stock.meal > 0 || state.stock.tonic > 0)
-    box.append(el('p', 'dim', have
-      ? `They asked for ${asked.label}. The stockroom has ${asked.stock}.`
-      : elsewhere
-        ? `They asked for ${asked.label}. That is not in the stockroom. Other goods are, and they will not do for this call.`
-        : `They asked for ${asked.label}. The stockroom does not have it.`))
+    box.append(el('p','dim',`Send ${asked.label} · ${asked.stock} in stock`))
     const row = el('div', 'actions choices')
     const slow = buyAndSendCost(state, flare, false)
     const quick = buyAndSendCost(state, flare, true)
@@ -930,12 +1014,12 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
       row.append(btn(`Send a runner · ${RUN.runnerCost}g, fast`, '', () => ui.act(answerFlare(state, party.id, { kind: 'supply', fast: true })), !have || state.gold < RUN.runnerCost))
     }
     box.append(row)
-    box.append(el('p', 'dim', 'Leave it and the haul drops 30%. The cart can miss in bad weather. The runner usually does not.'))
+    box.append(el('p', 'dim', 'No reply costs 30% of the haul. Runners are safer in bad weather.'))
   } else if (flare.kind === 'extraction') {
     const cost = rescueCost(state, party)
     box.append(el('p', 'dim', flare.shield
-      ? 'This first call cannot take anyone for good. Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone.'
-      : 'Rescue spends gold and keeps the haul. Retreat is free and loses 45%. Trusting them stays, adds 40% loot, and hurts someone for 2 floors.'))
+      ? 'First call · Rescue keeps the haul. Trust leaves one hero shaken.'
+      : 'Rescue keeps the haul. Trust hurts one hero for two floors.'))
     const row = el('div', 'actions choices')
     row.append(btn(`Rescue · ${cost}g, safe`, '', () => ui.act(answerFlare(state, party.id, { kind: 'rescue' })), state.gold < cost))
     row.append(btn('Retreat · free, lose 45%', 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'retreat' }))))
@@ -943,7 +1027,7 @@ function flareActions(ui: Ui, party: Party): HTMLElement {
     box.append(row)
   } else {
     const row = el('div', 'actions choices')
-    box.append(el('p', 'dim', 'A mercenary adds power. A healer spends a tonic and mends. A scout is cheap and improves the haul. Leaving it costs 15% of the haul.'))
+    box.append(el('p', 'dim', 'Choose support or lose 15% of the haul.'))
     row.append(btn(`Mercenary · ${RUN.mercCost}g, +power`, '', () => ui.act(answerFlare(state, party.id, { kind: 'merc' })), state.gold < RUN.mercCost))
     row.append(btn(`Healer · ${RUN.healerGold}g + tonic`, '', () => ui.act(answerFlare(state, party.id, { kind: 'healer' })), state.gold < RUN.healerGold || state.stock.tonic < 1))
     row.append(btn(`Scout · ${RUN.scoutCost}g, +loot`, 'ghost', () => ui.act(answerFlare(state, party.id, { kind: 'scout' })), state.gold < RUN.scoutCost))
@@ -964,7 +1048,7 @@ function twoLine(node: HTMLButtonElement): void {
 }
 
 /** The zone last picked on the send form, kept across re-renders. */
-let sendZone: DungeonId = 'cellars'
+
 
 function sendForm(host: HTMLElement, ui: Ui): void {
   const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post)
@@ -984,7 +1068,10 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   if(count>=cap) card.append(el('p','dim',partySlotNote(ui.state)))
   else if(cap===3) card.append(el('p','dim',charterHint))
   if (!home.length) {
-    card.append(el('p', 'muted', 'Everyone who can walk is already out, resting, or gone.'))
+    card.append(el('p', 'muted', 'No one is free. Check duties in Heroes or hire at the Tavern.'))
+    const actions=el('div','crew-tools')
+    actions.append(btn('Heroes','small ghost',()=>ui.go('heroes')),btn('Tavern','small',()=>ui.pickBuilding('tavern')))
+    card.append(actions)
     host.append(card)
     return
   }
@@ -1012,7 +1099,9 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   tools.append(fill,clear)
   const helper=el('p','dim','Fill adds ready heroes by first-floor power. Your picks stay in order.')
   const zoneFloors=()=>DUNGEONS[zone].floors
-  let zone: DungeonId = dungeonOpen(ui.state, sendZone) ? sendZone : 'cellars'
+  const nav=menu(ui.state)
+  let zone: DungeonId = dungeonOpen(ui.state, nav.zone) ? nav.zone : 'cellars'
+  if(!zoneFloors().some(f=>f.n===draft.inspect)) draft.inspect=undefined
   const odds = el('div', 'odds')
   odds.dataset.testid = 'party-odds'
   const pollenTip=`Pollen on ${POLLEN.floors.join(', ')}. Frost settles one cloud. Use a packed tonic or detour for ${POLLEN.detourMs/1000}s.`
@@ -1061,6 +1150,18 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const bag=ui.state.stock
     odds.replaceChildren(outlook,steps,el('p','dim',`${Math.min(2,bag.meal)} meals · ${Math.min(1,bag.tonic)} tonic · Rolls vary`))
     if(draft.inspect) odds.append(el('p','floor-note',selected.name+' · '+selected.note))
+    if(ui.state.flags.returnedOnce && count<cap && (bag.meal<2 || !bag.tonic)) {
+      const supplies=el('div','crew-tools restock')
+      for(const id of ['meal','tonic'] as const) {
+        if(bag[id]>=(id==='meal'?2:1)) continue
+        const price=buyPrice(ui.state,id)
+        const purchase=btn('Buy 1 '+id+' · '+price+'g','small ghost',()=>ui.act(buy(ui.state,id,1)),ui.state.gold<price)
+        purchase.dataset.buy=id
+        supplies.append(purchase)
+      }
+      odds.append(supplies)
+      if(!bag.meal) odds.append(el('p','order-alert','No meals · −'+Math.round(100*(1-MOD.noFoodPower))+'% party power'))
+    }
     const orders=ui.state.orders.filter(o=>o.heroIds.some(id=>draft.ids.includes(id)))
     if(orders.length) odds.append(el('p','order-alert','Sending cancels orders for '+orders.map(o=>o.name).join(', ')+'.'))
     const detail=el('details','folio')
@@ -1081,7 +1182,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
       const node = btn(choices.length===3 ? label.split(' ').at(-1)! : label, id === zone ? 'small' : 'small ghost', () => {
         zone = id
         draft.inspect=undefined
-        sendZone = id
+        nav.zone = id
         for (const [i, other] of buttons.entries()) {
           other.className = `btn small${choices[i] === zone ? '' : ' ghost'}`
           other.setAttribute('aria-pressed',String(choices[i]===zone))
@@ -1150,7 +1251,10 @@ function sendForm(host: HTMLElement, ui: Ui): void {
 
   const send = btn('Send them', '', () => {
     const result = sendParty(ui.state, draft.ids, bold.checked, again.checked, zone,draft.roles)
-    if(result.ok) clearDraft(ui.state)
+    if(result.ok) {
+      clearDraft(ui.state)
+      nav.target='new-party'
+    }
     ui.act(result)
   }, ui.state.parties.length >= partyCap(ui.state))
   send.dataset.testid = 'send-party'
@@ -1167,9 +1271,30 @@ const STOCK_GROUPS: { title: string; kinds: string[] }[] = [
 ]
 
 function stockSheet(host: HTMLElement, ui: Ui): void {
+  const nav=menu(ui.state)
+  const filters=el('div','crew-tools stock-filters')
+  const groups=STOCK_GROUPS.map(group=>({
+    title:group.title,
+    ids:(Object.keys(ITEMS) as ItemId[]).filter(id=>ui.state.stock[id]>0 && group.kinds.includes(ITEMS[id].kind))
+  }))
+  for(const key of ['All',...groups.map(g=>g.title)]) {
+    const button=btn(key,'small ghost',()=>{nav.stock=key;ui.act()})
+    button.dataset.stock=key
+    button.setAttribute('aria-pressed',String(nav.stock===key))
+    filters.append(button)
+  }
+  host.append(filters)
+  const links=el('div','crew-tools')
+  const trade=nav.stock==='Kit'||nav.stock==='Materials'?'forge':'market'
+  links.append(btn(trade==='forge'?'Open forge':'Visit market','small ghost',()=>{
+    nav.target=nav.stock==='Supplies'?'market-buy':'building-card'
+    ui.pickBuilding(trade)
+  }),btn('Plan a party','small ghost',()=>openBoard(ui,'runs','dispatch')))
+  host.append(links)
   let any = false
-  for (const group of STOCK_GROUPS) {
-    const ids = (Object.keys(ITEMS) as ItemId[]).filter((id) => ui.state.stock[id] > 0 && group.kinds.includes(ITEMS[id].kind))
+  for (const group of groups) {
+    if(nav.stock!=='All' && nav.stock!==group.title) continue
+    const ids=group.ids
     if (!ids.length) continue
     any = true
     const card = el('div', 'card stock-group')
@@ -1196,7 +1321,7 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
   }
   if (!any) {
     const card = el('div', 'card')
-    card.append(el('p', 'muted', 'The shelves are bare.'))
+    card.append(el('p', 'muted', nav.stock==='All'?'The shelves are bare.':'No '+nav.stock.toLowerCase()+' in stock.'))
     host.append(card)
   }
 }
@@ -1285,7 +1410,9 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
     { id: 'pedia', label: 'Pedia', icon: 'ledger' },
   ]
   for (const item of tabs) {
-    const button = el('button', tab === item.id ? 'tab on' : 'tab')
+    const selected=tab===item.id || (tab==='ledger' && item.id==='pedia')
+    const button = el('button', selected ? 'tab on' : 'tab')
+    if(selected) button.setAttribute('aria-current','page')
     button.type = 'button'
     button.dataset.testid = `tab-${item.id}`
     button.append(svg(item.icon, 'mark'), el('span', '', item.label))
@@ -1319,6 +1446,6 @@ export function paintLive(state: GameState): void {
     }
   }
   const badge = document.querySelector<HTMLElement>('[data-flare-badge]')
-  const soonest = state.parties.filter((party) => party.flare).sort((a, b) => (a.flare?.expiresAt ?? 0) - (b.flare?.expiresAt ?? 0))[0]
+  const soonest = urgent(state)[0]
   if (badge) badge.textContent = soonest?.flare ? `${Math.max(1, Math.ceil((soonest.flare.expiresAt - state.timeMs) / 1000))}s` : ''
 }

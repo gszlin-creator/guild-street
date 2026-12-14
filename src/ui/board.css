@@ -35,3 +35,24 @@
 .run-options .check:has(:checked) { background:#203e3c; border-color:#4e968a; color:#c8ffe1 }
 .run-options .check:last-child:has(:checked) { background:#542c33; border-color:#b86b52; color:#ffcfb1 }
 .dispatch .rank strong { font-size:14px }
+
+/* Shortcuts share the sheet's normal flow so an enlarged control never covers a card. */
+.sheet-scroll .task-link { width:100%; margin:0 0 8px; min-height:44px }
+.board-nav { padding-bottom:8px; border-bottom:1px solid var(--line) }
+.board-nav .btn[aria-pressed=true] { color:#1d160d; background:linear-gradient(#ffe6a2,#e09b43) }
+.board-count { padding:1px 5px; background:#131a2b; border-radius:4px; color:#ffe3a4 }
+.stock-filters { flex-wrap:wrap }
+.stock-filters .btn.small { flex:1 0 auto; padding-inline:8px }
+.party .pips { letter-spacing:0; line-height:1.35; flex-wrap:wrap }
+.sheet.full .flare-host { position:static }
+.sheet .flare-host.on-board:not(.scrolled) { display:none }
+.app:not(.wide):has(.flare-host:not(:empty):not(.on-board:not(.scrolled))) :is(.pudding,.aside-cat) {visibility:hidden}
+@container (max-width:460px) {
+  .hud-side .gold-fly { top:4px; right:calc(100% + 5px); white-space:nowrap; background:var(--wood-deep); padding:1px 4px }
+}
+.flare-live .flare-row { flex-wrap:wrap; margin-top:0 }
+.flare-live .flare-row .dim { margin-left:auto; color:var(--brass-hi); font-weight:700 }
+.flare-live .stack p { margin:0 }
+.flare-live .choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.flare-live .choices .btn { padding-inline:3px }
+.flare-live .folio { margin-top:10px }

@@ -363,7 +363,7 @@ export function mountDungeon(dock: HTMLElement): DungeonDock {
       paintHp(heroes)
       if (drew) canvas.dataset.frames = String(Number(canvas.dataset.frames || '0') + 1)
       listen(state, party, nowMs)
-      if (party.flare?.pollen) bubble.hidden = true
+      if (party.flare) bubble.hidden = true
       else paintBubble(nowMs)
       const now = stage?.beat() ?? null
       let text = caption(party, now)

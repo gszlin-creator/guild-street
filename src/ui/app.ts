@@ -143,6 +143,8 @@ export function start(root: HTMLElement): void {
     gold.classList.remove('bump', 'spend')
     void gold.offsetWidth
     gold.classList.add(delta > 0 ? 'bump' : 'spend')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    gold.querySelector('.gold-fly')?.remove()
     const fly = el('span', delta > 0 ? 'gold-fly' : 'gold-fly spend', delta > 0 ? `+${delta}` : `${delta}`)
     fly.addEventListener('animationend', () => fly.remove())
     gold.append(fly)
@@ -206,6 +208,11 @@ export function start(root: HTMLElement): void {
   const modals = el('div')
   const devHost = el('div', 'dev-overlay')
   root.replaceChildren(app, modals, devHost, toast)
+  const updateAlert=()=>{
+    const first=sheet.querySelector('.flare-live')
+    flareHost.classList.toggle('scrolled',!!first && first.getBoundingClientRect().bottom<=sheet.getBoundingClientRect().top)
+  }
+  sheet.addEventListener('scroll',updateAlert)
   const guide=familiar(pane,sheetWrap,dock,()=>session.state)
 
   const onPick = (id: BuildingId): void => {
@@ -269,6 +276,7 @@ export function start(root: HTMLElement): void {
     },
     pickHero(id) {
       session.sheetOpen = true
+      session.tab = 'heroes'
       session.heroId = id
       if (id && session.state.onboard === 'meet') acknowledgeMeet(session.state)
       render()
@@ -326,7 +334,7 @@ export function start(root: HTMLElement): void {
       }
       shownTab = session.tab
     }
-    paintGoals(goals, session.state, view.go, view.pickBuilding)
+    paintGoals(goals, view)
     paintTabs(tabs, session.tab, (tab) => {
       // Tapping the tab you are on lowers or raises the sheet; any other tab opens it.
       if (tab === session.tab) {
@@ -334,18 +342,16 @@ export function start(root: HTMLElement): void {
         render()
       } else view.go(tab)
     }, session.state)
-    fillSheet(sheet, view)
-    paintFlareBanner(flareHost, session.state, session.tab, session.sheetOpen, () => {
-      session.tab = 'expeditions'
-      session.sheetOpen = true
-      session.error = ''
-      render()
-      sheet.scrollTop = 0
-    })
-    paintLive(session.state)
-    paintClock()
     sheetWrap.classList.toggle('collapsed', !session.sheetOpen)
     sheetWrap.classList.toggle('full', session.sheetOpen && session.sheetFull)
+    fillSheet(sheet, view)
+    paintFlareBanner(flareHost, session.state, session.tab, session.sheetOpen, () => {
+      view.go('expeditions')
+      sheet.scrollTop = 0
+    })
+    updateAlert()
+    paintLive(session.state)
+    paintClock()
     sizeBtn.replaceChildren(svg(session.sheetFull ? 'shrink' : 'grow', 'mark'))
     sizeBtn.setAttribute('aria-label', session.sheetFull ? 'Make the panel smaller' : 'Make the panel full height')
     grip.setAttribute('aria-label', session.sheetOpen ? 'Lower the panel' : 'Raise the panel')
@@ -364,7 +370,7 @@ export function start(root: HTMLElement): void {
     }
     const modalOpen = session.recap !== null || session.state.onboard === 'name'
     if (session.dev && session.devOpen && !modalOpen) devHost.append(devPanel())
-    guide(view,modalOpen||session.devOpen||session.sheetFull||showcase)
+    guide(view,modalOpen||session.devOpen||(session.sheetFull && session.sheetOpen)||showcase)
     session.drawn = session.state.rev
   }
 
