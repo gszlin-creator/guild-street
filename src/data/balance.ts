@@ -252,6 +252,8 @@ export const BONDS = {
 
 export const PATHS = {
   promotion: 6,
+  lessonHall: 3,
+  goldPerXp: 1,
   branchBonus: .10,
   positionBonus: .04,
   formationSize: 4,

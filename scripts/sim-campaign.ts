@@ -7,14 +7,15 @@ import { request, roadRange, routeLock } from '../src/sim/west'
 import { roads, routes } from '../src/data/frontier'
 import { partyCap, partyHeroes, steadyFloor } from '../src/sim/derive'
 import { switchClass } from '../src/sim/classes'
+import { bookLesson, lessonQuote } from '../src/sim/lessons'
 import { learn } from '../src/sim/training'
 import { manageTown } from './sim-town'
 
 // Elapsed wall time, including hours lost to the offline cap. Sample each
 // catch-up hour so a return followed by another order still records progress.
-const policies=['default','linked','branch','switch','hold','quay'] as const
+const policies=['default','linked','branch','switch','hold','quay','tutor'] as const
 type Policy=typeof policies[number]
-const selected=(process.argv[5]??policies.join(',')).split(',').map(name=>{
+const selected=(process.argv[5]??policies.filter(p=>p!=='tutor').join(',')).split(',').map(name=>{
   const policy=policies.find(p=>p===name)
   if(!policy) throw Error('Choose from '+policies.join(', '))
   return policy
@@ -31,8 +32,9 @@ function play(seed:number,policy:Policy) {
   const s=createGame(seed)
   const marks:Record<string,number>={}
   // Both Quay policies complete the same errands. Only one uses slot four.
-  const charter=policy==='quay' || policy==='hold'
+  const charter=policy==='quay' || policy==='tutor' || policy==='hold'
   const starter=s.heroes[0]
+  let tuition=0
   let time=0
   function watch(){
     const record=(id:string,ok:boolean)=>{if(ok) marks[id]??=+(time/hour).toFixed(2)}
@@ -68,6 +70,10 @@ function play(seed:number,policy:Policy) {
         } else if(policy==='switch' && h===starter && marks.mage==null) {
           switchClass(s,h,'mage')
         } else switchClass(s,h,branches[h.classId])
+      }
+      if(policy==='tutor'){
+        const quote=lessonQuote(s,h)
+        if(quote && s.gold-quote.gold>=500 && bookLesson(s,h).ok) tuition+=quote.gold
       }
       for(const i of [0,3,1,4,5,2]) learn(s,h,i)
     }
@@ -122,7 +128,7 @@ function play(seed:number,policy:Policy) {
     tick(300000,false)
     visit()
   }
-  console.log(JSON.stringify({seed,policy,visits:checks.length,...marks,depth:s.stats.deepest,heroes:s.heroes.length,promoted:s.heroes.filter(h=>h.branch).length,heroRuns:s.heroes.reduce((n,h)=>n+h.record.runs,0)}))
+  console.log(JSON.stringify({seed,policy,...(policy==='tutor'?{tuition}:{}),visits:checks.length,...marks,depth:s.stats.deepest,heroes:s.heroes.length,promoted:s.heroes.filter(h=>h.branch).length,heroRuns:s.heroes.reduce((n,h)=>n+h.record.runs,0)}))
 }
 for(let i=0;i<seeds;i++) {
   for(const policy of selected) play(firstSeed+i*131,policy)
