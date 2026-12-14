@@ -273,6 +273,8 @@ Debug (`?dev=1`, seven taps on the clock, or backtick) can speed time, skip to n
 
 ### Menus and gameplay loops
 
+**Guild desk.** After the first expedition returns, Street gains a folded desk above the building selector. The header gives unclaimed bounties priority over the ready count. Opening the desk reveals the bounty board when payment is due, available and resting heroes, party capacity and supplies, return reports, active West Gate travel and the latest Street entry in the Ledger. Use the planner’s readiness rules so posted, tired, low-health and reserved heroes stay out of the ready count. Full capacity changes the planning shortcut to party tracking. Opening a shortcut never claims, spends or dispatches. The fold lasts for the session.
+
 Start with a single dispatch form. After the first return, Parties opens three views. **Delves** holds active crews, repeat orders and the draft. **West Gate** holds requests, locked routes and the travelling hero. **Returns** combines the most recent dungeon and road reports with current readiness, injuries, supplies and actions for the next run. Changing the board view never pauses either trip. The live scene selector remains independent.
 
 - **Prepare.** From Heroes, review class, training or kit. A ready hero can join the next draft from their profile. Adding someone preserves existing picks and role assignments. Keep Send as the explicit commitment. Use Fill to add ready heroes, or manually review resting and reserved heroes. Warn before overriding standing orders.

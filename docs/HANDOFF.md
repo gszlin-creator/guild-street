@@ -1,3 +1,7 @@
+## 14 December 2026 · Guild desk
+
+3daea37 adds a folded Guild desk to Street after the first return. See [Menus and gameplay loops](DESIGN.md#menus-and-gameplay-loops). Run node scripts/playtest-board.mjs for the desk capture and reward, report, planning and roster checks. Local on work. No save changes or deployment.
+
 ## 14 December 2026 · Gameplay menus
 
 Local on work. See [Menus and gameplay loops](DESIGN.md#menus-and-gameplay-loops). Goals carry destinations (623cd4e). The board, hero actions, resupply, flare decisions and return links share temporary menu state (a8d5dd5). No migration. Run scripts/playtest-board.mjs against the development server for the first dispatch and the 16-hero Gardens draft. The fresh scenario forces a supply flare. Local captures are collected in playtest/gameplay-menus.html. Check touch and scrolling on a physical phone before release.

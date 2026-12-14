@@ -643,3 +643,9 @@ Retested e9ff5c9 locally. All 153 tests, lint, type check, build, mobile Chromiu
 - 623cd4e routes goals to the relevant facility, party action or dungeon.
 - a8d5dd5 connects hero preparation, Delves, West Gate, Returns, Stock and urgent requests. The first dispatch stays focused until the first return.
 - 187 tests, lint and production build passed. Phone tour and offline check passed. Fresh and full-roster browser checks covered dispatch, resupply and draft retention. The fresh scenario also verified the revised flare buttons and response. Physical phone review, the existing bundle size warning and deployment remain open.
+
+## 14 December 2026 · Guild desk
+
+- 3daea37 connects Street to outstanding rewards, ready heroes, available party slots, supplies, reports, travel and the Ledger. No rules or save changes.
+- 187 tests, lint, production build, phone tour and offline check passed. Fresh and 16-hero browser scenarios passed, with a separate check for resting and full capacity. See playtest/guild-desk.png and playtest/contact-sheet.png.
+- Physical phone review, existing bundle size warning and release remain open.
