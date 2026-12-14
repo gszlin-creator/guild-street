@@ -898,7 +898,7 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
     const injured=s.heroes.filter(h=>h.status==='home' && h.injuries.length)
     const summary=el('div','card')
     summary.append(el('strong','',s.heroes.filter(h=>readyForParty(s,h)).length+' ready · '+resting+' resting'),
-      el('p','dim',s.stock.meal+' meals · '+s.stock.tonic+' tonics · '+s.orders.length+' repeat orders'))
+      el('p','dim',s.stock.meal+(s.stock.meal===1?' meal · ':' meals · ')+s.stock.tonic+(s.stock.tonic===1?' tonic · ':' tonics · ')+s.orders.length+(s.orders.length===1?' repeat order':' repeat orders')))
     for(const h of injured) summary.append(btn('Check injuries · '+h.shortName,'small ghost',()=>{
       nav.target='care'
       ui.pickHero(h.id)

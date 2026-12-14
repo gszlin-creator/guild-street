@@ -28,6 +28,8 @@ try {
     const s = createGame(104)
     nameInn(s, 'River House')
     s.stats.king = s.stats.abbess = s.flags.returnedOnce = s.flags.bellDismissed = true
+    s.stats.deepest = 18
+    s.standing.unlocked = true
     s.quay.cleared = 4
     s.buildings.guild.level = 3
     s.onboard = 'done'
@@ -63,17 +65,18 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const pudding = page.locator('.pudding')
   await pudding.locator('.lounge').waitFor({ state: 'visible' })
-  const aligned = () => pudding.evaluate(cat => {
+  const aligned = () => {
+    const cat = document.querySelector('.pudding')
     const rim = document.querySelector('.sheet').getBoundingClientRect().top
     return Math.abs(cat.getBoundingClientRect().bottom - rim) <= 1
       && cat.querySelector('.lounge').getBoundingClientRect().bottom > rim
-  })
-  assert.ok(await aligned(), 'Pudding should rest on the sheet')
+  }
+  await page.waitForFunction(aligned)
   await page.screenshot({ path: 'playtest/pudding.png' })
   await test('sheet-grip').click()
   await page.waitForFunction(() => document.querySelector('.sheet.collapsed'))
-  await page.waitForTimeout(300)
-  assert.ok(await aligned(), 'Pudding should follow the lowered sheet')
+  // ResizeObserver can run a frame later on software-rendered phones.
+  await page.waitForFunction(aligned)
   await pudding.click()
   await page.locator('.aside-cat').waitFor({ state: 'visible' })
   await page.screenshot({ path: 'playtest/pudding-advice.png' })
@@ -93,6 +96,10 @@ try {
   await hit(deskLink('Plan a run'))
   await page.locator('.dispatch').waitFor()
   await hit(test('tab-street'))
+  await hit(deskLink('Repeat support'))
+  const budget=page.locator('.standing button').filter({hasText:'48g'})
+  await hit(budget)
+  assert.equal(await budget.getAttribute('aria-pressed'),'true')
   await hit(deskLink('Ready heroes'))
   assert.equal(await page.locator('[data-group=Ready]').getAttribute('aria-pressed'),'true')
   await hit(page.getByRole('button', { name: 'Make the panel full height' }))
@@ -114,6 +121,8 @@ try {
   assert.equal(await page.locator('.rank.filled').count(), 1)
   await hit(page.locator('[data-board=west]'))
   await capture('.board-nav','routes')
+  await hit(page.locator('.contract button'))
+  assert.match(await page.locator('.contract').innerText(), /The missing leaf/)
   await hit(page.locator('[data-board=returns]'))
   await capture('.board-nav','returns')
   assert.match(await page.locator('.folio').last().innerText(), /Power 100.0 .*Threat 150.0/)
@@ -130,6 +139,12 @@ try {
   await hit(page.locator('.route-steps button').nth(3))
   await hit(page.locator('.odds summary'))
   await hit(test('tab-stock'))
+  await hit(page.locator('.projects summary'))
+  const project=page.locator('.project-row').filter({hasText:'Old shrine'}).locator('button')
+  await hit(project)
+  assert.equal(await project.textContent(),'Release')
+  await hit(project)
+  assert.equal(await project.textContent(),'Reserve')
   await hit(page.locator('[data-stock=Supplies]'))
   assert.equal(await page.locator('.stock-group').count(), 1)
   await capture('.stock-filters','stock-supplies')
