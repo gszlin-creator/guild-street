@@ -1,3 +1,6 @@
+import { mapFormation } from '../sim/desk'
+import { available } from '../sim/economy'
+import { contractCard, contractVisible, projects, supportRules } from './steward'
 import { menu, openBoard, beginPage, urgent } from './navigation'
 import { bountyDone } from '../sim/bounties'
 import { completeParty, readyForParty } from '../sim/recommend'
@@ -103,7 +106,10 @@ export function paintGoals(host: HTMLElement, ui: Ui): void {
   host.replaceChildren()
   const goals = goalStrip(state)
   const all = [goals.today, goals.season, goals.dungeon]
-  const lead = all.find((goal) => goal.progress < goal.target) ?? all[0]
+  if(goals.street) all.push(goals.street)
+  const actionable=all.filter(goal=>goal.progress<goal.target &&
+    (goal.destination!=='flares'||state.parties.some(p=>p.flare)))
+  const lead = actionable[0] ?? all[0]
   const open = host.classList.contains('open')
   const chip = el('button', 'goal-chip')
   chip.type = 'button'
@@ -294,15 +300,16 @@ function guildDesk(ui: Ui, rewards: number): HTMLElement {
   desk.open=!!nav.deskOpen
   desk.addEventListener('toggle',()=>{ if(desk.isConnected) nav.deskOpen=desk.open })
   const summary=el('summary')
-  const badge=rewards ? rewards+(rewards===1?' reward':' rewards') : ready+' ready'
-  summary.append(el('strong','','Guild desk'),el('span',rewards?'due':'',badge))
+  const badge=s.victories.length?'First victory':rewards ? rewards+(rewards===1?' reward':' rewards') : ready+' ready'
+  summary.append(el('strong','','Guild desk'),el('span',rewards||s.victories.length?'due':'',badge))
   desk.append(summary)
   function link(title:string, detail:string, run:()=>void, kind='') {
     const row=btn('','ghost small desk-row '+kind,run)
     row.append(el('strong','',title),el('span','',detail))
     desk.append(row)
   }
-  if(rewards) link('Bounty board',badge+' to claim',()=>{
+  if(s.victories.length) link('First victory',s.victories.at(-1)!.party+' · Read report',()=>openBoard(ui,'returns'),'due')
+  if(rewards) link('Bounty board',rewards+(rewards===1?' reward':' rewards')+' to claim',()=>{
     nav.target='bounty-list'
     ui.pickBuilding('guild')
   },'due')
@@ -310,14 +317,28 @@ function guildDesk(ui: Ui, rewards: number): HTMLElement {
     rosterFilter.set(s,ready?'Ready':'All')
     ui.pickHero(null)
   })
+  const next=s.heroes.filter(h=>h.status==='home' && h.restUntil>s.timeMs && !h.post &&
+    !s.orders.some(o=>o.heroIds.includes(h.id))).sort((a,b)=>a.restUntil-b.restUntil)[0]
+  if(next){
+    const timer=el('span','rest-timer')
+    timer.dataset.rest=String(next.restUntil)
+    timer.dataset.hero=next.shortName
+    desk.lastElementChild?.append(timer)
+  }
   const out=s.parties.length+'/'+cap+' parties out'
   if(full) link('Track parties',out,()=>openBoard(ui,'runs','new-party'))
-  else link(ready?'Plan a run':'Review party slots',out+' · '+s.stock.meal+' meals · '+s.stock.tonic+' tonics',
+  else link(ready?'Plan a run':'Review party slots',out+' · '+s.stock.meal+' meals · '+s.stock.tonic+(s.stock.tonic===1?' tonic':' tonics'),
     ()=>openBoard(ui,'runs','dispatch'))
-  if(s.lastBattle || s.westReport) {
+  if(!s.victories.length && (s.lastBattle || s.westReport)) {
     const latest=[s.lastBattle?.party,s.westReport && 'West Gate'].filter(Boolean).join(' · ')
     link('Return reports',latest,()=>openBoard(ui,'returns'))
   }
+  if(contractVisible(ui)) link('Sluice Keeper',s.contract==='due'?'Collect supplies':'West Gate · View contract',
+    ()=>openBoard(ui,'west','contract'),s.contract==='due'?'due':'')
+  if(s.standing.unlocked) link('Repeat support',s.support.cap?s.support.spent+' / '+s.support.cap+'g today':'Off · Set a budget',()=>{
+    nav.target='standing'
+    ui.pickBuilding('guild')
+  })
   if(s.journey) link('West Gate','Journey in progress',()=>openBoard(ui,'west'))
   const work=s.ledger.find(entry=>entry.tag==='street')
   link('Ledger',work ? 'Day '+(work.day+1)+' · '+work.text : 'Recent work and earnings',()=>ui.go('ledger'))
@@ -407,7 +428,7 @@ function upgradeBox(ui: Ui, quote: NonNullable<ReturnType<typeof upgradeQuote>>)
   const costs = el('div', 'costs')
   costs.append(costChip('coin', `${quote.gold}`, ui.state.gold >= quote.gold))
   for (const [id, n] of Object.entries(quote.materials)) {
-    const have = ui.state.stock[id as ItemId] ?? 0
+    const have = available(ui.state,id as ItemId,ui.building)
     costs.append(costChip('', `${have}/${n} ${ITEMS[id as ItemId].name}`, have >= (n ?? 0)))
   }
   const action = btn(quote.locked ? 'Locked' : quote.next === 1 ? 'Build' : 'Upgrade', '', () => ui.act(upgradeBuilding(ui.state, ui.building)), quote.locked || !quote.affordable)
@@ -415,6 +436,16 @@ function upgradeBox(ui: Ui, quote: NonNullable<ReturnType<typeof upgradeQuote>>)
   const row = el('div', 'upgrade-row')
   row.append(costs, action)
   box.append(row)
+  if(Object.keys(quote.materials).length && ui.state.flags.returnedOnce){
+    const held=ui.state.projects.includes(ui.building)
+    box.append(btn(held?'Reserved · Manage in Stock':'Reserve materials in Stock','small ghost',()=>{
+      const nav=menu(ui.state)
+      nav.projectsOpen=true
+      nav.target='projects'
+      nav.stock='Materials'
+      ui.go('stock')
+    }))
+  }
   return box
 }
 
@@ -436,6 +467,7 @@ function guildBody(card: HTMLElement, ui: Ui): void {
   card.append(el('p', 'dim', `Parties at once: ${state.parties.length}/${partyCap(state)}.${nextSlot ? ` Guild hall level ${nextSlot} adds another.` : ''}`))
   bountyBoard(card, ui)
   if (state.standing.unlocked) {
+    supportRules(card,ui)
     card.append(el('h3', '', 'Standing orders'))
     card.append(el('p', 'dim', 'Routine supply flares can leave on a cart. Extractions still come to you.'))
     for (const key of ['food', 'potion', 'gear'] as const) {
@@ -487,6 +519,7 @@ const expandedKit = new Set<number>()
 
 function forgeBody(card: HTMLElement, ui: Ui): void {
   const state = ui.state
+  if(state.projects.length) card.append(el('p','dim','Building materials set aside in Stock are excluded from crafting.'))
   if (state.buildings.forge.level < 1 && !state.buildings.forge.upgradingTo) {
     card.append(el('p', '', 'A ring of cold stone. It will make knives and leathers once it is lit.'))
     return
@@ -553,7 +586,7 @@ function marketBody(card: HTMLElement, ui: Ui): void {
   for (const id of sellable) {
     const row = el('div', 'row')
     row.append(el('span', '', `${ITEMS[id].name} × ${state.stock[id]} · ${sellPrice(state, id)}g`))
-    row.append(btn('Sell', 'small', () => ui.act(sell(state, id, 1))))
+    row.append(btn(available(state,id)?'Sell':'Held', 'small', () => ui.act(sell(state, id, 1)),!available(state,id)))
     card.append(row)
   }
   card.append(el('h3', 'market-buy', 'Buy'))
@@ -625,6 +658,7 @@ function heroSheet(host: HTMLElement, ui: Ui): void {
     row.append(stamp(one, false, 48))
     const text = el('span')
     const where = one.post ? trades[one.post][0] : ui.state.journey?.hero===one.id?'West road':one.status === 'away' ? 'Delving' : one.status === 'dead' ? 'Remembered' : one.restUntil > ui.state.timeMs ? 'Resting' : 'At home'
+    if(one.nextPath) text.append(el('span','synergy','After rest · '+pathName(one.nextPath)))
     const mood = one.status === 'away' ? 'away' : one.status === 'dead' ? 'dead' : one.restUntil > ui.state.timeMs ? 'rest' : 'home'
     text.className = 'hero-row-text'
     text.append(el('strong', '', one.name), el('span', 'dim', `${pathName(activePath(one))} ${one.level} · ${ARCHETYPES[one.archetype].name}`))
@@ -841,8 +875,8 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
   tools.setAttribute('aria-label','Expedition board')
   for(const [id,label] of [['runs','Delves'],['west','West Gate'],['returns','Returns']] as const) {
     const button=btn(label,'small ghost',()=>openBoard(ui,id))
-    if((id==='west' && s.journey) || (id==='runs' && s.parties.length)) {
-      button.append(el('span','board-count',id==='west'?'1':String(s.parties.length)))
+    if((id==='west' && (s.journey||contractVisible(ui))) || (id==='runs' && s.parties.length)) {
+      button.append(el('span','board-count',id==='west'?(contractVisible(ui)?'!':'1'):String(s.parties.length)))
     }
     button.dataset.board=id
     button.setAttribute('aria-pressed',String(nav.board===id))
@@ -850,6 +884,7 @@ function expeditionSheet(host: HTMLElement, ui: Ui): void {
   }
   if(s.flags.returnedOnce || nav.board!=='runs') host.append(tools)
   if(nav.board==='west') {
+    contractCard(host,ui)
     board(host,ui)
     return
   }
@@ -990,8 +1025,10 @@ function resultCard(ui: Ui, party: Party): HTMLElement {
 function levelCard(ui: Ui): HTMLElement | null {
   if (!ui.state.pendingLevels.length) return null
   const card = el('div', 'card level-card')
-  card.append(el('h3', '', 'While the guild slept'))
-  for (const line of ui.state.pendingLevels) card.append(el('p', '', line))
+  const levels=el('details','folio')
+  levels.append(el('summary','','Morning report · '+ui.state.pendingLevels.length+' notices'))
+  for (const line of ui.state.pendingLevels) levels.append(el('p', '', line))
+  card.append(levels)
   card.append(btn('Well earned', 'small', () => { dismissLevels(ui.state); ui.act() }))
   return card
 }
@@ -1090,7 +1127,7 @@ function twoLine(node: HTMLButtonElement): void {
 
 
 function sendForm(host: HTMLElement, ui: Ui): void {
-  const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post)
+  const home = ui.state.heroes.filter((h) => h.status === 'home' && !h.post && !h.nextPath)
   const card = el('div', 'card')
   const draft=partyDraft(ui.state,home)
   const count=ui.state.parties.length, cap=partyCap(ui.state)
@@ -1146,7 +1183,9 @@ function sendForm(host: HTMLElement, ui: Ui): void {
   const pollenTip=`Pollen on ${POLLEN.floors.join(', ')}. Frost settles one cloud. Use a packed tonic or detour for ${POLLEN.detourMs/1000}s.`
   const chapelTip=`Training · +${chapelTraining.bonus} XP per hero for clearing each floor from ${chapelTraining.start} to ${chapelTraining.end}.`
   const showOdds = () => {
-    const tip=zone==='gardens'?pollenTip:zone==='chapel'?chapelTip:''
+    const stage=ui.state.contract
+    const task=stage==='map'?'F12 contract · Lead with Guard → Strike → Aid. ':stage==='sample'?'F13 contract · Collect a water sample. ':''
+    const tip=zone==='gardens'?pollenTip:zone==='chapel'?task+chapelTip:''
     const heroes=picked()
     summary.textContent=`Roster · ${heroes.length}/${PATHS.formationSize} picked · ${ready.length} ready`
     clear.disabled=!heroes.length
@@ -1169,6 +1208,10 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     const selected=zoneFloors().find(f=>f.n===draft.inspect)??first
     const {members,power,threat}=forecast(ui.state,heroes,selected.n,undefined,draft.roles)
     const outlook=el('div','outlook')
+    if (zone==='chapel' && stage==='map') {
+      const linked=mapFormation(members)
+      outlook.append(el('span',linked?'synergy':'order-alert',linked?'F12 · Contract formation ready':'F12 · Set Guard → Strike → Aid for the contract'))
+    }
     const entry = floor ? 'Steady to F'+floor : 'Risky'
     const format = (n:number) => Math.round(n).toLocaleString('en-GB')
     outlook.append(el('strong','',`Start on F${first.n} · ${entry}`),
@@ -1209,7 +1252,7 @@ function sendForm(host: HTMLElement, ui: Ui): void {
     detail.append(el('summary','','Party breakdown'+(!ui.state.stock.meal?' · No meals, −'+Math.round(100*(1-MOD.noFoodPower))+'% power':'')))
     detail.append(el('p','dim',selected.name+' · '+power.toFixed(1)+' power vs '+threat.toFixed(1)+' threat with current supplies.'+(floor?' Steady to '+floorDef(floor).name+'.':'')))
     heroes.forEach((h,i)=>detail.append(el('strong','',h.shortName+' · '+members[i].power.toFixed(1)+' before team effects'),combatNotes(h,wavesFor(selected.n).flat(),ui.state.seen,selected.n)))
-    if(tip) odds.append(el('p','dim',tip))
+    if(tip) odds.append(el('p','dim',zone==='chapel' && stage==='map'?chapelTip:tip))
     odds.append(detail)
   }
   if (dungeonOpen(ui.state, 'chapel')) {
@@ -1330,6 +1373,7 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
     ui.pickBuilding(trade)
   }),btn('Plan a party','small ghost',()=>openBoard(ui,'runs','dispatch')))
   host.append(links)
+  if(ui.state.flags.returnedOnce && (nav.stock==='All'||nav.stock==='Materials')) projects(host,ui)
   let any = false
   for (const group of groups) {
     if(nav.stock!=='All' && nav.stock!==group.title) continue
@@ -1346,7 +1390,9 @@ function stockSheet(host: HTMLElement, ui: Ui): void {
       name.append(el('span', 'qty', `×${ui.state.stock[id]}`), el('strong', '', item.name))
       text.append(name, el('div', 'stock-blurb', item.blurb))
       const acts = el('div', 'stock-acts')
-      if (item.sell) acts.append(btn(`Sell · ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1))))
+      const free=available(ui.state,id)
+      if(free<ui.state.stock[id]) text.append(el('div','synergy',(ui.state.stock[id]-free)+' held · '+free+' free'))
+      if (item.sell) acts.append(btn(`Sell · ${sellPrice(ui.state, id)}g`, 'small ghost', () => ui.act(sell(ui.state, id, 1)),!free))
       if (isGear(id) && ui.state.buildings.forge.level >= 1) acts.append(btn('Break down', 'small ghost', () => ui.act(salvage(ui.state, id))))
       const into = reforgeInto(id)
       if (into && ui.state.stock[id] >= REFORGE_COUNT && ui.state.buildings.forge.level >= 1) {
@@ -1466,6 +1512,11 @@ export function paintTabs(host: HTMLElement, tab: Tab, go: (tab: Tab) => void, s
 }
 
 export function paintLive(state: GameState): void {
+  for(const timer of document.querySelectorAll<HTMLElement>('[data-rest]')){
+    const t=Math.max(0,Math.ceil((Number(timer.dataset.rest)-state.timeMs)/1000))
+    const label=timer.dataset.hero+' ready in '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+    if(timer.textContent!==label) timer.textContent=label
+  }
   const journey=document.querySelector<HTMLProgressElement>('[data-journey]')
   if(journey&&state.journey) journey.value=state.journey.elapsed
   for(const bar of document.querySelectorAll<HTMLProgressElement>('[data-worker]')) {

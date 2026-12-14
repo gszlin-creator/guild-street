@@ -1,3 +1,4 @@
+import { openBoard } from './navigation'
 import { mountSettings } from './settings'
 import { familiar, pudding } from './familiar'
 import { BUILDINGS as streetDefs } from '../data/buildings'
@@ -338,6 +339,7 @@ export function start(root: HTMLElement): void {
     })
   }
   mountSettings(side, ui, showcase ? undefined : resetSave)
+  let shownReport: Recap | null = null
   let shownTab: Tab | null = null
   function render(): void {
     const view = ui()
@@ -375,9 +377,12 @@ export function start(root: HTMLElement): void {
     grip.setAttribute('aria-label', session.sheetOpen ? 'Lower the panel' : 'Raise the panel')
     grip.setAttribute('aria-expanded', String(session.sheetOpen))
     toast.textContent = session.toast
-    modals.replaceChildren()
-    const modal = buildModal()
-    if (modal) modals.append(modal)
+    if (!session.recap || session.recap!==shownReport) {
+      shownReport=session.recap
+      modals.replaceChildren()
+      const modal = buildModal()
+      if (modal) modals.append(modal)
+    }
     devHost.replaceChildren()
     devToggle.hidden = !session.dev
     devToggle.replaceChildren(svg('bug', 'mark'), el('span', 'icon-label', session.devOpen ? 'Close' : 'Debug'))
@@ -437,38 +442,46 @@ export function start(root: HTMLElement): void {
     const root = el('div', 'modal-root')
     const box = el('div', 'modal')
     const dayWord = recap.days === 1 ? '1 day' : `${recap.days} days`
-    box.append(el('h2', '', 'While you were away'))
-    box.append(el('p', 'muted', `${hoursAway(recap.ms)} away, ${dayWord} on the street.${capped ? ' The books stop at eight hours.' : ''}`))
-    if (recap.gold > 0) {
-      const tavern = recap.tavern > 0 ? ` ${recap.tavern} of it from the tavern.` : ''
-      box.append(el('p', '', `The guild took in ${recap.gold} gold.${tavern}`))
+    box.append(el('h2', '', 'Morning report'))
+    box.append(el('p','dim',hoursAway(recap.ms)+' away'+(recap.days?' · '+dayWord:'')+(capped?' · 8h limit reached':'')))
+    const totals=el('div','morning-totals')
+    for(const [value,label] of [[recap.homes.length,'Returns'],[recap.gold+'g','Income'],[recap.levels.length,'Notices']]){
+      const stat=el('div')
+      stat.append(el('strong','',String(value)),el('span','',String(label)))
+      totals.append(stat)
     }
-    const items = Object.entries(recap.items).filter(([, n]) => (n ?? 0) > 0)
-    if (items.length) {
-      box.append(el('p', '', items.map(([id, n]) => `${n} ${ITEMS[id as ItemId].name}`).join(', ') + '.'))
+    box.append(totals)
+    const s=session.state
+    const ready=s.bounties.filter(b=>!b.claimed && bountyDone(s,b)).length
+    if(s.victories.length) box.append(el('p','story-copy',s.victories.at(-1)!.why))
+    if(ready) box.append(el('p','synergy',ready+(ready===1?' bounty':' bounties')+' to claim at the guild.'))
+    if(recap.supportGold) box.append(el('p','dim','Repeat support spent '+recap.supportGold+'g.'))
+    for(const death of recap.deaths) box.append(el('p','error',death))
+    function group(label:string,lines:string[]){
+      if(!lines.length) return
+      const d=el('details','folio')
+      d.append(el('summary','',label+' · '+lines.length))
+      for(const line of lines) d.append(el('p','',line))
+      box.append(d)
     }
-    if (recap.levels.length) {
-      const levels = el('div', 'card level-card')
-      levels.append(el('h3', '', 'Levels'))
-      for (const line of recap.levels) levels.append(el('p', '', line))
-      box.append(levels)
+    group('Injuries',recap.injuries)
+    group('Levels and lessons',recap.levels)
+    const goods=Object.entries(recap.items).map(([id,n])=>n+' × '+ITEMS[id as ItemId].name)
+    if(recap.tavern) goods.unshift('Tavern income · '+recap.tavern+'g')
+    group('Stock and takings',goods)
+    const moments=recap.moments.filter(line=>!line.endsWith('went back down on its own.'))
+    const repeats=recap.moments.length-moments.length
+    if(repeats) moments.push('Repeat departures · '+repeats)
+    group('Guild news',moments)
+    group('Returns · newest first',[...recap.homes].reverse())
+    group('Flare notes',[...recap.coped,...(recap.copedExtra?[recap.copedExtra+' other calls handled.']:[])])
+    function closeReport(){
+      session.recap=null
+      s.pendingLevels=s.pendingLevels.filter(line=>!recap.levels.includes(line))
+      save()
     }
-    // Keep delving can bring a party home dozens of times; show the count and the last two.
-    if (recap.homes.length > 3) box.append(el('p', '', `${recap.homes.length} parties came home. The last two:`))
-    for (const line of recap.homes.slice(-3 + (recap.homes.length > 3 ? 1 : 0))) box.append(el('p', '', line))
-    for (const line of recap.coped) box.append(el('p', '', line))
-    if (recap.copedExtra) box.append(el('p', 'dim', `And ${recap.copedExtra} more flares they handled.`))
-    for (const line of recap.injuries) box.append(el('p', '', line))
-    for (const line of recap.deaths) box.append(el('p', '', line))
-    const relaunch = recap.moments.filter((line) => line.endsWith('went back down on its own.'))
-    for (const line of recap.moments) if (!relaunch.includes(line)) box.append(el('p', '', line))
-    if (relaunch.length) box.append(el('p', 'dim', `Parties went back down on their own ${relaunch.length} time${relaunch.length === 1 ? '' : 's'}.`))
-    const ready = session.state.bounties.filter((b) => !b.claimed && bountyDone(session.state, b)).length
-    if (ready) box.append(el('p', '', `${ready} bount${ready === 1 ? 'y is' : 'ies are'} ready to claim on the guild board.`))
-    if (!recap.gold && !recap.levels.length && !recap.homes.length && !recap.coped.length && !recap.deaths.length) {
-      box.append(el('p', '', 'The lantern stayed lit. Nothing urgent reached the book.'))
-    }
-    box.append(btn('Back to the street', '', () => { session.recap = null; render() }))
+    if(s.flags.returnedOnce) box.append(btn('Review returns','',()=>{closeReport();openBoard(ui(),'returns')}))
+    box.append(btn('Back to the street','ghost',()=>{closeReport();ui().go('street')}))
     root.append(box)
     return root
   }

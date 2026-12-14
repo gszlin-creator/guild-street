@@ -248,3 +248,7 @@ html, body, #app, .app {overflow-x:clip;overscroll-behavior-x:none}
 .reset-confirm p { overflow-wrap:anywhere; line-height:1.45 }
 .reset-confirm .btn { margin-top:10px; min-height:46px }
 .reset-confirm .error:empty { display:none }
+.modal .folio summary, .modal .synergy { color:#623213 }
+.modal .folio { border-color:#947146 }
+.modal:has(.morning-totals) > .btn { width:100%; margin-top:6px; min-height:44px }
+.modal .folio p { font-size:15px }

@@ -1,3 +1,5 @@
+import { available } from '../sim/economy'
+import { dayIndex } from '../sim/time'
 import { menu } from './navigation'
 import { CLASSES } from '../data/classes'
 import { SPECIES } from '../data/species'
@@ -56,13 +58,13 @@ export function stats(card:HTMLElement,ui:Ui,h:Hero) {
     const learned=h.skills?.includes(i)
     if(!learned) desc.append(hint('Lv '+node.level+' · '+node.cost+' SP'+(node.material?' · 1 '+ITEMS[node.material].name:'')))
     row.append(desc,btn(learned?'Learnt':'Study','small',()=>ui.act(learn(ui.state,h,i)),learned || h.status!=='home' || points(h)<node.cost || h.level<node.level ||
-      (node.requires>=0 && !h.skills?.includes(node.requires)) || (!!node.material && !ui.state.stock[node.material])))
+      (node.requires>=0 && !h.skills?.includes(node.requires)) || (!!node.material && !available(ui.state,node.material))))
     d.append(row)
   })
   if(h.skills?.length && h.status==='home') {
     const reset=el('details','folio')
     reset.append(el('summary','','Change training'),hint('Refund all points for one wild amber. Materials spent on lessons are lost.'),
-      btn('Reset skills','ghost small',()=>ui.act(retrain(ui.state,h)),!ui.state.stock.amber))
+      btn('Reset skills','ghost small',()=>ui.act(retrain(ui.state,h)),!available(ui.state,'amber')))
     d.append(reset)
   }
   card.append(d)
@@ -177,10 +179,32 @@ export function combatNotes(h:Hero,foes:readonly Foe[],seen?:Foe[],floor?:number
   return hint('Base '+heroPower(h).toFixed(1)+' includes kit (+'+kit.strike+' strike, +'+(kit.guard+kit.heart*.5)+' guard)'+set+'. Foe weaknesses · '+[...new Set(notes)].join(' / ')+'.')
 }
 export function battleReport(host:HTMLElement,ui:Ui) {
-  const report=ui.state.lastBattle
-  if(!report) return
-  const d=section('lastBattle','Last return · '+report.party)
-  d.open=true
+  const s=ui.state
+  const pinned=new Set(s.victories.map(r=>r.run))
+  for(const report of [...s.victories].reverse()) {
+    const card=el('div','card victory')
+    card.append(el('strong','','First victory · '+report.party),el('p','story-copy',report.why))
+    showBattle(card,report,'Battle details',false)
+    card.append(btn('Mark as read','small ghost',()=>{
+      s.victories=s.victories.filter(r=>r.run!==report.run)
+      s.rev++
+      ui.act()
+    }))
+    host.append(card)
+  }
+  const recent=s.history.length?s.history:s.lastBattle?[s.lastBattle]:[]
+  for(const [i,report] of recent.entries()){
+    if(report.run && pinned.has(report.run)) continue
+    const title=(i===0?'Last return · ':'')+report.party+(report.gold!=null?' · '+report.gold+'g':'')
+    showBattle(host,report,title,i===0)
+  }
+}
+
+function showBattle(host:HTMLElement,report:import('../sim/types').BattleReport,title:string,latest:boolean) {
+  const key='battle-'+report.run
+  const d=section(key,title)
+  if(latest) d.open=true
+  if(report.at!==undefined) d.append(hint('Day '+(dayIndex(report.at)+1)+' · F'+report.floors.at(-1)?.floor))
   d.append(hint(report.why),hint('Individual power includes matchups and bonds. Team power applies shared effects and supplies before the roll.'))
   for(const f of report.floors) {
     d.append(el('strong','','F'+f.floor+' · '+(f.cleared?'Cleared':'Withdrew')+' · Power '+f.power.toFixed(1)+' / Threat '+f.threat.toFixed(1)),

@@ -1,4 +1,5 @@
-import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/nunito'
+import '@fontsource-variable/bitter'
 import '@fontsource/pixelify-sans/latin-700.css'
 import { loadLook } from './ui/look'
 import { start } from './ui/app'

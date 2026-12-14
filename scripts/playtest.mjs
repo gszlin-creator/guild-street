@@ -247,8 +247,9 @@ async function runMode(browser, origin, mode, results) {
       if (!box || box.width < 100 || box.height < 100) throw new Error('street canvas is not on screen')
       // The UI fonts are bundled; if an import goes missing the page silently falls back to Times.
       const fonts = await page.evaluate(async () => {
+        await document.fonts.load('570 16px "Bitter Variable"')
         await document.fonts.ready
-        return ['500 16px "Atkinson Hyperlegible Next Variable"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
+        return ['570 16px "Bitter Variable"', '650 16px "Nunito Variable"', '700 16px "Pixelify Sans"'].filter((f) => !document.fonts.check(f) || ![...document.fonts].some((face) => f.includes(face.family.replace(/"/g, '')) && face.status === 'loaded'))
       })
       if (fonts.length) throw new Error(`UI fonts not loaded: ${fonts.join(', ')} (check the @fontsource imports in src/main.ts)`)
       if (mode === 'hd2d') {

@@ -2,7 +2,7 @@ import { portrait } from '../render/actors'
 import { bookLesson, lessonQuote } from '../sim/lessons'
 import { PATHS, RUN, xpToNext } from '../data/balance'
 import { CLASS_IDS, CLASSES } from '../data/classes'
-import { activePath, branchIds, branches, classLock, isBranch, pathName, previewClass, progress, switchClass, type Path } from '../sim/classes'
+import { activePath, branchIds, branches, classLock, queuePath, isBranch, pathName, previewClass, progress, switchClass, type Path } from '../sim/classes'
 import { formation, roles, type Roles } from '../sim/formation'
 import { heroPower } from '../sim/derive'
 import { points } from '../sim/training'
@@ -59,8 +59,18 @@ export function classBook(card:HTMLElement,ui:Ui,h:Hero) {
       if(lesson.reason) tuition.append(el('p','dim',lesson.reason))
       detail.append(tuition)
     }
-    if(lock) detail.append(el('p','dim',lock))
-    else if(!current) detail.append(btn('Switch to '+pathName(selected),'small',()=>ui.act(switchClass(ui.state,h,selected))))
+    const waiting=h.status==='away' || h.restUntil>ui.state.timeMs
+    if(h.nextPath) {
+      detail.append(el('p','synergy','After rest · '+pathName(h.nextPath)),
+        btn('Cancel change','ghost small',()=>ui.act(queuePath(ui.state,h))))
+    }
+    if (waiting && !current && h.nextPath!==selected) {
+      const reason=classLock(ui.state,h,selected,true)
+      if(reason) detail.append(el('p','dim',reason))
+      else detail.append(el('p','dim','After rest, before the next trip. Repeat orders and roles stay in place.'),
+        btn((h.nextPath?'Replace with ':'After rest · ')+pathName(selected),'small',()=>ui.act(queuePath(ui.state,h,selected))))
+    } else if(lock && !waiting) detail.append(el('p','dim',lock))
+    else if(!current && !waiting) detail.append(btn('Switch to '+pathName(selected),'small',()=>ui.act(switchClass(ui.state,h,selected))))
     body.replaceChildren(roots,el('div','path-heading',CLASSES[base].name+' branches'),paths,detail,
       el('p','dim','Switch freely at home. Gear stays on. Each class keeps its own XP and lessons. Levels settle at dawn.'))
   }

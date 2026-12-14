@@ -7,9 +7,11 @@ interface Navigation {
   board: Board
   zone: DungeonId
   stock: string
-  target?: 'dispatch' | 'building-card' | 'bounty-list' | 'flare-pin' | 'new-party' | 'care' | 'market-buy'
+  target?: 'dispatch' | 'building-card' | 'bounty-list' | 'flare-pin' | 'new-party' | 'care' | 'market-buy' | 'standing' | 'contract' | 'projects'
   rosterScroll: number
   deskOpen?: boolean
+  projectsOpen?: boolean
+  ruleOpen?: boolean
   page?: string
 }
 
